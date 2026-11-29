@@ -101,7 +101,7 @@ await step('書き出しができ、規則とグループを当てた書き出�
 
 await step('編集モードのサーバーは、トークンのない API と写真でないファイルを断る', async () => {
   const port = 5290 + Math.floor(Math.random() * 100);
-  const proc = spawn('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'serve', '--edit', '--port', String(port)], { cwd: REPO, stdio: 'pipe' });
+  const proc = spawn('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'serve', '--edit', '--port', String(port)], { cwd: REPO, stdio: 'ignore', detached: true });
   const base = `http://127.0.0.1:${port}`;
   try {
     let html = '';
@@ -118,9 +118,11 @@ await step('編集モードのサーバーは、トークンのない API と写
     assert.equal((await fetch(`${base}/file/chiken.yaml`)).status, 404);
     assert.equal((await fetch(`${base}/file/..%2F..%2Fetc%2Fpasswd`)).status, 404);
   } finally {
-    proc.kill();
+    // npx の子の node まで止めるため、プロセスのグループごと止める（CI で子が残ると終わらない）
+    try { process.kill(-proc.pid!, 'SIGTERM'); } catch { proc.kill(); }
   }
 });
 
 fs.rmSync(root, { recursive: true, force: true });
 console.log(`${n} 件すべて通った`);
+process.exit(0);
