@@ -6,7 +6,7 @@ import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { House, LayoutGrid, Lightbulb, List, ListChecks, ListFilter, Network, Presentation, Sparkles, SquareKanban, X } from 'lucide-react';
 import { pageOf, useStore, viewOf, type DocState, type Page, type View } from '../state';
-import { ACTION_KIND, originLabels } from '../model/map';
+import { ACTION_KIND, ORIGIN_LABEL } from '../model/map';
 import type { ActionKind, Origin } from '../types';
 import { cx, ICON, PageToolbar, Segmented, ToggleChip } from './ui';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -75,7 +75,6 @@ export function TopBar() {
       </nav>
       <span className="ml-auto flex shrink-0 items-center gap-3">
         {__EDIT__ && <EditBadge />}
-        <span className="text-[12px] text-ink2" title={p.audience === 'self' ? 'すべての知見と課題を含む、個人向けの書き出し' : 'チームに配る書き出し'}>{p.audience === 'self' ? '個人向け' : '組織向け'}</span>
         <ThemeSwitch />
       </span>
     </header>
@@ -105,8 +104,8 @@ export function ProblemToolbar() {
 
 // 絞り込みの欄。課題の出どころはどのページでも、アクションの種類と詳細の有無はアクションのページだけで出す
 function FilterMenu() {
-  const { p, m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, resetFilters } = useStore();
-  const ol = originLabels(p.audience);
+  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, resetFilters } = useStore();
+  const ol = ORIGIN_LABEL;
   const actions = pageOf(mode) === 'actions';
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

@@ -3,7 +3,7 @@
 // 根拠の知見とほかのアクションとのつながりを添える。詳細のあるアクションはノートの本文を使い、なければ見出しの項目から組み立てる。
 
 import { useStore } from '../../state';
-import { ACTION_KIND, ACTION_LINK, originLabels } from '../../model/map';
+import { ACTION_KIND, ACTION_LINK, ORIGIN_LABEL } from '../../model/map';
 import type { Action, Insight } from '../../types';
 import { Markdown } from '../Markdown';
 import { InsightList, PLink } from '../blocks';
@@ -30,9 +30,9 @@ function wikiLinks(md: string): string {
 }
 
 export function ActionPanel({ a }: { a: Action }) {
-  const { m, p, select } = useStore();
+  const { m, select } = useStore();
   const edit = useEdit();
-  const ol = originLabels(p.audience);
+  const ol = ORIGIN_LABEL;
   const basis = (a.basis ?? []).map((id) => m.insightById.get(id)).filter((x): x is Insight => !!x);
   const links = m.actionLinksOf(a.id);
   const linkText = (l: (typeof links)[number]) => (l.kind === 'alt' ? 'どちらか' : l.from === a.id ? 'この後に続く' : 'この前に要る');
@@ -42,7 +42,7 @@ export function ActionPanel({ a }: { a: Action }) {
         <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
         <Badge strong={a.kind === 'change'}>{ACTION_KIND[a.kind]}</Badge>
         {a.origin === 'ai' ? <AiMark withLabel /> : <Badge>{ol[a.origin]}</Badge>}
-        {!__ORG__ && a.personal && <Badge dashed>自分だけ</Badge>}
+        {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
       </div>
       <h2 className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]">{a.name}</h2>
       {__EDIT__ && <ActionEditBar id={a.id} />}

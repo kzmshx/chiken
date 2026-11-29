@@ -1,5 +1,5 @@
 // 写真を大きく見る重ね表示。矢印のキーで前後に送り、Esc で閉じる。
-// 大きい画像が読めないとき（組織向けの HTML だけを開いたときなど）は、縮小画像に戻す。
+// 大きい画像が読めないとき（zip の HTML だけを開いたときなど）は、縮小画像に戻す。
 
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';

@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useStore } from '../state';
-import { authorLabels, SOURCE_GROUP, type SourceGroup } from '../model/map';
+import { AUTHOR_LABEL, SOURCE_GROUP, type SourceGroup } from '../model/map';
 import type { Insight } from '../types';
 import { AiMark, CodePill, cx } from './ui';
 import { InsightTags, RemoveButton } from './EditControls';
@@ -45,8 +45,8 @@ export function InsightList({ list, focus, flat, withProblems, onRemove }: { lis
 }
 
 function InsightItem({ i, on, withProblems, onRemove }: { i: Insight; on?: boolean; withProblems?: boolean; onRemove?: (id: string) => void }) {
-  const { m, p, mode, setMode, select } = useStore();
-  const al = authorLabels(p.audience);
+  const { m, mode, setMode, select } = useStore();
+  const al = AUTHOR_LABEL;
   const s = m.sourceById.get(i.source);
   const href = s?.url;
   const label = s?.label ?? '';

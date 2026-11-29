@@ -2,8 +2,8 @@ package arch
 
 externals: [...#External] & [
 	{id: "root", name: "データフォルダ", sum: "chiken.yaml・コンテキストと領域・どこから手を付けるか（priority.md）・課題・アクション・インプットのノート（知見を含む）・会場の写真。Markdown のフォルダ"},
-	{id: "self-html", name: "個人向けの地図", sum: "1 枚の HTML。データフォルダの exports/ に書き出し、自分で開く"},
-	{id: "org-zip", name: "配る zip", sum: "組織向けの地図（index.html）と、AI に読ませる Markdown のレポート", links: [{to: "reader", label: "開く・AI に読ませる"}]},
+	{id: "map-html", name: "地図", sum: "1 枚の HTML。データフォルダの exports/ に書き出し、開く"},
+	{id: "zip", name: "配る zip", sum: "release を持つ書き出しの地図（index.html）と、AI に読ませる Markdown のレポート", links: [{to: "reader", label: "開く・AI に読ませる"}]},
 	{id: "reader", name: "読む人と AI", sum: "チームの人がブラウザで地図を開き、各自の AI にレポートを読ませる"},
 ]
 
@@ -13,7 +13,7 @@ components: [...#Component] & [
 	// ---- Node の側（node/） ----
 	{id: "lib", kind: "container", parent: "chiken", name: "共通", sum: "リポジトリと作業場所の位置、cue の呼び出しと地図の検査", paths: ["node/lib/*.ts"], dependsOn: ["model"]},
 	{id: "data", kind: "container", parent: "chiken", name: "データフォルダの読み書き", sum: "データフォルダを読んで地図（MapData）を組み立て、書き換えをトランザクションにまとめ、点検し、エラーなら戻す", paths: ["node/root/*.ts"], dependsOn: ["model", "lib"], flows: [{to: "root", label: "読む・frontmatter を書き換える", dir: "out"}]},
-	{id: "build", kind: "container", parent: "chiken", name: "書き出し", sum: "書き出しの範囲で絞り、組織向けに書き換え、写真を割り当て、図の座標を ELK で決め、画面を 1 枚の HTML にし、組織向けのレポートと zip を作る", paths: ["node/export/*.ts"], dependsOn: ["model", "lib", "data"], flows: [{to: "self-html", label: "個人向けを書き出す", dir: "out"}, {to: "org-zip", label: "組織向けを zip にまとめる", dir: "out"}]},
+	{id: "build", kind: "container", parent: "chiken", name: "書き出し", sum: "書き出しの範囲とグループで絞り、規則で書き換え、写真を割り当て、図の座標を ELK で決め、画面を 1 枚の HTML にし、レポートと zip を作る", paths: ["node/export/*.ts"], dependsOn: ["model", "lib", "data"], flows: [{to: "map-html", label: "書き出す", dir: "out"}, {to: "zip", label: "release を持つものを zip にまとめる", dir: "out"}]},
 	{id: "server", kind: "container", parent: "chiken", name: "編集モードのサーバー", sum: "画面を手元（127.0.0.1）で開き、データを渡し、画面から頼まれた書き換えを CLI と同じトランザクションでデータフォルダに書き戻す", paths: ["node/serve.ts"], dependsOn: ["build", "data"]},
 	{id: "cli", kind: "container", parent: "chiken", name: "CLI", sum: "データフォルダの一覧・検索・追加・つながり・名前・削除・点検と、書き出し・配布・編集モードの入口。AI はここからデータフォルダを扱う", paths: ["node/cli.ts"], dependsOn: ["build", "server", "data"]},
 	{id: "schema", kind: "container", parent: "chiken", name: "データの定義", sum: "データフォルダから組み立てた地図の形と参照の決まり。CUE", paths: ["schema/*.cue"], dependsOn: []},

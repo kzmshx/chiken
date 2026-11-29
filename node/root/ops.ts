@@ -68,16 +68,17 @@ export const ops = {
   },
   // frontmatter の 1 項目を変える。文章は本文で直すので、ここでは扱わない
   set(tx: Tx, v: Root, id: string, field: string, value: string | string[] | undefined) {
-    const allowed = ['kind', 'area', 'origin', 'problem', 'share', 'also', 'basis', 'session'];
+    const allowed = ['kind', 'area', 'origin', 'problem', 'groups', 'also', 'basis', 'session'];
     if (!allowed.includes(field)) fail(`変えられる項目: ${allowed.join(', ')}（文章は本文で直す。知見は insight set、知見と課題は tag）`);
     editFm(tx, v, id, (fm) => { fm[field] = Array.isArray(value) ? (value.length ? value : undefined) : value || undefined; });
     return { id, field, value };
   },
-  // 知見の項目を変える（kind・author・verify・share・text）
+  // 知見の項目を変える（kind・author・verify・groups・text・who）。groups はカンマ区切り
   setInsight(tx: Tx, v: Root, ref: string, field: string, value: string | undefined) {
-    if (!['kind', 'author', 'verify', 'share', 'text', 'who'].includes(field)) fail(`知見で変えられる項目: kind, author, verify, share, text, who`);
+    if (!['kind', 'author', 'verify', 'groups', 'text', 'who'].includes(field)) fail(`知見で変えられる項目: kind, author, verify, groups, text, who`);
     if (field === 'text' && !value) fail('知見の文は空にできない');
-    editInsight(tx, v, ref, (it) => { if (value) it[field] = value; else delete it[field]; });
+    const v2 = field === 'groups' ? (value ?? '').split(',').map((x) => x.trim()).filter(Boolean) : value;
+    editInsight(tx, v, ref, (it) => { if (Array.isArray(v2) ? v2.length : v2) it[field] = v2; else delete it[field]; });
     return { id: ref, field, value };
   },
   newProblem(tx: Tx, v: Root, a: { name: string; area: string; now: string[]; why?: string; origin?: string }) {

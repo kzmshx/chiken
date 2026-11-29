@@ -5,7 +5,7 @@
 
 import { useCallback, useMemo, type CSSProperties } from 'react';
 import { useStore } from '../state';
-import { LINK_KIND, originLabels, type Model } from '../model/map';
+import { LINK_KIND, ORIGIN_LABEL, type Model } from '../model/map';
 import { FLOW, type FlowFrame, type FlowLayout } from '../model/flow';
 import { col } from '../model/color';
 import { ProblemCard } from '../components/ProblemCard';
@@ -101,8 +101,7 @@ export function ProblemMapView() {
 }
 
 function Legend() {
-  const { p } = useStore();
-  const ol = originLabels(p.audience);
+  const ol = ORIGIN_LABEL;
   return (
     <>
       <Line label={LINK_KIND.pre} />

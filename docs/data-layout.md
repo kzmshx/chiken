@@ -87,7 +87,7 @@ area: db
 origin: ai                # self（自分が感じているもの）/ ai（AI の提案）
 before:                   # この課題の前にある課題（前後のつながりは後の課題の側に書く）
   - {id: P01, kind: ease, reason: API が分かれると、テーブルの持ち主が決めやすい}   # pre（前提になる）/ ease（進めると楽になる）/ same（同じ形）
-share: self               # 組織向けに出さず、個人向けにだけ出すとき（任意。self か org、既定は org）
+groups: [private]         # グループ（任意。英小文字・数字・ハイフン）。書き出しの include・exclude で絞る
 updated: 2026-01-10
 ---
 
@@ -112,7 +112,7 @@ also: [P01]               # あわせて進む課題（任意）
 needs:                    # 前に要るアクション（任意）
   - {id: A001, kind: pre, reason: 検証環境の作り方を先に決める}   # pre（前に要る）/ alt（どちらか）
 basis: [article1#1]       # 根拠の知見
-share: self               # 組織向けに出さない、自分で試すもの（任意）
+groups: [private]         # グループ（任意）
 updated: 2026-01-10
 ---
 
@@ -139,7 +139,7 @@ dates: [2026-01-08, 2026-01-09]
 days: {"1": 2026-01-08, "2": 2026-01-09}   # 何日目がいつか（登壇の day と、写真の割り当てに使う）
 sessionMinutes: 45        # 登壇の長さ（写真の割り当てに使う）
 photos: assets            # 写真のフォルダ（任意）。撮影時刻で登壇に割り当てる
-summary:                  # まとめ（任意）。ホームと組織向けのレポートに出る
+summary:                  # まとめ（任意）。ホームと zip のレポートに出る
   title: Example Conf で学んだこと
   lead: …
   themes:
@@ -165,6 +165,7 @@ date: 2026-01-08          # 開かれた日・公開された日
 day: 1                    # イベントの登壇だけ。何日目か
 time: "10:00"
 url: https://…            # 元の記事・動画・文書
+groups: [private]         # グループ（任意）。このインプットのすべての知見にも効く
 slides: [{label: …, host: Speaker Deck, url: https://…}]   # 資料などのリンク（任意）
 sum: …                    # 概要（1〜2 文）
 take: …                   # 持ち帰ったこと（自分のメモがあるとき、その要約）
@@ -178,7 +179,7 @@ insights:
     who: …                # 誰の言葉か（任意）
     problems: [P01]       # 手がかりになる課題
     verify: …             # 確かめられること（任意）
-    share: self           # 組織向けに出さないとき（任意）
+    groups: [private]     # グループ（任意）
 ---
 
 # D1-1000 Talk One
@@ -196,31 +197,32 @@ name: chiken
 title: 課題から見る知見          # 課題の側のホームの題
 lead: …
 linkBase: ..                     # wiki リンク（[[パス]]）のパスの起点。データフォルダからの相対で、既定はデータフォルダの 1 つ上
-org:                             # 組織向けの規則（ADR-0004）
-  title: …
-  subtitle: …                    # 題の下に出す小さな文（任意）
-  lead: …
-  areaSum: {arch: …}             # 組織向けの領域の説明（任意）
-  priorityText: [ … ]            # 組織向けの「どこから手を付けるか」の文（任意）
-  replace:                       # 言い換え。(?i) で始まると正規表現
-    - [(?i)(?<!日)本人, 参加者]
-  forbid: [private/, file://]  # 組織向けの HTML・データ・レポートに残っていたら止める語
+rules:                           # 名前を付けた書き換えの規則（ADR-0011）。書き出しの rules で指す
+  team:
+    replace:                     # 言い換え。(?i) で始まると正規表現
+      - [(?i)(?<!日)本人, 参加者]
+    drop: [自分]                 # 含む文（知見・セッションの文・要点）を外す語
+    forbid: [private/, file://]  # 含む文を外し、それでも HTML・データ・レポートに残っていたら書き出しを止める語
+    lead: …                      # ホームの説明の差し替え（任意）
+    areaSum: {arch: …}           # 領域の説明の差し替え（任意）
+    priorityText: [ … ]          # 「どこから手を付けるか」の文の差し替え（任意）
 exports:
-  - name: all-self
-    audience: self               # self（個人向け）/ org（組織向け）
+  - name: all
     title: chiken
-    subtitle: すべてのインプット         # 任意
+    subtitle: すべてのインプット   # 題の下に出す小さな文（任意）
     problems: all                # all / linked（範囲のインプットの知見に結ばれた課題と、その知見を根拠にするアクションの課題だけ）
-    out: exports/all-self.html
-  - name: conf-org
-    audience: org
+    out: exports/all.html
+  - name: conf-team
     title: Example Conf の知見まとめ
     sources: [conf]              # まとまりかインプットの ID。省略はすべて
     contexts: [acme]             # コンテキストで絞る（省略はすべて）
+    include: [conf-topic]        # このグループのどれかを持つものだけを残す（任意）
+    exclude: [private]           # このグループのどれかを持つものを外す（任意）
     firsthand: true              # 自分で聴いた・観た・読んだインプットの知見だけ（受け取り方が skimmed のものを外す）
+    rules: team                  # 当てる規則（任意）
     start: sources               # 先に開く側（sources / problems）。既定は、sources を絞ったら sources
-    out: exports/conf-org.html
-    release: {name: example-conf, title: …, version: 2026.01.10}   # zip にするとき
+    out: exports/conf-team.html
+    release: {name: example-conf, title: …, version: 2026.01.10}   # zip にするとき（レポートと写真を添える）
 ```
 
 ## 編集の入口
@@ -242,10 +244,10 @@ exports:
 | `search <語>` | 名前・文章から探す |
 | `new problem --name … --area … --now …`（`--now` はカンマ区切りで複数）/ `new action --name … --problem … --kind … [--basis …]` | ID を振ってファイルを作る。アクションの本文の見出しは枠だけなので、「効きそうな理由」などは本文に書く |
 | `source add <媒体> --id <短い名前> --title … --taken … [--collection <まとまり>] [--day … --time …] [--date …] [--url …] [--org …] [--who …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの登壇は `--day` を付けるとセッションになる。ファイル名は題になるので、`D1-1000 …` の形にしたいときは `--file` で渡す。概要・持ち帰ったこと・要点は frontmatter を直接書く |
-| `insight add <インプット> --text … --kind … --author … [--problems …] [--verify …]` / `insight set <インプット>#<n> <項目> <値>` | 知見を足す・直す。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`share`。課題との結び付きは `tag` で変える |
+| `insight add <インプット> --text … --kind … --author … [--problems …] [--verify …]` / `insight set <インプット>#<n> <項目> <値>` | 知見を足す・直す。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`groups`。課題との結び付きは `tag` で変える |
 | `link <後の ID> <前の ID> --kind … --reason …` / `unlink …` | 課題どうし（`pre`・`ease`・`same`）・アクションどうし（`pre`・`alt`）のつながり |
 | `tag <インプット>#<n> <課題…>` / `untag …` | 知見を、手がかりになる課題に結ぶ |
-| `set <ID> <項目> <値>` | 項目は frontmatter の名前で渡す。`kind`（種類）・`area`（領域。課題だけ）・`origin`（出どころ）・`problem`（主な課題）・`also`（あわせて進む課題）・`basis`（根拠）・`share`（共有範囲）・`session`（気づいたセッション。課題だけ）。`also` と `basis` はカンマ区切りで、値を空にすると外す |
+| `set <ID> <項目> <値>` | 項目は frontmatter の名前で渡す。`kind`（種類）・`area`（領域。課題だけ）・`origin`（出どころ）・`problem`（主な課題）・`also`（あわせて進む課題）・`basis`（根拠）・`groups`（グループ）・`session`（気づいたセッション。課題だけ）。`also`・`basis`・`groups` はカンマ区切りで、値を空にすると外す |
 | `rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
 | `merge <残す知見> <消す知見>` | 同じインプットの中の重なる知見をまとめる |
 | `rm <ID>` | 課題・アクション・知見を消し、指しているところも外す |
@@ -261,7 +263,8 @@ exports:
 エラー（書き換えの命令の後なら、書き換えを戻す）:
 
 - ID の重なり・形の誤り、参照の切れ（課題・領域・コンテキスト・知見・アクション）
-- 値の誤り（種類・出どころ・共有範囲）
+- 値の誤り（種類・出どころ・書き手・グループの名前）
+- 今は使わない項目（`share`、書き出しの `audience`、`chiken.yaml` の `org`）と、ない規則を指す書き出し
 - 前後のつながりの輪（課題どうし、アクションどうし）
 - schema/model.cue と check.cue に合わないもの
 
@@ -270,6 +273,7 @@ exports:
 - つながりも知見もない課題、アクションのない課題
 - 根拠の知見がないアクション、「効きそうな理由」のないアクション
 - どの課題にも結ばれていない知見
+- 書き出しの `include`・`exclude` にあるのに、どの項目も持たないグループ（綴りの誤り）
 
 ## 履歴
 

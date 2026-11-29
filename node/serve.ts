@@ -35,10 +35,12 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
   const payload = async () => {
     const v = readRoot(root);
     photoOf ??= await preparePhotos(v);
-    // 既定は、すべてのインプットを含む個人向け。--export で chiken.yaml の exports の 1 つに合わせられる
-    const e: ExportConf = v.config.exports.find((x) => x.name === opts.exportName) ?? { name: 'edit', audience: 'self', title: v.config.title, subtitle: v.config.lead, problems: 'all', out: '' };
+    // 既定はすべてを出す。--export で chiken.yaml の exports の 1 つの範囲に合わせられる。
+    // 直すための画面なので、グループと規則と受け取り方では外さない
+    const found = v.config.exports.find((x) => x.name === opts.exportName);
+    const e: ExportConf = found ? { ...found, include: undefined, exclude: undefined, rules: undefined, firsthand: false } : { name: 'edit', title: v.config.title, subtitle: v.config.lead, problems: 'all', out: '' };
     photoFiles = new Set([...photoOf.values()].flat().flatMap((x) => [x.t, x.f]));
-    const { payload: p } = await makePayload(v, { ...e, audience: 'self' }, photoOf, (abs) => `/file/${encodeURIComponent(path.relative(root, abs))}`);
+    const { payload: p } = await makePayload(v, e, photoOf, (abs) => `/file/${encodeURIComponent(path.relative(root, abs))}`);
     if (opts.edit) p.edit = { files: Object.fromEntries([...v.files].map(([id, f]) => [id, path.relative(root, f)])) };
     return p;
   };

@@ -15,6 +15,9 @@ package chiken
 #InsightId: string
 #ActionId:  =~"^A[0-9]{3,}$"
 
+// グループ: 課題・アクション・インプット・知見に付ける自由な名前。書き出しで、含めるグループと外すグループを指定して絞る（ADR-0011）
+#Group: =~"^[a-z0-9][a-z0-9-]*$"
+
 // コンテキスト: 課題が属する組織・プロジェクト（会社、個人の開発など）。1 つのデータフォルダに複数置け、領域はどれかのコンテキストに属する。知見はコンテキストをまたいで使える
 #Context: {
 	id:   #ContextId
@@ -50,6 +53,7 @@ package chiken
 	why?: string @ja(課題と見た理由)
 	// カンファレンスで気づいた課題なら、気づいたセッション
 	session?: #SessionId @ja(気づいたセッション)
+	groups?: [...#Group] @ja(グループ)
 }
 
 // 課題のつながり: 課題どうしの前後の関係。AI が推論したつながりも、採ったものとして扱う
@@ -115,6 +119,8 @@ package chiken
 	links?: [...#Slide] @ja(リンク)
 	// 元の記事・動画・文書の URL
 	url?: string @ja(URL)
+	// インプットのグループは、その知見にも効く
+	groups?: [...#Group] @ja(グループ)
 }
 
 // 知見: インプットから受け取ったもの。事実・事例・数字（fact）と、自分の受け止め（impression、所感）がある
@@ -133,6 +139,7 @@ package chiken
 	problems: [...#ProblemId] @ja(手がかりになる課題)
 	// この知見から組織の中で確かめられること（AI の提案）
 	verify?: string @ja(確かめられること)
+	groups?: [...#Group] @ja(グループ)
 }
 
 // アクション: 課題に対して次にやること。調べる・試す・変える
@@ -154,8 +161,7 @@ package chiken
 	check?: string @ja(確かめること)
 	// 終わりの条件
 	done?: string @ja(終わりの条件)
-	// 組織向けに出さない、自分で試すアクション（frontmatter の share: self）
-	personal?: bool @ja(組織向けに出さない)
+	groups?: [...#Group] @ja(グループ)
 	// 詳細の Markdown。アクションのノートの本文に「## 手順」があるとき、本文をそのまま付ける（schema の検査には渡さない）
 	doc?: string @ja(詳細)
 }

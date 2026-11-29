@@ -13,7 +13,7 @@ export const MEDIUM = {
 } as const;
 export type Medium = keyof typeof MEDIUM;
 
-// 受け取り方: 自分がどう受け取ったか。組織向けの書き出しでは、skimmed（資料や要約だけ）を外せる
+// 受け取り方: 自分がどう受け取ったか。書き出しの firsthand で、skimmed（資料や要約だけ）を外せる
 export const TAKEN = {
   live: 'その場で聴いた',
   watched: '録画を観た',

@@ -4,6 +4,5 @@ declare module 'virtual:chiken-data' {
 }
 declare module '*.css';
 
-declare const __ORG__: boolean;
 declare const __MERMAID__: boolean;
 declare const __EDIT__: boolean;

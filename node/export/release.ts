@@ -1,4 +1,4 @@
-// 組織向けの書き出しを、配る zip にまとめる（ADR-0010）。先に chiken build を流しておく。
+// release を持つ書き出しを、配る zip にまとめる（ADR-0010）。先に chiken build を流しておく。
 //
 //   pnpm chiken --root <データフォルダ> release [<書き出しの名前>]
 //

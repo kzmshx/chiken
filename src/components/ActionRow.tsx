@@ -26,7 +26,7 @@ export function ActionRow({ a }: { a: Action }) {
         <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
         <Badge strong={a.kind === 'change'}>{ACTION_KIND[a.kind]}</Badge>
         {a.origin === 'ai' && <AiMark />}
-        {!__ORG__ && a.personal && <Badge dashed>自分だけ</Badge>}
+        {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
         {a.doc && <DocMark />}
       </span>
       <span className="line-clamp-3 text-[14px] font-semibold leading-[1.6] [word-break:auto-phrase]" title={a.name}>{a.name}</span>

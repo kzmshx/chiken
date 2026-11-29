@@ -43,8 +43,19 @@ export function check(v: Root): Finding[] {
     if (!['fact', 'impression'].includes(i.kind)) err(`${i.id} の種類（kind）の値: ${i.kind}（fact / impression）`);
     if (!['self', 'external', 'ai'].includes(i.author)) err(`${i.id} の書き手（author）の値: ${i.author}（self / external / ai）`);
   }
-  // 共有範囲は self か org だけ。綴りを誤ると組織向けに出てしまうので止める
-  for (const [id, share] of v.shareValues) if (share !== 'self' && share !== 'org') err(`${id} の共有範囲の値: ${share}（self か org）`);
+  // グループ（ADR-0011）。名前は英小文字・数字・ハイフン。今は使わない share は groups へ移す
+  const G = /^[a-z0-9][a-z0-9-]*$/;
+  const groupsOf: [string, string[] | undefined][] = [...m.problems.map((p) => [p.id, p.groups] as [string, string[] | undefined]), ...m.actions.map((a) => [a.id, a.groups] as [string, string[] | undefined]), ...m.insightSources.map((x) => [x.id, x.groups] as [string, string[] | undefined]), ...m.insights.map((i) => [i.id, i.groups] as [string, string[] | undefined])];
+  for (const [id, gs] of groupsOf) for (const g of gs ?? []) if (!G.test(g)) err(`${id} のグループの名前: ${g}（英小文字・数字・ハイフン）`);
+  for (const id of v.legacyShare) err(`${id} に share がある。今は groups で書く（share: self は groups: [private] にし、書き出しで exclude: [private]）`);
+  // 書き出しの設定。規則の名前とグループの綴りを確かめる（綴りを誤ると、外すつもりのものが出てしまう）
+  const used = new Set(groupsOf.flatMap(([, gs]) => gs ?? []));
+  for (const e of v.config.exports ?? []) {
+    if (e.rules && !v.config.rules?.[e.rules]) err(`書き出し ${e.name} の rules がない: ${e.rules}（chiken.yaml の rules）`);
+    for (const g of [...(e.include ?? []), ...(e.exclude ?? [])]) if (!used.has(g)) warn(`書き出し ${e.name} のグループ ${g} を持つものがない（綴りを確かめる）`);
+    if ((e as { audience?: unknown }).audience !== undefined) err(`書き出し ${e.name} に audience がある。今は exclude と rules で書く（ADR-0011）`);
+  }
+  if ((v.config as { org?: unknown }).org !== undefined) err('chiken.yaml に org がある。今は rules に名前を付けて書き、書き出しの rules で指す（ADR-0011）');
   // 前後の輪
   const cyc = (edges: [string, string][], what: string) => {
     const g = new Map<string, string[]>();

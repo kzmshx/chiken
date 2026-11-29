@@ -1,4 +1,4 @@
-// 小さなデータフォルダ（test/fixtures/root）の写しで、CLI の書き換え・点検・戻し、書き出し、組織向けの除外を通して確かめる。
+// 小さなデータフォルダ（test/fixtures/root）の写しで、CLI の書き換え・点検・戻し、書き出し、グループと規則での除外を通して確かめる。
 //
 //   pnpm test
 //
@@ -78,19 +78,22 @@ await step('受け取り方のないインプットと、知らないオプシ�
   assert.match(fs.readFileSync(path.join(root, r.file), 'utf8'), /day: 2\ntime: "?13:00"?/);
 });
 
-await step('共有範囲の綴りの誤りを止める', () => {
-  assert.equal(cli('set', 'P01', 'share', 'slef').ok, false);
+await step('グループの名前の誤りと、今は使わない share を止める', () => {
+  assert.equal(cli('set', 'P01', 'groups', 'Bad_Name').ok, false);
+  assert.equal(cli('set', 'P01', 'share', 'self').ok, false);
+  assert.ok(cli('set', 'P01', 'groups', 'draft').ok);
+  assert.ok(cli('set', 'P01', 'groups', '').ok);
 });
 
-await step('書き出しができ、組織向けは資料だけのインプットの知見と、自分だけのものを外す', () => {
+await step('書き出しができ、規則とグループを当てた書き出しは、資料だけのインプットの知見と private のものを外す', () => {
   assert.ok(cli('build').ok);
   const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
-  const org = fs.readFileSync(path.join(root, 'exports', 'conf-org.html'), 'utf8');
+  const org = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');
   assert.match(self, /資料だけ読んだ知見/);
   assert.doesNotMatch(org, /資料だけ読んだ知見/);
   assert.match(org, /Example Conf/);
   assert.match(org, /rel="icon"/);
-  for (const t of ['個人の課題', '個人の道具で試す話', '自分のメモから AI がまとめた']) {
+  for (const t of ['個人の課題', '個人の道具で試す話']) {
     assert.match(self, new RegExp(t));
     assert.doesNotMatch(org, new RegExp(t));
   }
@@ -98,7 +101,7 @@ await step('書き出しができ、組織向けは資料だけのインプッ�
 
 await step('編集モードのサーバーは、トークンのない API と写真でないファイルを断る', async () => {
   const port = 5290 + Math.floor(Math.random() * 100);
-  const proc = spawn('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'serve', '--edit', '--port', String(port)], { cwd: REPO, stdio: 'pipe' });
+  const proc = spawn('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'serve', '--edit', '--port', String(port)], { cwd: REPO, stdio: 'ignore', detached: true });
   const base = `http://127.0.0.1:${port}`;
   try {
     let html = '';
@@ -115,9 +118,11 @@ await step('編集モードのサーバーは、トークンのない API と写
     assert.equal((await fetch(`${base}/file/chiken.yaml`)).status, 404);
     assert.equal((await fetch(`${base}/file/..%2F..%2Fetc%2Fpasswd`)).status, 404);
   } finally {
-    proc.kill();
+    // npx の子の node まで止めるため、プロセスのグループごと止める（CI で子が残ると終わらない）
+    try { process.kill(-proc.pid!, 'SIGTERM'); } catch { proc.kill(); }
   }
 });
 
 fs.rmSync(root, { recursive: true, force: true });
 console.log(`${n} 件すべて通った`);
+process.exit(0);
