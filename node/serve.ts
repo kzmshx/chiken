@@ -26,7 +26,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
   // 起動ごとのトークン。画面の HTML に埋め、API を呼ぶときにヘッダーで送らせる。ほかのサイトのページからは読めないので、
   // そこから API を呼ばれても通らない（CSRF と DNS rebinding への備え）
   const token = randomBytes(24).toString('hex');
-  const built = await buildApp({ payload: null, edit: true, title: opts.edit ? 'chiken（編集モード）' : 'chiken', key: 'edit' });
+  const built = await buildApp({ payload: null, edit: true, title: opts.edit ? 'chiken（編集モード）' : 'chiken' });
   const html = built.replace('<head>', `<head><meta name="chiken-token" content="${token}">`);
   const hosts = new Set([`127.0.0.1:${opts.port}`, `localhost:${opts.port}`]);
   let photoOf: Map<string, Photo[]> | null = null;

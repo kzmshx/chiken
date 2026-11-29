@@ -15,3 +15,4 @@ dist/
 
 # 公開してはいけない語の一覧（tools/leaks.ts）。語そのものをリポジトリに書かない
 /.leakwords
+templates/

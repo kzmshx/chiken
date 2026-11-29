@@ -17,7 +17,7 @@ components: [...#Component] & [
 	{id: "server", kind: "container", parent: "chiken", name: "編集モードのサーバー", sum: "画面を手元（127.0.0.1）で開き、データを渡し、画面から頼まれた書き換えを CLI と同じトランザクションでデータフォルダに書き戻す", paths: ["node/serve.ts"], dependsOn: ["build", "data"]},
 	{id: "cli", kind: "container", parent: "chiken", name: "CLI", sum: "データフォルダの一覧・検索・追加・つながり・名前・削除・点検と、書き出し・配布・編集モードの入口。AI はここからデータフォルダを扱う", paths: ["node/cli.ts"], dependsOn: ["build", "server", "data"]},
 	{id: "schema", kind: "container", parent: "chiken", name: "データの定義", sum: "データフォルダから組み立てた地図の形と参照の決まり。CUE", paths: ["schema/*.cue"], dependsOn: []},
-	{id: "devtools", kind: "container", parent: "chiken", name: "開発の道具と検査", sum: "ドメインモデルの図、構造のモデルの検査と図、ADR の索引、ロゴ、スモークテスト", paths: ["tools/*.ts", "tools/*.mjs", "architecture/*.cue", "test/*.ts"], dependsOn: []},
+	{id: "devtools", kind: "container", parent: "chiken", name: "開発の道具と検査", sum: "ドメインモデルの図、構造のモデルの検査と図、ADR の索引、ロゴ、スモークテスト、npm に出す前の組み立て", paths: ["tools/*.ts", "tools/*.mjs", "architecture/*.cue", "test/*.ts"], dependsOn: ["build", "lib"]},
 
 	// ---- 画面 ----
 	{id: "app", kind: "container", parent: "chiken", name: "画面", sum: "1 枚の HTML の中で動く React の画面", paths: [], dependsOn: []},

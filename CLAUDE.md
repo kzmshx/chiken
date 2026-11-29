@@ -38,9 +38,10 @@ No emojis in CLAUDE.md or `.claude/` files.
 node/                 Node の側（CLI・データフォルダの読み書き・書き出し・編集モードのサーバー）
   cli.ts              CLI の入口（pnpm chiken）
   serve.ts            編集モードのサーバー（chiken serve --edit）
-  root/               データフォルダを読む（read.ts）、書き換えのトランザクション（tx.ts）、点検（check.ts）、書き換えの命令（ops.ts）
+  root/               データフォルダを読む（read.ts）、書き換えのトランザクション（tx.ts）、点検（check.ts）、書き換えの命令（ops.ts）、雛形（init.ts）
   export/             書き出し: Payload の組み立て（payload.ts）、範囲と書き換え（scope.ts）、写真（photos.ts）、
-                      図の座標（flow.ts）、画面のビルド（app.ts）、書き出し（build.ts）、レポート（report.ts）、zip（release.ts）
+                      図の座標（flow.ts）、画面の雛形への差し込み（app.ts）と雛形の組み立て（template-build.ts）、書き出し（build.ts）、
+                      レポート（report.ts）、zip（release.ts）
   lib/                リポジトリの位置（paths.ts）、cue の呼び出し（cue.ts）
 src/                  画面（React）。1 枚の HTML にビルドする
   App.tsx state.tsx edit.tsx   骨組み、画面の状態、編集モードの仕組み
@@ -49,9 +50,10 @@ src/                  画面（React）。1 枚の HTML にビルドする
   components/         部品。panel/（詳細の欄）、graph/（マップの図）、ui.tsx（共通の部品）
 schema/               ドメインモデル（model.cue）と参照の決まり（check.cue）
 architecture/         コードの構成要素と依存してよい向き。tools/arch.ts が検査する
-tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs、hooks/）
+tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs・package.ts、hooks/）
 test/                 スモークテスト（smoke.ts）と、架空の例のデータフォルダ（fixtures/root）
 docs/                 文書（docs/README.md に一覧）
+templates/ dist/      npm に出す前に pnpm package が作る（画面の雛形と、まとめた CLI。コミットしない）
 ```
 
 ## 常に効く前提

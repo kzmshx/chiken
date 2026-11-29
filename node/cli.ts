@@ -16,6 +16,7 @@ import { runCheck, type CheckResult } from './root/check';
 import { ops } from './root/ops';
 import { LAYOUT, readRoot, type Root } from './root/read';
 import { transact, type Tx } from './root/tx';
+import { initRoot } from './root/init';
 
 
 // ---- 引数 ----
@@ -83,6 +84,9 @@ const HELP = `chiken [--root <データフォルダ>] [--json] [--force] <命令
 データフォルダは --root、環境変数 CHIKEN_ROOT、今いるフォルダから上に chiken.yaml を探す、の順に決める。
 書き換える命令は、書き換える前のファイルを <データフォルダ>/.chiken/history/ にバックアップし、点検でエラーがあれば戻す（--force で残す）。
 
+始める
+  init [<フォルダ>] [--title …]   新しいデータフォルダの雛形を作る
+
 見る
   ls problems [--area <領域>]
   ls actions [--problem <課題>] [--kind study|try|change]
@@ -126,6 +130,11 @@ function main() {
   const unknown = [...flags.keys()].filter((k) => !KNOWN.has(k));
   if (unknown.length) fail(`知らないオプション: ${unknown.map((k) => `--${k}`).join(' ')}（chiken help）`);
   if (!cmd || cmd === 'help' || flags.has('help')) return console.log(HELP);
+  if (cmd === 'init') {
+    const dir = path.resolve(rest[0] ?? '.');
+    const made = initRoot(dir, flag('title'));
+    return out(`作った: ${dir}\n${made.map((f) => `  ${f}`).join('\n')}\n次は areas.md のコンテキストと領域を直し、chiken check を流す`, { dir, files: made });
+  }
   const root = findRoot();
   const v = () => readRoot(root);
   switch (cmd) {

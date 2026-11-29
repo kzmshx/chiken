@@ -22,7 +22,7 @@ import { buildApp } from './app';
 // ---- ビルド ----
 
 async function buildOne(payload: Payload, name: string, outFile: string, forbid: string[]): Promise<string> {
-  const html = await buildApp({ payload, title: payload.title, key: name });
+  const html = await buildApp({ payload, title: payload.title });
   if (forbid.length) {
     const text = html.replace(/data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]+/g, '');
     const leak = leaked(forbid, text);
@@ -76,7 +76,7 @@ export async function buildExports(root: string, only?: string) {
       }
       fs.writeFileSync(path.join(dir, 'index.html'), site);
       if (e.release) fs.writeFileSync(path.join(dir, 'release.json'), JSON.stringify(e.release, null, 2));
-      console.log(`zip の中身: ${path.relative(REPO, dir)}（写真 ${used.size / 2} 枚）`);
+      console.log(`zip の中身: ${dir}（写真 ${used.size / 2} 枚）`);
     }
   }
 }
