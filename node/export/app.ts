@@ -1,48 +1,36 @@
-// 画面（src/）を 1 枚の HTML にビルドする。書き出しはデータを埋め込み、編集モードはデータを持たずにサーバーから読む。
+// 画面（src/）の 1 枚の HTML を作る。画面は雛形として先に組み立てておき、書き出すときはデータと題を差し込むだけにする（ADR-0012）。
+// 雛形は 3 つ: view（ふつう）、view-mermaid（アクションの詳細に Mermaid の図があるとき）、edit（編集モード。データはサーバーから読む）。
+// npm のパッケージでは templates/ に組み立て済みのものを使い、ソースの clone ではその場で Vite で組み立てる（node/export/template-build.ts）。
 
 import fs from 'node:fs';
 import path from 'node:path';
-import tailwind from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
-import { build, type Plugin } from 'vite';
-import { viteSingleFile } from 'vite-plugin-singlefile';
 import type { Payload } from '../../src/types';
+import { CACHE, FROM_SOURCE, REPO } from '../lib/paths';
 
-import { CACHE, REPO as ROOT } from '../lib/paths';
+export type Variant = 'view' | 'view-mermaid' | 'edit';
 
-// 画面の import 'virtual:chiken-data' に、データ（編集モードでは null）を渡す
-function dataPlugin(payload: Payload | null): Plugin {
-  const id = 'virtual:chiken-data';
-  return {
-    name: 'chiken-data',
-    resolveId: (s) => (s === id ? `\0${id}` : null),
-    // データに </script> が入っても 1 枚の HTML の script が途中で切れないよう、< をエスケープする
-    load: (s) => (s === `\0${id}` ? `export default ${JSON.stringify(payload).replace(/</g, '\\u003c')};` : null),
-  };
+const MARK = '<!--chiken-data-->';
+const built = new Map<Variant, Promise<string>>();
+
+async function template(v: Variant): Promise<string> {
+  const packaged = path.join(REPO, 'templates', `${v}.html`);
+  if (!FROM_SOURCE && fs.existsSync(packaged)) return fs.readFileSync(packaged, 'utf8');
+  if (!built.has(v)) {
+    built.set(v, (async () => {
+      const { buildTemplate } = await import('./template-build');
+      return buildTemplate(v, path.join(CACHE, 'templates'));
+    })());
+  }
+  return built.get(v)!;
 }
 
-// アイコン（src/favicon.svg）を data URI にして head に入れる。1 枚の HTML で配るので、別のファイルにしない
-function faviconPlugin(): Plugin {
-  return {
-    name: 'chiken-favicon',
-    transformIndexHtml: () => [{ tag: 'link', attrs: { rel: 'icon', type: 'image/svg+xml', href: `data:image/svg+xml;base64,${fs.readFileSync(path.join(ROOT, 'src', 'favicon.svg')).toString('base64')}` }, injectTo: 'head' }],
-  };
-}
-
-export async function buildApp(opts: { payload: Payload | null; edit?: boolean; title: string; key: string }): Promise<string> {
+export async function buildApp(opts: { payload: Payload | null; edit?: boolean; title: string }): Promise<string> {
   const { payload, edit = false } = opts;
-  const distDir = path.join(CACHE, `dist-${opts.key}`);
-  await build({
-    root: ROOT,
-    logLevel: 'warn',
-    plugins: [react(), tailwind(), viteSingleFile(), dataPlugin(payload), faviconPlugin()],
-    define: {
-      __MERMAID__: JSON.stringify(edit || !!payload?.map.actions.some((a) => a.doc?.includes('```mermaid'))),
-      __EDIT__: JSON.stringify(edit),
-    },
-    build: { outDir: distDir, emptyOutDir: true, assetsInlineLimit: 100_000_000, chunkSizeWarningLimit: 100_000 },
-  });
-  const html = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
+  const v: Variant = edit ? 'edit' : payload?.map.actions.some((a) => a.doc?.includes('```mermaid')) ? 'view-mermaid' : 'view';
+  const html = await template(v);
+  if (!html.includes(MARK)) throw new Error(`画面の雛形にデータの差し込み口がない（${v}）`);
   const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return html.replace('<title>chiken</title>', `<title>${esc(opts.title)}</title>`);
+  // データに </script> が入っても script が途中で切れないよう、< をエスケープする（JSON としては同じ値）
+  const data = payload ? `<script id="chiken-data" type="application/json">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` : '';
+  return html.replace(MARK, () => data).replace('<title>chiken</title>', () => `<title>${esc(opts.title)}</title>`);
 }

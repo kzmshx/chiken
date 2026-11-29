@@ -2,18 +2,20 @@
 //
 //   pnpm chiken --root <データフォルダ> release [<書き出しの名前>]
 //
-// <作業場所>/report-<名前>/ の中身（index.html・レポート・写真）を、<リポジトリ>/dist/<release.name>-site.zip にする。
+// <作業場所>/report-<名前>/ の中身（index.html・レポート・写真）を、書き出した HTML と同じフォルダの <release.name>-site.zip にする。
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { CACHE, REPO } from '../lib/paths';
+import { CACHE } from '../lib/paths';
 import { readRoot } from '../root/read';
 
-export function releaseZip(root: string, only?: string, outDir = path.join(REPO, 'dist')): string {
+export function releaseZip(root: string, only?: string, dir?: string): string {
   const v = readRoot(root);
   const e = v.config.exports.find((x) => (only ? x.name === only : !!x.release));
   if (!e?.release) throw new Error('release を持つ書き出しがない（chiken.yaml の exports）');
+  // zip は書き出した HTML と同じフォルダに置く
+  const outDir = dir ?? path.dirname(path.resolve(root, e.out));
   const name = e.release.name;
   const report = path.join(CACHE, `report-${e.name}`);
   if (!fs.existsSync(path.join(report, 'index.html'))) throw new Error(`書き出しがない。先に書き出しを流す: ${report}`);

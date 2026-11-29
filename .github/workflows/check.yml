@@ -45,10 +45,33 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - name: Pack the npm package
+        run: pnpm package && npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - name: Install the package and use it outside the repository
+        run: |
+          cd "$RUNNER_TEMP"
+          npm init -y >/dev/null
+          npm install ./kzmshx-chiken-*.tgz
+          cp -R "$GITHUB_WORKSPACE/test/fixtures/root" data
+          npx chiken init fresh
+          npx chiken --root fresh check
+          npx chiken --root data check
+          npx chiken --root data build
+          npx chiken --root data release
+          test -f data/exports/conf-team.html && test -f data/exports/example-conf-site.zip
+
   ci-ok:
-    needs: [check, leaks]
+    needs: [check, leaks, package]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - run: test "${{ needs.check.result }}" = success && test "${{ needs.leaks.result }}" = success
+      - run: test "${{ needs.check.result }}" = success && test "${{ needs.leaks.result }}" = success && test "${{ needs.package.result }}" = success

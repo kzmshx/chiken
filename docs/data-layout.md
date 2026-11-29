@@ -235,10 +235,11 @@ exports:
 
 ### CLI
 
-`pnpm chiken [--root <データフォルダ>] [--json] [--force] <命令>`。データフォルダは `--root`、環境変数 `CHIKEN_ROOT`、今いるフォルダから上に `chiken.yaml` を探す、の順に決める。書き換える命令は、書き換える前のファイルを `.chiken/history/<日時>/` にバックアップし、書き換えた後に点検し、エラーなら戻す（`--force` で残す）。知らないオプションは止める。`new` は `--origin` を省くと `ai`（AI の提案）にするので、自分で出したものは `--origin self` を付ける。ふだんの使い方の一覧は `chiken help`。
+`chiken [--root <データフォルダ>] [--json] [--force] <命令>`（clone から動かすときは `pnpm chiken`）。データフォルダは `--root`、環境変数 `CHIKEN_ROOT`、今いるフォルダから上に `chiken.yaml` を探す、の順に決める。書き換える命令は、書き換える前のファイルを `.chiken/history/<日時>/` にバックアップし、書き換えた後に点検し、エラーなら戻す（`--force` で残す）。知らないオプションは止める。`new` は `--origin` を省くと `ai`（AI の提案）にするので、自分で出したものは `--origin self` を付ける。ふだんの使い方の一覧は `chiken help`。
 
 | 命令 | すること |
 | :- | :- |
+| `init [<フォルダ>] [--title …]` | 新しいデータフォルダの雛形を作る（chiken.yaml・areas.md・空のフォルダ） |
 | `ls problems [--area …]`・`ls actions [--problem …] [--kind …]`・`ls insights [--problem …] [--source …]`・`ls sources` | 一覧 |
 | `show <ID>` | 1 件の中身と、逆向きを含むつながり |
 | `search <語>` | 名前・文章から探す |
@@ -252,7 +253,7 @@ exports:
 | `merge <残す知見> <消す知見>` | 同じインプットの中の重なる知見をまとめる |
 | `rm <ID>` | 課題・アクション・知見を消し、指しているところも外す |
 | `check` | 点検 |
-| `build [<書き出し>]` / `release [<書き出し>]` / `serve [--edit] [--port 5178] [--export …]` | 書き出し・zip・編集モード |
+| `build [<書き出し>]` / `release [<書き出し>]` / `serve [--edit] [--port 5178] [--export …]` | 書き出し・zip（書き出した HTML と同じフォルダに置く）・編集モード |
 
 ### 編集モード
 

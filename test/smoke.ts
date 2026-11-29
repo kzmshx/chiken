@@ -99,6 +99,14 @@ await step('書き出しができ、規則とグループを当てた書き出�
   }
 });
 
+await step('init で作った雛形は点検を通る', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-init-'));
+  execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' });
+  execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', dir, 'check'], { cwd: REPO, stdio: 'pipe' });
+  assert.throws(() => execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' }));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 await step('編集モードのサーバーは、トークンのない API と写真でないファイルを断る', async () => {
   const port = 5290 + Math.floor(Math.random() * 100);
   const proc = spawn('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'serve', '--edit', '--port', String(port)], { cwd: REPO, stdio: 'ignore', detached: true });
