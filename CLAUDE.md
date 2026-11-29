@@ -1,0 +1,65 @@
+# chiken Project Guide
+
+イベントの登壇・記事・動画・調べたことから拾った知見を、課題に結び付けた地図にして書き出す道具。データは決まった構造の Markdown のフォルダ（データフォルダ）に置き、chiken はそれを読み書きして、1 枚の HTML と配る zip を書き出す。このリポジトリにデータは置かない（例は架空の `test/fixtures/root` だけ）。
+
+## Quick Start
+
+前提: mise（Node と CUE）、pnpm。
+
+```bash
+mise install && pnpm install
+pnpm chiken --root test/fixtures/root check
+pnpm chiken --root test/fixtures/root build
+pnpm lint && pnpm test
+```
+
+### Development Workflow
+
+1. 変更を加える前に、PDD で plan を立てユーザー承認を得る（`.claude/rules/local/pdd.md`。個人の overlay で、無ければ飛ばす）
+2. `pnpm lint`（型と、コードの構成要素の境界）と `pnpm test`（例のデータフォルダでのスモークテスト）
+3. 画面に触る変更は、例のデータフォルダで書き出し、すべてのページをライトとダーク、幅 1000・1280・1600 で撮って確かめる（[.claude/rules/ui.md](.claude/rules/ui.md)）
+4. Conventional Commits でコミット（[.claude/rules/commits.md](.claude/rules/commits.md)）
+
+## Coding Guidelines (Quick Reference)
+
+- [.claude/rules/commits.md](.claude/rules/commits.md) - コミットメッセージ形式
+- [.claude/rules/coding-style.md](.claude/rules/coding-style.md) - TypeScript / React の書き方
+- [.claude/rules/ui.md](.claude/rules/ui.md) - 画面の基準と、出す前の自己レビュー
+- [.claude/rules/adr.md](.claude/rules/adr.md) - 判断の記録（ADR）と、コードとのつなぎ方
+- [CONTRIBUTING.md](CONTRIBUTING.md) - 公開リポジトリとして守ること（実データを入れない、漏洩の検査）
+
+No emojis in CLAUDE.md or `.claude/` files.
+
+---
+
+## 構成
+
+```txt
+node/                 Node の側（CLI・データフォルダの読み書き・書き出し・編集モードのサーバー）
+  cli.ts              CLI の入口（pnpm chiken）
+  serve.ts            編集モードのサーバー（chiken serve --edit）
+  root/               データフォルダを読む（read.ts）、書き換えのトランザクション（tx.ts）、点検（check.ts）、書き換えの命令（ops.ts）
+  export/             書き出し: Payload の組み立て（payload.ts）、組織向けの書き換え（org.ts）、写真（photos.ts）、
+                      図の座標（flow.ts）、画面のビルド（app.ts）、書き出し（build.ts）、レポート（report.ts）、zip（release.ts）
+  lib/                リポジトリの位置（paths.ts）、cue の呼び出し（cue.ts）
+src/                  画面（React）。1 枚の HTML にビルドする
+  App.tsx state.tsx edit.tsx   骨組み、画面の状態、編集モードの仕組み
+  model/              型から画面が引きやすい形への組み直し（map.ts）、インプットの語彙（source.ts）、図の座標の型（flow.ts）
+  views/              ページ（ホーム・インプット・知見・課題・アクション）
+  components/         部品。panel/（詳細の欄）、graph/（マップの図）、ui.tsx（共通の部品）
+schema/               ドメインモデル（model.cue）と参照の決まり（check.cue）
+architecture/         コードの構成要素と依存してよい向き。tools/arch.ts が検査する
+tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs、hooks/）
+test/                 スモークテスト（smoke.ts）と、架空の例のデータフォルダ（fixtures/root）
+docs/                 文書（docs/README.md に一覧）
+```
+
+## 常に効く前提
+
+- **リポジトリに実データを入れない。** 自分や勤め先の知見・課題・書き出した HTML・写真をコミットしない。例は架空の名前（Acme、Example Conf）で書く。`pnpm leaks` と pre-commit の hook が、手元の `.leakwords` の語を止める
+- **データフォルダの構造は使う人との約束。** 変えるときは ADR を書き、[docs/data-layout.md](docs/data-layout.md) と `test/fixtures/root` を直し、移し替えの手順を用意する
+- **組織向けは人に見せる。** 外すもの・言い換え・止める語は `chiken.yaml` の `org` と `node/export/org.ts` が持つ。規則を変えたら `pnpm test` の組織向けの確かめも直す
+
+## Local Context
+
+[CLAUDE.local.md](CLAUDE.local.md) が存在すれば読み込むこと。

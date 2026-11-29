@@ -1,0 +1,137 @@
+# ドメインモデル
+
+chiken が扱うものと、そのつながり。定義の正は [schema/model.cue](../schema/model.cue) で、下の図・用語・値の決まりは `pnpm diagram` がそこから書き出す。データフォルダから組み立てた地図は [schema/check.cue](../schema/check.cue) の決まりで参照の切れを検査する。ファイルとしての置き方は [data-layout.md](data-layout.md)。
+
+<!-- generated:start（pnpm diagram が書く。手で直さない） -->
+
+## 図
+
+```mermaid
+classDiagram
+  direction LR
+  class Context["コンテキスト"] {
+    名前
+    説明?
+  }
+  class ProblemArea["領域"] {
+    名前
+    説明
+  }
+  class Problem["課題"] {
+    出どころ : self / ai
+    名前
+    今の状態 : 一覧
+    気にしていること? : 一覧
+    自分の見立て? : 一覧
+    課題と見た理由?
+  }
+  class ProblemLink["課題のつながり"] {
+    種類 : pre / ease / same
+    理由
+  }
+  class Session["セッション"] {
+    日
+    時刻
+    呼び名
+    題?
+    登壇者?
+    聴いたか : はい / いいえ
+    概要?
+    持ち帰ったこと?
+    所感? : 一覧
+    資料の要点? : 一覧
+    資料? : 一覧
+  }
+  class Slide["資料"] {
+    題
+    置き場所
+    URL
+  }
+  class InsightSource["インプット"] {
+    名前
+    題?
+    まとまり?
+    媒体? : talk / article / video / podcast / book / paper / doc / note
+    受け取り方? : live / watched / read / skimmed
+    メモの種別? : research / plan / record
+    日付?
+    要点? : 一覧
+    リンク? : 一覧
+    URL?
+  }
+  class Insight["知見"] {
+    本文
+    話し手?
+    種類 : fact / impression
+    書き手 : self / external / ai
+    確かめられること?
+  }
+  class Action["アクション"] {
+    種類 : study / try / change
+    出どころ : self / ai
+    名前
+    効きそうな理由?
+    確かめること?
+    終わりの条件?
+    組織向けに出さない? : はい / いいえ
+    詳細?
+  }
+  class ActionLink["アクションのつながり"] {
+    種類 : pre / alt
+    理由
+  }
+  ProblemArea "*" --> "0..1" Context : コンテキスト
+  Problem "*" --> "1" ProblemArea : 領域
+  Problem "*" --> "0..1" Session : 気づいたセッション
+  ProblemLink "*" --> "1" Problem : 前にある課題
+  ProblemLink "*" --> "1" Problem : 後にある課題
+  InsightSource "*" --> "0..1" Session : セッション
+  Insight "*" --> "1" InsightSource : インプット
+  Insight "*" --> "*" Problem : 手がかりになる課題
+  Action "*" --> "1" Problem : 主な課題
+  Action "*" --> "*" Problem : あわせて進む課題
+  Action "*" --> "*" Insight : 根拠の知見
+  ActionLink "*" --> "1" Action : 前のアクション
+  ActionLink "*" --> "1" Action : 後のアクション
+```
+
+## 用語
+
+| もの | 意味 |
+| :- | :- |
+| コンテキスト | 課題が属する組織・プロジェクト（会社、個人の開発など）。1 つのデータフォルダに複数置け、領域はどれかのコンテキストに属する。知見はコンテキストをまたいで使える |
+| 領域 | 課題の分類。アーキテクチャと API、データベースなど |
+| 課題 | コンテキストの中で、自分が感じるもの、または AI が提案するもの |
+| 課題のつながり | 課題どうしの前後の関係。AI が推論したつながりも、採ったものとして扱う |
+| セッション | イベントの中で日と時刻を持つ登壇（聴いていないものも含む） |
+| 資料 | セッションの公開された資料（Speaker Deck など） |
+| インプット | 知見が書かれている場所 |
+| 知見 | インプットから受け取ったもの。事実・事例・数字（fact）と、自分の受け止め（impression、所感）がある |
+| アクション | 課題に対して次にやること。調べる・試す・変える |
+| アクションのつながり | やることの段取り。課題のつながりとは独立に持つ |
+
+## 値の決まり
+
+| もの | 項目 | 値 | 意味 |
+| :- | :- | :- | :- |
+| 課題 | 出どころ | `self` / `ai` | 出どころ: 自分が感じたもの（self）か、AI の提案（ai）か |
+| 課題のつながり | 種類 | `pre` / `ease` / `same` | 前提になる（pre）・進めると楽になる（ease）・同じ形（same） |
+| インプット | 媒体 | `talk` / `article` / `video` / `podcast` / `book` / `paper` / `doc` / `note` | 媒体と受け取り方（src/model/source.ts）。画面の並びの区分は、こことメモの種別から決める |
+| インプット | 受け取り方 | `live` / `watched` / `read` / `skimmed` |  |
+| インプット | メモの種別 | `research` / `plan` / `record` | メモ（note）の種別 |
+| 知見 | 種類 | `fact` / `impression` | 事実（fact）か所感（impression）か |
+| 知見 | 書き手 | `self` / `external` / `ai` | 書き手: 自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai） |
+| アクション | 種類 | `study` / `try` / `change` | 踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える） |
+| アクション | 出どころ | `self` / `ai` | 出どころ: 自分が感じたもの（self）か、AI の提案（ai）か |
+| アクションのつながり | 種類 | `pre` / `alt` | 前に要る（pre）・どちらか（alt）。alt は向きを持たない |
+
+<!-- generated:end -->
+
+## 決めたこと
+
+- **出どころは 2 つ** : 課題もアクションも、自分が感じたものか、AI の提案か。AI が補ったり推測したりしたものは、すべて提案として扱う
+- **課題のつながりは出どころを持たない** : 課題どうしの前後は推論を含むが、採ったものとして扱う
+- **アクションは課題と N : N** : アクションは主な課題を 1 つ持ち、あわせて進む課題を持てる。一覧は主な課題の下に 1 回だけ並べ、あわせて進む課題は詳細の欄に出す
+- **知見は事実と所感に分ける** : インプットの事実・事例・数字は事実（fact）、自分の受け止めは所感（impression）。書き手は自分・外部（登壇者・資料・記事）・AI の提案の 3 つ
+- **アクションのつながりは 2 種類** : 前に要る（段取りの順序）と、どちらか（代わりの案）。課題のつながりとは独立に持つ
+- **コンテキストは領域の上に置く** : 1 つのデータフォルダに複数のコンテキスト（組織・プロジェクト）を置き、領域はどれかのコンテキストに属する。知見はコンテキストをまたいで使える

@@ -1,0 +1,3 @@
+#!/bin/sh
+# コミットしようとしている変更に、公開してはいけない語が入っていないかを確かめる（tools/leaks.ts）
+exec pnpm -s leaks --staged

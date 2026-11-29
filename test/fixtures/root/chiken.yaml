@@ -1,0 +1,25 @@
+name: chiken
+title: 課題から見る知見（検査用）
+lead: CI で使う小さなデータフォルダ。
+org:
+  title: Example Conf の知見まとめ
+  subtitle: 検査用
+  lead: 検査用の組織向けの書き出し。
+  replace:
+    - [(?i)(?<!日)本人, 参加者]
+  forbid: [private/, file://]
+exports:
+  - name: all-self
+    audience: self
+    title: chiken
+    subtitle: すべてのインプット
+    problems: all
+    out: exports/all-self.html
+  - name: conf-org
+    audience: org
+    title: Example Conf の知見まとめ
+    subtitle: 検査用
+    sources: [conf]
+    problems: all
+    firsthand: true
+    out: exports/conf-org.html

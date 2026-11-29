@@ -1,0 +1,33 @@
+package arch
+
+externals: [...#External] & [
+	{id: "root", name: "データフォルダ", sum: "chiken.yaml・コンテキストと領域・どこから手を付けるか（priority.md）・課題・アクション・インプットのノート（知見を含む）・会場の写真。Markdown のフォルダ"},
+	{id: "self-html", name: "個人向けの地図", sum: "1 枚の HTML。データフォルダの exports/ に書き出し、自分で開く"},
+	{id: "org-zip", name: "配る zip", sum: "組織向けの地図（index.html）と、AI に読ませる Markdown のレポート", links: [{to: "reader", label: "開く・AI に読ませる"}]},
+	{id: "reader", name: "読む人と AI", sum: "チームの人がブラウザで地図を開き、各自の AI にレポートを読ませる"},
+]
+
+components: [...#Component] & [
+	{id: "chiken", kind: "system", name: "chiken", sum: "データフォルダを読み書きし、地図とレポートを書き出す道具", paths: [], dependsOn: []},
+
+	// ---- Node の側（node/） ----
+	{id: "lib", kind: "container", parent: "chiken", name: "共通", sum: "リポジトリと作業場所の位置、cue の呼び出しと地図の検査", paths: ["node/lib/*.ts"], dependsOn: ["model"]},
+	{id: "data", kind: "container", parent: "chiken", name: "データフォルダの読み書き", sum: "データフォルダを読んで地図（MapData）を組み立て、書き換えをトランザクションにまとめ、点検し、エラーなら戻す", paths: ["node/root/*.ts"], dependsOn: ["model", "lib"], flows: [{to: "root", label: "読む・frontmatter を書き換える", dir: "out"}]},
+	{id: "build", kind: "container", parent: "chiken", name: "書き出し", sum: "書き出しの範囲で絞り、組織向けに書き換え、写真を割り当て、図の座標を ELK で決め、画面を 1 枚の HTML にし、組織向けのレポートと zip を作る", paths: ["node/export/*.ts"], dependsOn: ["model", "lib", "data"], flows: [{to: "self-html", label: "個人向けを書き出す", dir: "out"}, {to: "org-zip", label: "組織向けを zip にまとめる", dir: "out"}]},
+	{id: "server", kind: "container", parent: "chiken", name: "編集モードのサーバー", sum: "画面を手元（127.0.0.1）で開き、データを渡し、画面から頼まれた書き換えを CLI と同じトランザクションでデータフォルダに書き戻す", paths: ["node/serve.ts"], dependsOn: ["build", "data"]},
+	{id: "cli", kind: "container", parent: "chiken", name: "CLI", sum: "データフォルダの一覧・検索・追加・つながり・名前・削除・点検と、書き出し・配布・編集モードの入口。AI はここからデータフォルダを扱う", paths: ["node/cli.ts"], dependsOn: ["build", "server", "data"]},
+	{id: "schema", kind: "container", parent: "chiken", name: "データの定義", sum: "データフォルダから組み立てた地図の形と参照の決まり。CUE", paths: ["schema/*.cue"], dependsOn: []},
+	{id: "devtools", kind: "container", parent: "chiken", name: "開発の道具と検査", sum: "ドメインモデルの図、構造のモデルの検査と図、ADR の索引、ロゴ、スモークテスト", paths: ["tools/*.ts", "tools/*.mjs", "architecture/*.cue", "test/*.ts"], dependsOn: []},
+
+	// ---- 画面 ----
+	{id: "app", kind: "container", parent: "chiken", name: "画面", sum: "1 枚の HTML の中で動く React の画面", paths: [], dependsOn: []},
+	{id: "shell", kind: "component", parent: "app", name: "骨組み", sum: "入口、上部のバー、ホーム、色の切り替え、全体のスタイル", paths: ["src/main.tsx", "src/App.tsx", "src/views/HomeView.tsx", "src/components/TopBar.tsx", "src/components/ThemeSwitch.tsx", "src/index.css", "src/virtual.d.ts"], dependsOn: ["state", "model", "panel", "parts", "issues", "sources", "edit"]},
+	{id: "state", kind: "component", parent: "app", name: "画面の状態", sum: "表示・選択・絞り込み・開閉・履歴を 1 か所で持つ", paths: ["src/state.tsx"], dependsOn: ["model"]},
+	{id: "model", kind: "component", parent: "app", name: "データの読み方", sum: "地図（MapData）と書き出しのデータ（Payload）の型、インプットの語彙、画面が引きやすい形への組み直し（マップの層の計算を含む）", paths: ["src/types.ts", "src/model/*.ts"], dependsOn: []},
+	{id: "issues", kind: "component", parent: "app", name: "課題の側の表示", sum: "課題の側の概要と、課題とアクションのリスト・ボード・マップ", paths: ["src/views/ProblemHomeView.tsx", "src/views/ProblemListView.tsx", "src/views/ProblemBoardView.tsx", "src/views/ProblemMapView.tsx", "src/views/ActionsView.tsx", "src/views/ActionMapView.tsx", "src/components/ProblemCard.tsx", "src/components/ViewBar.tsx", "src/components/graph/*.ts", "src/components/graph/*.tsx"], dependsOn: ["blocks", "state", "model", "parts"]},
+	{id: "sources", kind: "component", parent: "app", name: "インプットの側の表示", sum: "インプットの側の概要（まとまりの表紙かライブラリ）、インプットの一覧（時の順）、知見の一覧", paths: ["src/views/SourceHomeView.tsx", "src/views/SourcesView.tsx", "src/views/InsightsView.tsx"], dependsOn: ["blocks", "state", "model", "parts"]},
+	{id: "panel", kind: "component", parent: "app", name: "詳細の欄", sum: "課題・インプット・アクション・セッションの詳細。アクションの詳細は Markdown と構成図を描く", paths: ["src/components/panel/*.tsx", "src/components/Markdown.tsx"], dependsOn: ["blocks", "state", "model", "parts", "edit"]},
+	{id: "blocks", kind: "component", parent: "app", name: "共通の表示", sum: "詳細の欄・アクションの詳細・セッションの一覧で共通に使う、知見の一覧・課題へのリンク・アクションの行・写真の拡大", paths: ["src/components/blocks.tsx", "src/components/ActionRow.tsx", "src/components/Lightbox.tsx"], dependsOn: ["state", "model", "parts", "edit"]},
+	{id: "edit", kind: "component", parent: "app", name: "編集の部品", sum: "編集モードでデータをサーバーから読み、つながりと種類を付け外しする。書き出した HTML では使わない", paths: ["src/edit.tsx", "src/components/EditControls.tsx"], dependsOn: ["state", "model", "parts"]},
+	{id: "parts", kind: "component", parent: "app", name: "部品", sum: "ボタン、バッジ、チップなどの共通の部品と、表示の色の読み書き。画面の状態を持たない", paths: ["src/components/ui.tsx", "src/components/theme.ts", "src/components/Logo.tsx"], dependsOn: ["model"]},
+]

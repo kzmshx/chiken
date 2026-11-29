@@ -1,0 +1,232 @@
+// データフォルダ（docs/data-layout.md）を読んで、画面とレポートが使う形（MapData とまとめ）に組み立てる。
+// データフォルダは Markdown だけで、ここで組み立てたものは派生物である。
+
+import fs from 'node:fs';
+import path from 'node:path';
+import YAML from 'yaml';
+import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, Summary } from '../../src/types';
+
+export interface RootConfig {
+  name: string;
+  title: string;
+  lead: string;
+  linkBase?: string; // wiki リンクのパスの起点（データフォルダからの相対）。既定は ..
+
+  org: {
+    title: string; subtitle: string; lead: string;
+    areaSum?: Record<string, string>; priorityText?: string[];
+    replace: [string, string][]; forbid: string[];
+  };
+  exports: ExportConf[];
+}
+
+export interface ExportConf {
+  name: string;
+  audience: 'self' | 'org';
+  title: string;
+  subtitle: string;
+  sources?: string[];
+  problems?: 'all' | 'linked';
+  firsthand?: boolean; // 自分で聴いた・観た・読んだインプットだけにする（受け取り方が skimmed のものを外す）
+  out: string;
+  release?: { name: string; title: string; version: string };
+  contexts?: string[]; // 課題をコンテキストで絞る（areas.md の contexts の ID）。省略はすべて
+  start?: 'sources' | 'problems'; // どちらの側を先に開くか。既定は、sources を絞った書き出しが sources、絞らないものが problems
+}
+
+export interface Collection {
+  id: string;
+  kind: string; // まとまりの種類（event・series・book）
+  type?: string; // イベントの種別（conference・meetup など）
+  dates?: string[]; // 開かれた日（イベント）
+  dir: string; // データフォルダからの相対
+  name: string;
+  days?: Record<string, string>;
+  sessionMinutes?: number;
+  photos?: string; // まとまりからの相対
+  summary?: Summary;
+}
+
+export interface Root {
+  root: string;
+  config: RootConfig;
+  collections: Collection[];
+  map: MapData;
+  share: { problems: Set<string>; insights: Set<string> }; // share: self の課題と知見（アクションは Action.personal）
+  shareValues: [string, string][]; // 書かれた共有範囲の値（ID と値）
+  sourceOf: Map<string, string>; // インプットの id → まとまりの id（まとまりのないインプットは自分の id）
+  files: Map<string, string>; // 課題・アクション・インプット・まとまりの id → ファイルの絶対パス
+}
+
+// wiki リンク（[[パス]]）のパスの起点。chiken.yaml の linkBase（データフォルダからの相対）で決め、既定はデータフォルダの 1 つ上。
+// エディタ固有の設定フォルダには頼らない
+export function linkRoot(root: string, config?: Pick<RootConfig, 'linkBase'>): string {
+  const c = config ?? (YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as RootConfig);
+  return path.resolve(root, c.linkBase ?? '..');
+}
+
+// データフォルダの中の構造の名前。中身のファイル名は日本語でよいが、構造は英語にそろえる（データフォルダがどこに何個できても同じ形で読めるように）
+export const LAYOUT = {
+  config: 'chiken.yaml',
+  areas: 'areas.md',
+  priority: 'priority.md',
+  problems: 'problems',
+  actions: 'actions',
+  sources: 'sources',
+  exports: 'exports',
+} as const;
+
+type Fm = Record<string, unknown>;
+export function readMd(file: string): { fm: Fm; body: string } {
+  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const m = /^---\n([\s\S]*?)\n---\n?/.exec(text);
+  if (!m) return { fm: {}, body: text };
+  return { fm: (YAML.parse(m[1]) ?? {}) as Fm, body: text.slice(m[0].length) };
+}
+export const mdFiles = (dir: string): string[] => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.md')).map((f) => path.join(dir, f)) : []);
+const title = (body: string) => /^#\s+(.+)$/m.exec(body)?.[1].trim() ?? '';
+// 本文の「## 見出し」の下を取る。箇条なら行の配列、文章ならそのまま
+function section(body: string, h: string): string | undefined {
+  const m = new RegExp(`^## ${h}\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(body);
+  const t = m?.[1].trim();
+  return t || undefined;
+}
+const bullets = (t?: string) => (t ? t.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2).trim()) : undefined);
+// 必須の項目。なければ、どのファイルの何が足りないかを出して止める
+const need = (v: unknown, file: string, key: string): string => {
+  if (v === undefined || v === null || v === '') throw new Error(`${file}: frontmatter に ${key} がない`);
+  return String(v);
+};
+const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
+const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : undefined);
+
+export function readRoot(root: string): Root {
+  const config = YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as RootConfig;
+  const share = { problems: new Set<string>(), insights: new Set<string>() };
+  const shareValues: [string, string][] = []; // 書かれた共有範囲の値（点検で self・org 以外を止める）
+  const files = new Map<string, string>();
+
+  const areasFm = readMd(path.join(root, LAYOUT.areas)).fm;
+  // コンテキスト（課題が属する組織・プロジェクト）。領域はどれかのコンテキストに属する。コンテキストを書かなければ、コンテキストは 1 つとみなす
+  const contexts = ((areasFm.contexts as Fm[] | undefined) ?? []).map((c) => ({ id: String(c.id), name: String(c.name), ...(c.sum ? { sum: String(c.sum) } : {}) }));
+  if (!Array.isArray(areasFm.areas)) throw new Error(`${path.join(root, LAYOUT.areas)}: frontmatter に areas がない`);
+  const problemAreas = (areasFm.areas as ProblemArea[]).map((a) => ({ id: a.id, name: a.name, sum: a.sum, ...(a.context ? { context: String(a.context) } : {}) }));
+
+  const problems: Problem[] = [];
+  const problemLinks: ProblemLink[] = [];
+  for (const f of mdFiles(path.join(root, LAYOUT.problems)).sort()) {
+    const { fm, body } = readMd(f);
+    const id = need(fm.id, f, 'id');
+    files.set(id, f);
+    if (fm.share !== undefined) shareValues.push([id, String(fm.share)]);
+    if (fm.share === 'self') share.problems.add(id);
+    const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], name: title(body), now: bullets(section(body, '今の状態')) ?? [] };
+    const concern = bullets(section(body, '気にしていること'));
+    const own = bullets(section(body, '自分の見立て'));
+    const why = section(body, 'なぜ課題と見たか');
+    if (concern) p.concern = concern;
+    if (own) p.own = own;
+    if (why) p.why = why;
+    if (fm.session) p.session = String(fm.session);
+    problems.push(p);
+    for (const l of (fm.before as { id: string; kind: ProblemLink['kind']; reason: string }[] | undefined) ?? []) problemLinks.push({ up: l.id, down: id, kind: l.kind, reason: l.reason });
+  }
+
+  const actions: Action[] = [];
+  const actionLinks: ActionLink[] = [];
+  for (const f of mdFiles(path.join(root, LAYOUT.actions)).sort()) {
+    const { fm, body } = readMd(f);
+    const id = need(fm.id, f, 'id');
+    files.set(id, f);
+    // 詳細を書いたアクションかどうかは、「手順」の見出しがあるかで決める。ないものは見出し 3 つだけの短い形
+    const detailed = /^## 手順/m.test(body);
+    const a: Action = { id, kind: fm.kind as Action['kind'], origin: fm.origin as Action['origin'], name: title(body), problem: String(fm.problem) };
+    const also = arr(fm.also);
+    const basis = arr(fm.basis);
+    if (also) a.also = also;
+    if (basis) a.basis = basis;
+    const check = section(body, '確かめること');
+    const done = section(body, '終わりの条件');
+    const why = section(body, '効きそうな理由');
+    if (why) a.why = why;
+    if (check) a.check = check;
+    if (done) a.done = done;
+    if (fm.share !== undefined) shareValues.push([id, String(fm.share)]);
+    if (fm.share === 'self') a.personal = true;
+    if (detailed) a.doc = body.replace(/<!--[\s\S]*?-->/g, '').trim().replace(/^#\s.*\n+/, '').trim();
+    actions.push(a);
+    for (const l of (fm.needs as { id: string; kind: ActionLink['kind']; reason: string }[] | undefined) ?? []) actionLinks.push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
+  }
+
+  // インプット: まとまり（_index.md のあるフォルダ）と、その中のノート。まとまりのないインプットのノート
+  const collections: Collection[] = [];
+  const sessions: Session[] = [];
+  const insightSources: InsightSource[] = [];
+  const insights: Insight[] = [];
+  const sourceOf = new Map<string, string>();
+  const indexFiles = mdFiles(path.join(root, LAYOUT.sources)).filter((f) => path.basename(f) === '_index.md');
+  const collectionDirs = new Map(indexFiles.map((f) => [path.dirname(f), readMd(f).fm]));
+  for (const [dir, fm] of collectionDirs) {
+    files.set(String(fm.id), path.join(dir, '_index.md'));
+    collections.push({ id: String(fm.id), kind: String(fm.kind ?? 'event'), type: str(fm.type), dates: arr(fm.dates), dir: path.relative(root, dir), name: String(fm.name), days: fm.days as Record<string, string>, sessionMinutes: fm.sessionMinutes as number, photos: str(fm.photos), summary: fm.summary as Summary });
+  }
+  const collectionOf = (f: string) => [...collectionDirs.entries()].find(([dir]) => f.startsWith(dir + path.sep));
+  for (const f of mdFiles(path.join(root, LAYOUT.sources)).filter((x) => path.basename(x) !== '_index.md').sort()) {
+    const { fm } = readMd(f);
+    if (!fm.id) continue;
+    const sid = String(fm.id);
+    files.set(sid, f);
+    // まとまりの中で日と時刻を持つ登壇だけを、セッションとして扱う。セッションの ID はインプットの ID と同じ（まとまりをまたいでも重ならない）
+    const medium = String(fm.medium ?? 'article');
+    const b = collectionOf(f);
+    const isSession = medium === 'talk' && !!b && fm.day !== undefined;
+    sourceOf.set(sid, b ? String(b[1].id) : sid);
+    const short = sid.split('/').pop()!;
+    if (isSession) {
+      const s: Session = { id: sid, day: Number(fm.day), time: String(fm.time), name: String(fm.org ?? short), attended: fm.taken === 'live' || fm.taken === 'watched' };
+      if (fm.title) s.title = String(fm.title);
+      if (fm.who) s.who = String(fm.who);
+      if (fm.sum) s.sum = String(fm.sum);
+      if (fm.take) s.take = String(fm.take);
+      const notes = arr(fm.notes);
+      const points = arr(fm.points);
+      if (notes) s.notes = notes;
+      if (points) s.points = points;
+      if (Array.isArray(fm.slides) && fm.slides.length) s.slides = fm.slides as Session['slides'];
+      sessions.push(s);
+    }
+    const src: InsightSource = { id: sid, label: String(fm.org ?? (isSession ? short : fm.title ?? short)), medium: medium as InsightSource['medium'] };
+    if (isSession) src.session = sid;
+    if (b) src.collection = String(b[1].id);
+    if (medium === 'note' && fm.type) src.noteType = String(fm.type);
+    if (fm.taken) src.taken = String(fm.taken) as InsightSource['taken'];
+    if (fm.date) src.date = String(fm.date);
+    if (!isSession) {
+      if (fm.title) src.title = String(fm.title);
+      const points = arr(fm.points);
+      if (points) src.points = points;
+      if (Array.isArray(fm.slides) && fm.slides.length) src.links = fm.slides as Session['slides'];
+    }
+    if (fm.url) src.url = String(fm.url);
+    // 知見がまだないインプットも入れる（取り込んだばかりの記事も、インプットに出す）
+    insightSources.push(src);
+    const list = (fm.insights as Fm[] | undefined) ?? [];
+    for (const i of list) {
+      const ins: Insight = { id: `${sid}#${i.n}`, source: sid, text: String(i.text), kind: i.kind as Insight['kind'], author: i.author as Insight['author'], problems: arr(i.problems) ?? [] };
+      if (i.who) ins.who = String(i.who);
+      if (i.verify) ins.verify = String(i.verify);
+      if (i.share !== undefined) shareValues.push([ins.id, String(i.share)]);
+      if (i.share === 'self') share.insights.add(ins.id);
+      insights.push(ins);
+    }
+  }
+
+  const prio = fs.existsSync(path.join(root, LAYOUT.priority)) ? readMd(path.join(root, LAYOUT.priority)).fm : undefined;
+  const map: MapData = {
+    title: config.title,
+    lead: config.lead,
+    priorityNote: prio ? { up: arr(prio.up) ?? [], down: arr(prio.down) ?? [], text: arr(prio.text) ?? [] } : undefined,
+    contexts, problemAreas, problems, problemLinks, sessions, insightSources, insights, actions, actionLinks,
+  };
+  return { root, config, collections, map, share, shareValues, sourceOf, files };
+}

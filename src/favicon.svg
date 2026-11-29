@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- chiken のロゴ。比の決め方は docs/logo.md。tools/logo.mjs で組み立てたもの -->
+  <style>.bg{fill:#1f1f1f}.fg{fill:#f5f5f4}.ln{stroke:#f5f5f4}@media (prefers-color-scheme: dark){.bg{fill:#f5f5f4}.fg{fill:#1f1f1f}.ln{stroke:#1f1f1f}}</style>
+  <rect class="bg" width="64" height="64" rx="14.3"/>
+  <path class="ln" d="M17.7 20.9 L32 38.6 L46.3 20.9" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="17.7" cy="20.9" r="5.5" fill="#4b8bf5"/>
+  <circle cx="46.3" cy="20.9" r="5.5" fill="#f2994a"/>
+  <circle class="fg" cx="32" cy="38.6" r="8.9"/>
+</svg>

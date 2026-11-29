@@ -1,0 +1,82 @@
+// データフォルダ（docs/data-layout.md）を読み、chiken.yaml の exports の HTML を書き出す。
+//
+//   pnpm chiken --root <データフォルダ> build [<書き出しの名前>]
+//
+// データフォルダは Markdown だけで、地図（MapData）はここで組み立てる（node/root/read.ts）。組み立てたものは cue vet で検査する。
+// 会場の写真はまとまりごとに撮影時刻でセッションに割り当て、縮小画像と大きい画像を写真のフォルダの thumbs/ に書いて、HTML からの相対パスで読む。
+// 組織向けは、zip の中身（レポート・index.html・写真）を .cache/report-<名前>/ に書く（ADR-0010）。
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { writeReport } from './report';
+import type { Payload } from '../../src/types';
+import { readRoot } from '../root/read';
+import { vetMap } from '../lib/cue';
+import { CACHE, REPO } from '../lib/paths';
+import { leaked } from './org';
+import { makePayload } from './payload';
+import { preparePhotos } from './photos';
+import { buildApp } from './app';
+
+
+// ---- ビルド ----
+
+async function buildOne(payload: Payload, outFile: string, forbid: string[]): Promise<string> {
+  const html = await buildApp({ payload, title: payload.title, key: payload.audience });
+  if (forbid.length) {
+    const text = html.replace(/data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]+/g, '');
+    const leak = leaked(forbid, text);
+    if (leak.length) {
+      const where = leak.map((w) => { const i = text.toLowerCase().indexOf(w.toLowerCase()); return `${w}: …${text.slice(Math.max(0, i - 80), i + 40)}…`; });
+      throw new Error(`組織向けの HTML に残っている:\n${where.join('\n')}`);
+    }
+  }
+  fs.writeFileSync(outFile, html);
+  console.log(`${path.basename(outFile)}  ${(html.length / 1024 / 1024).toFixed(1)} MB`);
+  return html;
+}
+
+// chiken.yaml の exports を書き出す。only を渡したら、その名前の書き出しだけ
+export async function buildExports(root: string, only?: string) {
+  if (!fs.existsSync(path.join(root, 'chiken.yaml'))) throw new Error(`chiken.yaml がない。chiken のデータフォルダを渡す: ${root}`);
+  const v = readRoot(root);
+  vetMap(v.map);
+  const photoOf = await preparePhotos(v);
+
+  const targets = v.config.exports.filter((x) => !only || x.name === only);
+  if (only && !targets.length) throw new Error(`書き出しがない: ${only}（chiken.yaml の exports: ${v.config.exports.map((x) => x.name).join(', ')}）`);
+  for (const e of targets) {
+    const org = e.audience === 'org';
+    const out = path.resolve(root, e.out);
+    const outDir = path.dirname(out);
+    fs.mkdirSync(outDir, { recursive: true });
+    // 写真は HTML からの相対パスで読む
+    const { payload, map: m, used } = await makePayload(v, e, photoOf, (abs) => path.relative(outDir, abs));
+    if (org) {
+      const probe = JSON.stringify({ ...payload, map: { ...m, sessions: m.sessions.map((s) => ({ ...s, photos: [] })) } });
+      const leak = leaked(v.config.org.forbid, probe);
+      if (leak.length) {
+        const where = leak.map((w) => { const i = w.startsWith('(?i)') ? probe.search(new RegExp(w.slice(4), 'i')) : probe.toLowerCase().indexOf(w.toLowerCase()); return `${w}: …${probe.slice(Math.max(0, i - 60), i + 40)}…`; });
+        throw new Error(`組織向けのデータに残っている:\n${where.join('\n')}`);
+      }
+    }
+    const html = await buildOne(payload, out, org ? v.config.org.forbid : []);
+    if (org) {
+      // zip の中身: レポートと index.html と写真。写真は assets/ の下に写し、HTML の中のパスをそこへ向ける
+      const dir = path.join(CACHE, `report-${e.name}`);
+      writeReport(dir, { ...m, flow: undefined, sessions: m.sessions.map(({ photos: _p, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])), fs.readFileSync(path.join(REPO, 'schema', 'model.cue'), 'utf8'));
+      const text = fs.readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith('.md') || String(f).endsWith('.json')).map((f) => fs.readFileSync(path.join(dir, String(f)), 'utf8')).join('\n');
+      const leak = leaked(v.config.org.forbid, text);
+      if (leak.length) throw new Error(`組織向けのレポートに残っている: ${leak.join(', ')}`);
+      let site = html;
+      fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
+      for (const f of used) {
+        fs.copyFileSync(f, path.join(dir, 'assets', path.basename(f)));
+        site = site.split(JSON.stringify(path.relative(outDir, f)).slice(1, -1)).join(`assets/${path.basename(f)}`);
+      }
+      fs.writeFileSync(path.join(dir, 'index.html'), site);
+      if (e.release) fs.writeFileSync(path.join(dir, 'release.json'), JSON.stringify(e.release, null, 2));
+      console.log(`zip の中身: ${path.relative(REPO, dir)}（写真 ${used.size / 2} 枚）`);
+    }
+  }
+}

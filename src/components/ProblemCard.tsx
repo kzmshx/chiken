@@ -1,0 +1,46 @@
+// 課題のカード。ボードとマップで同じものを使う。compact はマップの決まった高さの形。
+
+import { ArrowRightFromLine, ArrowRightToLine, Lightbulb, ListChecks } from 'lucide-react';
+import { useStore } from '../state';
+import { type PRef } from '../model/map';
+import { AiMark, CodePill, cx } from './ui';
+
+export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim?: boolean; ring?: boolean; compact?: boolean; className?: string }) {
+  const { m, sel, select, setHover } = useStore();
+  const active = (sel.k === 'problem' && sel.id === r.p.id) || (sel.k === 'cell' && sel.p === r.p.id);
+  const nh = m.insightsOf(r.p.id).length;
+  const nc = m.actionsOf(r.p.id).length + m.actionsAlso(r.p.id).length;
+  const nDown = m.below(r.p.id).size;
+  const nUp = m.above(r.p.id).size;
+  return (
+    <button
+      type="button"
+      id={`pc-${r.p.id}`}
+      onClick={() => select({ k: 'problem', id: r.p.id })}
+      onMouseEnter={() => setHover(r.p.id)}
+      onMouseLeave={() => setHover(null)}
+      aria-pressed={active}
+      className={cx(
+        'grid w-full grid-rows-[auto_1fr_auto] content-between gap-1.5 rounded-xl border bg-surface px-4 py-3 text-left transition-[opacity,border-color,box-shadow]',
+        r.p.origin === 'self' ? 'border-solid' : 'border-dashed',
+        active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : ring ? 'border-ink2 bg-sunken' : 'border-axis/70',
+        !active && 'hover:border-ink hover:shadow-[0_2px_10px_var(--ring)]',
+        dim && !active && 'opacity-70',
+        compact ? 'h-[148px]' : 'min-h-[124px]',
+        className,
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-2 overflow-hidden">
+        <CodePill code={r.p.id} ci={r.ci} />
+        {r.p.origin !== 'self' && <AiMark />}
+      </span>
+      <span className={cx('text-[14px] font-semibold leading-[1.5] [word-break:auto-phrase]', compact ? 'line-clamp-3 h-[63px] overflow-hidden' : 'line-clamp-3')} title={r.p.name}>{r.p.name}</span>
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
+        <span className="inline-flex items-center gap-1" title={`手がかりになる知見 ${nh} 件`}><Lightbulb size={13} strokeWidth={2} />{compact ? nh : `知見 ${nh}`}</span>
+        <span className="inline-flex items-center gap-1" title={`アクション ${nc} 件`}><ListChecks size={13} strokeWidth={2} />{compact ? nc : `アクション ${nc}`}</span>
+        {nUp > 0 && <span className="inline-flex items-center gap-1" title={`この課題の前にある課題 ${nUp} 件（間接のものも含む）`} aria-label={`前にある課題 ${nUp} 件`}><ArrowRightToLine size={13} strokeWidth={2} />{nUp}</span>}
+        {nDown > 0 && <span className="inline-flex items-center gap-1" title={`この課題の後に続く課題 ${nDown} 件（間接のものも含む）`} aria-label={`後に続く課題 ${nDown} 件`}><ArrowRightFromLine size={13} strokeWidth={2} />{nDown}</span>}
+      </span>
+    </button>
+  );
+}

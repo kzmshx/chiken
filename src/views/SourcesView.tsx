@@ -1,0 +1,230 @@
+// インプットの表示。新しい月から順に、まとまり（カンファレンス・ミートアップなど）と、まとまりのないインプット（記事・動画・文書・メモ）を並べる。
+// まとまりの中のセッションは、聴いたものを日ごとに並べて概要・写真・持ち帰ったこと・知見が手がかりになる課題を出し、資料だけ読んだものはその後に短く並べる。
+// セッションでないインプット（調べたこと・構想のメモ・記録・記事）は 1 行ずつ並べ、押すと詳細の欄に知見が出る。
+
+import { useEffect, useRef, useState } from 'react';
+import { useStore } from '../state';
+import { CodePill, Count, cx, FilterSelect, PageToolbar, SearchBox } from '../components/ui';
+import { SOURCE_GROUP, type Model, type SourceGroup } from '../model/map';
+import { MEDIUM, TAKEN, type Medium, type Taken } from '../model/source';
+
+import type { InsightSource, Payload, Session } from '../types';
+
+export function SourcesView() {
+  const { p, m, sel, select, shared } = useStore();
+  const box = useRef<HTMLDivElement>(null);
+  const jumping = useRef(false);
+  // 押したセッションを一覧の上に寄せる。寄せている間は、スクロールに合わせた選択を止める
+  const pick = (id: string) => {
+    select({ k: 'session', id });
+    const el = box.current?.querySelector<HTMLElement>(`[data-sid="${id}"]`);
+    if (!el) return;
+    jumping.current = true;
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    window.setTimeout(() => { jumping.current = false; }, 700);
+  };
+  // 詳細の欄にセッションを出しているときだけ、一覧をスクロールすると上のほうに来たセッションに替える（履歴には積まない）。
+  // 課題や知見を開いているときに替えると、押したものがスクロールで消えるため
+  const selRef = useRef(sel);
+  selRef.current = sel;
+  useEffect(() => {
+    const root = box.current;
+    if (!root) return;
+    const io = new IntersectionObserver((entries) => {
+      if (jumping.current || selRef.current.k !== 'session') return;
+      const top = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      const sid = (top?.target as HTMLElement | undefined)?.dataset.sid;
+      if (sid) select({ k: 'session', id: sid }, { quiet: true });
+    }, { root, rootMargin: '-15% 0px -80% 0px', threshold: 0 });
+    root.querySelectorAll('[data-sid]').forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [select]);
+  // 開いたときにセッションが選ばれていたら、そこまでスクロールする
+  useEffect(() => {
+    if (sel.k !== 'session' && sel.k !== 'source') return;
+    const el = box.current?.querySelector<HTMLElement>(sel.k === 'session' ? `[data-sid="${sel.id}"]` : `[data-src="${sel.id}"]`);
+    if (el) { jumping.current = true; el.scrollIntoView({ block: 'start' }); window.setTimeout(() => { jumping.current = false; }, 300); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [q, setQ] = useState('');
+  const [medium, setMedium] = useState<Medium | ''>('');
+  const [taken, setTaken] = useState<Taken | ''>('');
+  const [coll, setColl] = useState('');
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  // 絞り込み。登壇（セッション）も、インプットとしての項目（媒体・受け取り方・まとまり・題）で当てる
+  const keep = (x?: InsightSource) => !!x && (!medium || x.medium === medium) && (!taken || x.taken === taken) && (!coll || (coll === '_none' ? !x.collection : x.collection === coll))
+    && words.every((w) => `${x.title ?? ''} ${x.label} ${m.sessions.get(x.session ?? '')?.title ?? ''} ${m.sessions.get(x.session ?? '')?.who ?? ''}`.toLowerCase().includes(w));
+  const filtered = !!(q || medium || taken || coll);
+  const all = groupSources(m, p);
+  const allTotal = all.reduce((n, g) => n + g.sessions.length + g.others.length, 0);
+  const groups = all
+    .map((g) => ({ ...g, sessions: g.sessions.filter((se) => keep(m.sourceOfSession(se.id))), others: g.others.filter(keep) }))
+    .filter((g) => g.sessions.length || g.others.length);
+  const total = groups.reduce((n, g) => n + g.sessions.length + g.others.length, 0);
+  const media = (Object.keys(MEDIUM) as Medium[]).filter((k) => m.sources.some((x) => x.medium === k));
+  return (
+    <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
+      <PageToolbar>
+        <SearchBox value={q} onChange={setQ} placeholder="題・会社・登壇者で探す" label="インプットを題・会社・登壇者で探す" />
+        {media.length > 1 && <FilterSelect label="媒体" all="媒体すべて" value={medium} onChange={setMedium} options={media.map((k) => [k, MEDIUM[k]])} />}
+        <FilterSelect label="受け取り方" all="受け取り方すべて" value={taken} onChange={setTaken} options={(Object.keys(TAKEN) as Taken[]).filter((k) => m.sources.some((x) => x.taken === k)).map((k) => [k, TAKEN[k]])} />
+        {(p.collections.length > 1 || m.sources.some((x) => !x.collection)) && <FilterSelect label="まとまり" all="まとまりすべて" value={coll} onChange={setColl} options={[...p.collections.map((b) => [b.id, b.name] as [string, string]), ['_none', 'まとまりに入っていないもの']]} />}
+        <Count n={filtered ? total : allTotal} total={allTotal} />
+      </PageToolbar>
+    <div ref={box} className="min-h-0 overflow-y-auto px-8 pb-12 pt-6">
+      {!groups.length && <p className="mx-auto max-w-[1100px] rounded-xl border border-dashed border-axis p-6 text-center text-ink2">当てはまるものはない。</p>}
+      {groups.map((g) => {
+        const S = g.sessions.filter((s) => s.attended);
+        const slides = g.sessions.filter((s) => !s.attended);
+        const days = [...new Set(S.map((s) => s.day))].sort();
+        return (
+          <div key={g.id} className="mx-auto mb-14 max-w-[1100px]">
+            {groups.length > 1 && g.month && g.month !== groups[groups.indexOf(g) - 1]?.month && (
+              <div className="mb-4 text-[14px] font-bold tabular-nums text-ink2">{g.month.replace('-', ' 年 ').replace(/^(\d+ 年 )0?(\d+)$/, '$1$2 月')}</div>
+            )}
+            {groups.length > 1 && (
+              <header className="mb-5 border-b border-hair pb-3">
+                <div className="text-[12px] font-semibold text-ink2">{g.kindLabel}</div>
+                <h2 className="text-[20px] font-bold leading-snug">{g.name}</h2>
+              </header>
+            )}
+      {days.map((day) => (
+        <section key={day} className="mx-auto mb-9 max-w-[1100px]">
+          <h3 className="mb-3.5 text-[16px] font-bold tracking-wide text-ink2">{day} 日目</h3>
+          <div className="grid gap-4">
+            {S.filter((s) => s.day === day).map((s) => {
+              const id = s.id;
+              const src = m.sourceOfSession(id);
+              const its = src ? m.order.filter((r) => m.insightsAt(src.id, r.p.id).length) : [];
+              const photos = s.photos ?? [];
+              const active = sel.k === 'session' && sel.id === id;
+              return (
+                <article
+                  key={id}
+                  data-sid={id}
+                  onClick={() => pick(id)}
+                  onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); pick(id); } }}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${s.title ?? s.name} の詳細を開く`}
+                  className={cx('grid scroll-mt-3 cursor-pointer grid-cols-[64px_1fr] gap-x-5 rounded-2xl border bg-surface px-6 py-5 transition-colors', active ? 'border-ink' : 'border-hair hover:border-axis')}
+                >
+                  <div className="pt-0.5 text-[14px] tabular-nums text-ink2">{s.time}{photos.length > 0 && <span className="mt-1 block text-[12px]" title="会場の写真。開くと詳細の欄に出る">写真 {photos.length}</span>}</div>
+                  <div className="min-w-0">
+                    <h3 className="text-[16px] font-bold leading-snug">{s.title ?? s.name}</h3>
+                    <div className="mb-3 mt-1 text-[12px] text-ink2">{[s.name, s.who].filter(Boolean).join('　')}</div>
+                    {s.sum && <p className="mb-3 text-[14px] leading-[1.85]">{s.sum}</p>}
+                    {its.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {its.map((r) => (
+                          <button
+                            key={r.p.id}
+                            type="button"
+                            title={`${r.area.name}: このセッションの知見 ${m.insightsAt(src!.id, r.p.id).length} 件`}
+                            onClick={(e) => { e.stopPropagation(); select({ k: 'cell', src: src!.id, p: r.p.id }); }}
+                            className="inline-flex h-7 items-center gap-1.5 rounded-[10px] border border-hair bg-page pl-1 pr-3 text-[12px] hover:border-axis"
+                          >
+                            <CodePill code={r.p.id} ci={r.ci} />
+                            {r.p.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      {slides.length > 0 && (
+        <section className="mx-auto mb-9 max-w-[1100px]">
+          <h3 className="mb-1 text-[16px] font-bold tracking-wide text-ink2">資料だけ読んだセッション</h3>
+          <p className="mb-4 text-[14px] text-ink2">{shared ? '聴いていないセッション。公開された資料へのリンクと要点' : '聴いていないが、公開された資料を読んで知見を拾ったセッション'}</p>
+          <div className="grid gap-2">
+            {slides.map((s) => {
+              const src = m.sourceOfSession(s.id);
+              const n = src ? m.insightsFrom(src.id).length : 0;
+              const active = sel.k === 'session' && sel.id === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  data-sid={s.id}
+                  onClick={() => pick(s.id)}
+                  className={cx('grid scroll-mt-3 grid-cols-[96px_1fr_auto] items-center gap-x-4 rounded-xl border bg-surface px-4 py-3 text-left transition-colors', active ? 'border-ink' : 'border-hair hover:border-axis')}
+                >
+                  <span className="text-[12px] tabular-nums text-ink2">{s.day} 日目　{s.time}</span>
+                  <span className="min-w-0"><span className="block truncate text-[14px] font-semibold">{s.name}</span>{s.title && <span className="block truncate text-[12px] text-ink2">{s.title}</span>}</span>
+                  <span className="whitespace-nowrap text-[12px] tabular-nums text-ink2">{n > 0 ? `知見 ${n}` : s.slides?.length ? '資料あり' : ''}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+            <SourceRows list={g.others} />
+          </div>
+        );
+      })}
+    </div>
+    </div>
+  );
+}
+
+type Group = { id: string; name: string; kindLabel: string; month: string; sessions: Session[]; others: InsightSource[] };
+
+// 時の順（新しい順）に並べたまとまり。まとまりは開かれた月に、まとまりのないインプットは月ごとに 1 つのまとまりにして並べる。
+// 日付のないインプットは最後に置く
+function groupSources(m: Model, p: Payload): Group[] {
+  const sessionOf = (s: Session) => m.sourceOfSession(s.id);
+  const out: Group[] = p.collections.map((b) => ({
+    id: b.id, name: b.name, kindLabel: [b.kindLabel, b.dates?.length ? (b.dates.length > 1 ? `${b.dates[0]}〜${b.dates.at(-1)!.slice(5)}` : b.dates[0]) : ''].filter(Boolean).join('・'), month: b.dates?.[0]?.slice(0, 7) ?? '',
+    sessions: m.d.sessions.filter((s) => sessionOf(s)?.collection === b.id),
+    others: m.sources.filter((x) => x.collection === b.id && !x.session),
+  }));
+  const loose = m.sources.filter((x) => (!x.collection || !p.collections.some((b) => b.id === x.collection)) && !x.session);
+  const months = [...new Set(loose.map((x) => x.date?.slice(0, 7) ?? ''))];
+  for (const mo of months) {
+    out.push({ id: `_loose-${mo}`, name: mo ? 'そのほかのインプット' : '日付のないインプット', kindLabel: '記事・動画・文書・メモ', month: mo, sessions: [], others: loose.filter((x) => (x.date?.slice(0, 7) ?? '') === mo) });
+  }
+  // 月の新しい順。日付のないものは最後。同じ月では、まとまりを先に置く
+  return out.filter((g) => g.sessions.length || g.others.length)
+    .sort((a, b) => (a.month === '' ? 1 : 0) - (b.month === '' ? 1 : 0) || b.month.localeCompare(a.month) || (a.id.startsWith('_') ? 1 : 0) - (b.id.startsWith('_') ? 1 : 0));
+}
+
+// セッションでないインプットを種類ごとに 1 行ずつ並べる
+function SourceRows({ list }: { list: InsightSource[] }) {
+  const { m, sel, select } = useStore();
+  if (!list.length) return null;
+  const order: SourceGroup[] = ['talk', 'research', 'plan', 'record', 'article', 'video', 'podcast', 'book', 'paper', 'doc'];
+  return (
+    <>
+      {order.filter((g) => list.some((x) => m.groupOf(x) === g)).map((g) => (
+        <section key={g} className="mb-9">
+          <h3 className="mb-3 text-[16px] font-bold tracking-wide text-ink2">{SOURCE_GROUP[g]}</h3>
+          <div className="grid gap-2">
+            {list.filter((x) => m.groupOf(x) === g).map((x) => {
+              const n = m.insightsFrom(x.id).length;
+              const active = sel.k === 'source' && sel.id === x.id;
+              return (
+                <button
+                  key={x.id}
+                  type="button"
+                  data-src={x.id}
+                  onClick={() => select({ k: 'source', id: x.id })}
+                  className={cx('grid scroll-mt-3 grid-cols-[1fr_auto] items-center gap-x-4 rounded-xl border bg-surface px-4 py-3 text-left transition-colors', active ? 'border-ink' : 'border-hair hover:border-axis')}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate text-[14px] font-semibold">{x.title ?? x.label}</span>
+                    <span className="block truncate text-[12px] text-ink2">{[x.date, x.medium && x.medium !== 'note' ? MEDIUM[x.medium] : null, x.title && x.label !== x.title ? x.label : null].filter(Boolean).join('・')}</span>
+                  </span>
+                  <span className="whitespace-nowrap text-[12px] tabular-nums text-ink2">{n > 0 ? `知見 ${n}` : ''}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}

@@ -1,0 +1,185 @@
+// 編集モードの部品。詳細の欄の中に置き、つながりと種類を付け外しする。編集モードでないときは何も描かない。
+// 文章は画面では直さず、「ファイルを開く」でデータフォルダのファイルを OS の既定のエディタで開く。
+
+import { useEffect, useState, type ReactNode } from 'react';
+import { ExternalLink, Pencil, Plus, X } from 'lucide-react';
+import { useEdit } from '../edit';
+import { useStore } from '../state';
+import { ACTION_KIND, ACTION_LINK, LINK_KIND } from '../model/map';
+import { cx } from './ui';
+
+const SELECT = 'h-7 min-w-0 max-w-full rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50';
+const INPUT = 'h-7 min-w-0 flex-1 rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink placeholder:text-ink2';
+
+export function Select<T extends string>({ value, options, onChange, label, placeholder, className }: { value: T | ''; options: [T, string][]; onChange: (v: T) => void; label: string; placeholder?: string; className?: string }) {
+  const e = useEdit();
+  return (
+    <select aria-label={label} title={label} value={value} disabled={e?.busy} onChange={(ev) => ev.target.value && onChange(ev.target.value as T)} className={cx(SELECT, className)}>
+      {placeholder !== undefined && <option value="">{placeholder}</option>}
+      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+    </select>
+  );
+}
+
+// 外すボタン。編集モードでだけ出す
+export function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  const e = useEdit();
+  if (!e) return null;
+  return (
+    <button type="button" title={label} aria-label={label} disabled={e.busy} onClick={onClick} className="ml-1 inline-grid size-5 shrink-0 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink disabled:opacity-50">
+      <X size={12} strokeWidth={2.5} />
+    </button>
+  );
+}
+
+// 編集のバー。種類や領域の切り替え、名前の変更、データフォルダのファイルを開く
+export function EditBar({ id, name, children }: { id: string; name: string; children?: ReactNode }) {
+  const e = useEdit();
+  if (!e) return null;
+  const file = e.file(id);
+  const rename = () => {
+    const next = window.prompt('新しい名前（本文の見出しとファイル名が変わる。ID は変わらない）', name);
+    if (next && next.trim() && next.trim() !== name) void e.run('rename', id, next.trim(), true);
+  };
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-axis px-3 py-2">
+      <span className="text-[12px] font-semibold text-ink2">編集</span>
+      {children}
+      <button type="button" onClick={rename} disabled={e.busy} className="inline-flex h-7 items-center gap-1 rounded-lg border border-hair px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50"><Pencil size={12} />名前</button>
+      {file && e.open && <button type="button" title={file} onClick={() => e.open?.(id)} className="ml-auto inline-flex h-7 items-center gap-1 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink"><ExternalLink size={12} />ファイルを開く</button>}
+    </div>
+  );
+}
+
+// つながりを足す欄。つなぐ先・種類・理由を選んで足す
+export function LinkAdder({ label, options, kinds, onAdd }: { label: string; options: [string, string][]; kinds: [string, string][]; onAdd: (other: string, kind: string, reason: string) => Promise<boolean> }) {
+  const e = useEdit();
+  const [open, setOpen] = useState(false);
+  const [other, setOther] = useState('');
+  const [kind, setKind] = useState(kinds[0][0]);
+  const [reason, setReason] = useState('');
+  if (!e) return null;
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-2 inline-flex h-7 items-center gap-1 rounded-lg border border-dashed border-axis px-2 text-[12px] text-ink2 hover:text-ink">
+        <Plus size={12} />{label}
+      </button>
+    );
+  }
+  const submit = async () => {
+    if (!other || !reason.trim()) return;
+    if (await onAdd(other, kind, reason.trim())) { setOpen(false); setOther(''); setReason(''); }
+  };
+  return (
+    <div className="mt-2 grid gap-2 rounded-xl border border-dashed border-axis p-3">
+      <Select label="つなぐ先" value={other} options={options} onChange={setOther} placeholder="つなぐ先を選ぶ" className="w-full" />
+      <div className="flex gap-2">
+        <Select label="種類" value={kind} options={kinds} onChange={setKind} />
+        <input value={reason} onChange={(ev) => setReason(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') void submit(); }} placeholder="つなぐ理由（必須）" aria-label="つなぐ理由" className={INPUT} />
+        <button type="button" disabled={e.busy || !other || !reason.trim()} onClick={() => void submit()} className="h-7 rounded-lg border border-ink px-3 text-[12px] font-semibold text-ink disabled:opacity-40">足す</button>
+        <button type="button" onClick={() => setOpen(false)} className="h-7 rounded-lg px-2 text-[12px] text-ink2 hover:text-ink">やめる</button>
+      </div>
+    </div>
+  );
+}
+
+// 課題の編集のバー
+export function ProblemEditBar({ id }: { id: string }) {
+  const e = useEdit();
+  const { m } = useStore();
+  const r = m.problems.get(id);
+  if (!e || !r) return null;
+  return (
+    <EditBar id={id} name={r.p.name}>
+      <Select label="領域" value={r.area.id} options={m.d.problemAreas.map((a) => [a.id, a.name])} onChange={(v) => void e.run('set', id, 'area', v)} />
+      <Select label="出どころ" value={r.p.origin} options={[['self', '自分'], ['ai', 'AI の提案']]} onChange={(v) => void e.run('set', id, 'origin', v)} />
+    </EditBar>
+  );
+}
+
+// 課題の「前にある課題」を足す（前後のつながりは後の課題の側に書く）
+export function ProblemLinkAdder({ id }: { id: string }) {
+  const e = useEdit();
+  const { m } = useStore();
+  if (!e) return null;
+  const options: [string, string][] = m.order.filter((r) => r.p.id !== id).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`]);
+  return <LinkAdder label="前にある課題を足す" options={options} kinds={Object.entries(LINK_KIND)} onAdd={(other, kind, reason) => e.run('link', id, other, { kind, reason })} />;
+}
+
+// アクションの編集のバー
+export function ActionEditBar({ id }: { id: string }) {
+  const e = useEdit();
+  const { m } = useStore();
+  const a = m.actionById.get(id);
+  if (!e || !a) return null;
+  return (
+    <EditBar id={id} name={a.name}>
+      <Select label="種類" value={a.kind} options={Object.entries(ACTION_KIND) as [string, string][]} onChange={(v) => void e.run('set', id, 'kind', v)} />
+      <Select label="主な課題" value={a.problem} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run('set', id, 'problem', v)} />
+    </EditBar>
+  );
+}
+
+// あわせて進む課題を足す
+export function AlsoAdder({ id }: { id: string }) {
+  const e = useEdit();
+  const { m } = useStore();
+  const a = m.actionById.get(id);
+  if (!e || !a) return null;
+  const has = new Set([a.problem, ...(a.also ?? [])]);
+  return (
+    <Select label="あわせて進む課題を足す" value="" placeholder="＋ あわせて進む課題" options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run('set', id, 'also', [...(a.also ?? []), v])} />
+  );
+}
+
+// アクションの「前に要るアクション」を足す
+export function ActionLinkAdder({ id }: { id: string }) {
+  const e = useEdit();
+  const { m } = useStore();
+  if (!e) return null;
+  const options: [string, string][] = m.d.actions.filter((x) => x.id !== id).map((x) => [x.id, `${x.id} ${x.name}`]);
+  return <LinkAdder label="前に要るアクションを足す" options={options} kinds={Object.entries(ACTION_LINK)} onAdd={(other, kind, reason) => e.run('link', id, other, { kind, reason })} />;
+}
+
+// 知見を課題に結ぶ・外す
+export function InsightTags({ id, problems }: { id: string; problems: string[] }) {
+  const e = useEdit();
+  const { m } = useStore();
+  if (!e) return null;
+  const has = new Set(problems);
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-dashed border-axis pt-2">
+      <span className="text-[12px] text-ink2">結ぶ課題</span>
+      {problems.map((p) => (
+        <span key={p} className="inline-flex h-6 items-center rounded-md border border-hair pl-1.5 text-[12px] tabular-nums">
+          {p}<RemoveButton label={`${p} から外す`} onClick={() => void e.run('tag', id, [], [p])} />
+        </span>
+      ))}
+      <Select label="課題に結ぶ" value="" placeholder="＋ 課題" options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run('tag', id, [v], [])} />
+    </div>
+  );
+}
+
+// 書き戻した結果の知らせ。画面の下に数秒だけ出す
+export function EditToast() {
+  const e = useEdit();
+  const msg = e?.message;
+  useEffect(() => {
+    if (!msg?.ok) return;
+    const t = window.setTimeout(() => e?.clear(), 2500);
+    return () => window.clearTimeout(t);
+  }, [msg]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!e || !msg) return null;
+  return (
+    <div role="status" className={cx('fixed bottom-6 left-1/2 z-30 flex max-w-[720px] -translate-x-1/2 items-start gap-2 rounded-xl border px-4 py-2.5 text-[14px] shadow-[0_8px_24px_var(--ring)]', msg.ok ? 'border-hair bg-surface text-ink' : 'border-ink bg-surface text-ink')}>
+      <span className="min-w-0">{msg.text}</span>
+      <button type="button" aria-label="閉じる" onClick={e.clear} className="shrink-0 text-ink2 hover:text-ink"><X size={14} /></button>
+    </div>
+  );
+}
+
+export function EditBadge() {
+  const e = useEdit();
+  if (!e) return null;
+  return <span className="rounded-full border border-ink px-2.5 text-[12px] leading-5 text-ink">編集モード{e.busy ? '（書き戻し中）' : ''}</span>;
+}

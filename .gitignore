@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.cache/
+
+# --- Claude Code ---
+# .claude/ の正典（rules/*.md（非 local）, settings.json）と CLAUDE.md はコミットする。
+# claude-configs から link.sh で張る overlay symlink（個人設定）だけ追跡しない。
+/CLAUDE.local.md
+/.local/
+/.claude/rules/local
+/.claude/skills/local-*
+/.claude/settings.local.json
+
+.DS_Store
+
+# 公開してはいけない語の一覧（tools/leaks.ts）。語そのものをリポジトリに書かない
+/.leakwords

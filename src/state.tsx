@@ -1,0 +1,231 @@
+// 画面の状態（表示の切り替え、選んだもの、絞り込み、開閉）を 1 か所で持つ。
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { buildModel, type Model } from './model/map';
+import type { Action, ActionKind, Origin, Payload, Side } from './types';
+
+// ページ > 表示 の 2 階層（ADR-0007）。ページはホーム・インプット・知見・課題・アクションの 5 つを 1 行に並べる。
+// インプットと知見がインプットの側、課題とアクションが課題の側（ADR-0007）。Mode は表示の単位で、ページと側はそこから決まる。
+// 課題とアクションのページは、どちらもリスト・ボード・マップの 3 つの表示を持つ（p は課題、a はアクション）
+export type View = 'list' | 'board' | 'map';
+export type Mode = 'home' | 'sources' | 'insights' | `p${View}` | `a${View}`;
+export type Page = 'home' | 'sources' | 'insights' | 'issues' | 'actions';
+export type Tab = 'home' | Side;
+const VIEW_SET = new Set(['list', 'board', 'map']);
+export const pageOf = (m: Mode): Page => (VIEW_SET.has(m.slice(1)) ? (m[0] === 'p' ? 'issues' : 'actions') : (m as Page));
+export const viewOf = (m: Mode): View | null => (VIEW_SET.has(m.slice(1)) ? (m.slice(1) as View) : null);
+export const tabOf = (m: Mode): Tab => (m === 'home' ? 'home' : m === 'sources' || m === 'insights' ? 'sources' : 'problems');
+export type Sel =
+  | { k: 'root' }
+  | { k: 'problem'; id: string; insight?: string }
+  | { k: 'cell'; src: string; p: string }
+  | { k: 'action'; id: string; insight?: string }
+  | { k: 'session'; id: string }
+  | { k: 'source'; id: string }; // セッションでないインプット（調べたこと・記事など）
+
+const MODES: Mode[] = ['home', 'sources', 'insights', 'plist', 'pboard', 'pmap', 'alist', 'aboard', 'amap'];
+const W_KEY = 'chiken.panelWidths';
+
+// 詳細の欄の幅の既定。詳細の Markdown を読むアクションは広く、一覧を見渡す課題とセッションはそれより狭くする
+const W_DEFAULT: Record<Page, number> = { home: 0.32, sources: 0.36, insights: 0.32, issues: 0.38, actions: 0.42 };
+const W_MIN = 320;
+const defaultWidth = (pg: Page) => Math.round(Math.min(Math.max(window.innerWidth * W_DEFAULT[pg], W_MIN), 760));
+const G_KEY = 'chiken.grouped';
+
+// マップの図を領域の枠でまとめるか。まとめると領域ごとに見渡せ、まとめないとアイテムどうしのつながりを追いやすい
+export type Grouped = { problems: boolean; actions: boolean };
+function readGrouped(): Grouped {
+  try {
+    const v = JSON.parse(localStorage.getItem(G_KEY) ?? '{}');
+    return { problems: v.problems === true, actions: v.actions !== false };
+  } catch { return { problems: false, actions: true }; }
+}
+
+export type DocState = 'yes' | 'no';
+
+interface Store {
+  p: Payload;
+  m: Model;
+  shared: boolean;
+  tab: Tab;
+  mode: Mode;
+  setMode: (m: Mode) => void;
+  sel: Sel;
+  select: (s: Sel, opts?: { quiet?: boolean }) => void;
+  hover: string | null;
+  setHover: (id: string | null) => void;
+  origins: Set<Origin>;
+  toggleOrigin: (o: Origin) => void;
+  kinds: Set<ActionKind>;
+  toggleActionKind: (k: ActionKind) => void;
+  docs: Set<DocState>;
+  toggleDoc: (d: DocState) => void;
+  resetFilters: () => void;
+  grouped: Grouped;
+  setGrouped: (view: keyof Grouped, on: boolean) => void;
+  folded: Set<string>; // 畳んだもの。アクションのリストとボードの領域（a:<id>）と課題（p:<id>）、課題のリストとボードの領域（ba:<id>）
+  toggleFold: (key: string) => void;
+  setFolded: (prefix: string, keys: string[]) => void; // prefix で始まる畳み方だけを keys に置き換える
+  visible: (pid: string) => boolean;
+  srcFilter: string | null; // インプットで絞っているときの、まとまりかインプットの ID
+  setSrcFilter: (id: string | null) => void;
+  looseOnly: boolean; // 知見のページで、どの課題にも結ばれていない知見だけを出す
+  setLooseOnly: (on: boolean) => void;
+  keepAction: (a: Action) => boolean; // 絞り込み（種類・詳細の有無・課題の出どころ）と、組織向けで外す share: self のアクションを当てる
+  panel: boolean;
+  setPanel: (open: boolean) => void;
+  panelWidth: number;
+  setPanelWidth: (w: number) => void;
+}
+
+const Ctx = createContext<Store | null>(null);
+
+export function useStore(): Store {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('StoreProvider がない');
+  return s;
+}
+
+// URL の # の形: #<表示>、#<表示>:<課題・アクション・セッションの id>、#<表示>:<インプットの id>/<課題の id>
+function parseHash(): { mode: Mode | null; id: string | null } {
+  let h = '';
+  try { h = decodeURIComponent(location.hash.slice(1)); } catch { h = ''; }
+  const i = h.indexOf(':');
+  const mode = i < 0 ? h : h.slice(0, i);
+  const id = i < 0 ? '' : h.slice(i + 1);
+  return { mode: MODES.includes(mode as Mode) ? (mode as Mode) : null, id: id || null };
+}
+
+function selOf(m: Model, id: string | null): Sel {
+  if (!id) return { k: 'root' };
+  if (m.problems.has(id)) return { k: 'problem', id };
+  if (m.actionById.has(id)) return { k: 'action', id };
+  if (m.sessions.has(id)) return { k: 'session', id };
+  if (m.sourceById.has(id)) return { k: 'source', id };
+  const j = id.lastIndexOf('/');
+  if (j > 0 && m.sourceById.has(id.slice(0, j)) && m.problems.has(id.slice(j + 1))) return { k: 'cell', src: id.slice(0, j), p: id.slice(j + 1) };
+  return { k: 'root' };
+}
+
+function hashOf(mode: Mode, sel: Sel): string {
+  const id = sel.k === 'problem' || sel.k === 'action' || sel.k === 'session' || sel.k === 'source' ? sel.id : sel.k === 'cell' ? `${sel.src}/${sel.p}` : '';
+  return `#${mode}${id ? `:${encodeURIComponent(id)}` : ''}`;
+}
+
+function toggle<T>(set: Set<T>, v: T): Set<T> {
+  const next = new Set(set);
+  if (next.has(v) && next.size > 1) next.delete(v);
+  else next.add(v);
+  return next;
+}
+
+export function StoreProvider({ p, children }: { p: Payload; children: ReactNode }) {
+  const m = useMemo(() => buildModel(p.map), [p]);
+  const init = useMemo(parseHash, []);
+  // URL に表示がなければ、ホームから始める
+  const [mode, setModeRaw] = useState<Mode>(init.mode ?? 'home');
+  const tab = tabOf(mode);
+  const [sel, setSel] = useState<Sel>(() => selOf(m, init.id));
+  const quiet = useRef(true); // 次の URL の更新を履歴に積まない（最初の 1 回、戻る・進む、スクロールに合わせた選択）
+  const [hover, setHover] = useState<string | null>(null);
+  const [origins, setOrigins] = useState<Set<Origin>>(() => new Set<Origin>(['self', 'ai']));
+  const [kinds, setActionKinds] = useState<Set<ActionKind>>(() => new Set<ActionKind>(['study', 'try', 'change']));
+  const [docs, setDocs] = useState<Set<DocState>>(() => new Set<DocState>(['yes', 'no']));
+  const [grouped, setGroupedRaw] = useState(readGrouped);
+  const setGrouped = useCallback((view: keyof Grouped, on: boolean) => {
+    setGroupedRaw((cur) => {
+      const next = { ...cur, [view]: on };
+      localStorage.setItem(G_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+  const [folded, setFoldedRaw] = useState<Set<string>>(() => new Set());
+  const toggleFold = useCallback((key: string) => setFoldedRaw((cur) => {
+    const next = new Set(cur);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  }), []);
+  const setFolded = useCallback((prefix: string, keys: string[]) => setFoldedRaw((cur) => new Set([...[...cur].filter((k) => !k.startsWith(prefix)), ...keys])), []);
+  const [panel, setPanel] = useState(true);
+  // 幅はページごとに覚える。覚えていなければ画面の幅から既定を決める
+  const [widths, setWidths] = useState<Partial<Record<Page, number>>>(() => {
+    try { return JSON.parse(localStorage.getItem(W_KEY) ?? '{}'); } catch { return {}; }
+  });
+  const page = pageOf(mode);
+  const panelWidth = widths[page] && widths[page]! >= W_MIN ? widths[page]! : defaultWidth(page);
+  // 0 を渡すと既定の幅に戻す（区切りのダブルクリック）
+  const setPanelWidth = useCallback((w: number) => {
+    setWidths((cur) => {
+      const next = { ...cur };
+      if (w <= 0) delete next[page];
+      else next[page] = Math.round(Math.min(Math.max(w, W_MIN), window.innerWidth * 0.7));
+      localStorage.setItem(W_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, [page]);
+
+  const setMode = useCallback((next: Mode) => {
+    setModeRaw(next);
+    setSel((cur) => ((cur.k === 'session' || cur.k === 'source') && next !== 'sources' ? { k: 'root' } : cur));
+  }, []);
+
+  const select = useCallback((s: Sel, opts?: { quiet?: boolean }) => {
+    if (opts?.quiet) quiet.current = true;
+    setSel(s);
+    if (s.k !== 'root') setPanel(true);
+  }, []);
+
+  // インプットで絞る（インプットの側の概要の「関係する課題」から移ったとき）。まとまりかインプットの ID で、その知見がある課題だけを出す
+  const [srcFilter, setSrcFilter] = useState<string | null>(null);
+  const [looseOnly, setLooseOnly] = useState(false);
+  const fromSrc = useMemo(() => {
+    if (!srcFilter) return null;
+    const ids = new Set(m.sources.filter((s) => s.id === srcFilter || s.collection === srcFilter).map((s) => s.id));
+    return new Set(m.d.insights.filter((i) => ids.has(i.source)).flatMap((i) => i.problems));
+  }, [m, srcFilter]);
+  const visible = useCallback((pid: string) => {
+    const r = m.problems.get(pid);
+    return !!r && origins.has(r.p.origin) && (!fromSrc || fromSrc.has(pid));
+  }, [m, origins, fromSrc]);
+
+  const shared = p.audience === 'org';
+  const keepAction = useCallback((a: Action) => kinds.has(a.kind) && docs.has(a.doc ? 'yes' : 'no') && visible(a.problem), [kinds, docs, visible]);
+
+  // 絞り込みで選んだ課題が隠れたら、選択を外す
+  useEffect(() => {
+    const pid = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : null;
+    if (pid && !visible(pid)) setSel({ k: 'root' });
+  }, [visible, sel]);
+
+  useEffect(() => {
+    const h = hashOf(mode, sel);
+    if (h === location.hash) { quiet.current = false; return; }
+    if (quiet.current) history.replaceState(null, '', h);
+    else history.pushState(null, '', h);
+    quiet.current = false;
+  }, [mode, sel]);
+
+  // ブラウザの戻る・進むで、表示と選択を戻す
+  useEffect(() => {
+    const pop = () => {
+      const h = parseHash();
+      quiet.current = true;
+      setModeRaw(h.mode ?? 'home');
+      setSel(selOf(m, h.id));
+      if (h.id) setPanel(true);
+    };
+    window.addEventListener('popstate', pop);
+    return () => window.removeEventListener('popstate', pop);
+  }, [m]);
+
+  const value: Store = {
+    p, m, shared, tab, mode, setMode, sel, select, hover, setHover,
+    origins, toggleOrigin: (o) => setOrigins((s) => toggle(s, o)),
+    kinds, toggleActionKind: (k) => setActionKinds((s) => toggle(s, k)),
+    docs, toggleDoc: (d) => setDocs((s) => toggle(s, d)),
+    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); },
+    grouped, setGrouped, folded, toggleFold, setFolded,
+    visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

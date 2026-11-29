@@ -1,0 +1,31 @@
+// 組織向けの書き出しを、配る zip にまとめる（ADR-0010）。先に chiken build を流しておく。
+//
+//   pnpm chiken --root <データフォルダ> release [<書き出しの名前>]
+//
+// <作業場所>/report-<名前>/ の中身（index.html・レポート・写真）を、<リポジトリ>/dist/<release.name>-site.zip にする。
+
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { CACHE, REPO } from '../lib/paths';
+import { readRoot } from '../root/read';
+
+export function releaseZip(root: string, only?: string, outDir = path.join(REPO, 'dist')): string {
+  const v = readRoot(root);
+  const e = v.config.exports.find((x) => (only ? x.name === only : !!x.release));
+  if (!e?.release) throw new Error('release を持つ書き出しがない（chiken.yaml の exports）');
+  const name = e.release.name;
+  const report = path.join(CACHE, `report-${e.name}`);
+  if (!fs.existsSync(path.join(report, 'index.html'))) throw new Error(`書き出しがない。先に書き出しを流す: ${report}`);
+  fs.mkdirSync(outDir, { recursive: true });
+  const siteDir = path.join(outDir, `${name}-site`);
+  const zip = path.join(outDir, `${name}-site.zip`);
+  fs.rmSync(siteDir, { recursive: true, force: true });
+  fs.rmSync(zip, { force: true });
+  fs.cpSync(report, siteDir, { recursive: true });
+  fs.rmSync(path.join(siteDir, 'release.json'), { force: true });
+  execFileSync('zip', ['-qr', path.basename(zip), path.basename(siteDir)], { cwd: outDir });
+  fs.rmSync(siteDir, { recursive: true });
+  console.log(`${path.relative(process.cwd(), zip)}  ${(fs.statSync(zip).size / 1024 / 1024).toFixed(1)} MB`);
+  return zip;
+}

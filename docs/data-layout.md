@@ -1,0 +1,276 @@
+# データフォルダの構造
+
+chiken が読み書きするデータフォルダ（root）の決まり。語の意味は [glossary.md](glossary.md)、型の正本は [schema/model.cue](../schema/model.cue)、判断の理由は [ADR-0002](adr/0002-データは決まった構造のMarkdownのフォルダに置く.md) と [ADR-0005](adr/0005-インプットを媒体とまとまりと受け取り方で持つ.md)。ここはファイルの置き方と書き方を決める。
+
+データフォルダは、決まった構造を持つ Markdown のフォルダである。どこに置いてもよく、どのエディタで直してもよい。chiken はデータフォルダを読んで地図を組み立て、HTML と zip を書き出す。小さな例は [test/fixtures/root](../test/fixtures/root) にある。
+
+## ディレクトリ
+
+```txt
+<データフォルダ>/
+├── chiken.yaml                設定
+├── areas.md                   コンテキスト（context）と領域（area）
+├── priority.md                どこから手を付けるかの AI の提案（任意）
+├── problems/                  課題（1 件 1 ファイル）
+│   └── P01 画面と API が分かれていない.md
+├── actions/                   アクション（1 件 1 ファイル）
+│   └── A001 1 画面だけ API に切り出す.md
+├── sources/                   インプット（知見を拾った登壇・記事・動画・メモ）
+│   ├── events/                まとまり: イベント（カンファレンス・ミートアップ・勉強会）
+│   │   └── 2026-01 Example Conf/
+│   │       ├── _index.md      まとまりの情報（まとめを含む）
+│   │       ├── D1-1000 Talk One.md   登壇
+│   │       ├── notes/         このイベントについてのメモ（調べたこと・構想・記録）
+│   │       └── assets/        会場の写真（任意）
+│   ├── series/<名前>/         まとまり: 連載・チャンネル・番組
+│   ├── books/<名前>/          まとまり: 本 1 冊（章ごとのノート）
+│   └── items/<年>/            まとまりのないインプット（記事・動画・文書・メモ）
+├── exports/                   書き出した HTML（chiken.yaml の exports の out）
+└── .chiken/history/           書き換える前のファイルのバックアップ（CLI と編集モードが書く）
+```
+
+- 構造の名前（フォルダと決まったファイル）は英語にする。中身のファイル名（課題の名前、インプットの題）は何語でもよい
+- 課題とアクションのファイル名は「ID 名前.md」にする。つながりは ID で書くので、名前を変えてもつながりは切れない
+
+## ID
+
+| 対象 | 形 | 振り方 |
+| :- | :- | :- |
+| コンテキスト・領域 | 英小文字の短い名前（`acme`、`arch`） | 人が決める |
+| 課題 | `P` と 2 桁以上の連番 | `chiken new problem` |
+| アクション | `A` と 3 桁以上の連番 | `chiken new action` |
+| まとまり | 英小文字と数字の短い名前（`conf`） | `_index.md` の `id` |
+| インプット | まとまりの中は `<まとまり>/<短い名前>`（`conf/talk1`）、まとまりのないインプットは短い名前 | 短い名前は人が決める（`chiken source add --id`）。`--collection` を付けると前に `<まとまり>/` が付く |
+| 知見 | インプットのノートの中だけの番号 `n`。外からは `<インプットの ID>#<n>`（`conf/talk1#1`） | `chiken insight add` |
+
+- 消した ID は使い回さない
+- 知見の番号をノートの中に閉じるのは、別のノートに同時に知見を足しても（同期を挟んだ複数の人や AI）番号が重ならないようにするため
+
+## ファイルの中身
+
+frontmatter には機械が読む項目だけを置き、人が読む文章は本文に置く。本文の決まった見出しは chiken が読む。
+
+### areas.md
+
+```yaml
+---
+contexts:                 # コンテキスト（context）: 課題が属する組織やプロジェクト。1 つのデータフォルダに複数置ける
+  - id: acme
+    name: Acme
+areas:                    # 領域: 課題の分類。並びの順が画面の並びと色の順になる
+  - id: arch
+    name: アーキテクチャ
+    context: acme
+    sum: 画面と API の分け方。
+---
+```
+
+### priority.md（任意）
+
+`text` を、課題の側のホームに「どこから手を付けるか（AI の提案）」として出す。`up` と `down` は今は画面に出さない。
+
+```yaml
+---
+up: [P01]                 # 先に手を付けたい課題
+down: [P03]               # 後に回してよい課題
+text:                     # 画面に出す文
+  - P01 から始めると、P02 の持ち主が決めやすくなる。
+---
+```
+
+### 課題（problems/）
+
+```markdown
+---
+id: P02
+area: db
+origin: ai                # self（自分が感じているもの）/ ai（AI の提案）
+before:                   # この課題の前にある課題（前後のつながりは後の課題の側に書く）
+  - {id: P01, kind: ease, reason: API が分かれると、テーブルの持ち主が決めやすい}   # pre（前提になる）/ ease（進めると楽になる）/ same（同じ形）
+share: self               # 組織向けに出さず、個人向けにだけ出すとき（任意。self か org、既定は org）
+updated: 2026-01-10
+---
+
+# 大きいテーブルの変更でロックが起きる
+
+## 今の状態
+- …
+## 気にしていること（任意）
+## 自分の見立て（任意）
+## なぜ課題と見たか（任意）
+```
+
+### アクション（actions/）
+
+```markdown
+---
+id: A002
+kind: study               # study（調べる）/ try（試す）/ change（変える）
+origin: ai
+problem: P02              # 主な課題
+also: [P01]               # あわせて進む課題（任意）
+needs:                    # 前に要るアクション（任意）
+  - {id: A001, kind: pre, reason: 検証環境の作り方を先に決める}   # pre（前に要る）/ alt（どちらか）
+basis: [article1#1]       # 根拠の知見
+share: self               # 組織向けに出さない、自分で試すもの（任意）
+updated: 2026-01-10
+---
+
+# オンラインのスキーマ変更を試す
+
+## 確かめること
+## 終わりの条件
+## 効きそうな理由
+```
+
+本文に「## 手順」を書くと詳細のあるアクションになり、本文全体が詳細として画面に出る（形は [action-template.md](action-template.md)）。
+
+### まとまり（_index.md）
+
+まとまり（collection）は、インプットをまとめるフォルダで、イベント・連載・本の 3 種類がある。フォルダの直下に `_index.md` を置く。
+
+```yaml
+---
+id: conf
+kind: event               # event / series / book
+type: conference          # イベントの種別（conference / meetup / study / webinar。ほかの値はそのまま出す）
+name: Example Conf
+dates: [2026-01-08, 2026-01-09]
+days: {"1": 2026-01-08, "2": 2026-01-09}   # 何日目がいつか（登壇の day と、写真の割り当てに使う）
+sessionMinutes: 45        # 登壇の長さ（写真の割り当てに使う）
+photos: assets            # 写真のフォルダ（任意）。撮影時刻で登壇に割り当てる
+summary:                  # まとめ（任意）。ホームと組織向けのレポートに出る
+  title: Example Conf で学んだこと
+  lead: …
+  themes:
+    - name: …
+      sum: …
+      items:
+        - {name: …, sum: …, sessions: [conf/talk1]}
+---
+```
+
+### インプットのノート
+
+```markdown
+---
+id: conf/talk1
+medium: talk              # talk / article / video / podcast / book / paper / doc / note
+taken: live               # live（その場で聴いた）/ watched（録画を観た）/ read（全文を読んだ）/ skimmed（資料や要約だけ）。note には書かない
+type: research            # note だけ。research（調べたこと）/ plan（構想のメモ）/ record（記録）
+title: 画面を 1 つずつ移す
+org: Example
+who: Taro Example
+date: 2026-01-08          # 開かれた日・公開された日
+day: 1                    # イベントの登壇だけ。何日目か
+time: "10:00"
+url: https://…            # 元の記事・動画・文書
+slides: [{label: …, host: Speaker Deck, url: https://…}]   # 資料などのリンク（任意）
+sum: …                    # 概要（1〜2 文）
+take: …                   # 持ち帰ったこと（自分のメモがあるとき、その要約）
+notes: [ … ]              # 所感を整理したもの
+points: [ … ]             # 資料・記事・動画の要点。リンク先のあるインプットは書く
+insights:
+  - n: 1
+    text: …
+    kind: fact            # fact（事実）/ impression（所感）
+    author: external      # self（自分）/ external（登壇・資料・記事）/ ai（AI の提案）
+    who: …                # 誰の言葉か（任意）
+    problems: [P01]       # 手がかりになる課題
+    verify: …             # 確かめられること（任意）
+    share: self           # 組織向けに出さないとき（任意）
+---
+
+# D1-1000 Talk One
+
+（本文。自分のメモ、資料から分かったこと。chiken は読まない）
+```
+
+- まとまりの中で `day` を持つ登壇が、画面のセッションになる（イベント 1 つに絞った書き出しでは、インプットのページを「セッション」と呼ぶ）
+- リンク先のないインプット（資料のない勉強会など）は、本文をメモそのものにする
+
+## 設定（chiken.yaml）
+
+```yaml
+name: chiken
+title: 課題から見る知見          # 課題の側のホームの題
+lead: …
+linkBase: ..                     # wiki リンク（[[パス]]）のパスの起点。データフォルダからの相対で、既定はデータフォルダの 1 つ上
+org:                             # 組織向けの規則（ADR-0004）
+  title: …
+  subtitle: …                    # 題の下に出す小さな文（任意）
+  lead: …
+  areaSum: {arch: …}             # 組織向けの領域の説明（任意）
+  priorityText: [ … ]            # 組織向けの「どこから手を付けるか」の文（任意）
+  replace:                       # 言い換え。(?i) で始まると正規表現
+    - [(?i)(?<!日)本人, 参加者]
+  forbid: [private/, file://]  # 組織向けの HTML・データ・レポートに残っていたら止める語
+exports:
+  - name: all-self
+    audience: self               # self（個人向け）/ org（組織向け）
+    title: chiken
+    subtitle: すべてのインプット         # 任意
+    problems: all                # all / linked（範囲のインプットの知見に結ばれた課題と、その知見を根拠にするアクションの課題だけ）
+    out: exports/all-self.html
+  - name: conf-org
+    audience: org
+    title: Example Conf の知見まとめ
+    sources: [conf]              # まとまりかインプットの ID。省略はすべて
+    contexts: [acme]             # コンテキストで絞る（省略はすべて）
+    firsthand: true              # 自分で聴いた・観た・読んだインプットの知見だけ（受け取り方が skimmed のものを外す）
+    start: sources               # 先に開く側（sources / problems）。既定は、sources を絞ったら sources
+    out: exports/conf-org.html
+    release: {name: example-conf, title: …, version: 2026.01.10}   # zip にするとき
+```
+
+## 編集の入口
+
+| 誰が | 何を | 入口 |
+| :- | :- | :- |
+| 人 | 文章（課題の状態、アクションの詳細、インプットの本文） | いつものエディタで直接 |
+| 人 | つながりと種類 | 編集モード（`chiken serve --edit`） |
+| AI | 一覧・検索・追加・つながり・点検 | CLI（`chiken …`） |
+
+### CLI
+
+`pnpm chiken [--root <データフォルダ>] [--json] [--force] <命令>`。データフォルダは `--root`、環境変数 `CHIKEN_ROOT`、今いるフォルダから上に `chiken.yaml` を探す、の順に決める。書き換える命令は、書き換える前のファイルを `.chiken/history/<日時>/` にバックアップし、書き換えた後に点検し、エラーなら戻す（`--force` で残す）。知らないオプションは止める。`new` は `--origin` を省くと `ai`（AI の提案）にするので、自分で出したものは `--origin self` を付ける。ふだんの使い方の一覧は `chiken help`。
+
+| 命令 | すること |
+| :- | :- |
+| `ls problems [--area …]`・`ls actions [--problem …] [--kind …]`・`ls insights [--problem …] [--source …]`・`ls sources` | 一覧 |
+| `show <ID>` | 1 件の中身と、逆向きを含むつながり |
+| `search <語>` | 名前・文章から探す |
+| `new problem --name … --area … --now …`（`--now` はカンマ区切りで複数）/ `new action --name … --problem … --kind … [--basis …]` | ID を振ってファイルを作る。アクションの本文の見出しは枠だけなので、「効きそうな理由」などは本文に書く |
+| `source add <媒体> --id <短い名前> --title … --taken … [--collection <まとまり>] [--day … --time …] [--date …] [--url …] [--org …] [--who …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの登壇は `--day` を付けるとセッションになる。ファイル名は題になるので、`D1-1000 …` の形にしたいときは `--file` で渡す。概要・持ち帰ったこと・要点は frontmatter を直接書く |
+| `insight add <インプット> --text … --kind … --author … [--problems …] [--verify …]` / `insight set <インプット>#<n> <項目> <値>` | 知見を足す・直す。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`share`。課題との結び付きは `tag` で変える |
+| `link <後の ID> <前の ID> --kind … --reason …` / `unlink …` | 課題どうし（`pre`・`ease`・`same`）・アクションどうし（`pre`・`alt`）のつながり |
+| `tag <インプット>#<n> <課題…>` / `untag …` | 知見を、手がかりになる課題に結ぶ |
+| `set <ID> <項目> <値>` | 項目は frontmatter の名前で渡す。`kind`（種類）・`area`（領域。課題だけ）・`origin`（出どころ）・`problem`（主な課題）・`also`（あわせて進む課題）・`basis`（根拠）・`share`（共有範囲）・`session`（気づいたセッション。課題だけ）。`also` と `basis` はカンマ区切りで、値を空にすると外す |
+| `rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
+| `merge <残す知見> <消す知見>` | 同じインプットの中の重なる知見をまとめる |
+| `rm <ID>` | 課題・アクション・知見を消し、指しているところも外す |
+| `check` | 点検 |
+| `build [<書き出し>]` / `release [<書き出し>]` / `serve [--edit] [--port 5178] [--export …]` | 書き出し・zip・編集モード |
+
+### 編集モード
+
+`chiken serve --edit` で、画面を手元（127.0.0.1）で開く。詳細の欄で、課題の領域・出どころ、アクションの種類・主な課題・あわせて進む課題、つながり、根拠、知見の課題を付け外しし、名前を変えられる。書き換えは CLI と同じトランザクション（バックアップ、書き換え、点検、止まったら戻す）で流す。文章は「ファイルを開く」で OS の既定のエディタで開く。サーバーは起動するたびにトークンを作り、127.0.0.1 か localhost で開いたときだけ答える。
+
+## 点検（chiken check）
+
+エラー（書き換えの命令の後なら、書き換えを戻す）:
+
+- ID の重なり・形の誤り、参照の切れ（課題・領域・コンテキスト・知見・アクション）
+- 値の誤り（種類・出どころ・共有範囲）
+- 前後のつながりの輪（課題どうし、アクションどうし）
+- schema/model.cue と check.cue に合わないもの
+
+警告（知らせるだけ）:
+
+- つながりも知見もない課題、アクションのない課題
+- 根拠の知見がないアクション、「効きそうな理由」のないアクション
+- どの課題にも結ばれていない知見
+
+## 履歴
+
+戻すときは、`.chiken/history/<日時>/` のバックアップ、データフォルダを同期している道具（git など）のバージョン履歴、エディタのファイルの復元の順に使う。

@@ -1,0 +1,74 @@
+// 課題のリスト。領域ごとに 1 行ずつの表で並べる。列はアクションのリストとそろえ、ID・課題・知見・アクション・前・後を出す。
+
+import { useEffect } from 'react';
+import { useStore } from '../state';
+import { ViewBar } from '../components/ViewBar';
+import { AiMark, CodePill, cx, Dot, FoldHead } from '../components/ui';
+
+const COLS = 'grid grid-cols-[48px_minmax(0,1fr)_40px_64px_32px_32px] items-start gap-x-3';
+
+export function ProblemListView() {
+  const { m, sel, select, setHover, visible, folded, toggleFold, setFolded } = useStore();
+  const focus = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : null;
+  useEffect(() => {
+    if (focus) document.getElementById(`pl-${focus}`)?.scrollIntoView({ block: 'nearest' });
+  }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const groups = m.d.problemAreas.map((area, ci) => ({ area, ci, list: m.order.filter((r) => r.area.id === area.id && visible(r.p.id)) })).filter((g) => g.list.length);
+  const total = groups.reduce((n, g) => n + g.list.length, 0);
+  return (
+    <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-4">
+      <div className="mx-auto grid max-w-[980px] gap-8">
+        <ViewBar
+          count={<span className="text-[12px] tabular-nums text-ink2">{total} 件</span>}
+          onFold={() => setFolded('ba:', m.d.problemAreas.map((a) => `ba:${a.id}`))}
+          onOpen={() => setFolded('ba:', [])}
+          foldLabel="領域ごとにすべて畳む"
+        />
+        {groups.map(({ area, ci, list }) => {
+          const open = !folded.has(`ba:${area.id}`);
+          return (
+            <section key={area.id}>
+              <FoldHead open={open} onToggle={() => toggleFold(`ba:${area.id}`)} label={area.name} count={<span className="shrink-0 text-[12px] font-normal tabular-nums text-ink2">{list.length} 件</span>} className="text-[16px] font-bold">
+                <Dot ci={ci} className="size-3 rounded-[4px]" />{area.name}
+              </FoldHead>
+              {open && (
+                <div className="ml-10 mt-2 overflow-hidden rounded-xl border border-hair bg-surface">
+                  <div className={cx(COLS, 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
+                    <span>ID</span><span>課題</span>
+                    <span className="text-right" title="手がかりになる知見の数">知見</span>
+                    <span className="text-right" title="アクションの数（あわせて進むものを含む）">アクション</span>
+                    <span className="text-right" title="この課題の前にある課題の数（間接のものも含む）">前</span>
+                    <span className="text-right" title="この課題の後に続く課題の数（間接のものも含む）">後</span>
+                  </div>
+                  {list.map((r) => {
+                    const active = focus === r.p.id;
+                    return (
+                      <button
+                        key={r.p.id}
+                        id={`pl-${r.p.id}`}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => select({ k: 'problem', id: r.p.id })}
+                        onMouseEnter={() => setHover(r.p.id)}
+                        onMouseLeave={() => setHover(null)}
+                        className={cx(COLS, 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken')}
+                      >
+                        <span className="flex h-[22px] items-center"><CodePill code={r.p.id} ci={r.ci} /></span>
+                        <span className={cx('line-clamp-2 min-w-0 text-[14px] leading-[22px] [word-break:auto-phrase]', active && 'font-semibold')} title={r.p.name}>
+                          {r.p.name}{r.p.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}
+                        </span>
+                        {[m.insightsOf(r.p.id).length, m.actionsOf(r.p.id).length + m.actionsAlso(r.p.id).length, m.above(r.p.id).size, m.below(r.p.id).size].map((n, i) => (
+                          <span key={i} className="flex h-[22px] items-center justify-end text-[12px] tabular-nums text-ink2">{n}</span>
+                        ))}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
