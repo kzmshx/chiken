@@ -101,19 +101,19 @@ const HELP = `chiken [--root <データフォルダ>] [--json] [--force] <命令
              [--type <メモの種別・イベントの種別>] [--file <ファイル名>]
              （媒体が note なら --taken は要らない。イベントの登壇は --day を付けるとセッションになる）
   insight add <インプット> --text … --kind fact|impression --author self|external|ai [--problems P01,P02] [--verify …]
-  insight set <インプット>#<n> kind|author|text|who|verify|share <値>
+  insight set <インプット>#<n> kind|author|text|who|verify|groups <値>
   link <後の ID> <前の ID> --kind … --reason …   課題どうしは pre|ease|same、アクションどうしは pre|alt
   unlink <後の ID> <前の ID>
   tag <インプット>#<n> <課題…> / untag <インプット>#<n> <課題…>   知見を手がかりになる課題に結ぶ・外す
-  set <ID> <項目> <値>   項目: kind・area・origin・problem・also・basis・share・session
-                         （also と basis はカンマ区切り。値を空にすると外す）
+  set <ID> <項目> <値>   項目: kind・area・origin・problem・also・basis・groups・session
+                         （also・basis・groups はカンマ区切り。値を空にすると外す）
   rename <ID> <新しい名前>   origin: self の名前は --force が要る
   merge <残す知見> <消す知見>   同じインプットの中だけ
   rm <ID>   課題・アクション・知見を消し、指しているところも外す
 
 書き出す
   build [<書き出しの名前>]      chiken.yaml の exports の HTML
-  release [<書き出しの名前>]    組織向けの zip
+  release [<書き出しの名前>]    release を持つ書き出しの zip
   serve [--edit] [--port 5178] [--export <書き出しの名前>]
                                 画面を手元で開く（--edit で編集モード）
 
@@ -222,9 +222,9 @@ function main() {
     }
     case 'set': {
       const [id, field, ...val] = rest;
-      if (!id || !field) return fail('set <ID> <項目> <値>（also・basis はカンマ区切り）');
+      if (!id || !field) return fail('set <ID> <項目> <値>（also・basis・groups はカンマ区切り）');
       const value = val.join(' ');
-      return write(root, (tx, vv) => ops.set(tx, vv, id, field, field === 'also' || field === 'basis' ? list(value) : value), () => `${id}.${field} = ${value}`);
+      return write(root, (tx, vv) => ops.set(tx, vv, id, field, ['also', 'basis', 'groups'].includes(field) ? list(value) : value), () => `${id}.${field} = ${value}`);
     }
     case 'rename': {
       const [id, ...words] = rest;

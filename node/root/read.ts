@@ -12,24 +12,32 @@ export interface RootConfig {
   lead: string;
   linkBase?: string; // wiki リンクのパスの起点（データフォルダからの相対）。既定は ..
 
-  org: {
-    title: string; subtitle: string; lead: string;
-    areaSum?: Record<string, string>; priorityText?: string[];
-    replace: [string, string][]; forbid: string[];
-  };
+  rules?: Record<string, Rules>; // 名前を付けた書き換えの規則。書き出しの rules で指す
   exports: ExportConf[];
+}
+
+// 書き換えの規則（ADR-0011）。人に配る書き出しで、言い換え、文を外す語、残っていたら止める語を当てる
+export interface Rules {
+  replace?: [string, string][]; // 言い換え。(?i) で始まると正規表現
+  drop?: string[]; // 含む文（知見・セッションの文・要点）を外す語。止めはしない
+  forbid?: string[]; // 含む文を外し、それでも書き出しに残っていたら止める語
+  lead?: string; // ホームの説明の差し替え
+  areaSum?: Record<string, string>; // 領域の説明の差し替え
+  priorityText?: string[]; // 「どこから手を付けるか」の文の差し替え
 }
 
 export interface ExportConf {
   name: string;
-  audience: 'self' | 'org';
   title: string;
-  subtitle: string;
+  subtitle?: string;
   sources?: string[];
   problems?: 'all' | 'linked';
   firsthand?: boolean; // 自分で聴いた・観た・読んだインプットだけにする（受け取り方が skimmed のものを外す）
+  include?: string[]; // このグループのどれかを持つ課題・アクション・インプット・知見だけを残す
+  exclude?: string[]; // このグループのどれかを持つものを外す
+  rules?: string; // 当てる規則の名前（chiken.yaml の rules）
   out: string;
-  release?: { name: string; title: string; version: string };
+  release?: { name: string; title: string; version: string }; // zip にする（レポートと写真を添える）
   contexts?: string[]; // 課題をコンテキストで絞る（areas.md の contexts の ID）。省略はすべて
   start?: 'sources' | 'problems'; // どちらの側を先に開くか。既定は、sources を絞った書き出しが sources、絞らないものが problems
 }
@@ -52,8 +60,7 @@ export interface Root {
   config: RootConfig;
   collections: Collection[];
   map: MapData;
-  share: { problems: Set<string>; insights: Set<string> }; // share: self の課題と知見（アクションは Action.personal）
-  shareValues: [string, string][]; // 書かれた共有範囲の値（ID と値）
+  legacyShare: string[]; // 今は使わない share を書いている ID（点検で groups への移し替えを促す）
   sourceOf: Map<string, string>; // インプットの id → まとまりの id（まとまりのないインプットは自分の id）
   files: Map<string, string>; // 課題・アクション・インプット・まとまりの id → ファイルの絶対パス
 }
@@ -102,8 +109,7 @@ const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : undefined);
 
 export function readRoot(root: string): Root {
   const config = YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as RootConfig;
-  const share = { problems: new Set<string>(), insights: new Set<string>() };
-  const shareValues: [string, string][] = []; // 書かれた共有範囲の値（点検で self・org 以外を止める）
+  const legacyShare: string[] = [];
   const files = new Map<string, string>();
 
   const areasFm = readMd(path.join(root, LAYOUT.areas)).fm;
@@ -118,9 +124,10 @@ export function readRoot(root: string): Root {
     const { fm, body } = readMd(f);
     const id = need(fm.id, f, 'id');
     files.set(id, f);
-    if (fm.share !== undefined) shareValues.push([id, String(fm.share)]);
-    if (fm.share === 'self') share.problems.add(id);
+    if (fm.share !== undefined) legacyShare.push(id);
     const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], name: title(body), now: bullets(section(body, '今の状態')) ?? [] };
+    const pg = arr(fm.groups);
+    if (pg?.length) p.groups = pg;
     const concern = bullets(section(body, '気にしていること'));
     const own = bullets(section(body, '自分の見立て'));
     const why = section(body, 'なぜ課題と見たか');
@@ -151,8 +158,9 @@ export function readRoot(root: string): Root {
     if (why) a.why = why;
     if (check) a.check = check;
     if (done) a.done = done;
-    if (fm.share !== undefined) shareValues.push([id, String(fm.share)]);
-    if (fm.share === 'self') a.personal = true;
+    if (fm.share !== undefined) legacyShare.push(id);
+    const ag = arr(fm.groups);
+    if (ag?.length) a.groups = ag;
     if (detailed) a.doc = body.replace(/<!--[\s\S]*?-->/g, '').trim().replace(/^#\s.*\n+/, '').trim();
     actions.push(a);
     for (const l of (fm.needs as { id: string; kind: ActionLink['kind']; reason: string }[] | undefined) ?? []) actionLinks.push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
@@ -208,6 +216,8 @@ export function readRoot(root: string): Root {
       if (Array.isArray(fm.slides) && fm.slides.length) src.links = fm.slides as Session['slides'];
     }
     if (fm.url) src.url = String(fm.url);
+    const sg = arr(fm.groups);
+    if (sg?.length) src.groups = sg;
     // 知見がまだないインプットも入れる（取り込んだばかりの記事も、インプットに出す）
     insightSources.push(src);
     const list = (fm.insights as Fm[] | undefined) ?? [];
@@ -215,8 +225,9 @@ export function readRoot(root: string): Root {
       const ins: Insight = { id: `${sid}#${i.n}`, source: sid, text: String(i.text), kind: i.kind as Insight['kind'], author: i.author as Insight['author'], problems: arr(i.problems) ?? [] };
       if (i.who) ins.who = String(i.who);
       if (i.verify) ins.verify = String(i.verify);
-      if (i.share !== undefined) shareValues.push([ins.id, String(i.share)]);
-      if (i.share === 'self') share.insights.add(ins.id);
+      if (i.share !== undefined) legacyShare.push(ins.id);
+      const ig = arr(i.groups);
+      if (ig?.length) ins.groups = ig;
       insights.push(ins);
     }
   }
@@ -228,5 +239,5 @@ export function readRoot(root: string): Root {
     priorityNote: prio ? { up: arr(prio.up) ?? [], down: arr(prio.down) ?? [], text: arr(prio.text) ?? [] } : undefined,
     contexts, problemAreas, problems, problemLinks, sessions, insightSources, insights, actions, actionLinks,
   };
-  return { root, config, collections, map, share, shareValues, sourceOf, files };
+  return { root, config, collections, map, legacyShare, sourceOf, files };
 }

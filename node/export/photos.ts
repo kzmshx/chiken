@@ -57,7 +57,7 @@ async function assignPhotos(photosDir: string, collection: Collection, sessions:
 }
 
 // 縮小画像と大きく見る画像をファイルにして、書き出す HTML からの相対パスで読む。
-// 組織向けの zip では、同じ画像を assets/ の下に写し、HTML の中のパスを書き換える（writeSite）
+// zip では、同じ画像を assets/ の下に写し、HTML の中のパスを書き換える（writeSite）
 async function photosFor(thumbs: string, srcs: string[]): Promise<{ t: string; f: string }[]> {
   const out: { t: string; f: string }[] = [];
   for (const src of srcs) {

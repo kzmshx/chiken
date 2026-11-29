@@ -6,7 +6,7 @@
 //   actions/<id>.md    アクションごと（確かめること・終わりの条件・根拠の知見）
 //   data/map.json      同じ中身の構造化データ。形は data/model.cue
 //
-// 組織向けの中身（toOrg を通したもの）を渡す。
+// 範囲と規則を当てた中身（scope.ts の redact を通したもの）を渡す。
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,7 @@ import type { Action, Insight, MapData, Summary } from '../../src/types';
 const KIND = { study: '調べる', try: '試す', change: '変える' } as const;
 const LINK = { pre: '前提になる', ease: '進めると楽になる', same: '同じ形' } as const;
 const ALINK = { pre: '前に要る', alt: 'どちらか' } as const;
-const ORIGIN = { self: 'チームで見えている', ai: 'AI の提案' } as const;
+const ORIGIN = { self: '自分が感じている', ai: 'AI の提案' } as const;
 const AUTHOR = { self: '参加者', external: '登壇・資料・記事', ai: 'AI の提案' } as const;
 
 export function writeReport(out: string, d: MapData, summaries: Summary[], modelCue: string) {

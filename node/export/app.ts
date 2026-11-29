@@ -37,7 +37,6 @@ export async function buildApp(opts: { payload: Payload | null; edit?: boolean; 
     logLevel: 'warn',
     plugins: [react(), tailwind(), viteSingleFile(), dataPlugin(payload), faviconPlugin()],
     define: {
-      __ORG__: JSON.stringify(payload?.audience === 'org'),
       __MERMAID__: JSON.stringify(edit || !!payload?.map.actions.some((a) => a.doc?.includes('```mermaid'))),
       __EDIT__: JSON.stringify(edit),
     },

@@ -1,11 +1,11 @@
 // データフォルダから画面に渡すデータ（Payload）を組み立てる。書き出し（build.ts）と編集モード（node/serve.ts）が使う。
-// 書き出しの範囲で絞り、組織向けなら書き換え（org.ts）を当て、写真（photos.ts）を割り当て、図の座標（flow.ts）を決める。
+// 書き出しの範囲で絞り、グループと規則（scope.ts）を当て、写真（photos.ts）を割り当て、図の座標（flow.ts）を決める。
 
 import type { MapData, Payload } from '../../src/types';
 import { collectionLabel } from '../../src/model/source';
 import type { ExportConf, Root } from '../root/read';
 import { flowLayouts } from './flow';
-import { toOrg, toSummary } from './org';
+import { redact, toSummary } from './scope';
 import type { Photo } from './photos';
 
 // 書き出しの範囲（exports の sources・problems）で地図を絞る
@@ -44,8 +44,9 @@ export function scope(src: MapData, v: Root, e: ExportConf): MapData {
 // 1 つの書き出しの Payload。photoUrl は写真のファイルの絶対パスを、画面から読む URL に直す
 export async function makePayload(v: Root, e: ExportConf, photoOf: Map<string, Photo[]>, photoUrl: (abs: string) => string): Promise<{ payload: Payload; map: MapData; used: Set<string> }> {
   const scoped = scope(v.map, v, e);
-  const org = e.audience === 'org';
-  const m: MapData = org ? toOrg(v.config.org, scoped, v.share, !!e.firsthand, e.title, v.config.org.lead) : scoped;
+  const rules = e.rules ? v.config.rules?.[e.rules] : undefined;
+  if (e.rules && !rules) throw new Error(`${e.name} の rules がない: ${e.rules}（chiken.yaml の rules）`);
+  const m: MapData = redact(scoped, e, rules, e.title);
   const photosUsed = new Set<string>();
   m.sessions = m.sessions.map((s) => {
     const ph = photoOf.get(s.id) ?? [];
@@ -57,13 +58,12 @@ export async function makePayload(v: Root, e: ExportConf, photoOf: Map<string, P
   const used = new Set(m.insightSources.map((s) => s.collection).filter(Boolean));
   const collections = v.collections.filter((b) => (!e.sources || e.sources.includes(b.id)) && used.has(b.id)).map((b) => ({
     id: b.id, name: b.name, kind: b.kind, type: b.type, dates: b.dates, kindLabel: collectionLabel(b.kind, b.type),
-    summary: toSummary(b.summary, org ? v.config.org : undefined),
+    summary: toSummary(b.summary, rules),
   }));
   // 課題の側の名前。書き出しに入る領域が 1 つのコンテキストだけに属するなら、そのコンテキストの名前を付ける
   const ctxIds = [...new Set(m.problemAreas.map((a) => a.context).filter(Boolean))];
   const ctx = ctxIds.length === 1 && m.problemAreas.every((a) => a.context === ctxIds[0]) ? m.contexts.find((c) => c.id === ctxIds[0]) : undefined;
   const payload: Payload = {
-    audience: e.audience,
     title: e.title,
     map: m,
     collections,

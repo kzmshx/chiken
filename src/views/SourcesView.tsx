@@ -11,7 +11,7 @@ import { MEDIUM, TAKEN, type Medium, type Taken } from '../model/source';
 import type { InsightSource, Payload, Session } from '../types';
 
 export function SourcesView() {
-  const { p, m, sel, select, shared } = useStore();
+  const { p, m, sel, select } = useStore();
   const box = useRef<HTMLDivElement>(null);
   const jumping = useRef(false);
   // 押したセッションを一覧の上に寄せる。寄せている間は、スクロールに合わせた選択を止める
@@ -139,7 +139,7 @@ export function SourcesView() {
       {slides.length > 0 && (
         <section className="mx-auto mb-9 max-w-[1100px]">
           <h3 className="mb-1 text-[16px] font-bold tracking-wide text-ink2">資料だけ読んだセッション</h3>
-          <p className="mb-4 text-[14px] text-ink2">{shared ? '聴いていないセッション。公開された資料へのリンクと要点' : '聴いていないが、公開された資料を読んで知見を拾ったセッション'}</p>
+          <p className="mb-4 text-[14px] text-ink2">聴いていないセッション。公開された資料へのリンクと要点</p>
           <div className="grid gap-2">
             {slides.map((s) => {
               const src = m.sourceOfSession(s.id);

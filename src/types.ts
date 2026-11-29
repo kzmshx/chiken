@@ -63,6 +63,7 @@ export interface Problem {
   own?: string[];
   why?: string;
   session?: string;
+  groups?: string[]; // グループ。書き出しの include・exclude で絞る（ADR-0011）
 }
 
 export interface ProblemLink {
@@ -85,6 +86,7 @@ export interface InsightSource {
   label: string;
   title?: string;
   url?: string;
+  groups?: string[]; // グループ。インプットのグループは、その知見にも効く
 }
 
 export interface Insight {
@@ -96,6 +98,7 @@ export interface Insight {
   author: Author;
   problems: string[];
   verify?: string;
+  groups?: string[];
 }
 
 export interface Action {
@@ -109,7 +112,7 @@ export interface Action {
   basis?: string[];
   check?: string;
   done?: string;
-  personal?: boolean;
+  groups?: string[];
   doc?: string; // 詳細のあるアクションのノートの本文
 }
 
@@ -185,7 +188,6 @@ export interface Payload {
   sides: Sides;
   edit?: EditInfo;
   collections: CollectionInfo[];
-  audience: Audience;
   title: string;
   map: MapData;
 }

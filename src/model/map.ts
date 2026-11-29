@@ -1,6 +1,6 @@
 // 課題の地図のデータ（schema/model.cue の形）を、画面が引きやすい形に組み直す。
 
-import type { Action, ActionKind, ActionLink, Audience, Author, Insight, InsightSource, LinkKind, MapData, Origin, Problem, ProblemArea, ProblemLink, Session } from '../types';
+import type { Action, ActionKind, ActionLink, Author, Insight, InsightSource, LinkKind, MapData, Origin, Problem, ProblemArea, ProblemLink, Session } from '../types';
 import type { Medium } from './source';
 
 // 踏み込みの浅い順。調べる（判断の材料を作る）→ 試す（1 か所で小さく動かす）→ 変える（チームや本番の仕組みを変える）
@@ -26,13 +26,9 @@ export const SOURCE_GROUP: Record<SourceGroup, string> = {
 };
 const GROUP_ORDER: SourceGroup[] = ['attended', 'slides', 'talk', 'research', 'plan', 'record', 'article', 'video', 'podcast', 'book', 'paper', 'doc'];
 
-export function originLabels(a: Audience): Record<Origin, string> {
-  return { self: a === 'org' || __ORG__ ? 'チームで見えている' : '自分が感じている', ai: 'AI の提案' };
-}
-
-export function authorLabels(a: Audience): Record<Author, string> {
-  return { self: __ORG__ || a === 'org' ? '参加者' : '自分', external: '登壇・資料・記事', ai: 'AI の提案' };
-}
+// 出どころと書き手の表示。どの書き出しでも同じ語にする（ADR-0011）
+export const ORIGIN_LABEL: Record<Origin, string> = { self: '自分が感じている', ai: 'AI の提案' };
+export const AUTHOR_LABEL: Record<Author, string> = { self: '自分', external: '登壇・資料・記事', ai: 'AI の提案' };
 
 export interface PRef {
   p: Problem;

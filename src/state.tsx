@@ -46,7 +46,6 @@ export type DocState = 'yes' | 'no';
 interface Store {
   p: Payload;
   m: Model;
-  shared: boolean;
   tab: Tab;
   mode: Mode;
   setMode: (m: Mode) => void;
@@ -71,7 +70,7 @@ interface Store {
   setSrcFilter: (id: string | null) => void;
   looseOnly: boolean; // 知見のページで、どの課題にも結ばれていない知見だけを出す
   setLooseOnly: (on: boolean) => void;
-  keepAction: (a: Action) => boolean; // 絞り込み（種類・詳細の有無・課題の出どころ）と、組織向けで外す share: self のアクションを当てる
+  keepAction: (a: Action) => boolean; // 絞り込み（種類・詳細の有無・課題の出どころ）を当てる
   panel: boolean;
   setPanel: (open: boolean) => void;
   panelWidth: number;
@@ -188,7 +187,6 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     return !!r && origins.has(r.p.origin) && (!fromSrc || fromSrc.has(pid));
   }, [m, origins, fromSrc]);
 
-  const shared = p.audience === 'org';
   const keepAction = useCallback((a: Action) => kinds.has(a.kind) && docs.has(a.doc ? 'yes' : 'no') && visible(a.problem), [kinds, docs, visible]);
 
   // 絞り込みで選んだ課題が隠れたら、選択を外す
@@ -219,7 +217,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   }, [m]);
 
   const value: Store = {
-    p, m, shared, tab, mode, setMode, sel, select, hover, setHover,
+    p, m, tab, mode, setMode, sel, select, hover, setHover,
     origins, toggleOrigin: (o) => setOrigins((s) => toggle(s, o)),
     kinds, toggleActionKind: (k) => setActionKinds((s) => toggle(s, k)),
     docs, toggleDoc: (d) => setDocs((s) => toggle(s, d)),

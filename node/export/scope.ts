@@ -1,0 +1,112 @@
+// 書き出しの範囲と書き換え（ADR-0011）。グループと受け取り方で外し、規則があれば言い換えを当て、外す語・止める語を含む文を外す
+
+import type { MapData, Summary } from '../../src/types';
+import { firsthand } from '../../src/model/source';
+import type { ExportConf, Rules } from '../root/read';
+
+// 禁止の語が入っているか。(?i) で始まる語は正規表現として扱う
+function hits(w: string, t: string): boolean {
+  return w.startsWith('(?i)') ? new RegExp(w.slice(4), 'i').test(t) : t.toLowerCase().includes(w.toLowerCase());
+}
+export const leaked = (forbid: string[], t: string) => forbid.filter((w) => hits(w, t));
+
+function soften(r: Rules, t: string): string {
+  let s = t;
+  for (const [a, b] of r.replace ?? []) {
+    s = a.startsWith('(?i)') ? s.replace(new RegExp(a.slice(4), 'gi'), b) : s.split(a).join(b);
+  }
+  return s;
+}
+
+// グループで外すか。include があれば、そのどれかを持つものだけを残す。exclude のどれかを持つものは外す
+export function groupFilter(e: Pick<ExportConf, 'include' | 'exclude'>) {
+  return (groups?: string[]) => {
+    const g = groups ?? [];
+    if (e.include?.length && !g.some((x) => e.include!.includes(x))) return false;
+    return !g.some((x) => e.exclude?.includes(x));
+  };
+}
+
+export function redact(src: MapData, e: ExportConf, rules: Rules | undefined, title: string): MapData {
+  const r: Rules = rules ?? {};
+  const forbid = r.forbid ?? [];
+  const dropWords = [...forbid, ...(r.drop ?? [])];
+  const fix = (t: string) => soften(r, t);
+  const keepGroups = groupFilter(e);
+  // アクションの Markdown: 規則があれば wiki リンクは名前だけにし、外す語が残る行は外す
+  const redactDoc = (md: string) => (!rules ? md : fix(md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, t: string, l?: string) => l ?? t.split('/').pop() ?? t))
+    .split('\n').filter((line) => !dropWords.some((w) => hits(w, line))).join('\n'));
+  const leaks = (t: string | undefined) => !!t && dropWords.some((w) => hits(w, t));
+  const problems = src.problems.filter((p) => keepGroups(p.groups)).map((p) => ({
+    ...p, name: fix(p.name), now: p.now.map(fix), concern: p.concern?.map(fix), own: p.own?.map(fix), why: p.why && fix(p.why),
+  }));
+  const keep = new Set(problems.map((p) => p.id));
+  // 自分で受け取っていないインプット（資料や要約だけのもの）の知見は出さない。説明できるのは自分で聴いた・観た・読んだものだけなので
+  const hiddenSrc = new Set(src.insightSources.filter((x) => !keepGroups(x.groups)).map((x) => x.id));
+  const unseenSrc = new Set(e.firsthand ? src.insightSources.filter((x) => !firsthand(x.taken)).map((x) => x.id) : []);
+  const srcOf = new Map(src.insights.map((i) => [i.id, i.source]));
+  const onlyUnseen = (basis?: string[]) => !!basis?.length && basis.every((b) => unseenSrc.has(srcOf.get(b) ?? ''));
+  let dropped = 0;
+  const insights = src.insights
+    .filter((i) => !unseenSrc.has(i.source) && !hiddenSrc.has(i.source) && keepGroups(i.groups))
+    // 結ばれた課題がすべて外れた知見は外す。もとからどの課題にも結ばれていない知見は残す
+    .filter((i) => !i.problems.length || i.problems.some((x) => keep.has(x)))
+    .map((i) => ({ ...i, problems: i.problems.filter((x) => keep.has(x)), text: fix(i.text), who: i.who && fix(i.who), verify: i.verify && fix(i.verify) }))
+    .filter((i) => {
+      const bad = leaks(i.text) || leaks(i.who) || leaks(i.verify);
+      if (bad) dropped++;
+      return !bad;
+    });
+  const ik = new Set(insights.map((i) => i.id));
+  const actions = src.actions
+    .filter((a) => keepGroups(a.groups) && keep.has(a.problem) && !onlyUnseen(a.basis))
+    .map((a) => ({
+      ...a, name: fix(a.name), why: a.why && fix(a.why), check: a.check && fix(a.check), done: a.done && fix(a.done),
+      also: a.also?.filter((x) => keep.has(x)), basis: a.basis?.filter((x) => ik.has(x)),
+      doc: a.doc && redactDoc(a.doc),
+    }));
+  const ak = new Set(actions.map((a) => a.id));
+  const usedSrc = new Set(insights.map((i) => i.source));
+  const problemLinks = src.problemLinks.filter((e) => keep.has(e.up) && keep.has(e.down)).map((e) => ({ ...e, reason: fix(e.reason) }));
+  const f = (ids: string[]) => ids.filter((id) => keep.has(id));
+  if (rules || e.firsthand) console.log(`${e.name}: 規則で外した知見 ${dropped}、資料や要約だけのインプットの知見 ${src.insights.filter((i) => unseenSrc.has(i.source)).length}、それだけを根拠にするアクション ${src.actions.filter((a) => onlyUnseen(a.basis)).length}`);
+  return {
+    title,
+    lead: r.lead ?? src.lead,
+    priorityNote: src.priorityNote && { up: f(src.priorityNote.up), down: f(src.priorityNote.down), text: (r.priorityText ?? src.priorityNote.text).map(fix) },
+    contexts: src.contexts.map((c) => ({ ...c, name: fix(c.name), sum: c.sum && fix(c.sum) })),
+    problemAreas: src.problemAreas.filter((a) => problems.some((p) => p.area === a.id)).map((a) => ({ ...a, sum: fix(r.areaSum?.[a.id] ?? a.sum) })),
+    problems,
+    problemLinks,
+    // セッションの文章にも言い換えを当て、外す語を含む文章は外す。グループで外したインプットのセッションは出さない
+    sessions: src.sessions.filter((s) => !hiddenSrc.has(s.id)).map((s) => {
+      const clean = (t?: string) => (t && !leaks(fix(t)) ? fix(t) : undefined);
+      return {
+        ...s, name: fix(s.name), title: s.title && fix(s.title), who: s.who && fix(s.who), sum: clean(s.sum), take: clean(s.take),
+        notes: s.notes?.map(fix).filter((t) => !leaks(t)), points: s.points?.map(fix).filter((t) => !leaks(t)), slides: s.slides?.map((x) => ({ ...x, label: fix(x.label) })),
+      };
+    }),
+    insightSources: src.insightSources.filter((x) => !hiddenSrc.has(x.id) && (x.session || !unseenSrc.has(x.id) || usedSrc.has(x.id))).map((x) => ({ ...x, label: fix(x.label), title: x.title && fix(x.title), points: x.points?.map(fix).filter((t) => !leaks(t)), links: x.links?.map((l) => ({ ...l, label: fix(l.label) })) })),
+    insights,
+    actions,
+    actionLinks: src.actionLinks.filter((l) => ak.has(l.from) && ak.has(l.to)).map((l) => ({ ...l, reason: fix(l.reason) })),
+  };
+}
+
+// まとまりのまとめ。規則があれば言い換えを当て、外す語を含む項目を外す
+export function toSummary(d: Summary | undefined, r?: Rules): Summary | undefined {
+  if (!d) return undefined;
+  const fix = (t: string) => (r ? soften(r, t) : t);
+  const words = [...(r?.forbid ?? []), ...(r?.drop ?? [])];
+  const leaks = (t: string) => words.some((w) => hits(w, t));
+  return {
+    title: fix(d.title),
+    lead: fix(d.lead),
+    themes: d.themes.map((t) => ({
+      name: fix(t.name),
+      sum: fix(t.sum),
+      items: t.items.map((i) => ({ name: fix(i.name), sum: fix(i.sum), sessions: i.sessions })).filter((i) => !leaks(i.name) && !leaks(i.sum)),
+    })).filter((t) => !leaks(t.name) && !leaks(t.sum)),
+  };
+}
+
