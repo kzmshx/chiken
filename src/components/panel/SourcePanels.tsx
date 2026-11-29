@@ -58,7 +58,7 @@ export function SessionPanel({ sid }: { sid: string }) {
       <ExternalLinks links={s.slides ?? []} />
       {s.sum && <p className="mt-3">{s.sum}</p>}
       {s.take && (
-        <div className="mt-4 rounded-r-lg border-l-[3px] border-axis bg-sunken py-2 pl-3.5 pr-3 text-[14px] leading-[1.8]" title="自分のメモから AI がまとめたもの">
+        <div className="mt-4 rounded-r-lg border-l-[3px] border-axis bg-sunken py-2 pl-3.5 pr-3 text-[14px] leading-[1.8]" title="メモから AI がまとめたもの">
           <b className="mb-1 block text-[12px] font-semibold tracking-wide text-ink2">持ち帰ったこと</b>
           {s.take}
         </div>

@@ -56,7 +56,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       <SectionTitle>今の状態</SectionTitle>
       <Bullets list={pr.now} />
       {pr.concern?.length ? (<><SectionTitle>気にしていること</SectionTitle><Bullets list={pr.concern} /></>) : null}
-      {pr.own?.length ? (<><SectionTitle>自分の見立て</SectionTitle><Bullets list={pr.own} /></>) : null}
+      {pr.own?.length ? (<><SectionTitle>見立て</SectionTitle><Bullets list={pr.own} /></>) : null}
       <Links title="この課題の前にある課題" icon={<ArrowRightToLine size={14} />} list={m.ups(pr.id)} other={(e) => e.up} adder={__EDIT__ ? <ProblemLinkAdder id={pr.id} /> : undefined} />
       <Links title="この課題の後に続く課題" icon={<ArrowRightFromLine size={14} />} list={m.downs(pr.id)} other={(e) => e.down} />
       <Links title="同じ形" icon={<Repeat2 size={14} />} list={m.sames(pr.id)} other={(e) => (e.up === pr.id ? e.down : e.up)} />
