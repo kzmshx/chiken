@@ -3,7 +3,8 @@
 import { ArrowRightFromLine, ArrowRightToLine, Lightbulb, ListChecks } from 'lucide-react';
 import { useStore } from '../state';
 import { type PRef } from '../model/map';
-import { AiMark, CodePill, cx } from './ui';
+import { AiMark, CodePill, cx, StatusBadge } from './ui';
+import { closed } from '../model/source';
 
 export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim?: boolean; ring?: boolean; compact?: boolean; className?: string }) {
   const { m, sel, select, setHover } = useStore();
@@ -25,7 +26,7 @@ export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim
         r.p.origin === 'self' ? 'border-solid' : 'border-dashed',
         active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : ring ? 'border-ink2 bg-sunken' : 'border-axis/70',
         !active && 'hover:border-ink hover:shadow-[0_2px_10px_var(--ring)]',
-        dim && !active && 'opacity-70',
+        !active && (closed(r.p.status) ? 'opacity-60' : dim && 'opacity-70'),
         compact ? 'h-[148px]' : 'min-h-[124px]',
         className,
       )}
@@ -33,6 +34,7 @@ export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim
       <span className="flex min-w-0 items-center gap-2 overflow-hidden">
         <CodePill code={r.p.id} ci={r.ci} />
         {r.p.origin !== 'self' && <AiMark />}
+        <StatusBadge status={r.p.status} />
       </span>
       <span className={cx('text-[14px] font-semibold leading-[1.5] [word-break:auto-phrase]', compact ? 'line-clamp-3 h-[63px] overflow-hidden' : 'line-clamp-3')} title={r.p.name}>{r.p.name}</span>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">

@@ -4,7 +4,7 @@
 // meta の title は図と表に出す日本語の名前、description は説明、ref はその項目が指すもの。
 
 import { z } from 'zod';
-import { COLLECTION, ICONS, MEDIUM, NOTE_TYPE, TAKEN, keys } from './vocab';
+import { ACTION_STATUS, COLLECTION, ICONS, MEDIUM, NOTE_TYPE, PROBLEM_STATUS, TAKEN, keys } from './vocab';
 
 // ---- ID と値 ----
 export const ContextId = z.string().regex(/^[a-z][a-z0-9]*$/).meta({ description: '英小文字で始まる英小文字と数字' });
@@ -27,6 +27,8 @@ export const Author = z.enum(['self', 'external', 'ai']).meta({ description: '�
 export const InsightKind = z.enum(['fact', 'impression']).meta({ description: '事実（fact）か所感（impression）か' });
 export const ActionLinkKind = z.enum(['pre', 'alt']).meta({ description: '前に要る（pre）・どちらか（alt）。alt は向きを持たない' });
 // 媒体とまとまりの種類は、核の値（chiken が持つ）に、chiken.yaml の vocab で値を足せる（ADR-0016）
+export const ActionStatus = z.enum(keys(ACTION_STATUS)).meta({ description: Object.entries(ACTION_STATUS).map(([k, v]) => `${v}（${k}）`).join('・') });
+export const ProblemStatus = z.enum(keys(PROBLEM_STATUS)).meta({ description: Object.entries(PROBLEM_STATUS).map(([k, v]) => `${v}（${k}）`).join('・') });
 export const CoreMedium = z.enum(keys(MEDIUM)).meta({ description: Object.entries(MEDIUM).map(([k, v]) => `${v}（${k}）`).join('・') });
 export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核の媒体（${Object.entries(MEDIUM).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値` });
 export const Taken = z.enum(keys(TAKEN)).meta({ description: Object.entries(TAKEN).map(([k, v]) => `${v}（${k}）`).join('・') });
@@ -59,6 +61,7 @@ export const Problem = z.object({
   id: ProblemId,
   area: ProblemAreaId.meta({ title: '領域', ref: 'ProblemArea' }),
   origin: Origin.meta({ title: '出どころ' }),
+  status: ProblemStatus.meta({ title: '状態', description: '書かなければ向き合っている（open）' }),
   name: z.string().meta({ title: '名前' }),
   now: z.array(z.string()).min(1).meta({ title: '今の状態' }),
   concern: z.array(z.string()).optional().meta({ title: '気にしていること' }),
@@ -111,6 +114,7 @@ export const InsightSource = z.object({
   points: z.array(z.string()).optional().meta({ title: '要点' }),
   links: z.array(Slide).optional().meta({ title: 'リンク' }),
   url: z.string().optional().meta({ title: 'URL' }),
+  action: ActionId.optional().meta({ title: '結果を記録したアクション', description: 'メモ（記録）に書く。試した結果の知見を、アクションの結果として出す', ref: 'Action' }),
   groups,
 }).meta({ title: 'インプット', description: '知見が書かれている場所' });
 
@@ -130,6 +134,7 @@ export const Action = z.object({
   id: ActionId,
   kind: ActionKind.meta({ title: '種類' }),
   origin: Origin.meta({ title: '出どころ' }),
+  status: ActionStatus.meta({ title: '状態', description: '書かなければ候補（idea）' }),
   name: z.string().meta({ title: '名前' }),
   why: z.string().optional().meta({ title: '効きそうな理由' }),
   problem: ProblemId.meta({ title: '主な課題', ref: 'Problem' }),

@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildModel, type Model } from './model/map';
+import { ACTION_STATUS, PROBLEM_STATUS } from './model/source';
 import type { Action, ActionKind, Origin, Payload, Side } from './types';
 
 // ページ > 表示 の 2 階層（ADR-0007）。ページはホーム・インプット・知見・課題・アクションの 5 つを 1 行に並べる。
@@ -59,6 +60,10 @@ interface Store {
   toggleActionKind: (k: ActionKind) => void;
   docs: Set<DocState>;
   toggleDoc: (d: DocState) => void;
+  pstatus: Set<string>; // 課題の状態の絞り込み
+  togglePStatus: (s: string) => void;
+  astatus: Set<string>; // アクションの状態の絞り込み
+  toggleAStatus: (s: string) => void;
   resetFilters: () => void;
   grouped: Grouped;
   setGrouped: (view: keyof Grouped, on: boolean) => void;
@@ -130,6 +135,8 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const [origins, setOrigins] = useState<Set<Origin>>(() => new Set<Origin>(['self', 'ai']));
   const [kinds, setActionKinds] = useState<Set<ActionKind>>(() => new Set<ActionKind>(['study', 'try', 'change']));
   const [docs, setDocs] = useState<Set<DocState>>(() => new Set<DocState>(['yes', 'no']));
+  const [pstatus, setPStatus] = useState<Set<string>>(() => new Set(Object.keys(PROBLEM_STATUS)));
+  const [astatus, setAStatus] = useState<Set<string>>(() => new Set(Object.keys(ACTION_STATUS)));
   const [grouped, setGroupedRaw] = useState(readGrouped);
   const setGrouped = useCallback((view: keyof Grouped, on: boolean) => {
     setGroupedRaw((cur) => {
@@ -184,10 +191,10 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   }, [m, srcFilter]);
   const visible = useCallback((pid: string) => {
     const r = m.problems.get(pid);
-    return !!r && origins.has(r.p.origin) && (!fromSrc || fromSrc.has(pid));
-  }, [m, origins, fromSrc]);
+    return !!r && origins.has(r.p.origin) && pstatus.has(r.p.status) && (!fromSrc || fromSrc.has(pid));
+  }, [m, origins, pstatus, fromSrc]);
 
-  const keepAction = useCallback((a: Action) => kinds.has(a.kind) && docs.has(a.doc ? 'yes' : 'no') && visible(a.problem), [kinds, docs, visible]);
+  const keepAction = useCallback((a: Action) => kinds.has(a.kind) && astatus.has(a.status) && docs.has(a.doc ? 'yes' : 'no') && visible(a.problem), [kinds, astatus, docs, visible]);
 
   // 絞り込みで選んだ課題が隠れたら、選択を外す
   useEffect(() => {
@@ -221,7 +228,9 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     origins, toggleOrigin: (o) => setOrigins((s) => toggle(s, o)),
     kinds, toggleActionKind: (k) => setActionKinds((s) => toggle(s, k)),
     docs, toggleDoc: (d) => setDocs((s) => toggle(s, d)),
-    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); },
+    pstatus, togglePStatus: (x) => setPStatus((s) => toggle(s, x)),
+    astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
+    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(Object.keys(PROBLEM_STATUS))); setAStatus(new Set(Object.keys(ACTION_STATUS))); },
     grouped, setGrouped, folded, toggleFold, setFolded,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
   };

@@ -7,7 +7,8 @@ import { ACTION_KIND, ACTION_LINK, ORIGIN_LABEL } from '../../model/map';
 import type { Action, Insight } from '../../types';
 import { Markdown } from '../Markdown';
 import { InsightList, PLink } from '../blocks';
-import { AiMark, Badge, SectionTitle } from '../ui';
+import { AiMark, Badge, SectionTitle, StatusBadge } from '../ui';
+import { dayOf } from '../../model/source';
 import { ActionEditBar, ActionLinkAdder, AlsoAdder, RemoveButton } from '../EditControls';
 import { useEdit } from '../../edit';
 
@@ -30,17 +31,19 @@ function wikiLinks(md: string): string {
 }
 
 export function ActionPanel({ a }: { a: Action }) {
-  const { m, select } = useStore();
+  const { m, select, setMode } = useStore();
   const edit = useEdit();
   const ol = ORIGIN_LABEL;
   const basis = (a.basis ?? []).map((id) => m.insightById.get(id)).filter((x): x is Insight => !!x);
   const links = m.actionLinksOf(a.id);
+  const results = m.resultsOf(a.id);
   const linkText = (l: (typeof links)[number]) => (l.kind === 'alt' ? 'どちらか' : l.from === a.id ? 'この後に続く' : 'この前に要る');
   return (
     <>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
         <Badge strong={a.kind === 'change'}>{ACTION_KIND[a.kind]}</Badge>
+        <StatusBadge status={a.status} />
         {a.origin === 'ai' ? <AiMark withLabel /> : <Badge>{ol[a.origin]}</Badge>}
         {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
       </div>
@@ -79,6 +82,22 @@ export function ActionPanel({ a }: { a: Action }) {
             })}
           </ul>
           {__EDIT__ && <ActionLinkAdder id={a.id} />}
+        </>
+      )}
+      {results.length > 0 && (
+        <>
+          <SectionTitle>結果</SectionTitle>
+          <div className="grid gap-4">
+            {results.map((r) => (
+              <div key={r.id}>
+                <button type="button" onClick={() => { setMode('sources'); select({ k: 'source', id: r.id }); }} className="mb-2 flex w-full items-baseline gap-3 text-left hover:underline hover:decoration-axis hover:underline-offset-4">
+                  {dayOf(r) && <span className="shrink-0 text-[12px] tabular-nums text-ink2">{dayOf(r)}</span>}
+                  <span className="min-w-0 text-[14px] font-semibold">{r.title ?? r.label}</span>
+                </button>
+                {m.insightsFrom(r.id).length ? <InsightList list={m.insightsFrom(r.id)} flat withProblems inSource /> : <p className="text-[14px] text-ink2">分かったこと（知見）はまだない。</p>}
+              </div>
+            ))}
+          </div>
         </>
       )}
       <SectionTitle>根拠の知見（{basis.length}）</SectionTitle>

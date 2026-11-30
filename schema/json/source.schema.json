@@ -98,6 +98,10 @@
         "type": "string"
       }
     },
+    "action": {
+      "description": "結果を記録したアクション（メモの記録）",
+      "type": "string"
+    },
     "insights": {
       "type": "array",
       "items": {

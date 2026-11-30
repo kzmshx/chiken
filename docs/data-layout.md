@@ -86,6 +86,7 @@ text:                     # 画面に出す文
 id: P02
 area: db
 origin: ai                # self（自分が感じているもの）/ ai（AI の提案）
+status: open              # open（向き合っている）/ resolved（片付いた）/ parked（寝かせている）。書かなければ open
 before:                   # この課題の前にある課題（前後のつながりは後の課題の側に書く）
   - {id: P01, kind: ease, reason: API が分かれると、テーブルの持ち主が決めやすい}   # pre（前提になる）/ ease（進めると楽になる）/ same（似た構造）
 groups: [private]         # グループ（任意。英小文字・数字・ハイフン）。エクスポートの include・exclude で絞る
@@ -109,6 +110,7 @@ updated: 2026-01-10
 id: A002
 kind: study               # study（調べる）/ try（試す）/ change（変える）
 origin: ai
+status: doing             # idea（候補）/ doing（進行中）/ done（済み）/ dropped（やめた）。書かなければ idea
 problem: P02              # 主な課題
 also: [P01]               # あわせて進む課題（任意）
 needs:                    # 前に要るアクション（任意）
@@ -126,6 +128,8 @@ updated: 2026-01-10
 ```
 
 本文に「## 手順」を書くと詳細のあるアクションになり、本文全体が詳細として画面に出る（形は [action-template.md](action-template.md)）。
+
+試した結果は、アクションの本文ではなく、メモの記録（`medium: note`、`type: record`）に `action: <アクションの ID>` を書いて残し、分かったことをそのノートの知見（書き手は自分、種類は事実）にする。画面はアクションの詳細の「結果」に出し、知見はほかの課題やアクションの根拠にも使える（[ADR-0015](adr/0015-アクションと課題に状態を持たせ試した結果を知見にする.md)）。済み・やめたアクションと片付いた課題は薄く出し、絞り込みで外せる。
 
 ### まとまり（_index.md）
 
@@ -160,6 +164,7 @@ id: conf/talk1
 medium: talk              # talk / article / video / podcast / book / paper / doc / note / interview / meeting か、vocab で足した値
 taken: live               # live（その場で聴いた）/ watched（録画を観た）/ read（全文を読んだ）/ skimmed（資料や要約だけ）。note には書かない
 type: research            # note だけ。research（調べたこと）/ plan（構想のメモ）/ record（記録）
+action: A002              # 記録だけ（任意）。結果を記録したアクション
 title: 画面を 1 つずつ移す
 org: Example
 who: Taro Example
@@ -253,11 +258,11 @@ exports:
 | `show <ID>` | 1 件の中身と、逆向きを含むつながり |
 | `search <語>` | 名前・文章から探す |
 | `new problem --name … --area … --now …`（`--now` はカンマ区切りで複数）/ `new action --name … --problem … --kind … [--basis …]` | ID を振ってファイルを作る。アクションの本文の見出しは枠だけなので、「効きそうな理由」などは本文に書く |
-| `source add <媒体> --id <短い名前> --title … --taken … [--collection <まとまり>] [--at <日時>] [--taken-at <日>] [--url …] [--org …] [--who …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。ファイル名は題になり、変えたいときは `--file` で渡す。概要・持ち帰ったこと・要点は frontmatter を直接書く |
+| `source add <媒体> --id <短い名前> --title … --taken … [--collection <まとまり>] [--at <日時>] [--taken-at <日>] [--action <アクション>] [--url …] [--org …] [--who …]` | インプットのノートの枠を作る。試した結果は `note --type record --action <アクション>` で作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。ファイル名は題になり、変えたいときは `--file` で渡す。概要・持ち帰ったこと・要点は frontmatter を直接書く |
 | `insight add <インプット> --text … --kind … --author … [--problems …] [--verify …]` / `insight set <インプット>#<n> <項目> <値>` | 知見を足す・直す。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`groups`。課題との結び付きは `tag` で変える |
 | `link <後の ID> <前の ID> --kind … --reason …` / `unlink …` | 課題どうし（`pre`・`ease`・`same`）・アクションどうし（`pre`・`alt`）のつながり |
 | `tag <インプット>#<n> <課題…>` / `untag …` | 知見を、手がかりになる課題に結ぶ |
-| `set <ID> <項目> <値>` | 項目は frontmatter の名前で渡す。`kind`（種類）・`area`（領域。課題だけ）・`origin`（出どころ）・`problem`（主な課題）・`also`（あわせて進む課題）・`basis`（根拠）・`groups`（グループ）・`found`（気づいたインプット。課題だけ）。`also`・`basis`・`groups` はカンマ区切りで、値を空にすると外す |
+| `set <ID> <項目> <値>` | 項目は frontmatter の名前で渡す。`kind`（種類）・`area`（領域。課題だけ）・`origin`（出どころ）・`status`（状態）・`problem`（主な課題）・`also`（あわせて進む課題）・`basis`（根拠）・`groups`（グループ）・`found`（気づいたインプット。課題だけ）。`also`・`basis`・`groups` はカンマ区切りで、値を空にすると外す |
 | `rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
 | `merge <残す知見> <消す知見>` | 同じインプットの中の重なる知見をまとめる |
 | `rm <ID>` | 課題・アクション・知見を消し、指しているところも外す |
@@ -272,7 +277,7 @@ exports:
 
 エラー（書き換えの命令の後なら、書き換えを戻す）:
 
-- ID の重なり・形の誤り、参照の切れ（課題・領域・コンテキスト・知見・アクション）
+- ID の重なり・形の誤り、参照の切れ（課題・領域・コンテキスト・知見・アクション、記録の `action`、課題の `found`）
 - 値の誤り（種類・出どころ・書き手・グループの名前・日時の形）
 - 古い形式の版（`chiken migrate` で移すまで書き出さない）
 - `vocab` の誤り（核の値でない `base`、ない `icon`、`id` の重なり）
@@ -288,6 +293,7 @@ exports:
 - エクスポートの `include`・`exclude` にあるのに、どの項目も持たないグループ（綴りの誤り）
 - 値の一覧にない媒体とまとまりの種類（画面では、その値のまま「その他」として出す）
 - セッションの日が、まとまりの `dates` にない
+- `action` を持つのに、メモの記録でないインプット
 
 ## 形式の版
 

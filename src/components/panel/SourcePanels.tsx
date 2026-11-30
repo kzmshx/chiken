@@ -28,7 +28,7 @@ export function CellPanel({ src, pid }: { src: string; pid: string }) {
 
 // セッションでないインプット（調べたこと・構想のメモ・記録・記事）。題と外部へのリンクと、拾った知見を出す
 export function SourcePanel({ id }: { id: string }) {
-  const { m, p } = useStore();
+  const { m, p, setMode, select } = useStore();
   const s = m.sourceById.get(id)!;
   const ins = m.insightsFrom(id);
   const collection = p.collections.find((b) => b.id === s.collection);
@@ -42,6 +42,11 @@ export function SourcePanel({ id }: { id: string }) {
       </div>
       <Title>{s.title ?? s.label}</Title>
       {s.title && s.label !== s.title && <p className="text-[14px] text-ink2">{s.label}</p>}
+      {s.action && m.actionById.get(s.action) && (
+        <p className="mt-1 text-[14px] text-ink2">
+          <button type="button" onClick={() => { setMode('aboard'); select({ k: 'action', id: s.action! }); }} className="text-left underline decoration-axis underline-offset-4 hover:text-ink">{s.action} {m.actionById.get(s.action)!.name}</button> を試した結果の記録。
+        </p>
+      )}
       <ExternalLinks links={[...(s.url ? [{ label: '元のページを開く', url: s.url }] : []), ...(s.links ?? [])]} />
       {s.points?.length ? (<><SectionTitle>要点</SectionTitle><PointList list={s.points} /></>) : null}
       <SectionTitle>知見（{ins.length}）</SectionTitle>

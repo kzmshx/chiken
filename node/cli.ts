@@ -27,7 +27,7 @@ const argv = process.argv.slice(2);
 // 値を取らないフラグ。後ろの引数を値として扱わない
 const BOOL = new Set(['json', 'force', 'edit', 'help', 'version', 'dry-run']);
 // 受け付けるオプション。知らないオプションは黙って捨てずに止める
-const KNOWN = new Set([...BOOL, 'root', 'port', 'export', 'name', 'area', 'now', 'why', 'origin', 'problem', 'kind', 'also', 'basis', 'check', 'done', 'title', 'id', 'collection', 'type', 'taken', 'at', 'taken-at', 'offset', 'file', 'url', 'org', 'who', 'text', 'problems', 'verify', 'reason', 'source', 'author']);
+const KNOWN = new Set([...BOOL, 'root', 'port', 'export', 'name', 'area', 'now', 'why', 'origin', 'problem', 'kind', 'also', 'basis', 'check', 'done', 'title', 'id', 'collection', 'type', 'taken', 'at', 'taken-at', 'offset', 'action', 'file', 'url', 'org', 'who', 'text', 'problems', 'verify', 'reason', 'source', 'author']);
 const flags = new Map<string, string | true>();
 const pos: string[] = [];
 for (let i = 0; i < argv.length; i++) {
@@ -138,16 +138,18 @@ chiken --version / chiken help（-h）
              [--check …] [--done …] [--why …]   本文の「確かめること」「終わりの条件」「効きそうな理由」
   source add <媒体> --id <短い名前> --title … --taken live|watched|read|skimmed
              [--collection <まとまり>] [--at <日時>] [--taken-at <受け取った日>] [--url …] [--org …] [--who …]
-             [--type <メモの種別>] [--file <ファイル名>]
+             [--type <メモの種別>] [--action <アクション>] [--file <ファイル名>]
              （日時は 2026-11-26 か、時差つきの 2026-11-26T10:40+09:00。媒体が note なら --taken は要らない。
-               イベントの中で時刻のある日時を付けると、セッションになる）
+               イベントの中で時刻のある日時を付けると、セッションになる。
+               試した結果は note --type record --action <アクション> で残し、分かったことを知見にする）
   insight add <インプット> --text … --kind fact|impression --author self|external|ai [--problems P01,P02] [--verify …]
   insight set <インプット>#<n> kind|author|text|who|verify|groups <値>
   link <後の ID> <前の ID> --kind … --reason …   課題どうしは pre|ease|same、アクションどうしは pre|alt
   unlink <後の ID> <前の ID>
   tag <インプット>#<n> <課題…> / untag <インプット>#<n> <課題…>   知見を手がかりになる課題に結ぶ・外す
-  set <ID> <項目> <値>   項目: kind・area・origin・problem・also・basis・groups・found
-                         （also・basis・groups はカンマ区切り。値を空にすると外す）
+  set <ID> <項目> <値>   項目: kind・area・origin・status・problem・also・basis・groups・found
+                         （also・basis・groups はカンマ区切り。値を空にすると外す。
+                           status はアクションが idea|doing|done|dropped、課題が open|resolved|parked）
   rename <ID> <新しい名前>   origin: self の名前は --force が要る
   merge <残す知見> <消す知見>   同じインプットの中だけ
   rm <ID>   課題・アクション・知見を消し、指しているところも外す
@@ -249,7 +251,7 @@ function main() {
     case 'source': {
       if (rest[0] !== 'add') return fail('source add <媒体> --id <短い名前> --title … --taken live|watched|read|skimmed [--collection <まとまり>] [--at <日時>] [--taken-at <日>] [--type …] [--url …] [--org …] [--who …] [--file …]（chiken help）');
       const medium = rest[1] ?? fail('媒体が要る（talk・article・video・podcast・book・paper・doc・note・interview・meeting か、vocab で足した値）');
-      return write(root, (tx, vv) => ops.addSource(tx, vv, { medium, title: flag('title') ?? fail('--title が要る'), id: flag('id') ?? fail('--id（英小文字と数字とハイフンの短い名前）が要る'), collection: flag('collection'), type: flag('type'), taken: flag('taken'), at: flag('at'), takenAt: flag('taken-at'), file: flag('file'), url: flag('url'), org: flag('org'), who: flag('who') }), (r) => `作った: ${r.id} ${r.file}`);
+      return write(root, (tx, vv) => ops.addSource(tx, vv, { medium, title: flag('title') ?? fail('--title が要る'), id: flag('id') ?? fail('--id（英小文字と数字とハイフンの短い名前）が要る'), collection: flag('collection'), type: flag('type'), taken: flag('taken'), at: flag('at'), takenAt: flag('taken-at'), file: flag('file'), url: flag('url'), org: flag('org'), who: flag('who'), action: flag('action') }), (r) => `作った: ${r.id} ${r.file}`);
     }
     case 'insight': {
       if (rest[0] === 'set') {
