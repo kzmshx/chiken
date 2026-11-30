@@ -3,6 +3,7 @@ name: publish
 on:
   release:
     types: [published]
+  workflow_dispatch: # 失敗したときに、main の版を置き直す
 
 permissions:
   contents: read
@@ -22,10 +23,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Use an npm that supports trusted publishing
         run: npm install -g npm@latest && npm --version
-      - name: Publish (prepack builds the screen templates and the CLI)
-        run: npm publish
-      - name: The published version installs and runs
-        run: |
-          v=$(node -p "require('./package.json').version")
-          for i in $(seq 1 30); do npm view "@kzmshx/chiken@$v" version && break; sleep 10; done
-          cd "$RUNNER_TEMP" && npx -y "@kzmshx/chiken@$v" --help | head -1
+      - name: Build the screen templates and the CLI
+        run: pnpm package
+      # 下書き（stage）として置く。公開は、人が npmjs.com か `npm stage approve <id>` で 2 段階認証つきで承認する（ADR-0012）
+      - name: Stage the package on npm
+        run: npm stage publish . --ignore-scripts
+      - name: Show the staged versions
+        run: npm stage list @kzmshx/chiken || true
