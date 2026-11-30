@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.2.0](https://github.com/kzmshx/chiken/compare/v0.1.6...v0.2.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* --json output is wrapped in the envelope, link needs --from and --to, problem add and action add need --origin, and check exits 3 when it finds errors.
+* data folders must run chiken migrate to reach format 2. source add takes --at and --taken-at instead of --day, --time and --date, and set takes found instead of session.
+
+### Features
+
+* add apply, collection add, area add, source rm and source mv to the CLI ([#32](https://github.com/kzmshx/chiken/issues/32)) ([5993fef](https://github.com/kzmshx/chiken/commit/5993fef0e5e24ae720d9c1364cc3357ed7046635))
+* add status to actions and problems, and record results as notes that point at an action ([#29](https://github.com/kzmshx/chiken/issues/29)) ([254cd58](https://github.com/kzmshx/chiken/commit/254cd58a46c99905e2f9d6428437738fe26e5c4d))
+* hold input dates in one at field and let data folders add media and collection kinds (format 2) ([#27](https://github.com/kzmshx/chiken/issues/27)) ([a21b688](https://github.com/kzmshx/chiken/commit/a21b688d87218049d5866d161a868505b86af779))
+* let chiken.yaml sections name the body headings chiken reads, and warn about headings it ignores ([#30](https://github.com/kzmshx/chiken/issues/30)) ([8bf8a36](https://github.com/kzmshx/chiken/commit/8bf8a364381aaf7c9be49f343e740a9e1a127752))
+* link inputs to each other with refs (refer and same) ([#33](https://github.com/kzmshx/chiken/issues/33)) ([035b522](https://github.com/kzmshx/chiken/commit/035b522990d1b180d0c26c9f60b8506bf750df70))
+* shape the CLI as noun and verb with a versioned JSON envelope and exit codes ([#31](https://github.com/kzmshx/chiken/issues/31)) ([3f16013](https://github.com/kzmshx/chiken/commit/3f16013bc80488c28a1cdddce08acc7073de1528))
+
+
+### Bug Fixes
+
+* do not scan the bundled JSON Schema for forbidden words in the release report ([#34](https://github.com/kzmshx/chiken/issues/34)) ([e54fef0](https://github.com/kzmshx/chiken/commit/e54fef02257df253dde4be93df48351cd40475a9))
+
 ## [0.1.6](https://github.com/kzmshx/chiken/compare/v0.1.5...v0.1.6) (2026-11-30)
 
 
