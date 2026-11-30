@@ -81,6 +81,44 @@ await step('CLI は名詞と動詞の形で、JSON の封筒と終了コード�
   assert.equal(exec('action', 'set', 'P02', 'kind', 'try').status, 1); // 種類の違う ID
 });
 
+await step('apply は複数の書き換えを 1 回で流し、途中で失敗したらすべて戻す。dry-run は書かない', () => {
+  const plan = path.join(os.tmpdir(), `chiken-plan-${process.pid}.ndjson`);
+  fs.writeFileSync(plan, [
+    '["problem", "add", "--name", "まとめて足す", "--area", "db", "--now", "x", "--origin", "ai"]',
+    '{"cmd": "link", "flags": {"from": "P02", "to": "P04", "kind": "ease", "reason": "まとめて"}}',
+  ].join('\n'));
+  const before = fs.readdirSync(path.join(root, 'problems')).length;
+  assert.equal(exec('apply', plan, '--dry-run').status, 0);
+  assert.equal(fs.readdirSync(path.join(root, 'problems')).length, before);
+  fs.writeFileSync(plan, `${fs.readFileSync(plan, 'utf8')}\n["problem", "set", "P99", "status", "done"]\n`);
+  const bad = exec('--json', 'apply', plan);
+  assert.equal(bad.status, 2);
+  assert.match(JSON.parse(bad.out).error.message, /^3 番目/);
+  assert.equal(fs.readdirSync(path.join(root, 'problems')).length, before);
+  fs.writeFileSync(plan, fs.readFileSync(plan, 'utf8').replace(/\n\["problem", "set".*\n$/, '\n'));
+  const ok = JSON.parse(exec('--json', 'apply', plan).out);
+  assert.equal(ok.data.results[0].result.id, 'P04');
+  assert.deepEqual(json('show', 'P04').before.map((l: { from: string }) => l.from), ['P02']);
+  assert.ok(cli('problem', 'rm', 'P04').ok);
+  fs.rmSync(plan);
+});
+
+await step('まとまりと領域を足し、インプットを移し・消すと、知見を指しているところも付け替わる', () => {
+  assert.ok(cli('collection', 'add', '--id', 'meet', '--name', '勉強会', '--kind', 'event', '--type', 'study', '--dates', '2026-02-01').ok);
+  assert.ok(fs.existsSync(path.join(root, 'sources', 'events', '2026-02 勉強会', '_index.md')));
+  assert.equal(cli('collection', 'add', '--id', 'meet', '--name', '重なる', '--kind', 'event').ok, false);
+  const areas = fs.readFileSync(path.join(root, 'areas.md'), 'utf8');
+  assert.ok(cli('area', 'add', '--id', 'ops', '--name', '運用', '--sum', '動かし方', '--context', 'acme').ok);
+  assert.ok(fs.readFileSync(path.join(root, 'areas.md'), 'utf8').startsWith(areas.slice(0, areas.indexOf('areas:')))); // 前の部分は書き方ごと残す
+  assert.ok(json('area', 'ls').areas.some((a: { id: string }) => a.id === 'ops'));
+  assert.ok(cli('action', 'set', 'A002', 'basis', 'article1#1').ok);
+  const mv = json('source', 'mv', 'article1', 'meet/article1');
+  assert.match(mv.file, /2026-02 勉強会/);
+  assert.deepEqual(json('show', 'A002').basis, ['meet/article1#1']);
+  assert.ok(cli('source', 'mv', 'meet/article1', 'article1').ok);
+  assert.match(cli('check').out, /エラー 0/);
+});
+
 await step('本人が付けた名前は --force なしでは変えない', () => {
   assert.equal(cli('rename', 'P01', '別の名前').ok, false);
 });

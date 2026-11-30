@@ -7,6 +7,8 @@ import { ACTION_STATUS, PROBLEM_STATUS } from '../../schema/vocab';
 import { At } from '../../schema/model';
 import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, readMd, type Root } from './read';
 import type { Tx } from './tx';
+import YAML from 'yaml';
+import { editFm as editFmKeep } from './fm';
 
 import { fail, notFound } from './errors';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -54,7 +56,7 @@ export const ops = {
       if (link) xs.push({ id: earlier, kind: link.kind ?? 'pre', reason: link.reason ?? fail('つなぐ理由（reason）が要る') });
       fm[field] = xs;
     });
-    return { later, earlier, field };
+    return { from: earlier, to: later, field };
   },
   // 知見を課題に結ぶ・外す
   tag(tx: Tx, v: Root, ref: string, add: string[], remove: string[] = []) {
@@ -219,4 +221,96 @@ export const ops = {
     } else fail(`消せるのは課題・アクション・知見: ${id}`);
     return { id, kind: k, touched: touchedIds };
   },
+  // まとまりを足す。sources/<種類のフォルダ>/<フォルダ>/_index.md を作る。イベントのフォルダは「YYYY-MM 名前」
+  addCollection(tx: Tx, v: Root, a: { id: string; name: string; kind: string; type?: string; dates?: string[]; dir?: string; url?: string }) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id は英小文字と数字とハイフン: ${a.id}`);
+    if (v.collections.some((c) => c.id === a.id)) fail(`まとまりの ID が重なる: ${a.id}`, 'exists');
+    const kinds = v.map.vocab.collection.map((e) => e.id);
+    if (!kinds.includes(a.kind)) fail(`まとまりの種類: ${kinds.join(', ')}（足すなら chiken.yaml の vocab.collection）`);
+    for (const d of a.dates ?? []) if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) fail(`--dates は YYYY-MM-DD をカンマ区切り: ${d}`);
+    const base = baseOf(v.map.vocab.collection, a.kind);
+    const folder = ({ event: 'events', series: 'series', book: 'books' } as Record<string, string>)[base ?? ''] ?? 'collections';
+    const dates = a.dates?.length ? [...a.dates].sort() : undefined;
+    const dir = safeName(a.dir ?? (base === 'event' && dates ? `${dates[0].slice(0, 7)} ${a.name}` : a.name));
+    const file = path.join(v.root, LAYOUT.sources, folder, dir, '_index.md');
+    if (fs.existsSync(file)) fail(`ファイルがすでにある: ${file}`, 'exists');
+    tx.writeMd(file, { id: a.id, kind: a.kind, type: a.type, name: a.name, dates, url: a.url }, `# ${a.name}\n`);
+    return { id: a.id, file: path.relative(v.root, file) };
+  },
+  // 領域を足す。areas.md の areas の最後に置く（並びの順が画面の並びと色の順になる）。コメントと書き方は残す
+  addArea(tx: Tx, v: Root, a: { id: string; name: string; sum: string; context?: string }) {
+    if (!/^[a-z]+$/.test(a.id)) fail(`--id は英小文字だけ: ${a.id}`);
+    if (v.map.problemAreas.some((x) => x.id === a.id)) fail(`領域の ID が重なる: ${a.id}`, 'exists');
+    if (a.context && !v.map.contexts.some((c) => c.id === a.context)) notFound(`コンテキストがない: ${a.context}（areas.md の contexts: ${v.map.contexts.map((c) => c.id).join(', ') || 'なし'}）`, a.context);
+    const file = path.join(v.root, LAYOUT.areas);
+    const text = tx.read(file).replace(/\r\n/g, '\n');
+    const m = /^---\n([\s\S]*?)\n---\n?/.exec(text) ?? fail(`${LAYOUT.areas} に frontmatter がない`);
+    const doc = YAML.parseDocument(m[1]);
+    const areas = doc.get('areas') as YAML.YAMLSeq;
+    areas.add(doc.createNode({ id: a.id, name: a.name, ...(a.context ? { context: a.context } : {}), sum: a.sum }));
+    tx.writeRaw(file, `---\n${doc.toString({ lineWidth: 0, flowCollectionPadding: false })}---\n${text.slice(m[0].length)}`);
+    return { id: a.id, file: LAYOUT.areas };
+  },
+  // インプットの ID を指しているところ（アクションの根拠、課題の気づいたインプット、まとまりのまとめ）を、to に付け替えるか外す
+  retargetSource(tx: Tx, v: Root, id: string, to: string | null) {
+    const touched: string[] = [];
+    const swap = (x: string) => (x.split('#')[0] === id ? (to ? `${to}#${x.split('#')[1]}` : null) : x);
+    for (const a of v.map.actions.filter((x) => x.basis?.some((b) => b.split('#')[0] === id))) {
+      editFm(tx, v, a.id, (fm) => { fm.basis = ((fm.basis as string[]) ?? []).map(swap).filter((x): x is string => !!x); });
+      touched.push(a.id);
+    }
+    for (const p of v.map.problems.filter((x) => x.found === id)) {
+      editFm(tx, v, p.id, (fm) => { if (to) fm.found = to; else delete fm.found; });
+      touched.push(p.id);
+    }
+    for (const c of v.collections) {
+      const file = v.files.get(c.id)!;
+      const hit = editFmKeep(tx, file, (fm) => {
+        const themes = (fm.summary as { themes?: { items?: { sessions?: string[] }[] }[] } | undefined)?.themes ?? [];
+        let changed = false;
+        for (const t of themes) for (const it of t.items ?? []) {
+          if (!it.sessions?.includes(id)) continue;
+          it.sessions = it.sessions.map((x) => (x === id ? to : x)).filter((x): x is string => !!x);
+          changed = true;
+        }
+        return changed;
+      });
+      if (hit) touched.push(c.id);
+    }
+    return touched;
+  },
+  // インプットを消す。そのノートの知見を指しているところも外す
+  rmSource(tx: Tx, v: Root, id: string) {
+    const file = v.files.get(id) ?? notFound(`インプットがない: ${id}`, id);
+    if (!v.sourceOf.has(id)) fail(`${id} はインプットではない`);
+    const touched = ops.retargetSource(tx, v, id, null);
+    tx.remove(file);
+    return { id, touched };
+  },
+  // インプットの ID を変える。<まとまり>/<短い名前> にするとそのまとまりのフォルダへ、短い名前だけにすると items/<年>/ へ移す。
+  // 知見の番号はそのままで、指しているところ（<ID>#<n>）を付け替える
+  mvSource(tx: Tx, v: Root, id: string, to: string) {
+    const file = v.files.get(id) ?? notFound(`インプットがない: ${id}`, id);
+    if (!v.sourceOf.has(id)) fail(`${id} はインプットではない`);
+    if (!/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?$/.test(to)) fail(`新しい ID は <短い名前> か <まとまり>/<短い名前>（英小文字・数字・ハイフン）: ${to}`);
+    if (to === id) return { id, to, file: path.relative(v.root, file), touched: [] as string[] };
+    if (v.sourceOf.has(to)) fail(`インプットの ID が重なる: ${to}`, 'exists');
+    const { fm, body } = readMd(file);
+    const note = baseOf(v.map.vocab.medium, String(fm.medium ?? 'article')) === 'note';
+    const cid = to.includes('/') ? to.split('/')[0] : null;
+    let dest: string;
+    if (cid) {
+      const c = v.collections.find((x) => x.id === cid) ?? notFound(`まとまりがない: ${cid}`, cid);
+      dest = path.join(v.root, c.dir, note ? 'notes' : '', path.basename(file));
+    } else {
+      dest = path.join(v.root, LAYOUT.sources, 'items', String(fm.at ?? new Date().toISOString()).slice(0, 4), path.basename(file));
+    }
+    if (dest !== file && fs.existsSync(dest)) fail(`ファイルがすでにある: ${dest}`, 'exists');
+    fm.id = to;
+    if (dest !== file) tx.remove(file);
+    tx.writeMd(dest, fm, body);
+    const touched = ops.retargetSource(tx, v, id, to);
+    return { id, to, file: path.relative(v.root, dest), touched };
+  },
+
 };

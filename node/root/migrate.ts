@@ -8,37 +8,11 @@ import YAML from 'yaml';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { LAYOUT, mdFiles } from './read';
 import type { Tx } from './tx';
+import { editFm, keyOf } from './fm';
 
 
 export interface MigrateOptions { offset?: string } // 時刻に付ける時差（+09:00）。省くと手元の時計の時差
 interface Step { from: number; to: number; title: string; run: (tx: Tx, root: string, o: MigrateOptions) => string[] }
-const keyOf = (p: YAML.Pair) => (YAML.isScalar(p.key) ? p.key.value : p.key);
-
-// frontmatter だけを直し、本文はそのまま残す
-function editFm(tx: Tx, file: string, fn: (fm: Record<string, unknown>) => boolean) {
-  const text = tx.read(file);
-  const m = /^---\n([\s\S]*?)\n---\n?/.exec(text.replace(/\r\n/g, '\n'));
-  if (!m) return false;
-  const doc = YAML.parseDocument(m[1]);
-  const fm = (doc.toJS() ?? {}) as Record<string, unknown>;
-  if (!fn(fm)) return false;
-  const orig = (doc.toJS() ?? {}) as Record<string, unknown>;
-  // 新しい項目は、消した項目のうち最も前にあったものの位置に置く（date・day・time → at、session → found）
-  const items = (doc.contents as YAML.YAMLMap).items;
-  const gone = Object.keys(orig).filter((k) => !(k in fm));
-  let slot = gone.length ? Math.min(...gone.map((k) => items.findIndex((p) => keyOf(p) === k))) : -1;
-  for (const k of gone) doc.delete(k);
-  for (const [k, v] of Object.entries(fm)) {
-    if (JSON.stringify(orig[k]) === JSON.stringify(v)) continue;
-    const node = doc.createNode(v);
-    // 短い文字列の並びは 1 行に書く（CLI の書き方とそろえる）
-    YAML.visit(node, { Seq(_, n) { if (n.items.every((x) => YAML.isScalar(x) && String(x.value).length <= 32)) n.flow = true; } });
-    if (!(k in orig) && slot >= 0) items.splice(slot++, 0, doc.createPair(k, node));
-    else doc.set(k, node);
-  }
-  tx.writeRaw(file, `---\n${doc.toString({ lineWidth: 0, flowCollectionPadding: false })}---\n${text.replace(/\r\n/g, '\n').slice(m[0].length)}`);
-  return true;
-}
 
 const STEPS: Step[] = [
   {
