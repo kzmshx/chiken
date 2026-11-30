@@ -30,6 +30,12 @@ export class Tx {
     else this.planned.push({ file, before, after });
     this.touched = true;
   }
+  // このトランザクションで書いた後の中身を読む（dry-run でも、前の手順の書き換えを次の手順が見られるように）
+  read(file: string): string {
+    const p = this.planned.find((x) => x.file === file);
+    if (p?.after != null) return p.after;
+    return fs.readFileSync(file, 'utf8');
+  }
   get historyDir() { return path.join(this.root, '.chiken', 'history', this.stamp); }
 
   private backup(file: string) {

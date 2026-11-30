@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react';
 import { useStore } from '../state';
 import { AUTHOR_LABEL } from '../model/map';
-import { MEDIUM, type Medium } from '../model/source';
+import { mediumMatch, mediumOptions } from '../model/source';
 import { InsightList } from '../components/blocks';
 import { Count, FilterSelect, FilterToggle, PageToolbar, SearchBox } from '../components/ui';
 import type { Author } from '../types';
@@ -16,25 +16,25 @@ export function InsightsView() {
   const al = AUTHOR_LABEL;
   const [q, setQ] = useState('');
   const [author, setAuthor] = useState<Author | ''>('');
-  const [medium, setMedium] = useState<Medium | ''>('');
+  const [medium, setMedium] = useState('');
   const [more, setMore] = useState(false);
   const list = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return m.d.insights.filter((i) => {
       if (looseOnly && i.problems.length) return false;
       if (author && i.author !== author) return false;
-      if (medium && m.sourceById.get(i.source)?.medium !== medium) return false;
+      if (medium && !mediumMatch(m.d.vocab, m.sourceById.get(i.source)?.medium, medium)) return false;
       const hay = `${i.text} ${i.verify ?? ''} ${i.who ?? ''} ${m.sourceById.get(i.source)?.label ?? ''}`.toLowerCase();
       return words.every((w) => hay.includes(w));
     });
   }, [m, q, author, medium, looseOnly]);
-  const media = (Object.keys(MEDIUM) as Medium[]).filter((k) => m.sources.some((s) => s.medium === k));
+  const media = mediumOptions(m.d.vocab, m.sources.map((s) => s.medium));
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
       <PageToolbar>
         <SearchBox value={q} onChange={(v) => { setQ(v); setMore(false); }} placeholder="知見を言葉で探す" label="知見を言葉で探す（スペースで区切ると、すべてを含むもの）" />
         <FilterSelect label="書き手" all="書き手すべて" value={author} onChange={setAuthor} options={(Object.keys(al) as Author[]).map((a) => [a, al[a]])} />
-        {media.length > 1 && <FilterSelect label="媒体" all="媒体すべて" value={medium} onChange={setMedium} options={media.map((k) => [k, MEDIUM[k]])} />}
+        {media.length > 1 && <FilterSelect label="媒体" all="媒体すべて" value={medium} onChange={setMedium} options={media} />}
         <FilterToggle on={looseOnly} onClick={() => setLooseOnly(!looseOnly)}>課題に結ばれていないもの</FilterToggle>
         <Count n={list.length} total={m.d.insights.length} />
       </PageToolbar>

@@ -53,7 +53,7 @@
         "description": "英小文字・数字・ハイフン"
       }
     },
-    "session": {
+    "found": {
       "type": "string"
     },
     "updated": {

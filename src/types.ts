@@ -24,6 +24,8 @@ export type ProblemLink = z.infer<typeof S.ProblemLink>;
 export type InsightSource = z.infer<typeof S.InsightSource>;
 export type Insight = z.infer<typeof S.Insight>;
 export type Action = z.infer<typeof S.Action>;
+export type VocabEntry = z.infer<typeof S.VocabEntry>;
+export type Vocab = z.infer<typeof S.Vocab>;
 export type ActionLink = z.infer<typeof S.ActionLink>;
 export type MapData = Omit<z.infer<typeof S.MapData>, 'sessions'> & {
   sessions: Session[];

@@ -4,7 +4,7 @@
 // meta の title は図と表に出す日本語の名前、description は説明、ref はその項目が指すもの。
 
 import { z } from 'zod';
-import { COLLECTION, MEDIUM, NOTE_TYPE, TAKEN, keys } from './vocab';
+import { COLLECTION, ICONS, MEDIUM, NOTE_TYPE, TAKEN, keys } from './vocab';
 
 // ---- ID と値 ----
 export const ContextId = z.string().regex(/^[a-z][a-z0-9]*$/).meta({ description: '英小文字で始まる英小文字と数字' });
@@ -26,10 +26,19 @@ export const ActionKind = z.enum(['study', 'try', 'change']).meta({ description:
 export const Author = z.enum(['self', 'external', 'ai']).meta({ description: '自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）' });
 export const InsightKind = z.enum(['fact', 'impression']).meta({ description: '事実（fact）か所感（impression）か' });
 export const ActionLinkKind = z.enum(['pre', 'alt']).meta({ description: '前に要る（pre）・どちらか（alt）。alt は向きを持たない' });
-export const Medium = z.enum(keys(MEDIUM)).meta({ description: Object.entries(MEDIUM).map(([k, v]) => `${v}（${k}）`).join('・') });
+// 媒体とまとまりの種類は、核の値（chiken が持つ）に、chiken.yaml の vocab で値を足せる（ADR-0016）
+export const CoreMedium = z.enum(keys(MEDIUM)).meta({ description: Object.entries(MEDIUM).map(([k, v]) => `${v}（${k}）`).join('・') });
+export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核の媒体（${Object.entries(MEDIUM).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値` });
 export const Taken = z.enum(keys(TAKEN)).meta({ description: Object.entries(TAKEN).map(([k, v]) => `${v}（${k}）`).join('・') });
 export const NoteType = z.enum(keys(NOTE_TYPE)).meta({ description: Object.entries(NOTE_TYPE).map(([k, v]) => `${v}（${k}）`).join('・') });
-export const CollectionKind = z.enum(keys(COLLECTION));
+export const CoreCollectionKind = z.enum(keys(COLLECTION)).meta({ description: Object.entries(COLLECTION).map(([k, v]) => `${v}（${k}）`).join('・') });
+export const CollectionKind = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核のまとまりの種類（${Object.entries(COLLECTION).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値` });
+export const Icon = z.enum(ICONS).meta({ description: '値の一覧のアイコン（Lucide の名前）' });
+// 日時（ADR-0016）。ISO 8601 の日付か、時差つきの日時。時刻が分からなければ日付だけにし、偽の時刻は書かない
+export const At = z.string()
+  .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2}))?$/)
+  .refine((x) => !Number.isNaN(Date.parse(x)))
+  .meta({ description: 'YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00' });
 
 // ---- もの ----
 
@@ -55,7 +64,7 @@ export const Problem = z.object({
   concern: z.array(z.string()).optional().meta({ title: '気にしていること' }),
   own: z.array(z.string()).optional().meta({ title: '自分の見立て' }),
   why: z.string().optional().meta({ title: '課題と見た理由' }),
-  session: SessionId.optional().meta({ title: '気づいたセッション', ref: 'Session' }),
+  found: InsightSourceId.optional().meta({ title: '気づいたインプット', ref: 'InsightSource' }),
   groups,
 }).meta({ title: '課題', description: 'コンテキストの中で、自分が感じるもの、または AI が提案するもの' });
 
@@ -74,8 +83,9 @@ export const Slide = z.object({
 
 export const Session = z.object({
   id: SessionId,
-  day: z.number().int().min(1).meta({ title: '日' }),
-  time: z.string().regex(/^[0-9]{1,2}:[0-9]{2}$/).meta({ title: '時刻' }),
+  at: At.meta({ title: '日時' }),
+  day: z.number().int().min(1).meta({ title: '何日目', description: 'まとまりの dates と日時から数える（保存しない）' }),
+  time: z.string().regex(/^[0-9]{2}:[0-9]{2}$/).meta({ title: '時刻', description: '日時の時刻（保存しない）' }),
   name: z.string().meta({ title: '呼び名' }),
   title: z.string().optional().meta({ title: '題' }),
   who: z.string().optional().meta({ title: '登壇者' }),
@@ -85,7 +95,7 @@ export const Session = z.object({
   notes: z.array(z.string()).optional().meta({ title: '所感' }),
   points: z.array(z.string()).optional().meta({ title: '資料の要点' }),
   slides: z.array(Slide).optional().meta({ title: '資料' }),
-}).meta({ title: 'セッション', description: 'イベントの中で日と時刻を持つ登壇（聴いていないものも含む）' });
+}).meta({ title: 'セッション', description: 'イベントのまとまりの中で、時刻のある日時を持つインプット（メモを除く。聴いていないものも含む）' });
 
 export const InsightSource = z.object({
   id: InsightSourceId,
@@ -96,7 +106,8 @@ export const InsightSource = z.object({
   medium: Medium.optional().meta({ title: '媒体' }),
   taken: Taken.optional().meta({ title: '受け取り方' }),
   noteType: NoteType.optional().meta({ title: 'メモの種別' }),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().meta({ title: '日付' }),
+  at: At.optional().meta({ title: '日時', description: 'インプットそのものの日時（登壇なら開始、記事なら公開）' }),
+  takenAt: At.optional().meta({ title: '受け取った日', description: '書かなければ日時と同じ' }),
   points: z.array(z.string()).optional().meta({ title: '要点' }),
   links: z.array(Slide).optional().meta({ title: 'リンク' }),
   url: z.string().optional().meta({ title: 'URL' }),
@@ -137,6 +148,17 @@ export const ActionLink = z.object({
   reason: z.string().meta({ title: '理由' }),
 }).meta({ title: 'アクションのつながり', description: 'やることの段取り。課題のつながりとは独立に持つ' });
 
+export const VocabEntry = z.object({
+  id: z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ title: 'ID', description: 'ノートに書く値。変えない' }),
+  label: z.string().meta({ title: '表示名' }),
+  icon: Icon.optional().meta({ title: 'アイコン' }),
+  base: z.string().optional().meta({ title: '継ぐ核の値', description: '振る舞い（使える項目、セッションになるか、並びの区分）を継ぐ核の値' }),
+}).meta({ title: '値', description: '媒体やまとまりの種類の値。核の値と、chiken.yaml の vocab で足した値' });
+export const Vocab = z.object({
+  medium: z.array(VocabEntry),
+  collection: z.array(VocabEntry),
+}).meta({ title: '値の一覧', description: '核の値を先に、足した値を書いた順に並べる' });
+
 export const PriorityNote = z.object({
   up: z.array(ProblemId),
   down: z.array(ProblemId),
@@ -156,7 +178,8 @@ export const MapData = z.object({
   insights: z.array(Insight),
   actions: z.array(Action),
   actionLinks: z.array(ActionLink),
+  vocab: Vocab,
 }).meta({ title: '地図', description: 'すべてをまとめる' });
 
 // 図と表に出すもの（この順に並べる）
-export const ENTITIES = { Context, ProblemArea, Problem, ProblemLink, Session, Slide, InsightSource, Insight, Action, ActionLink } as const;
+export const ENTITIES = { Context, ProblemArea, Problem, ProblemLink, Session, Slide, InsightSource, Insight, Action, ActionLink, VocabEntry } as const;

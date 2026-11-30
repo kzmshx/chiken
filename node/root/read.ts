@@ -5,8 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { KEYS } from '../../schema/files';
+import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, type Icon } from '../../schema/vocab';
 import { CURRENT_FORMAT, formatOf } from './format';
-import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, Summary } from '../../src/types';
+import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, Summary, Vocab, VocabEntry } from '../../src/types';
 
 export interface RootConfig {
   name: string;
@@ -15,6 +16,7 @@ export interface RootConfig {
   linkBase?: string; // wiki リンクのパスの起点（データフォルダからの相対）。既定は ..
 
   rules?: Record<string, Rules>; // 名前を付けた書き換えの規則。エクスポートの rules で指す
+  vocab?: { medium?: VocabEntry[]; collection?: VocabEntry[] }; // 媒体とまとまりの種類に足す値（ADR-0016）
   exports: ExportConf[];
 }
 
@@ -46,12 +48,12 @@ export interface ExportConf {
 
 export interface Collection {
   id: string;
-  kind: string; // まとまりの種類（event・series・book）
+  kind: string; // まとまりの種類（event・series・book か、vocab で足した値）
+  base?: string; // 振る舞いを継ぐ核の種類。値の一覧にない種類は持たない
   type?: string; // イベントの種別（conference・meetup など）
-  dates?: string[]; // 開かれた日（イベント）
+  dates?: string[]; // 開かれた日（イベント）。セッションの何日目は、この並びとセッションの日時から数える
   dir: string; // データフォルダからの相対
   name: string;
-  days?: Record<string, string>;
   sessionMinutes?: number;
   photos?: string; // まとまりからの相対
   summary?: Summary;
@@ -143,6 +145,37 @@ const need = (v: unknown, file: string, key: string): string => {
 const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
 const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : undefined);
 
+// 値の一覧（ADR-0016）。核の値を先に、chiken.yaml の vocab で足した値を書いた順に並べる。
+// 核の値と同じ id を書くと、表示名とアイコンだけを差し替える。足した値は base で核の値の振る舞いを継ぐ
+function resolveVocab(conf: RootConfig['vocab'], issues: Issue[]): Vocab {
+  const one = (what: 'medium' | 'collection', core: Record<string, string>, icons: Record<string, Icon>): VocabEntry[] => {
+    const out: VocabEntry[] = Object.entries(core).map(([id, label]) => ({ id, label, icon: icons[id], base: id }));
+    const where = `${LAYOUT.config} の vocab.${what}`;
+    for (const e of conf?.[what] ?? []) {
+      unknownKeys(e, 'vocabEntry', `${where} の ${e.id}`, issues);
+      if (!e.id || !/^[a-z][a-z0-9-]*$/.test(String(e.id))) { issues.push({ level: 'error', msg: `${where}: id は英小文字で始まる英小文字・数字・ハイフン: ${e.id}` }); continue; }
+      if (!e.label) issues.push({ level: 'error', msg: `${where} の ${e.id}: label（表示名）がない` });
+      if (e.icon && !(ICONS as readonly string[]).includes(e.icon)) issues.push({ level: 'error', msg: `${where} の ${e.id}: icon の値が違う: ${e.icon}（${ICONS.join(' / ')}）` });
+      const icon = e.icon && (ICONS as readonly string[]).includes(e.icon) ? e.icon : undefined;
+      const coreHit = out.find((x) => x.id === e.id && x.base === e.id);
+      if (coreHit) {
+        if (e.base && e.base !== e.id) issues.push({ level: 'error', msg: `${where} の ${e.id}: 核の値は base を持てない` });
+        if (e.label) coreHit.label = String(e.label);
+        if (icon) coreHit.icon = icon;
+        continue;
+      }
+      if (out.some((x) => x.id === e.id)) { issues.push({ level: 'error', msg: `${where}: id の重なり: ${e.id}` }); continue; }
+      if (e.base && !(e.base in core)) issues.push({ level: 'error', msg: `${where} の ${e.id}: base は核の値: ${e.base}（${Object.keys(core).join(' / ')}）` });
+      const base = e.base && e.base in core ? e.base : undefined;
+      out.push({ id: String(e.id), label: String(e.label ?? e.id), icon: icon ?? (base ? icons[base] : OTHER_ICON), ...(base ? { base } : {}) });
+    }
+    return out;
+  };
+  if (conf) unknownKeys(conf, 'vocab', `${LAYOUT.config} の vocab`, issues);
+  return { medium: one('medium', MEDIUM, MEDIUM_ICON), collection: one('collection', COLLECTION, COLLECTION_ICON) };
+}
+export const baseOf = (entries: VocabEntry[], id: string | undefined) => entries.find((e) => e.id === id)?.base;
+
 export function readRoot(root: string): Root {
   const config = YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as RootConfig;
   if (formatOf(config) > CURRENT_FORMAT) throw new Error(`このデータフォルダの形式（${formatOf(config)}）は、この chiken（形式 ${CURRENT_FORMAT}）より新しい。chiken を上げる（npm install -g @kzmshx/chiken@latest）`);
@@ -153,6 +186,7 @@ export function readRoot(root: string): Root {
   for (const e of config.exports ?? []) unknownKeys(e, 'export', `${LAYOUT.config} の exports の ${e.name}`, issues);
   for (const [n, r] of Object.entries(config.rules ?? {})) unknownKeys(r, 'rules', `${LAYOUT.config} の rules の ${n}`, issues);
   const files = new Map<string, string>();
+  const vocab = resolveVocab(config.vocab, issues);
 
   const areasFm = readMd(path.join(root, LAYOUT.areas)).fm;
   // コンテキスト（課題が属する組織・プロジェクト）。領域はどれかのコンテキストに属する。コンテキストを書かなければ、コンテキストは 1 つとみなす
@@ -180,7 +214,7 @@ export function readRoot(root: string): Root {
     if (concern) p.concern = concern;
     if (own) p.own = own;
     if (why) p.why = why;
-    if (fm.session) p.session = String(fm.session);
+    if (fm.found) p.found = String(fm.found);
     problems.push(p);
     for (const l of (fm.before as { id: string; kind: ProblemLink['kind']; reason: string }[] | undefined) ?? []) problemLinks.push({ up: l.id, down: id, kind: l.kind, reason: l.reason });
   }
@@ -227,7 +261,10 @@ export function readRoot(root: string): Root {
     if (collections.some((c) => c.id === String(fm.id))) issues.push({ level: 'error', msg: `まとまりの ID の重なり: ${fm.id}（${rel(idx)}）` });
     unknownKeys(fm, 'collection', rel(idx), issues);
     files.set(String(fm.id), idx);
-    collections.push({ id: String(fm.id), kind: String(fm.kind ?? 'event'), type: str(fm.type), dates: arr(fm.dates), dir: path.relative(root, dir), name: String(fm.name), days: fm.days as Record<string, string>, sessionMinutes: fm.sessionMinutes as number, photos: str(fm.photos), summary: fm.summary as Summary });
+    const kind = String(fm.kind ?? 'event');
+    const base = baseOf(vocab.collection, kind);
+    if (!vocab.collection.some((e) => e.id === kind)) issues.push({ level: 'warn', msg: `${rel(idx)}: まとまりの種類 ${kind} は値の一覧にない（その他として出す。足すなら chiken.yaml の vocab.collection）` });
+    collections.push({ id: String(fm.id), kind, ...(base ? { base } : {}), type: str(fm.type), dates: arr(fm.dates), dir: path.relative(root, dir), name: String(fm.name), sessionMinutes: fm.sessionMinutes as number, photos: str(fm.photos), summary: fm.summary as Summary });
   }
   const collectionOf = (f: string) => [...collectionDirs.entries()].find(([dir]) => f.startsWith(dir + path.sep));
   for (const f of mdFiles(path.join(root, LAYOUT.sources)).filter((x) => path.basename(x) !== '_index.md').sort()) {
@@ -241,15 +278,20 @@ export function readRoot(root: string): Root {
     if (fm.share !== undefined) legacyShare.push(sid);
     unknownKeys(Object.fromEntries(Object.entries(fm).filter(([k]) => k !== 'share')), 'source', rel(f), issues);
     files.set(sid, f);
-    // まとまりの中で日と時刻を持つ登壇だけを、セッションとして扱う。セッションの ID はインプットの ID と同じ（まとまりをまたいでも重ならない）
+    // イベントのまとまりの中で、時刻のある日時を持つインプット（メモを除く）を、セッションとして扱う（ADR-0016）。
+    // セッションの ID はインプットの ID と同じ（まとまりをまたいでも重ならない）。何日目は、あとでまとまりの dates から数える
     if (fm.medium === undefined) issues.push({ level: 'warn', msg: `${rel(f)}: medium がない（article とみなした）` });
     const medium = String(fm.medium ?? 'article');
+    if (!vocab.medium.some((e) => e.id === medium)) issues.push({ level: 'warn', msg: `${rel(f)}: 媒体 ${medium} は値の一覧にない（その他として出す。足すなら chiken.yaml の vocab.medium）` });
+    const mBase = baseOf(vocab.medium, medium);
     const b = collectionOf(f);
-    const isSession = medium === 'talk' && !!b && fm.day !== undefined;
+    const coll = b ? collections.find((c) => c.id === String(b[1].id)) : undefined;
+    const at = str(fm.at);
+    const isSession = coll?.base === 'event' && !!at && at.includes('T') && mBase !== 'note';
     sourceOf.set(sid, b ? String(b[1].id) : sid);
     const short = sid.split('/').pop()!;
     if (isSession) {
-      const s: Session = { id: sid, day: Number(fm.day), time: String(fm.time), name: String(fm.org ?? short), attended: fm.taken === 'live' || fm.taken === 'watched' };
+      const s: Session = { id: sid, at: at!, day: 0, time: at!.slice(11, 16), name: String(fm.org ?? short), attended: fm.taken === 'live' || fm.taken === 'watched' };
       if (fm.title) s.title = String(fm.title);
       if (fm.who) s.who = String(fm.who);
       if (fm.sum) s.sum = String(fm.sum);
@@ -264,9 +306,10 @@ export function readRoot(root: string): Root {
     const src: InsightSource = { id: sid, label: String(fm.org ?? (isSession ? short : fm.title ?? short)), medium: medium as InsightSource['medium'] };
     if (isSession) src.session = sid;
     if (b) src.collection = String(b[1].id);
-    if (medium === 'note' && fm.type) src.noteType = String(fm.type) as InsightSource['noteType'];
+    if (mBase === 'note' && fm.type) src.noteType = String(fm.type) as InsightSource['noteType'];
     if (fm.taken) src.taken = String(fm.taken) as InsightSource['taken'];
-    if (fm.date) src.date = String(fm.date);
+    if (at) src.at = at;
+    if (fm.taken_at) src.takenAt = String(fm.taken_at);
     if (!isSession) {
       if (fm.title) src.title = String(fm.title);
       const points = arr(fm.points);
@@ -292,12 +335,23 @@ export function readRoot(root: string): Root {
     }
   }
 
+  // セッションの何日目: まとまりの dates の何番目の日か。dates にない日は、dates とセッションの日を合わせて並べた順で数え、点検で知らせる
+  for (const c of collections) {
+    const ss = sessions.filter((s) => sourceOf.get(s.id) === c.id);
+    if (!ss.length) continue;
+    const days = [...new Set([...(c.dates ?? []), ...ss.map((s) => s.at.slice(0, 10))])].sort();
+    for (const s of ss) {
+      s.day = days.indexOf(s.at.slice(0, 10)) + 1;
+      if (!c.dates?.includes(s.at.slice(0, 10))) issues.push({ level: 'warn', msg: `${rel(files.get(s.id)!)}: 日時 ${s.at} の日が、まとまり ${c.id} の dates にない（何日目が dates とずれる）` });
+    }
+  }
+
   const prio = fs.existsSync(path.join(root, LAYOUT.priority)) ? readMd(path.join(root, LAYOUT.priority)).fm : undefined;
   const map: MapData = {
     title: config.title,
     lead: config.lead,
     priorityNote: prio ? { up: arr(prio.up) ?? [], down: arr(prio.down) ?? [], text: arr(prio.text) ?? [] } : undefined,
-    contexts, problemAreas, problems, problemLinks, sessions, insightSources, insights, actions, actionLinks,
+    contexts, problemAreas, problems, problemLinks, sessions, insightSources, insights, actions, actionLinks, vocab,
   };
   return { root, config, collections, map, legacyShare, issues, sourceOf, files };
 }

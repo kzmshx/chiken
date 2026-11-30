@@ -2,8 +2,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { MEDIUM, TAKEN } from '../../src/model/source';
-import { LAYOUT, linkRoot, mdFiles, readMd, type Root } from './read';
+import { TAKEN } from '../../src/model/source';
+import { At } from '../../schema/model';
+import { LAYOUT, baseOf, linkRoot, mdFiles, readMd, type Root } from './read';
 import type { Tx } from './tx';
 
 const fail = (msg: string): never => { throw new Error(msg); };
@@ -72,7 +73,7 @@ export const ops = {
     // 変えられる項目は種類ごとに決める（課題に kind を書くような誤りを入れない）
     const k = v.collections.some((c) => c.id === id) ? 'collection' : kindOf(v, id);
     const ALLOWED: Record<string, string[]> = {
-      problem: ['area', 'origin', 'groups', 'session'],
+      problem: ['area', 'origin', 'groups', 'found'],
       action: ['kind', 'origin', 'problem', 'also', 'basis', 'groups'],
       source: ['groups'],
     };
@@ -105,30 +106,30 @@ export const ops = {
     return { id, file: path.relative(v.root, file) };
   },
   // インプットのノートの枠を作る。まとまりの中なら <まとまり>/（メモは notes/）、まとまりのないインプットは items/<年>/ に置く
-  addSource(tx: Tx, v: Root, a: { medium: string; title: string; id: string; collection?: string; type?: string; taken?: string; date?: string; day?: string; time?: string; file?: string; url?: string; org?: string; who?: string }) {
-    if (!(a.medium in MEDIUM)) fail(`媒体の値: ${Object.keys(MEDIUM).join(', ')}`);
-    if (a.medium !== 'note' && !a.taken) fail(`--taken が要る（${Object.keys(TAKEN).join(', ')}）`);
+  // 日時は --at（インプットそのものの日時）と --taken-at（受け取った日）。イベントの中で時刻のある日時を持つと、セッションになる（ADR-0016）
+  addSource(tx: Tx, v: Root, a: { medium: string; title: string; id: string; collection?: string; type?: string; taken?: string; at?: string; takenAt?: string; file?: string; url?: string; org?: string; who?: string }) {
+    const media = v.map.vocab.medium.map((e) => e.id);
+    if (!media.includes(a.medium)) fail(`媒体の値: ${media.join(', ')}（足すなら chiken.yaml の vocab.medium）`);
+    const note = baseOf(v.map.vocab.medium, a.medium) === 'note';
+    if (!note && !a.taken) fail(`--taken が要る（${Object.keys(TAKEN).join(', ')}）`);
     if (a.taken && !(a.taken in TAKEN)) fail(`受け取り方の値: ${Object.keys(TAKEN).join(', ')}`);
-    if (a.day && !a.collection) fail('--day はまとまり（イベント）の中の登壇だけ');
     if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id は英小文字と数字とハイフン: ${a.id}`);
-    if (a.date && !(/^\d{4}-\d{2}-\d{2}$/.test(a.date) && !Number.isNaN(Date.parse(a.date)))) fail(`日付は YYYY-MM-DD: ${a.date}`);
-    if (a.time && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(a.time)) fail(`時刻は HH:MM: ${a.time}`);
-    if (a.day && !/^[1-9]\d*$/.test(a.day)) fail(`--day は 1 以上の数: ${a.day}`);
+    for (const [k, x] of [['--at', a.at], ['--taken-at', a.takenAt]] as const) if (x && !At.safeParse(x).success) fail(`${k} は YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00: ${x}`);
     let file: string;
     let id: string;
     const name = `${safeName(a.file ?? a.title)}.md`;
     if (a.collection) {
       const b = v.collections.find((x) => x.id === a.collection) ?? fail(`まとまりがない: ${a.collection}（使えるまとまり: ${v.collections.map((x) => x.id).join(', ') || 'なし'}）`);
-      if (a.day && b.days && !(a.day in b.days)) fail(`${b.id} に ${a.day} 日目がない（_index.md の days: ${Object.keys(b.days).join(', ')}）`);
+      if (a.at?.includes('T') && b.dates?.length && !b.dates.includes(a.at.slice(0, 10))) fail(`${b.id} の dates に ${a.at.slice(0, 10)} がない（_index.md の dates: ${b.dates.join(', ')}）`);
       id = `${b.id}/${a.id}`;
-      file = path.join(v.root, b.dir, a.medium === 'note' ? 'notes' : '', name);
+      file = path.join(v.root, b.dir, note ? 'notes' : '', name);
     } else {
       id = a.id;
-      file = path.join(v.root, LAYOUT.sources, 'items', (a.date ?? today()).slice(0, 4), name);
+      file = path.join(v.root, LAYOUT.sources, 'items', (a.at ?? today()).slice(0, 4), name);
     }
     if (v.sourceOf.has(id)) fail(`インプットの ID が重なる: ${id}`);
     if (fs.existsSync(file)) fail(`ファイルがすでにある: ${file}`);
-    tx.writeMd(file, { id, medium: a.medium, type: a.type, taken: a.medium === 'note' ? undefined : a.taken, title: a.title, org: a.org, who: a.who, date: a.date, day: a.day ? Number(a.day) : undefined, time: a.time, url: a.url }, `# ${a.title}\n`);
+    tx.writeMd(file, { id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, taken_at: a.takenAt, url: a.url }, `# ${a.title}\n`);
     return { id, file: path.relative(v.root, file) };
   },
   addInsight(tx: Tx, v: Root, sid: string, a: { text: string; kind: string; author: string; who?: string; problems?: string[]; verify?: string }) {

@@ -1,6 +1,6 @@
 # データフォルダの構造
 
-chiken が読み書きするデータフォルダ（root）の決まり。語の意味は [glossary.md](glossary.md)、型の正本は [schema/model.ts](../schema/model.ts) と [schema/files.ts](../schema/files.ts)（JSON Schema は [schema/json/](../schema/json)）、判断の理由は [ADR-0002](adr/0002-データは決まった構造のMarkdownのフォルダに置く.md) と [ADR-0005](adr/0005-インプットを媒体とまとまりと受け取り方で持つ.md)。ここはファイルの置き方と書き方を決める。
+chiken が読み書きするデータフォルダ（root）の決まり。語の意味は [glossary.md](glossary.md)、型の正本は [schema/model.ts](../schema/model.ts) と [schema/files.ts](../schema/files.ts)（JSON Schema は [schema/json/](../schema/json)）、判断の理由は [ADR-0002](adr/0002-データは決まった構造のMarkdownのフォルダに置く.md)・[ADR-0005](adr/0005-インプットを媒体とまとまりと受け取り方で持つ.md)・[ADR-0016](adr/0016-日時を1つにまとめ値の一覧を足せるようにする.md)。ここはファイルの置き方と書き方を決める。
 
 データフォルダは、決まった構造を持つ Markdown のフォルダである。どこに置いてもよく、どのエディタで直してもよい。chiken はデータフォルダを読んで地図を組み立て、HTML と zip を書き出す。例は [examples/acme](../examples/acme) にある（テストに使う最小の例は [test/fixtures/root](../test/fixtures/root)）。
 
@@ -19,7 +19,7 @@ chiken が読み書きするデータフォルダ（root）の決まり。語の
 │   ├── events/                まとまり: イベント（カンファレンス・ミートアップ・勉強会）
 │   │   └── 2026-01 Example Conf/
 │   │       ├── _index.md      まとまりの情報（まとめを含む）
-│   │       ├── D1-1000 Talk One.md   登壇
+│   │       ├── Talk One.md    登壇（ファイル名は何でもよい）
 │   │       ├── notes/         このイベントについてのメモ（調べたこと・構想・記録）
 │   │       └── assets/        会場の写真（任意）
 │   ├── series/<名前>/         まとまり: 連載・チャンネル・番組
@@ -31,6 +31,7 @@ chiken が読み書きするデータフォルダ（root）の決まり。語の
 
 - 構造の名前（フォルダと決まったファイル）は英語にする。中身のファイル名（課題の名前、インプットの題）は何語でもよい
 - 課題とアクションのファイル名は「ID 名前.md」にする。つながりは ID で書くので、名前を変えてもつながりは切れない
+- インプットのファイル名に決まりはない。並びは frontmatter の日時（`at`）で決める
 
 ## ID
 
@@ -88,6 +89,7 @@ origin: ai                # self（自分が感じているもの）/ ai（AI �
 before:                   # この課題の前にある課題（前後のつながりは後の課題の側に書く）
   - {id: P01, kind: ease, reason: API が分かれると、テーブルの持ち主が決めやすい}   # pre（前提になる）/ ease（進めると楽になる）/ same（似た構造）
 groups: [private]         # グループ（任意。英小文字・数字・ハイフン）。エクスポートの include・exclude で絞る
+found: conf/talk1         # 気づいたインプット（任意）
 updated: 2026-01-10
 ---
 
@@ -127,16 +129,15 @@ updated: 2026-01-10
 
 ### まとまり（_index.md）
 
-まとまり（collection）は、インプットをまとめるフォルダで、イベント・連載・本の 3 種類がある。フォルダの直下に `_index.md` を置く。
+まとまり（collection）は、インプットをまとめるフォルダで、核の種類はイベント・連載・本の 3 つ（`chiken.yaml` の `vocab` で足せる）。フォルダの直下に `_index.md` を置く。
 
 ```yaml
 ---
 id: conf
-kind: event               # event / series / book
+kind: event               # event / series / book か、vocab で足した値
 type: conference          # イベントの種別（conference / meetup / study / webinar。ほかの値はそのまま出す）
 name: Example Conf
-dates: [2026-01-08, 2026-01-09]
-days: {"1": 2026-01-08, "2": 2026-01-09}   # 何日目がいつか（登壇の day と、写真の割り当てに使う）
+dates: [2026-01-08, 2026-01-09]   # 開かれた日。セッションの何日目は、この並びとセッションの at から数える
 sessionMinutes: 45        # 登壇の長さ（写真の割り当てに使う）
 photos: assets            # 写真のフォルダ（任意）。撮影時刻で登壇に割り当てる
 url: https://…            # イベントのページ（任意）
@@ -156,15 +157,14 @@ summary:                  # まとめ（任意）。ホームと zip のレポ�
 ```markdown
 ---
 id: conf/talk1
-medium: talk              # talk / article / video / podcast / book / paper / doc / note
+medium: talk              # talk / article / video / podcast / book / paper / doc / note / interview / meeting か、vocab で足した値
 taken: live               # live（その場で聴いた）/ watched（録画を観た）/ read（全文を読んだ）/ skimmed（資料や要約だけ）。note には書かない
 type: research            # note だけ。research（調べたこと）/ plan（構想のメモ）/ record（記録）
 title: 画面を 1 つずつ移す
 org: Example
 who: Taro Example
-date: 2026-01-08          # 開かれた日・公開された日
-day: 1                    # イベントの登壇だけ。何日目か
-time: "10:00"
+at: 2026-01-08T10:00+09:00   # インプットそのものの日時（登壇なら開始、記事なら公開）。時刻を書くなら時差も書く。分からなければ日付だけ（2026-01-08）
+taken_at: 2026-01-20      # 受け取った日（任意）。書かなければ at と同じ。録画を後で観た、記事を後で読んだとき
 url: https://…            # 元の記事・動画・文書
 groups: [private]         # グループ（任意）。このインプットのすべての知見にも効く
 slides: [{label: …, host: Speaker Deck, url: https://…}]   # 資料などのリンク（任意）
@@ -183,18 +183,19 @@ insights:
     groups: [private]     # グループ（任意）
 ---
 
-# D1-1000 Talk One
+# Talk One
 
 （本文。自分のメモ、資料から分かったこと。chiken は読まない）
 ```
 
-- まとまりの中で `day` を持つ登壇が、画面のセッションになる（イベント 1 つに絞ったエクスポートでは、インプットのページを「セッション」と呼ぶ）
+- イベントのまとまりの中で、時刻のある `at` を持つインプット（メモを除く）が、画面のセッションになる。何日目は保存せず、まとまりの `dates` と `at` から数える（イベント 1 つに絞ったエクスポートでは、インプットのページを「セッション」と呼ぶ）
+- 結果の記録や調べたことのようなメモ（`medium: note`）は、時刻を書いてもセッションにならない
 - リンク先のないインプット（資料のない勉強会など）は、本文をメモそのものにする
 
 ## 設定（chiken.yaml）
 
 ```yaml
-format: 1                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
+format: 2                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
 name: chiken
 title: 課題から見る知見          # 課題の側のホームの題
 lead: …
@@ -208,6 +209,11 @@ rules:                           # 名前を付けた書き換えの規則（ADR
     lead: …                      # ホームの説明の差し替え（任意）
     areaSum: {arch: …}           # 領域の説明の差し替え（任意）
     priorityText: [ … ]          # 「どこから手を付けるか」の文の差し替え（任意）
+vocab:                           # 媒体とまとまりの種類に値を足す（任意。ADR-0016）
+  medium:
+    - {id: workshop, label: ワークショップ, icon: wrench, base: talk}
+  collection:
+    - {id: course, label: 講座, icon: graduation-cap, base: series}
 exports:
   - name: all
     title: chiken
@@ -242,16 +248,16 @@ exports:
 | 命令 | すること |
 | :- | :- |
 | `init [<フォルダ>] [--title …]` | 新しいデータフォルダの雛形を作る（chiken.yaml・areas.md・空のフォルダ） |
-| `migrate [--dry-run]` | データフォルダの形式を、この chiken の版に移す（下の「形式の版」） |
+| `migrate [--dry-run] [--offset +09:00]` | データフォルダの形式を、この chiken の版に移す（下の「形式の版」）。`--offset` は時刻に付ける時差で、省くと手元の時計の時差 |
 | `ls problems [--area …]`・`ls actions [--problem …] [--kind …]`・`ls insights [--problem …] [--source …]`・`ls sources` | 一覧 |
 | `show <ID>` | 1 件の中身と、逆向きを含むつながり |
 | `search <語>` | 名前・文章から探す |
 | `new problem --name … --area … --now …`（`--now` はカンマ区切りで複数）/ `new action --name … --problem … --kind … [--basis …]` | ID を振ってファイルを作る。アクションの本文の見出しは枠だけなので、「効きそうな理由」などは本文に書く |
-| `source add <媒体> --id <短い名前> --title … --taken … [--collection <まとまり>] [--day … --time …] [--date …] [--url …] [--org …] [--who …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの登壇は `--day` を付けるとセッションになる。ファイル名は題になるので、`D1-1000 …` の形にしたいときは `--file` で渡す。概要・持ち帰ったこと・要点は frontmatter を直接書く |
+| `source add <媒体> --id <短い名前> --title … --taken … [--collection <まとまり>] [--at <日時>] [--taken-at <日>] [--url …] [--org …] [--who …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。ファイル名は題になり、変えたいときは `--file` で渡す。概要・持ち帰ったこと・要点は frontmatter を直接書く |
 | `insight add <インプット> --text … --kind … --author … [--problems …] [--verify …]` / `insight set <インプット>#<n> <項目> <値>` | 知見を足す・直す。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`groups`。課題との結び付きは `tag` で変える |
 | `link <後の ID> <前の ID> --kind … --reason …` / `unlink …` | 課題どうし（`pre`・`ease`・`same`）・アクションどうし（`pre`・`alt`）のつながり |
 | `tag <インプット>#<n> <課題…>` / `untag …` | 知見を、手がかりになる課題に結ぶ |
-| `set <ID> <項目> <値>` | 項目は frontmatter の名前で渡す。`kind`（種類）・`area`（領域。課題だけ）・`origin`（出どころ）・`problem`（主な課題）・`also`（あわせて進む課題）・`basis`（根拠）・`groups`（グループ）・`session`（気づいたセッション。課題だけ）。`also`・`basis`・`groups` はカンマ区切りで、値を空にすると外す |
+| `set <ID> <項目> <値>` | 項目は frontmatter の名前で渡す。`kind`（種類）・`area`（領域。課題だけ）・`origin`（出どころ）・`problem`（主な課題）・`also`（あわせて進む課題）・`basis`（根拠）・`groups`（グループ）・`found`（気づいたインプット。課題だけ）。`also`・`basis`・`groups` はカンマ区切りで、値を空にすると外す |
 | `rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
 | `merge <残す知見> <消す知見>` | 同じインプットの中の重なる知見をまとめる |
 | `rm <ID>` | 課題・アクション・知見を消し、指しているところも外す |
@@ -267,7 +273,9 @@ exports:
 エラー（書き換えの命令の後なら、書き換えを戻す）:
 
 - ID の重なり・形の誤り、参照の切れ（課題・領域・コンテキスト・知見・アクション）
-- 値の誤り（種類・出どころ・書き手・グループの名前）
+- 値の誤り（種類・出どころ・書き手・グループの名前・日時の形）
+- 古い形式の版（`chiken migrate` で移すまで書き出さない）
+- `vocab` の誤り（核の値でない `base`、ない `icon`、`id` の重なり）
 - 今は使わない項目（`share`、エクスポートの `audience`、`chiken.yaml` の `org`）と、ない規則を指すエクスポート
 - 前後のつながりの輪（課題どうし、アクションどうし）
 - データの定義（schema/model.ts）に合わない値と形（ID の形、決まった値、空でないはずの項目）
@@ -278,14 +286,17 @@ exports:
 - 根拠の知見がないアクション、「効きそうな理由」のないアクション
 - どの課題にも結ばれていない知見
 - エクスポートの `include`・`exclude` にあるのに、どの項目も持たないグループ（綴りの誤り）
+- 値の一覧にない媒体とまとまりの種類（画面では、その値のまま「その他」として出す）
+- セッションの日が、まとまりの `dates` にない
 
 ## 形式の版
 
-`chiken.yaml` の `format` が、データフォルダの形式の版である（今は 1。書いていなければ 0 とみなす）。
+`chiken.yaml` の `format` が、データフォルダの形式の版である（今は 2。書いていなければ 0 とみなす）。
 
 - 形式を変える版の chiken を入れたら、`chiken migrate --dry-run` で変わるファイルと行を見て、`chiken migrate` で移す。移し替えは 1 版ずつ順に流れ、ほかの書き換えと同じくバックアップを取り、点検でエラーが増えたら戻す
-- 版が古いと点検が知らせる。chiken より新しい版のデータフォルダは読まずに止める（chiken を上げる）
+- 版が古いと点検がエラーにし、移すまでは書き出さない。chiken より新しい版のデータフォルダは読まずに止める（chiken を上げる）
 - 0 から 1 では、版を書き、`share: self` を `groups: [private]` に、`chiken.yaml` の `org` を `rules.team` に、エクスポートの `audience` を `exclude` と `rules` に移す
+- 1 から 2 では、インプットの `day`・`time`・`date` を `at` にまとめ（何日目はまとまりの `days` で日付に直し、時刻には時差を付ける）、まとまりの `days` を `dates` にまとめ、課題の `session` を `found` にする。移せなかったノートは名前を出すので、`at` を手で書く
 
 ## 履歴
 

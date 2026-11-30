@@ -11,6 +11,8 @@ export const MEDIUM = {
   paper: '論文',
   doc: '組織の文書',
   note: 'メモ',
+  interview: 'インタビュー',
+  meeting: '会議',
 } as const;
 
 // 受け取り方: 自分がどう受け取ったか。エクスポートの firsthand で、skimmed（資料や要約だけ）を外せる
@@ -34,5 +36,21 @@ export const NOTE_TYPE = {
   plan: '構想のメモ',
   record: '記録',
 } as const;
+
+// 値の一覧に付けられるアイコン（Lucide の名前）。chiken.yaml の vocab の icon はここから選ぶ。
+// 画面の bundle を軽く保つため、すべてのアイコンではなく、この一覧だけを入れる
+export const ICONS = [
+  'presentation', 'file-text', 'video', 'podcast', 'book', 'graduation-cap', 'files', 'notebook-pen', 'messages-square', 'users',
+  'mic', 'monitor-play', 'newspaper', 'scroll-text', 'calendar', 'library', 'layers', 'wrench', 'flask-conical', 'lightbulb',
+  'globe', 'mail', 'image', 'code', 'circle-help',
+] as const;
+export type Icon = (typeof ICONS)[number];
+// 核の値のアイコン。vocab にない値（その他）は circle-help
+export const MEDIUM_ICON: Record<keyof typeof MEDIUM, Icon> = {
+  talk: 'presentation', article: 'file-text', video: 'video', podcast: 'podcast', book: 'book', paper: 'graduation-cap',
+  doc: 'files', note: 'notebook-pen', interview: 'messages-square', meeting: 'users',
+};
+export const COLLECTION_ICON: Record<keyof typeof COLLECTION, Icon> = { event: 'calendar', series: 'layers', book: 'library' };
+export const OTHER_ICON: Icon = 'circle-help';
 
 export const keys = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];

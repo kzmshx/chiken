@@ -82,6 +82,119 @@
         "additionalProperties": false
       }
     },
+    "vocab": {
+      "type": "object",
+      "properties": {
+        "medium": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "presentation",
+                  "file-text",
+                  "video",
+                  "podcast",
+                  "book",
+                  "graduation-cap",
+                  "files",
+                  "notebook-pen",
+                  "messages-square",
+                  "users",
+                  "mic",
+                  "monitor-play",
+                  "newspaper",
+                  "scroll-text",
+                  "calendar",
+                  "library",
+                  "layers",
+                  "wrench",
+                  "flask-conical",
+                  "lightbulb",
+                  "globe",
+                  "mail",
+                  "image",
+                  "code",
+                  "circle-help"
+                ],
+                "description": "値の一覧のアイコン（Lucide の名前）"
+              },
+              "base": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "collection": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "presentation",
+                  "file-text",
+                  "video",
+                  "podcast",
+                  "book",
+                  "graduation-cap",
+                  "files",
+                  "notebook-pen",
+                  "messages-square",
+                  "users",
+                  "mic",
+                  "monitor-play",
+                  "newspaper",
+                  "scroll-text",
+                  "calendar",
+                  "library",
+                  "layers",
+                  "wrench",
+                  "flask-conical",
+                  "lightbulb",
+                  "globe",
+                  "mail",
+                  "image",
+                  "code",
+                  "circle-help"
+                ],
+                "description": "値の一覧のアイコン（Lucide の名前）"
+              },
+              "base": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false,
+      "description": "媒体とまとまりの種類に足す値（ADR-0016）"
+    },
     "exports": {
       "type": "array",
       "items": {

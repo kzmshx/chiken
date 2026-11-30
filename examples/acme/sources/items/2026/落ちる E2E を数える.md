@@ -4,7 +4,7 @@ medium: article
 taken: read
 title: 落ちる E2E を数える
 org: Example Blog
-date: 2026-01-10
+at: 2026-01-10
 url: https://example.com/flaky-e2e
 sum: 落ちるテストを 1 週間記録してから隔離した話。
 points: [落ちる率を 1 週間記録する, 上位 5 本で失敗の 8 割]
