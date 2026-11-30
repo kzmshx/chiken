@@ -38,7 +38,9 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
   const own = m.actionsOf(pr.id);
   const also = m.actionsAlso(pr.id);
   const ins = m.insightsOf(pr.id);
-  const sess = pr.session ? m.sessions.get(pr.session) : null;
+  // 気づいたインプット。セッションならセッションの呼び名で出す
+  const found = pr.found ? m.sourceById.get(pr.found) : undefined;
+  const foundName = found && (found.session ? m.sessions.get(found.session)?.name : undefined) || found?.title || found?.label;
   return (
     <>
       <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
@@ -51,7 +53,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
         <button type="button" onClick={() => setMode('pboard')} className="-mt-2 mb-3 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">課題の側のボードで開く</button>
       )}
       {__EDIT__ && <ProblemEditBar id={pr.id} />}
-      {sess && <p className="text-[14px] text-ink2">{sess.name} のセッションで気づいた課題。</p>}
+      {foundName && <p className="text-[14px] text-ink2">{found?.session ? `${foundName} のセッション` : `「${foundName}」`}で気づいた課題。</p>}
       {pr.why && <p className="mt-2 rounded-lg border border-dashed border-axis px-3 py-2 text-[14px] leading-[1.75]">{pr.why}</p>}
       <SectionTitle>今の状態</SectionTitle>
       <Bullets list={pr.now} />

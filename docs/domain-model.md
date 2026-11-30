@@ -31,7 +31,8 @@ classDiagram
     理由
   }
   class Session["セッション"] {
-    日
+    日時
+    何日目
     時刻
     呼び名
     題?
@@ -52,10 +53,11 @@ classDiagram
     名前
     題?
     まとまり?
-    媒体? : talk / article / video / podcast / book / paper / doc / note
+    媒体?
     受け取り方? : live / watched / read / skimmed
     メモの種別? : research / plan / record
-    日付?
+    日時?
+    受け取った日?
     要点? : 一覧
     リンク? : 一覧
     URL?
@@ -83,9 +85,14 @@ classDiagram
     種類 : pre / alt
     理由
   }
+  class VocabEntry["値"] {
+    表示名
+    アイコン? : presentation / file-text / video / podcast / book / graduation-cap / files / notebook-pen / messages-square / users / mic / monitor-play / newspaper / scroll-text / calendar / library / layers / wrench / flask-conical / lightbulb / globe / mail / image / code / circle-help
+    継ぐ核の値?
+  }
   ProblemArea "*" --> "0..1" Context : コンテキスト
   Problem "*" --> "1" ProblemArea : 領域
-  Problem "*" --> "0..1" Session : 気づいたセッション
+  Problem "*" --> "0..1" InsightSource : 気づいたインプット
   ProblemLink "*" --> "1" Problem : 前にある課題
   ProblemLink "*" --> "1" Problem : 後にある課題
   InsightSource "*" --> "0..1" Session : セッション
@@ -106,12 +113,13 @@ classDiagram
 | 領域 | 課題の分類。アーキテクチャと API、データベースなど |
 | 課題 | コンテキストの中で、自分が感じるもの、または AI が提案するもの |
 | 課題のつながり | 課題どうしの前後の関係。AI が推論したつながりも、採ったものとして扱う |
-| セッション | イベントの中で日と時刻を持つ登壇（聴いていないものも含む） |
+| セッション | イベントのまとまりの中で、時刻のある日時を持つインプット（メモを除く。聴いていないものも含む） |
 | 資料 | セッションの公開された資料（Speaker Deck など） |
 | インプット | 知見が書かれている場所 |
 | 知見 | インプットから受け取ったもの。事実・事例・数字（fact）と、自分の受け止め（impression、所感）がある |
 | アクション | 課題に対して次にやること。調べる・試す・変える |
 | アクションのつながり | やることの段取り。課題のつながりとは独立に持つ |
+| 値 | 媒体やまとまりの種類の値。核の値と、chiken.yaml の vocab で足した値 |
 
 ## 値の決まり
 
@@ -119,7 +127,6 @@ classDiagram
 | :- | :- | :- | :- |
 | 課題 | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
 | 課題のつながり | 種類 | `pre` / `ease` / `same` | 前提になる（pre）・進めると楽になる（ease）・似た構造（same） |
-| インプット | 媒体 | `talk` / `article` / `video` / `podcast` / `book` / `paper` / `doc` / `note` | 登壇（talk）・記事（article）・動画（video）・ポッドキャスト（podcast）・本（book）・論文（paper）・組織の文書（doc）・メモ（note） |
 | インプット | 受け取り方 | `live` / `watched` / `read` / `skimmed` | その場で聴いた（live）・録画を観た（watched）・全文を読んだ（read）・資料や要約だけ（skimmed） |
 | インプット | メモの種別 | `research` / `plan` / `record` | 調べたこと（research）・構想のメモ（plan）・記録（record） |
 | 知見 | 種類 | `fact` / `impression` | 事実（fact）か所感（impression）か |
@@ -127,6 +134,7 @@ classDiagram
 | アクション | 種類 | `study` / `try` / `change` | 踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える） |
 | アクション | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
 | アクションのつながり | 種類 | `pre` / `alt` | 前に要る（pre）・どちらか（alt）。alt は向きを持たない |
+| 値 | アイコン | `presentation` / `file-text` / `video` / `podcast` / `book` / `graduation-cap` / `files` / `notebook-pen` / `messages-square` / `users` / `mic` / `monitor-play` / `newspaper` / `scroll-text` / `calendar` / `library` / `layers` / `wrench` / `flask-conical` / `lightbulb` / `globe` / `mail` / `image` / `code` / `circle-help` | 値の一覧のアイコン（Lucide の名前） |
 
 <!-- generated:end -->
 

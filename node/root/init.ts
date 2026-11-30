@@ -3,11 +3,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { LAYOUT } from './read';
+import { CURRENT_FORMAT } from './format';
 
 export function initRoot(dir: string, title = 'chiken'): string[] {
   if (fs.existsSync(path.join(dir, LAYOUT.config))) throw new Error(`すでに chiken のデータフォルダがある: ${dir}`);
   const files: Record<string, string> = {
-    [LAYOUT.config]: `format: 1
+    [LAYOUT.config]: `format: ${CURRENT_FORMAT}
 name: chiken
 title: ${title}
 lead: 拾った知見と、向き合っている課題、次にやるアクションをつないだ地図。

@@ -4,9 +4,6 @@ kind: event
 type: conference
 name: Example Conf
 dates: [2026-01-08, 2026-01-09]
-days:
-  "1": 2026-01-08
-  "2": 2026-01-09
 sessionMinutes: 45
 summary:
   title: Example Conf で学んだこと

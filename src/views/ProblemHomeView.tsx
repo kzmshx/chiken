@@ -3,7 +3,8 @@
 
 import { useStore } from '../state';
 import { ORIGIN_LABEL } from '../model/map';
-import { MEDIUM } from '../model/source';
+import { dayOf, mediumOf } from '../model/source';
+import { VocabTag } from '../components/VocabIcon';
 import { Bullets } from '../components/blocks';
 import { CodePill, Dot } from '../components/ui';
 
@@ -12,7 +13,7 @@ export function ProblemHomeView() {
   const ol = ORIGIN_LABEL;
   const acts = m.d.actions;
   const loose = m.d.insights.filter((i) => !i.problems.length).length;
-  const recent = [...m.sources].filter((s) => s.date).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 5);
+  const recent = [...m.sources].filter((s) => dayOf(s)).sort((a, b) => (b.takenAt ?? b.at ?? '').localeCompare(a.takenAt ?? a.at ?? '')).slice(0, 5);
   const cells: [string, number][] = [['課題', m.order.length], ['アクション', acts.length], ['知見', m.d.insights.length], ['インプット', m.sources.length]];
   return (
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-8">
@@ -67,8 +68,8 @@ export function ProblemHomeView() {
               <div className="grid gap-2">
                 {recent.map((s) => (
                   <button key={s.id} type="button" onClick={() => { setMode('sources'); select(s.session ? { k: 'session', id: s.session } : { k: 'source', id: s.id }); }} className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-3 rounded-xl border border-hair bg-surface px-4 py-2.5 text-left hover:border-axis">
-                    <span className="text-[12px] tabular-nums text-ink2">{s.date}</span>
-                    <span className="min-w-0"><span className="block truncate text-[14px]">{s.title ?? s.label}</span><span className="text-[12px] text-ink2">{s.medium ? MEDIUM[s.medium] : ''}・知見 {m.insightsFrom(s.id).length}</span></span>
+                    <span className="text-[12px] tabular-nums text-ink2">{dayOf(s)}</span>
+                    <span className="min-w-0"><span className="block truncate text-[14px]">{s.title ?? s.label}</span><span className="flex items-center gap-2 text-[12px] text-ink2"><VocabTag e={mediumOf(m.d.vocab, s.medium)} /><span>知見 {m.insightsFrom(s.id).length}</span></span></span>
                   </button>
                 ))}
               </div>

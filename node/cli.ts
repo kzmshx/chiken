@@ -27,7 +27,7 @@ const argv = process.argv.slice(2);
 // 値を取らないフラグ。後ろの引数を値として扱わない
 const BOOL = new Set(['json', 'force', 'edit', 'help', 'version', 'dry-run']);
 // 受け付けるオプション。知らないオプションは黙って捨てずに止める
-const KNOWN = new Set([...BOOL, 'root', 'port', 'export', 'name', 'area', 'now', 'why', 'origin', 'problem', 'kind', 'also', 'basis', 'check', 'done', 'title', 'id', 'collection', 'type', 'taken', 'date', 'day', 'time', 'file', 'url', 'org', 'who', 'text', 'problems', 'verify', 'reason', 'source', 'author']);
+const KNOWN = new Set([...BOOL, 'root', 'port', 'export', 'name', 'area', 'now', 'why', 'origin', 'problem', 'kind', 'also', 'basis', 'check', 'done', 'title', 'id', 'collection', 'type', 'taken', 'at', 'taken-at', 'offset', 'file', 'url', 'org', 'who', 'text', 'problems', 'verify', 'reason', 'source', 'author']);
 const flags = new Map<string, string | true>();
 const pos: string[] = [];
 for (let i = 0; i < argv.length; i++) {
@@ -119,7 +119,9 @@ chiken --version / chiken help（-h）
 
 始める
   init [<フォルダ>] [--title …]   新しいデータフォルダの雛形を作る
-  migrate [--dry-run]           データフォルダの形式を、この chiken の版に移す
+  migrate [--dry-run] [--offset +09:00]
+                                データフォルダの形式を、この chiken の版に移す
+                                （--offset は時刻に付ける時差。省くと手元の時計の時差）
 
 見る
   ls problems [--area <領域>]
@@ -135,15 +137,16 @@ chiken --version / chiken help（-h）
   new action --name … --problem <課題> --kind study|try|change [--basis <知見>,…] [--also <課題>,…]
              [--check …] [--done …] [--why …]   本文の「確かめること」「終わりの条件」「効きそうな理由」
   source add <媒体> --id <短い名前> --title … --taken live|watched|read|skimmed
-             [--collection <まとまり>] [--day <何日目> --time HH:MM] [--date …] [--url …] [--org …] [--who …]
-             [--type <メモの種別・イベントの種別>] [--file <ファイル名>]
-             （媒体が note なら --taken は要らない。イベントの登壇は --day を付けるとセッションになる）
+             [--collection <まとまり>] [--at <日時>] [--taken-at <受け取った日>] [--url …] [--org …] [--who …]
+             [--type <メモの種別>] [--file <ファイル名>]
+             （日時は 2026-11-26 か、時差つきの 2026-11-26T10:40+09:00。媒体が note なら --taken は要らない。
+               イベントの中で時刻のある日時を付けると、セッションになる）
   insight add <インプット> --text … --kind fact|impression --author self|external|ai [--problems P01,P02] [--verify …]
   insight set <インプット>#<n> kind|author|text|who|verify|groups <値>
   link <後の ID> <前の ID> --kind … --reason …   課題どうしは pre|ease|same、アクションどうしは pre|alt
   unlink <後の ID> <前の ID>
   tag <インプット>#<n> <課題…> / untag <インプット>#<n> <課題…>   知見を手がかりになる課題に結ぶ・外す
-  set <ID> <項目> <値>   項目: kind・area・origin・problem・also・basis・groups・session
+  set <ID> <項目> <値>   項目: kind・area・origin・problem・also・basis・groups・found
                          （also・basis・groups はカンマ区切り。値を空にすると外す）
   rename <ID> <新しい名前>   origin: self の名前は --force が要る
   merge <残す知見> <消す知見>   同じインプットの中だけ
@@ -169,7 +172,7 @@ function main() {
   if (cmd && cmd !== 'help' && !(cmd in MAX_ARGS)) { console.error(`知らない命令: ${cmd}（chiken help）`); process.exitCode = 1; return; }
   if (cmd && rest.length > (MAX_ARGS[cmd] ?? 0)) fail(`${cmd} の引数が多い: ${rest.slice(MAX_ARGS[cmd]).join(' ')}（1 回に 1 件。chiken help）`);
   const unknown = [...flags.keys()].filter((k) => !KNOWN.has(k));
-  if (unknown.length) fail(`知らないオプション: ${unknown.map((k) => `--${k}`).join(' ')}（chiken help）`);
+  if (unknown.length) fail(`知らないオプション: ${unknown.map((k) => `--${k}`).join(' ')}${unknown.some((k) => ['date', 'day', 'time'].includes(k)) ? '（--date・--day・--time は --at にまとめた。例: --at 2026-11-26T10:40+09:00）' : ''}（chiken help）`);
   if (!cmd || cmd === 'help' || flags.has('help')) return console.log(HELP);
   if (cmd === 'init') {
     const dir = path.resolve(rest[0] ?? '.');
@@ -244,9 +247,9 @@ function main() {
       return fail('new <problem|action>');
     }
     case 'source': {
-      if (rest[0] !== 'add') return fail('source add <媒体> --id <短い名前> --title … --taken live|watched|read|skimmed [--collection <まとまり>] [--day <何日目> --time HH:MM] [--date YYYY-MM-DD] [--type …] [--url …] [--org …] [--who …] [--file …]（chiken help）');
-      const medium = rest[1] ?? fail('媒体が要る（talk・article・video・podcast・book・paper・doc・note）');
-      return write(root, (tx, vv) => ops.addSource(tx, vv, { medium, title: flag('title') ?? fail('--title が要る'), id: flag('id') ?? fail('--id（英小文字と数字とハイフンの短い名前）が要る'), collection: flag('collection'), type: flag('type'), taken: flag('taken'), date: flag('date'), day: flag('day'), time: flag('time'), file: flag('file'), url: flag('url'), org: flag('org'), who: flag('who') }), (r) => `作った: ${r.id} ${r.file}`);
+      if (rest[0] !== 'add') return fail('source add <媒体> --id <短い名前> --title … --taken live|watched|read|skimmed [--collection <まとまり>] [--at <日時>] [--taken-at <日>] [--type …] [--url …] [--org …] [--who …] [--file …]（chiken help）');
+      const medium = rest[1] ?? fail('媒体が要る（talk・article・video・podcast・book・paper・doc・note・interview・meeting か、vocab で足した値）');
+      return write(root, (tx, vv) => ops.addSource(tx, vv, { medium, title: flag('title') ?? fail('--title が要る'), id: flag('id') ?? fail('--id（英小文字と数字とハイフンの短い名前）が要る'), collection: flag('collection'), type: flag('type'), taken: flag('taken'), at: flag('at'), takenAt: flag('taken-at'), file: flag('file'), url: flag('url'), org: flag('org'), who: flag('who') }), (r) => `作った: ${r.id} ${r.file}`);
     }
     case 'insight': {
       if (rest[0] === 'set') {
@@ -291,7 +294,7 @@ function main() {
       return write(root, (tx, vv) => ops.rm(tx, vv, id), (r) => `消した: ${r.id}${r.touched.length ? `（指していたところを外した: ${r.touched.join(' ')}）` : ''}`);
     }
     case 'migrate':
-      return write(root, (tx) => migrate(tx, root), (r) => (r.from === r.to ? `形式は最新（${r.to}）。移すものはない` : [`形式を ${r.from} から ${r.to} に移した`, ...r.changes].join('\n')));
+      return write(root, (tx) => migrate(tx, root, { offset: flag('offset') }), (r) => (r.from === r.to ? `形式は最新（${r.to}）。移すものはない` : [`形式を ${r.from} から ${r.to} に移${flags.has('dry-run') ? 'す' : 'した'}`, ...r.changes].join('\n')));
     case 'check': {
       const c = runCheck(root);
       printCheck(c);

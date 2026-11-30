@@ -6,6 +6,8 @@ import { SOURCE_GROUP } from '../../model/map';
 import { InsightList, PLink, Bullets } from '../blocks';
 import { Lightbox } from '../Lightbox';
 import { SectionTitle } from '../ui';
+import { VocabTag } from '../VocabIcon';
+import { mediumOf } from '../../model/source';
 import { ExternalLinks, PointList, Title } from './parts';
 
 export function CellPanel({ src, pid }: { src: string; pid: string }) {
@@ -32,7 +34,12 @@ export function SourcePanel({ id }: { id: string }) {
   const collection = p.collections.find((b) => b.id === s.collection);
   return (
     <>
-      <div className="text-[12px] text-ink2">{[collection?.name, SOURCE_GROUP[m.groupOf(s)]].filter(Boolean).join('　')}</div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink2">
+        {collection && <span>{collection.name}</span>}
+        {['research', 'plan', 'record'].includes(m.groupOf(s)) ? <span>{SOURCE_GROUP[m.groupOf(s)]}</span> : <VocabTag e={mediumOf(m.d.vocab, s.medium)} />}
+        {s.at && <span className="tabular-nums">{s.at.slice(0, 10)}</span>}
+        {s.takenAt && s.takenAt.slice(0, 10) !== s.at?.slice(0, 10) && <span className="tabular-nums">受け取った日 {s.takenAt.slice(0, 10)}</span>}
+      </div>
       <Title>{s.title ?? s.label}</Title>
       {s.title && s.label !== s.title && <p className="text-[14px] text-ink2">{s.label}</p>}
       <ExternalLinks links={[...(s.url ? [{ label: '元のページを開く', url: s.url }] : []), ...(s.links ?? [])]} />
@@ -52,7 +59,11 @@ export function SessionPanel({ sid }: { sid: string }) {
   const [lb, setLb] = useState<number | null>(null);
   return (
     <>
-      <div className="text-[12px] tabular-nums text-ink2">{s.day} 日目　{s.time}　{s.attended ? '聴いた' : '資料だけ読んだ'}</div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
+        <span>{s.day} 日目　{s.time}</span>
+        {src && src.medium !== 'talk' && <VocabTag e={mediumOf(m.d.vocab, src.medium)} />}
+        <span>{s.attended ? '聴いた' : '資料だけ読んだ'}</span>
+      </div>
       <Title>{s.title ?? s.name}</Title>
       <p className="text-[14px] text-ink2">{[s.name, s.who].filter(Boolean).join('　')}</p>
       <ExternalLinks links={s.slides ?? []} />

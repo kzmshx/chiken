@@ -3,7 +3,7 @@
 // 値の細かい決まりは、組み立てた地図の定義（schema/model.ts）で確かめる
 
 import { z } from 'zod';
-import { ActionKind, ActionLinkKind, Author, CollectionKind, Group, InsightKind, LinkKind, Medium, NoteType, Origin, Taken } from './model';
+import { ActionKind, ActionLinkKind, At, Author, CollectionKind, Group, Icon, InsightKind, LinkKind, Medium, NoteType, Origin, Taken } from './model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -33,6 +33,9 @@ const Export = z.object({
   start: z.enum(['sources', 'problems']).optional(),
 });
 
+const VocabEntryFile = z.object({ id: z.string(), label: z.string(), icon: Icon.optional(), base: z.string().optional() });
+const VocabFile = z.object({ medium: z.array(VocabEntryFile).optional(), collection: z.array(VocabEntryFile).optional() }).meta({ description: '媒体とまとまりの種類に足す値（ADR-0016）' });
+
 export const ConfigFile = z.object({
   format: z.number().int().optional().meta({ description: 'データフォルダの形式の版（ADR-0019）' }),
   name: z.string(),
@@ -40,6 +43,7 @@ export const ConfigFile = z.object({
   lead: z.string(),
   linkBase: z.string().optional(),
   rules: z.record(z.string(), Rules).optional(),
+  vocab: VocabFile.optional(),
   exports: z.array(Export),
 }).meta({ title: 'chiken.yaml' });
 
@@ -50,7 +54,7 @@ export const AreasFile = z.object({ contexts: z.array(ContextEntry).optional(), 
 const link = <K extends z.ZodType>(kind: K) => z.array(z.object({ id: z.string(), kind, reason: z.string() })).optional();
 
 export const ProblemFile = z.object({
-  id: z.string(), area: z.string(), origin: Origin, before: link(LinkKind), groups, session: z.string().optional(), updated: z.string().optional(),
+  id: z.string(), area: z.string(), origin: Origin, before: link(LinkKind), groups, found: z.string().optional(), updated: z.string().optional(),
 }).meta({ title: '課題のノートの frontmatter' });
 
 export const ActionFile = z.object({
@@ -58,7 +62,7 @@ export const ActionFile = z.object({
 }).meta({ title: 'アクションのノートの frontmatter' });
 
 export const CollectionFile = z.object({
-  id: z.string(), kind: CollectionKind.optional(), type: z.string().optional(), name: z.string(), dates: strs, days: z.record(z.string(), z.string()).optional(),
+  id: z.string(), kind: CollectionKind.optional(), type: z.string().optional(), name: z.string(), dates: strs,
   sessionMinutes: z.number().optional(), photos: z.string().optional(), summary: z.unknown().optional(), url: z.string().optional(),
 }).meta({ title: 'まとまりの _index.md の frontmatter' });
 
@@ -69,7 +73,7 @@ export const InsightEntry = z.object({
 const SlideEntry = z.object({ label: z.string(), host: z.string().optional(), url: z.string() });
 export const SourceFile = z.object({
   id: z.string(), medium: Medium.optional(), taken: Taken.optional(), type: z.union([NoteType, z.string()]).optional(), title: z.string().optional(),
-  org: z.string().optional(), who: z.string().optional(), date: z.string().optional(), day: z.number().optional(), time: z.string().optional(),
+  org: z.string().optional(), who: z.string().optional(), at: At.optional(), taken_at: At.optional(),
   url: z.string().optional(), slides: z.array(SlideEntry).optional(), sum: z.string().optional(), take: z.string().optional(), notes: strs, points: strs,
   insights: z.array(InsightEntry).optional(), groups,
 }).meta({ title: 'インプットのノートの frontmatter' });
@@ -77,6 +81,6 @@ export const SourceFile = z.object({
 // 点検が使う項目名の一覧
 const keysOf = (o: z.ZodObject) => Object.keys(o.shape);
 export const KEYS = {
-  config: keysOf(ConfigFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
+  config: keysOf(ConfigFile), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
   problem: keysOf(ProblemFile), action: keysOf(ActionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
 };

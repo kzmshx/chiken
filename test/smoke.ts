@@ -66,16 +66,18 @@ await step('知見を足し、同じインプットの知見をまとめられ�
 });
 
 await step('まとまりのないインプットを足すと items/<年>/ に置く', () => {
-  const r = json('source', 'add', 'video', '--id', 'video1', '--title', '動画の題', '--taken', 'watched', '--date', '2025-12-01', '--url', 'https://example.com/v');
+  const r = json('source', 'add', 'video', '--id', 'video1', '--title', '動画の題', '--taken', 'watched', '--at', '2025-12-01', '--url', 'https://example.com/v');
   assert.equal(r.file, path.join('sources', 'items', '2025', '動画の題.md'));
 });
 
-await step('受け取り方のないインプットと、知らないオプションは止める。登壇は --day でセッションになる', () => {
+await step('受け取り方のないインプットと、知らないオプションは止める。イベントの中で時刻のある --at を付けるとセッションになる', () => {
   assert.equal(cli('source', 'add', 'article', '--id', 'a9', '--title', '題').ok, false);
   assert.equal(cli('source', 'add', 'article', '--id', 'a9', '--title', '題', '--taken', 'read', '--bogus', 'x').ok, false);
-  const r = json('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--day', '2', '--time', '13:00');
+  assert.match(cli('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--day', '2').out, /--at にまとめた/);
+  assert.equal(cli('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-09T13:00').ok, false);
+  const r = json('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-09T13:00+09:00');
   assert.equal(r.id, 'conf/talk3');
-  assert.match(fs.readFileSync(path.join(root, r.file), 'utf8'), /day: 2\ntime: "?13:00"?/);
+  assert.match(fs.readFileSync(path.join(root, r.file), 'utf8'), /at: 2026-01-09T13:00\+09:00/);
 });
 
 await step('グループの名前の誤りと、今は使わない share を止める', () => {
@@ -115,7 +117,7 @@ await step('誤りを黙って受け流さない', () => {
   assert.equal(cli('rm', 'P01', 'P02').ok, false);
   assert.equal(cli('nosuchcommand').ok, false);
   assert.equal(cli('source', 'add', 'article', '--id', 'Bad Id', '--title', 't', '--taken', 'read').ok, false);
-  assert.equal(cli('source', 'add', 'article', '--id', 'ok', '--title', 't', '--taken', 'read', '--date', '2026-13-45').ok, false);
+  assert.equal(cli('source', 'add', 'article', '--id', 'ok', '--title', 't', '--taken', 'read', '--at', '2026-13-45').ok, false);
   assert.match(cli('--version').out, /^\d+\.\d+\.\d+/);
 });
 
@@ -135,9 +137,9 @@ await step('見せる範囲の綴りの誤りは、点検で止め、書き出�
   fs.writeFileSync(p, po);
 });
 
-await step('古い形式（版なし、share、org、audience）を migrate で移せ、dry-run は書かない', () => {
+await step('古い形式（版なし、share、org、audience、day・time・date、session）を migrate で移せ、dry-run は書かない', () => {
   const old = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-old-'));
-  fs.cpSync(path.join(REPO, 'test', 'fixtures', 'root'), old, { recursive: true });
+  fs.cpSync(path.join(REPO, 'test', 'fixtures', 'legacy'), old, { recursive: true });
   const y = path.join(old, 'chiken.yaml');
   fs.writeFileSync(y, [
     'name: chiken', 'title: 古い形式', 'lead: 古い形式の設定。',
@@ -152,15 +154,35 @@ await step('古い形式（版なし、share、org、audience）を migrate で�
   const before = fs.readFileSync(y, 'utf8');
   run('migrate', '--dry-run');
   assert.equal(fs.readFileSync(y, 'utf8'), before);
-  run('migrate');
+  assert.equal(cli('--root', old, 'build').ok, false); // 古い形式のままでは書き出さない
+  run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
-  assert.match(after, /^format: 1/);
+  assert.match(after, /^format: 2/);
   assert.match(after, /rules:\n  team:/);
   assert.match(after, /exclude:/);
   assert.doesNotMatch(after, /audience|^org:/m);
   assert.match(fs.readFileSync(p, 'utf8'), /groups: \[private\]/);
+  const conf = path.join(old, 'sources', 'events', '2026-01 Example Conf');
+  assert.match(fs.readFileSync(path.join(conf, 'D2-1100 Talk Two.md'), 'utf8'), /\nat: 2026-01-09T11:00\+09:00\n/);
+  assert.doesNotMatch(fs.readFileSync(path.join(conf, 'D2-1100 Talk Two.md'), 'utf8'), /^(day|time|date):/m);
+  assert.doesNotMatch(fs.readFileSync(path.join(conf, '_index.md'), 'utf8'), /^days:/m);
+  const p1 = path.join(old, 'problems', fs.readdirSync(path.join(old, 'problems')).find((f) => f.startsWith('P01'))!);
+  assert.match(fs.readFileSync(p1, 'utf8'), /\nfound: conf\/talk1\n/);
   run('check');
   assert.match(run('migrate'), /最新/);
+  // 値の一覧（vocab）: 足した媒体は核の値の振る舞いを継ぎ、値の一覧にない媒体は警告にとどめる
+  fs.appendFileSync(y, 'vocab:\n  medium:\n    - {id: workshop, label: ワークショップ, icon: wrench, base: talk}\n');
+  assert.equal(cli('--root', old, 'source', 'add', 'workshop', '--id', 'ws', '--title', '手を動かす', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-08T15:00+09:00').ok, true);
+  assert.equal(cli('--root', old, 'source', 'add', 'zine', '--id', 'z', '--title', 'x', '--taken', 'read').ok, false);
+  const ws = JSON.parse(run('--json', 'show', 'conf/ws'));
+  assert.ok(ws, 'show conf/ws');
+  const n = path.join(conf, 'notes', '調べたこと.md');
+  fs.writeFileSync(n, fs.readFileSync(n, 'utf8').replace('medium: note', 'medium: zine'));
+  assert.match(run('check'), /媒体 zine は値の一覧にない/);
+  run('build');
+  const html = fs.readFileSync(path.join(old, 'exports', 'all-self.html'), 'utf8');
+  assert.match(html, /ワークショップ/);
+  assert.match(html, /"at":"2026-01-08T15:00\+09:00"/);
   fs.rmSync(old, { recursive: true, force: true });
 });
 

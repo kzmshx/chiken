@@ -4,7 +4,6 @@ kind: event
 type: conference
 name: Example Conf
 dates: [2026-01-15, 2026-01-16]
-days: {"1": 2026-01-15, "2": 2026-01-16}
 summary:
   title: Example Conf で学んだこと
   lead: 小さく移す、記録を残す、テストを速くする、の 3 つが多く語られた。

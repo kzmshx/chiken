@@ -15,7 +15,8 @@ export function check(v: Root): Finding[] {
   const dup = (xs: string[], what: string) => { const seen = new Set<string>(); for (const x of xs) { if (seen.has(x)) err(`${what} の重なり: ${x}`); seen.add(x); } };
   // 形式の版
   const fmt = formatOf(v.config);
-  if (fmt < CURRENT_FORMAT) warn(`データフォルダの形式の版が古い（${fmt}、今は ${CURRENT_FORMAT}）。chiken migrate --dry-run で変わるものを見て、chiken migrate で移す`);
+  // 古い形式のまま読むと、日時やセッションを読み違える。移すまでは書き出さない
+  if (fmt < CURRENT_FORMAT) err(`データフォルダの形式の版が古い（${fmt}、今は ${CURRENT_FORMAT}）。chiken migrate --dry-run で変わるものを見て、chiken migrate で移す`);
   // 読むときに見つけた誤り（知らない項目名、id のないノート、n のない知見など）
   for (const i of v.issues) (i.level === 'error' ? err : warn)(i.msg);
   // 値と形は、データの定義（schema/model.ts）で確かめる
@@ -33,8 +34,7 @@ export function check(v: Root): Finding[] {
   for (const p of m.problems) {
     if (!areas.has(p.area)) err(`${p.id} の領域がない: ${p.area}`);
   }
-  const SS = new Set(m.sessions.map((s) => s.id));
-  for (const p of m.problems) if (p.session && !SS.has(p.session)) err(`${p.id} の気づいたセッションがない: ${p.session}`);
+  for (const p of m.problems) if (p.found && !v.sourceOf.has(p.found)) err(`${p.id} の気づいたインプット（found）がない: ${p.found}`);
   for (const id of [...(m.priorityNote?.up ?? []), ...(m.priorityNote?.down ?? [])]) if (!P.has(id)) err(`priority.md に、ない課題: ${id}`);
   for (const l of m.problemLinks) { if (!P.has(l.up)) err(`${l.down} の before（前にある課題）に、ない課題: ${l.up}`); }
   for (const a of m.actions) {

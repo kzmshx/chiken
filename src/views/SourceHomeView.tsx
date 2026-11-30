@@ -2,7 +2,8 @@
 // 範囲を絞らないエクスポート（ライブラリ）なら、まとまりの一覧と最近のインプットを出す。
 
 import { useStore } from '../state';
-import { MEDIUM, TAKEN, collectionsWord, firsthand } from '../model/source';
+import { TAKEN, collectionsWord, dayOf, firsthand, mediumCounts, mediumOf } from '../model/source';
+import { VocabTag } from '../components/VocabIcon';
 import type { CollectionInfo, InsightSource } from '../types';
 import { CodePill, Dot } from '../components/ui';
 
@@ -121,9 +122,9 @@ function Cover({ b }: { b: CollectionInfo }) {
 function Library() {
   const { p, m, setMode, select } = useStore();
   const loose = m.sources.filter((s) => !s.collection);
-  const byMedium = Object.entries(MEDIUM).map(([k, label]) => [label, m.sources.filter((s) => s.medium === k).length] as const).filter(([, n]) => n > 0);
-  const recent = [...m.sources].filter((s) => s.date).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 8);
-  const cw = collectionsWord(p.collections.map((b) => b.kind));
+  const byMedium = mediumCounts(m.d.vocab, m.sources.map((s) => s.medium));
+  const recent = [...m.sources].filter((s) => dayOf(s)).sort((a, b) => (b.takenAt ?? b.at ?? '').localeCompare(a.takenAt ?? a.at ?? '')).slice(0, 8);
+  const cw = collectionsWord(p.collections.map((b) => b.kind), m.d.vocab);
   const openSource = (s: InsightSource) => { setMode('sources'); select(s.session ? { k: 'session', id: s.session } : { k: 'source', id: s.id }); };
   return (
     <>
@@ -132,7 +133,7 @@ function Library() {
         <p className="mt-2 text-[14px] leading-[1.85] text-ink2">取り込んだインプット（イベントの登壇、記事、動画、文書、調べたこと）と、そこから拾った知見。</p>
       </header>
       <Tiles cells={[['インプット', m.sources.length], [cw, p.collections.length], [`${cw}に入っていないもの`, loose.length], ['知見', m.d.insights.length]]} />
-      <p className="-mt-6 text-[12px] text-ink2">媒体: {byMedium.map(([l, n]) => `${l} ${n}`).join('・')}　受け取り方: {Object.entries(TAKEN).map(([k, l]) => `${l} ${m.sources.filter((s) => s.taken === k).length}`).join('・')}（自分で聴いた・観た・読んだもの {m.sources.filter((s) => s.taken && firsthand(s.taken)).length}）</p>
+      <p className="-mt-6 text-[12px] text-ink2">媒体: {byMedium.join('・')}　受け取り方: {Object.entries(TAKEN).map(([k, l]) => `${l} ${m.sources.filter((s) => s.taken === k).length}`).join('・')}（自分で聴いた・観た・読んだもの {m.sources.filter((s) => s.taken && firsthand(s.taken)).length}）</p>
       <section>
         <h2 className="mb-3 text-[16px] font-bold">{cw}</h2>
         <div className="grid gap-3">
@@ -154,9 +155,9 @@ function Library() {
           <h2 className="mb-3 text-[16px] font-bold">最近のインプット</h2>
           <div className="grid gap-2">
             {recent.map((s) => (
-              <button key={s.id} type="button" onClick={() => openSource(s)} className="grid grid-cols-[88px_72px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-hair bg-surface px-4 py-2.5 text-left hover:border-axis">
-                <span className="text-[12px] tabular-nums text-ink2">{s.date}</span>
-                <span className="text-[12px] text-ink2">{s.medium ? MEDIUM[s.medium] : ''}</span>
+              <button key={s.id} type="button" onClick={() => openSource(s)} className="grid grid-cols-[88px_112px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-hair bg-surface px-4 py-2.5 text-left hover:border-axis">
+                <span className="text-[12px] tabular-nums text-ink2">{dayOf(s)}</span>
+                <VocabTag e={mediumOf(m.d.vocab, s.medium)} className="text-[12px] text-ink2" />
                 <span className="truncate text-[14px]">{s.title ?? s.label}</span>
                 <span className="text-[12px] tabular-nums text-ink2">知見 {m.insightsFrom(s.id).length}</span>
               </button>

@@ -69,6 +69,10 @@ export function redact(src: MapData, e: ExportConf, rules: Rules | undefined, ti
   const usedSrc = new Set(insights.map((i) => i.source));
   const problemLinks = src.problemLinks.filter((e) => keep.has(e.up) && keep.has(e.down)).map((e) => ({ ...e, reason: fix(e.reason) }));
   const f = (ids: string[]) => ids.filter((id) => keep.has(id));
+  const insightSources = src.insightSources.filter((x) => !hiddenSrc.has(x.id) && (x.session || !unseenSrc.has(x.id) || usedSrc.has(x.id))).map((x) => ({ ...x, label: fix(x.label), title: x.title && fix(x.title), points: x.points?.map(fix).filter((t) => !leaks(t)), links: x.links?.map((l) => ({ ...l, label: fix(l.label) })) }));
+  // 気づいたインプットが範囲の外なら、指さない
+  const shown = new Set(insightSources.map((x) => x.id));
+  for (const p of problems) if (p.found && !shown.has(p.found)) delete p.found;
   if (rules || e.firsthand) console.log(`${e.name}: 規則で外した知見 ${dropped}、資料や要約だけのインプットの知見 ${src.insights.filter((i) => unseenSrc.has(i.source)).length}、それだけを根拠にするアクション ${src.actions.filter((a) => onlyUnseen(a.basis)).length}`);
   return {
     title,
@@ -86,10 +90,11 @@ export function redact(src: MapData, e: ExportConf, rules: Rules | undefined, ti
         notes: s.notes?.map(fix).filter((t) => !leaks(t)), points: s.points?.map(fix).filter((t) => !leaks(t)), slides: s.slides?.map((x) => ({ ...x, label: fix(x.label) })),
       };
     }),
-    insightSources: src.insightSources.filter((x) => !hiddenSrc.has(x.id) && (x.session || !unseenSrc.has(x.id) || usedSrc.has(x.id))).map((x) => ({ ...x, label: fix(x.label), title: x.title && fix(x.title), points: x.points?.map(fix).filter((t) => !leaks(t)), links: x.links?.map((l) => ({ ...l, label: fix(l.label) })) })),
+    insightSources,
     insights,
     actions,
     actionLinks: src.actionLinks.filter((l) => ak.has(l.from) && ak.has(l.to)).map((l) => ({ ...l, reason: fix(l.reason) })),
+    vocab: { medium: src.vocab.medium.map((x) => ({ ...x, label: fix(x.label) })), collection: src.vocab.collection.map((x) => ({ ...x, label: fix(x.label) })) },
   };
 }
 

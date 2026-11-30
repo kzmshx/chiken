@@ -41,10 +41,10 @@ async function assignPhotos(photosDir: string, collection: Collection, sessions:
     .sort()
     .map((f) => path.join(photosDir, f));
   const minutes = collection.sessionMinutes ?? 45;
+  // セッションの日時は時差つき（ADR-0016）なので、そのまま時刻に直せる
   const slots = sessions.filter((s) => s.attended).map((s) => {
-    const [h, m] = s.time.split(':').map(Number);
-    const start = new Date(`${collection.days?.[String(s.day)]}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00+09:00`);
-    return { id: s.id, start: start.getTime(), end: start.getTime() + minutes * 60_000 };
+    const start = new Date(s.at).getTime();
+    return { id: s.id, start, end: start + minutes * 60_000 };
   });
   const got: Record<string, string[]> = Object.fromEntries(slots.map((s) => [s.id, []]));
   for (const f of files) {

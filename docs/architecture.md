@@ -100,7 +100,7 @@ flowchart TB
 | 課題の側の表示 | 課題の側の概要と、課題とアクションのリスト・ボード・マップ | `src/views/ProblemHomeView.tsx`<br>`src/views/ProblemListView.tsx`<br>`src/views/ProblemBoardView.tsx`<br>`src/views/ProblemMapView.tsx`<br>`src/views/ActionsView.tsx`<br>`src/views/ActionMapView.tsx`<br>`src/components/ProblemCard.tsx`<br>`src/components/ViewBar.tsx`<br>`src/components/graph/*.ts`<br>`src/components/graph/*.tsx` | [ADR-0007](adr/0007-%E7%94%BB%E9%9D%A2%E3%81%AF%E3%82%A4%E3%83%B3%E3%83%97%E3%83%83%E3%83%88%E3%81%AE%E5%81%B4%E3%81%A8%E8%AA%B2%E9%A1%8C%E3%81%AE%E5%81%B4%E3%82%92%E3%83%9B%E3%83%BC%E3%83%A0%E3%81%A81%E8%A1%8C%E3%81%AB%E4%B8%A6%E3%81%B9%E3%82%8B.md) 画面はインプットの側と課題の側を持ち、ホームと 4 つのページを 1 行に並べる<br>[ADR-0008](adr/0008-%E8%AA%B2%E9%A1%8C%E3%81%A8%E3%82%A2%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3%E3%82%92%E3%83%AA%E3%82%B9%E3%83%88%E3%81%A8%E3%83%9C%E3%83%BC%E3%83%89%E3%81%A8%E3%83%9E%E3%83%83%E3%83%97%E3%81%A7%E8%A6%8B%E3%82%8B.md) 課題とアクションを、リスト・ボード・マップの 3 つの表示で見る<br>[ADR-0015](adr/0015-%E3%82%A2%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%A8%E8%AA%B2%E9%A1%8C%E3%81%AB%E7%8A%B6%E6%85%8B%E3%82%92%E6%8C%81%E3%81%9F%E3%81%9B%E8%A9%A6%E3%81%97%E3%81%9F%E7%B5%90%E6%9E%9C%E3%82%92%E7%9F%A5%E8%A6%8B%E3%81%AB%E3%81%99%E3%82%8B.md) アクションと課題に状態を持たせ、試した結果を知見にする | 共通の表示、画面の状態、データの読み方、部品 |
 | インプットの側の表示 | インプットの側の概要（まとまりの表紙かライブラリ）、インプットの一覧（時の順）、知見の一覧 | `src/views/SourceHomeView.tsx`<br>`src/views/SourcesView.tsx`<br>`src/views/InsightsView.tsx` | [ADR-0007](adr/0007-%E7%94%BB%E9%9D%A2%E3%81%AF%E3%82%A4%E3%83%B3%E3%83%97%E3%83%83%E3%83%88%E3%81%AE%E5%81%B4%E3%81%A8%E8%AA%B2%E9%A1%8C%E3%81%AE%E5%81%B4%E3%82%92%E3%83%9B%E3%83%BC%E3%83%A0%E3%81%A81%E8%A1%8C%E3%81%AB%E4%B8%A6%E3%81%B9%E3%82%8B.md) 画面はインプットの側と課題の側を持ち、ホームと 4 つのページを 1 行に並べる<br>[ADR-0016](adr/0016-%E6%97%A5%E6%99%82%E3%82%921%E3%81%A4%E3%81%AB%E3%81%BE%E3%81%A8%E3%82%81%E5%80%A4%E3%81%AE%E4%B8%80%E8%A6%A7%E3%82%92%E8%B6%B3%E3%81%9B%E3%82%8B%E3%82%88%E3%81%86%E3%81%AB%E3%81%99%E3%82%8B.md) 日時を 1 つにまとめ、値の一覧を使う人が足せるようにする | 共通の表示、画面の状態、データの読み方、部品 |
 | 詳細の欄 | 課題・インプット・アクション・セッションの詳細。アクションの詳細は Markdown と構成図を描く | `src/components/panel/*.tsx`<br>`src/components/Markdown.tsx` | [ADR-0007](adr/0007-%E7%94%BB%E9%9D%A2%E3%81%AF%E3%82%A4%E3%83%B3%E3%83%97%E3%83%83%E3%83%88%E3%81%AE%E5%81%B4%E3%81%A8%E8%AA%B2%E9%A1%8C%E3%81%AE%E5%81%B4%E3%82%92%E3%83%9B%E3%83%BC%E3%83%A0%E3%81%A81%E8%A1%8C%E3%81%AB%E4%B8%A6%E3%81%B9%E3%82%8B.md) 画面はインプットの側と課題の側を持ち、ホームと 4 つのページを 1 行に並べる<br>[ADR-0015](adr/0015-%E3%82%A2%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%A8%E8%AA%B2%E9%A1%8C%E3%81%AB%E7%8A%B6%E6%85%8B%E3%82%92%E6%8C%81%E3%81%9F%E3%81%9B%E8%A9%A6%E3%81%97%E3%81%9F%E7%B5%90%E6%9E%9C%E3%82%92%E7%9F%A5%E8%A6%8B%E3%81%AB%E3%81%99%E3%82%8B.md) アクションと課題に状態を持たせ、試した結果を知見にする<br>[ADR-0018](adr/0018-%E3%82%A4%E3%83%B3%E3%83%97%E3%83%83%E3%83%88%E3%81%A9%E3%81%86%E3%81%97%E3%81%AE%E3%81%A4%E3%81%AA%E3%81%8C%E3%82%8A%E3%82%92ActionLink%E3%81%A8%E5%90%8C%E3%81%98%E5%BD%A2%E3%81%A7%E6%8C%81%E3%81%A4.md) インプットどうしのつながりを、ActionLink と同じ形で持つ | 共通の表示、画面の状態、データの読み方、部品、編集の部品 |
-| 共通の表示 | 詳細の欄・アクションの詳細・セッションの一覧で共通に使う、知見の一覧・課題へのリンク・アクションの行・写真の拡大 | `src/components/blocks.tsx`<br>`src/components/ActionRow.tsx`<br>`src/components/Lightbox.tsx` | — | 画面の状態、データの読み方、部品、編集の部品 |
+| 共通の表示 | 詳細の欄・アクションの詳細・セッションの一覧で共通に使う、知見の一覧・課題へのリンク・アクションの行・写真の拡大・媒体のアイコン | `src/components/blocks.tsx`<br>`src/components/ActionRow.tsx`<br>`src/components/Lightbox.tsx`<br>`src/components/VocabIcon.tsx` | — | 画面の状態、データの読み方、部品、編集の部品 |
 | 編集の部品 | 編集モードでデータをサーバーから読み、つながりと種類を付け外しする。書き出した HTML では使わない | `src/edit.tsx`<br>`src/components/EditControls.tsx` | [ADR-0009](adr/0009-%E7%B7%A8%E9%9B%86%E3%81%AF%E6%89%8B%E5%85%83%E3%81%AE%E3%82%B5%E3%83%BC%E3%83%90%E3%83%BC%E3%81%A7CLI%E3%81%A8%E5%90%8C%E3%81%98%E3%83%88%E3%83%A9%E3%83%B3%E3%82%B6%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%A7%E6%9B%B8%E3%81%8D%E6%88%BB%E3%81%99.md) 編集は手元のサーバーで、CLI と同じトランザクションで書き戻す | 画面の状態、データの読み方、部品 |
 | 部品 | ボタン、バッジ、チップなどの共通の部品と、表示の色の読み書き。画面の状態を持たない | `src/components/ui.tsx`<br>`src/components/theme.ts`<br>`src/components/Logo.tsx` | — | データの読み方 |
 
@@ -109,13 +109,13 @@ flowchart TB
 コードはあるが、関わる判断（ADR）がまだない構成要素。判断を書くか、書くほどの判断がないかを見る。
 
 - 共通（リポジトリと作業場所の位置、cue の呼び出しと地図の検査）
-- 共通の表示（詳細の欄・アクションの詳細・セッションの一覧で共通に使う、知見の一覧・課題へのリンク・アクションの行・写真の拡大）
+- 共通の表示（詳細の欄・アクションの詳細・セッションの一覧で共通に使う、知見の一覧・課題へのリンク・アクションの行・写真の拡大・媒体のアイコン）
 - 部品（ボタン、バッジ、チップなどの共通の部品と、表示の色の読み書き。画面の状態を持たない）
 
 ## 今の数字
 
 - 構成要素 18（コンテナ 8、コンポーネント 9）、外部 4
-- 検査したファイル 74、構成要素をまたぐ import 118
+- 検査したファイル 75、構成要素をまたぐ import 122
 - ADR 19（有効 17）
 
 <!-- arch:end -->

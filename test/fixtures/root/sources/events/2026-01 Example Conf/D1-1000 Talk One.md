@@ -5,9 +5,7 @@ taken: live
 title: 画面を 1 つずつ移す
 org: Example
 who: Taro Example
-date: 2026-01-08
-day: 1
-time: "10:00"
+at: 2026-01-08T10:00+09:00
 sum: 画面ごとに新しい構成へ移した話。
 take: 自分のメモから AI がまとめた持ち帰り（組織向けには出さない）。
 points: [画面ごとに移す, 切り替えはルーティング 1 行]

@@ -1,7 +1,6 @@
 // 課題の地図のデータ（schema/model.ts の形）を、画面が引きやすい形に組み直す。
 
 import type { Action, ActionKind, ActionLink, Author, Insight, InsightSource, LinkKind, MapData, Origin, Problem, ProblemArea, ProblemLink, Session } from '../types';
-import type { Medium } from './source';
 
 // 踏み込みの浅い順。調べる（判断の材料を作る）→ 試す（1 か所で小さく動かす）→ 変える（チームや本番の仕組みを変える）
 export const ACTION_KIND: Record<ActionKind, string> = { study: '調べる', try: '試す', change: '変える' };
@@ -9,7 +8,8 @@ export const LINK_KIND: Record<LinkKind, string> = { pre: '前提になる', eas
 export const ACTION_LINK: Record<ActionLink['kind'], string> = { pre: '前に要る', alt: 'どちらか' };
 
 // インプットの並びの区分。イベントのセッションは聴いたものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
-export type SourceGroup = 'attended' | 'slides' | 'research' | 'plan' | 'record' | Exclude<Medium, 'talk' | 'note'> | 'talk';
+// 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）
+export type SourceGroup = 'attended' | 'slides' | 'talk' | 'research' | 'plan' | 'record' | 'article' | 'video' | 'podcast' | 'book' | 'paper' | 'doc' | 'interview' | 'meeting' | 'other';
 export const SOURCE_GROUP: Record<SourceGroup, string> = {
   attended: '聴いたセッション',
   slides: '資料だけ読んだセッション',
@@ -23,8 +23,11 @@ export const SOURCE_GROUP: Record<SourceGroup, string> = {
   book: '本',
   paper: '論文',
   doc: '組織の文書',
+  interview: 'インタビュー',
+  meeting: '会議',
+  other: 'その他',
 };
-const GROUP_ORDER: SourceGroup[] = ['attended', 'slides', 'talk', 'research', 'plan', 'record', 'article', 'video', 'podcast', 'book', 'paper', 'doc'];
+export const GROUP_ORDER: SourceGroup[] = ['attended', 'slides', 'talk', 'interview', 'meeting', 'research', 'plan', 'record', 'article', 'video', 'podcast', 'book', 'paper', 'doc', 'other'];
 
 // 出どころと書き手の表示。どのエクスポートでも同じ語にする（ADR-0011）
 export const ORIGIN_LABEL: Record<Origin, string> = { self: '自分が感じている', ai: 'AI の提案' };
@@ -84,10 +87,11 @@ export function buildModel(d: MapData): Model {
   const sessions = new Map(d.sessions.map((s) => [s.id, s]));
   const groupOf = (s: InsightSource): SourceGroup => {
     if (s.session) return sessions.get(s.session)?.attended ? 'attended' : 'slides';
-    if (s.medium === 'note') return s.noteType === 'plan' ? 'plan' : s.noteType === 'record' ? 'record' : 'research';
-    return (s.medium ?? 'article') as SourceGroup;
+    const base = d.vocab.medium.find((e) => e.id === (s.medium ?? 'article'))?.base;
+    if (base === 'note') return s.noteType === 'plan' ? 'plan' : s.noteType === 'record' ? 'record' : 'research';
+    return base ? (base as SourceGroup) : 'other';
   };
-  const sessionOrder = new Map(d.sessions.map((s, i) => [s.id, `${s.day}-${s.time.padStart(5, '0')}-${String(i).padStart(3, '0')}`]));
+  const sessionOrder = new Map(d.sessions.map((s, i) => [s.id, `${new Date(s.at).toISOString()}-${String(i).padStart(3, '0')}`]));
   const sources = [...d.insightSources].sort((a, b) => {
     const ga = GROUP_ORDER.indexOf(groupOf(a));
     const gb = GROUP_ORDER.indexOf(groupOf(b));
