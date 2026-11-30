@@ -26,8 +26,10 @@ chiken は、使う人のデータフォルダを読んで書き出す道具で�
 
 ## npm に出す
 
-1. `package.json` の `version` を上げる
-2. `npm publish`（`prepack` で `pnpm package` が流れ、画面の雛形と CLI を組み立てる）
-3. `npx @kzmshx/chiken@<版> --help` で入ったかを確かめる
+release-please と npm の trusted publishing で出す。手元での `npm publish` は要らない。
 
-CI の `package` ジョブが、パッケージを入れて `init`・`check`・`build`・`release` まで通す。
+1. PR の題を Conventional Commits で書いて squash でマージする（`feat` で minor、`fix` で patch。0.x のうちは破壊的な変更も minor）
+2. release-please が、版と CHANGELOG を上げる PR を作る。中身を確かめてマージする
+3. GitHub Release ができ、`publish.yml` が `npm publish` を流す（`prepack` で画面の雛形と CLI を組み立て、provenance を付ける）。最後に、出した版を `npx` で入れて動くかを確かめる
+
+版を指定して切るときは、squash の本文に `Release-As: x.y.z` を書く。CI の `package` ジョブが、PR ごとにパッケージを入れて `init`・`check`・`build`・`release` まで通す。
