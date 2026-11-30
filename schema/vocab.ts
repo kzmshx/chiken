@@ -53,4 +53,8 @@ export const MEDIUM_ICON: Record<keyof typeof MEDIUM, Icon> = {
 export const COLLECTION_ICON: Record<keyof typeof COLLECTION, Icon> = { event: 'calendar', series: 'layers', book: 'library' };
 export const OTHER_ICON: Icon = 'circle-help';
 
+// 状態（ADR-0015）。アクションは書かなければ候補、課題は書かなければ向き合っている
+export const ACTION_STATUS = { idea: '候補', doing: '進行中', done: '済み', dropped: 'やめた' } as const;
+export const PROBLEM_STATUS = { open: '向き合っている', resolved: '片付いた', parked: '寝かせている' } as const;
+
 export const keys = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];

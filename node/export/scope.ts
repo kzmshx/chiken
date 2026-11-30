@@ -73,6 +73,8 @@ export function redact(src: MapData, e: ExportConf, rules: Rules | undefined, ti
   // 気づいたインプットが範囲の外なら、指さない
   const shown = new Set(insightSources.map((x) => x.id));
   for (const p of problems) if (p.found && !shown.has(p.found)) delete p.found;
+  // 結果を記録したアクションが範囲の外なら、指さない
+  for (const x of insightSources) if (x.action && !ak.has(x.action)) delete x.action;
   if (rules || e.firsthand) console.log(`${e.name}: 規則で外した知見 ${dropped}、資料や要約だけのインプットの知見 ${src.insights.filter((i) => unseenSrc.has(i.source)).length}、それだけを根拠にするアクション ${src.actions.filter((a) => onlyUnseen(a.basis)).length}`);
   return {
     title,

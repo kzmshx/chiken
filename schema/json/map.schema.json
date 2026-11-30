@@ -132,6 +132,16 @@
             "description": "自分（self）か AI の提案（ai）か",
             "title": "出どころ"
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "resolved",
+              "parked"
+            ],
+            "description": "書かなければ向き合っている（open）",
+            "title": "状態"
+          },
           "name": {
             "type": "string",
             "title": "名前"
@@ -181,6 +191,7 @@
           "id",
           "area",
           "origin",
+          "status",
           "name",
           "now"
         ],
@@ -448,6 +459,13 @@
             "title": "URL",
             "type": "string"
           },
+          "action": {
+            "title": "結果を記録したアクション",
+            "description": "メモ（記録）に書く。試した結果の知見を、アクションの結果として出す",
+            "ref": "Action",
+            "type": "string",
+            "pattern": "^A[0-9]{3,}$"
+          },
           "groups": {
             "title": "グループ",
             "type": "array",
@@ -573,6 +591,17 @@
             "description": "自分（self）か AI の提案（ai）か",
             "title": "出どころ"
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "idea",
+              "doing",
+              "done",
+              "dropped"
+            ],
+            "description": "書かなければ候補（idea）",
+            "title": "状態"
+          },
           "name": {
             "type": "string",
             "title": "名前"
@@ -632,6 +661,7 @@
           "id",
           "kind",
           "origin",
+          "status",
           "name",
           "problem"
         ],

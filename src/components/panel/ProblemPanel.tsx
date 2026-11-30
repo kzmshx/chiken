@@ -9,7 +9,7 @@ import { useEdit } from '../../edit';
 import { ActionRow } from '../ActionRow';
 import { Bullets, InsightList, PLink } from '../blocks';
 import { ProblemEditBar, ProblemLinkAdder, RemoveButton } from '../EditControls';
-import { AiMark, Badge, CodePill, Dot, SectionTitle } from '../ui';
+import { AiMark, Badge, CodePill, Dot, SectionTitle, StatusBadge } from '../ui';
 import { Title } from './parts';
 
 function Links({ title, icon, list, other, adder }: { title: string; icon: ReactNode; list: ProblemLink[]; other: (e: ProblemLink) => string; adder?: ReactNode }) {
@@ -47,6 +47,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
         <CodePill code={pr.id} ci={r.ci} />
         <span className="inline-flex items-center gap-1.5"><Dot ci={r.ci} className="size-2.5 rounded-[3px]" />{r.area.name}</span>
         {pr.origin === 'ai' ? <AiMark withLabel /> : <Badge>{ol[pr.origin]}</Badge>}
+        <StatusBadge status={pr.status} />
       </div>
       <Title>{pr.name}</Title>
       {tab !== 'problems' && (

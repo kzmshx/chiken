@@ -4,7 +4,8 @@ import { FileText, Lightbulb, Link2 } from 'lucide-react';
 import { useStore } from '../state';
 import { ACTION_KIND } from '../model/map';
 import type { Action } from '../types';
-import { AiMark, Badge, cx } from './ui';
+import { AiMark, Badge, cx, StatusBadge } from './ui';
+import { closed } from '../model/source';
 
 export function ActionRow({ a }: { a: Action }) {
   const { m, sel, select } = useStore();
@@ -20,11 +21,13 @@ export function ActionRow({ a }: { a: Action }) {
         'grid w-full gap-1 rounded-xl border bg-surface px-4 py-3 text-left transition-colors',
         a.origin === 'ai' ? 'border-dashed' : 'border-solid',
         active ? 'border-ink shadow-[0_0_0_1px_var(--ink)]' : 'border-hair hover:border-axis',
+        closed(a.status) && !active && 'opacity-60',
       )}
     >
       <span className="flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
         <Badge strong={a.kind === 'change'}>{ACTION_KIND[a.kind]}</Badge>
+        <StatusBadge status={a.status} />
         {a.origin === 'ai' && <AiMark />}
         {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
         {a.doc && <DocMark />}

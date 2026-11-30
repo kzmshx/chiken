@@ -205,7 +205,7 @@ export function readRoot(root: string): Root {
     files.set(id, f);
     if (fm.share !== undefined) legacyShare.push(id);
     unknownKeys(Object.fromEntries(Object.entries(fm).filter(([k]) => k !== 'share')), 'problem', rel(f), issues);
-    const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], name: title(body), now: bullets(section(body, '今の状態')) ?? [] };
+    const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bullets(section(body, '今の状態')) ?? [] };
     const pg = arr(fm.groups);
     if (pg?.length) p.groups = pg;
     const concern = bullets(section(body, '気にしていること'));
@@ -227,7 +227,7 @@ export function readRoot(root: string): Root {
     files.set(id, f);
     // 詳細を書いたアクションかどうかは、「手順」の見出しがあるかで決める。ないものは見出し 3 つだけの短い形
     const detailed = /^## 手順/m.test(body);
-    const a: Action = { id, kind: fm.kind as Action['kind'], origin: fm.origin as Action['origin'], name: title(body), problem: String(fm.problem) };
+    const a: Action = { id, kind: fm.kind as Action['kind'], origin: fm.origin as Action['origin'], status: (fm.status ?? 'idea') as Action['status'], name: title(body), problem: String(fm.problem) };
     const also = arr(fm.also);
     const basis = arr(fm.basis);
     if (also) a.also = also;
@@ -317,6 +317,7 @@ export function readRoot(root: string): Root {
       if (Array.isArray(fm.slides) && fm.slides.length) src.links = fm.slides as Session['slides'];
     }
     if (fm.url) src.url = String(fm.url);
+    if (fm.action) src.action = String(fm.action);
     const sg = arr(fm.groups);
     if (sg?.length) src.groups = sg;
     // 知見がまだないインプットも入れる（取り込んだばかりの記事も、インプットに出す）

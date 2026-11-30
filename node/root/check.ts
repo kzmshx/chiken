@@ -45,6 +45,12 @@ export function check(v: Root): Finding[] {
     if (!a.why) warn(`${a.id} に「効きそうな理由」がない（本文の ## 効きそうな理由 に書く）`);
   }
   for (const l of m.actionLinks) { if (!A.has(l.from)) err(`${l.to} の needs（前に要るアクション）に、ないアクション: ${l.from}`); }
+  // 結果の記録（ADR-0015）。アクションを指すのはメモ（記録）だけ
+  for (const s of m.insightSources) {
+    if (!s.action) continue;
+    if (!A.has(s.action)) err(`${s.id} の結果を記録したアクション（action）がない: ${s.action}`);
+    if (m.vocab.medium.find((e) => e.id === (s.medium ?? 'article'))?.base !== 'note' || s.noteType !== 'record') warn(`${s.id} は action を持つが、メモの記録（medium: note、type: record）ではない`);
+  }
   for (const i of m.insights) {
     for (const p of i.problems) if (!P.has(p)) err(`${i.id} の手がかりになる課題がない: ${p}`);
   }

@@ -22,6 +22,16 @@
       ],
       "description": "自分（self）か AI の提案（ai）か"
     },
+    "status": {
+      "type": "string",
+      "enum": [
+        "idea",
+        "doing",
+        "done",
+        "dropped"
+      ],
+      "description": "候補（idea）・進行中（doing）・済み（done）・やめた（dropped）"
+    },
     "problem": {
       "type": "string"
     },

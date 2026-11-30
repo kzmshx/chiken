@@ -6,6 +6,7 @@ import { ExternalLink, Pencil, Plus, X } from 'lucide-react';
 import { useEdit } from '../edit';
 import { useStore } from '../state';
 import { ACTION_KIND, ACTION_LINK, LINK_KIND } from '../model/map';
+import { ACTION_STATUS, PROBLEM_STATUS } from '../model/source';
 import { cx } from './ui';
 
 const SELECT = 'h-7 min-w-0 max-w-full rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50';
@@ -93,6 +94,7 @@ export function ProblemEditBar({ id }: { id: string }) {
     <EditBar id={id} name={r.p.name}>
       <Select label="領域" value={r.area.id} options={m.d.problemAreas.map((a) => [a.id, a.name])} onChange={(v) => void e.run('set', id, 'area', v)} />
       <Select label="出どころ" value={r.p.origin} options={[['self', '自分'], ['ai', 'AI の提案']]} onChange={(v) => void e.run('set', id, 'origin', v)} />
+      <Select label="状態" value={r.p.status} options={Object.entries(PROBLEM_STATUS) as [string, string][]} onChange={(v) => void e.run('set', id, 'status', v === 'open' ? '' : v)} />
     </EditBar>
   );
 }
@@ -115,6 +117,7 @@ export function ActionEditBar({ id }: { id: string }) {
   return (
     <EditBar id={id} name={a.name}>
       <Select label="種類" value={a.kind} options={Object.entries(ACTION_KIND) as [string, string][]} onChange={(v) => void e.run('set', id, 'kind', v)} />
+      <Select label="状態" value={a.status} options={Object.entries(ACTION_STATUS) as [string, string][]} onChange={(v) => void e.run('set', id, 'status', v === 'idea' ? '' : v)} />
       <Select label="主な課題" value={a.problem} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run('set', id, 'problem', v)} />
     </EditBar>
   );

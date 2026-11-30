@@ -59,6 +59,7 @@ export interface Model {
   insightsFrom: (src: string) => Insight[];
   actionById: Map<string, Action>;
   sourceOfSession: (sid: string) => InsightSource | undefined;
+  resultsOf: (aid: string) => InsightSource[]; // アクションの結果を記録したメモ（ADR-0015）
   actionsOf: (pid: string) => Action[]; // 主な課題がこの課題のもの
   actionsAlso: (pid: string) => Action[]; // あわせて進む課題としてこの課題を持つもの
   ups: (pid: string) => ProblemLink[];
@@ -125,6 +126,7 @@ export function buildModel(d: MapData): Model {
   const preUp = group(aEdges.filter((e) => e.kind === 'pre'), (e) => [e.down]);
   const preDown = group(aEdges.filter((e) => e.kind === 'pre'), (e) => [e.up]);
   const sourceOfSession = new Map(d.insightSources.filter((s) => s.session).map((s) => [s.session!, s]));
+  const results = group(d.insightSources.filter((s) => s.action), (s) => [s.action!]);
   const memo = <T,>(f: (k: string) => T) => { const c = new Map<string, T>(); return (k: string) => (c.has(k) ? c.get(k)! : (c.set(k, f(k)), c.get(k)!)); };
   const walk = (start: string, next: (id: string) => string[]) => {
     const seen = new Set<string>();
@@ -152,6 +154,7 @@ export function buildModel(d: MapData): Model {
     insightsFrom: (src) => bySrc.get(src) ?? [],
     actionById: new Map(d.actions.map((a) => [a.id, a])),
     sourceOfSession: (sid) => sourceOfSession.get(sid),
+    resultsOf: (aid) => results.get(aid) ?? [],
     actionsOf: (pid) => byProblem.get(pid) ?? [],
     actionsAlso: (pid) => byAlso.get(pid) ?? [],
     ups: (pid) => upsOf.get(pid) ?? [],

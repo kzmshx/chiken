@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { TAKEN } from '../../src/model/source';
+import { ACTION_STATUS, PROBLEM_STATUS } from '../../schema/vocab';
 import { At } from '../../schema/model';
 import { LAYOUT, baseOf, linkRoot, mdFiles, readMd, type Root } from './read';
 import type { Tx } from './tx';
@@ -73,14 +74,18 @@ export const ops = {
     // 変えられる項目は種類ごとに決める（課題に kind を書くような誤りを入れない）
     const k = v.collections.some((c) => c.id === id) ? 'collection' : kindOf(v, id);
     const ALLOWED: Record<string, string[]> = {
-      problem: ['area', 'origin', 'groups', 'found'],
-      action: ['kind', 'origin', 'problem', 'also', 'basis', 'groups'],
+      problem: ['area', 'origin', 'status', 'groups', 'found'],
+      action: ['kind', 'origin', 'status', 'problem', 'also', 'basis', 'groups'],
       source: ['groups'],
     };
     if (!k) fail(`見つからない: ${id}`);
     if (k === 'insight') fail(`知見の項目は insight set で変える: ${id}`);
     const allowed = ALLOWED[k as string] ?? [];
     if (!allowed.includes(field)) fail(allowed.length ? `${id} で変えられる項目: ${allowed.join(', ')}（文章は本文で直す。知見と課題は tag）` : `${id}（${k}）は set で変えられない。ファイルを直接直す`);
+    if (field === 'status' && value) {
+      const ok = Object.keys(k === 'action' ? ACTION_STATUS : PROBLEM_STATUS);
+      if (typeof value !== 'string' || !ok.includes(value)) fail(`状態の値: ${ok.join(', ')}`);
+    }
     editFm(tx, v, id, (fm) => { fm[field] = Array.isArray(value) ? (value.length ? value : undefined) : value || undefined; });
     return { id, field, value };
   },
@@ -107,13 +112,16 @@ export const ops = {
   },
   // インプットのノートの枠を作る。まとまりの中なら <まとまり>/（メモは notes/）、まとまりのないインプットは items/<年>/ に置く
   // 日時は --at（インプットそのものの日時）と --taken-at（受け取った日）。イベントの中で時刻のある日時を持つと、セッションになる（ADR-0016）
-  addSource(tx: Tx, v: Root, a: { medium: string; title: string; id: string; collection?: string; type?: string; taken?: string; at?: string; takenAt?: string; file?: string; url?: string; org?: string; who?: string }) {
+  // 試した結果は、メモの記録（--type record）に --action を付けて残す（ADR-0015）
+  addSource(tx: Tx, v: Root, a: { medium: string; title: string; id: string; collection?: string; type?: string; taken?: string; at?: string; takenAt?: string; file?: string; url?: string; org?: string; who?: string; action?: string }) {
     const media = v.map.vocab.medium.map((e) => e.id);
     if (!media.includes(a.medium)) fail(`媒体の値: ${media.join(', ')}（足すなら chiken.yaml の vocab.medium）`);
     const note = baseOf(v.map.vocab.medium, a.medium) === 'note';
     if (!note && !a.taken) fail(`--taken が要る（${Object.keys(TAKEN).join(', ')}）`);
     if (a.taken && !(a.taken in TAKEN)) fail(`受け取り方の値: ${Object.keys(TAKEN).join(', ')}`);
     if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id は英小文字と数字とハイフン: ${a.id}`);
+    if (a.action && (!note || a.type !== 'record')) fail('--action はメモの記録（source add note --type record）に付ける');
+    if (a.action && !v.map.actions.some((x) => x.id === a.action)) fail(`アクションがない: ${a.action}`);
     for (const [k, x] of [['--at', a.at], ['--taken-at', a.takenAt]] as const) if (x && !At.safeParse(x).success) fail(`${k} は YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00: ${x}`);
     let file: string;
     let id: string;
@@ -129,7 +137,7 @@ export const ops = {
     }
     if (v.sourceOf.has(id)) fail(`インプットの ID が重なる: ${id}`);
     if (fs.existsSync(file)) fail(`ファイルがすでにある: ${file}`);
-    tx.writeMd(file, { id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, taken_at: a.takenAt, url: a.url }, `# ${a.title}\n`);
+    tx.writeMd(file, { id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, taken_at: a.takenAt, url: a.url, action: a.action }, `# ${a.title}\n`);
     return { id, file: path.relative(v.root, file) };
   },
   addInsight(tx: Tx, v: Root, sid: string, a: { text: string; kind: string; author: string; who?: string; problems?: string[]; verify?: string }) {

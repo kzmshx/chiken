@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { House, LayoutGrid, Lightbulb, List, ListChecks, ListFilter, Network, Presentation, Sparkles, SquareKanban, X } from 'lucide-react';
 import { pageOf, useStore, viewOf, type DocState, type Page, type View } from '../state';
 import { ACTION_KIND, ORIGIN_LABEL } from '../model/map';
+import { ACTION_STATUS, PROBLEM_STATUS } from '../model/source';
 import type { ActionKind, Origin } from '../types';
 import { cx, ICON, PageToolbar, Segmented, ToggleChip } from './ui';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -104,7 +105,7 @@ export function ProblemToolbar() {
 
 // 絞り込みの欄。課題の出どころはどのページでも、アクションの種類と詳細の有無はアクションのページだけで出す
 function FilterMenu() {
-  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, resetFilters } = useStore();
+  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, resetFilters } = useStore();
   const ol = ORIGIN_LABEL;
   const actions = pageOf(mode) === 'actions';
   const [open, setOpen] = useState(false);
@@ -117,7 +118,7 @@ function FilterMenu() {
     window.addEventListener('keydown', key);
     return () => { window.removeEventListener('pointerdown', down); window.removeEventListener('keydown', key); };
   }, [open]);
-  const hidden = (2 - origins.size) + (actions ? (3 - kinds.size) + (2 - docs.size) : 0);
+  const hidden = (2 - origins.size) + (Object.keys(PROBLEM_STATUS).length - pstatus.size) + (actions ? (3 - kinds.size) + (2 - docs.size) + (Object.keys(ACTION_STATUS).length - astatus.size) : 0);
   const visibleActions = m.d.actions;
   return (
     <div ref={ref} className="relative">
@@ -139,8 +140,18 @@ function FilterMenu() {
               <ToggleChip key={o} icon={o === 'ai' ? <Sparkles size={12} strokeWidth={2} className="text-ink2" /> : undefined} label={ol[o]} noun="課題" on={origins.has(o)} count={m.order.filter((r) => r.p.origin === o).length} onClick={() => toggleOrigin(o)} />
             ))}
           </Group>
+          <Group label="課題の状態">
+            {(Object.keys(PROBLEM_STATUS) as (keyof typeof PROBLEM_STATUS)[]).map((s) => (
+              <ToggleChip key={s} label={PROBLEM_STATUS[s]} noun="課題" on={pstatus.has(s)} count={m.order.filter((r) => r.p.status === s).length} onClick={() => togglePStatus(s)} />
+            ))}
+          </Group>
           {actions && (
             <>
+              <Group label="アクションの状態">
+                {(Object.keys(ACTION_STATUS) as (keyof typeof ACTION_STATUS)[]).map((s) => (
+                  <ToggleChip key={s} label={ACTION_STATUS[s]} noun="アクション" on={astatus.has(s)} count={visibleActions.filter((a) => a.status === s).length} onClick={() => toggleAStatus(s)} />
+                ))}
+              </Group>
               <Group label="アクションの種類">
                 {(Object.keys(ACTION_KIND) as ActionKind[]).map((k) => (
                   <ToggleChip key={k} label={ACTION_KIND[k]} noun="アクション" on={kinds.has(k)} count={visibleActions.filter((a) => a.kind === k).length} onClick={() => toggleActionKind(k)} />

@@ -1,11 +1,15 @@
 // インプットの語彙（ADR-0005・ADR-0016）。インプットは媒体・まとまり・受け取り方の 3 つの軸で表す。
 // 媒体とまとまりの種類は、核の値に chiken.yaml の vocab で値を足せる。画面は地図の vocab（核の値が先、足した値が書いた順）で表示名とアイコンを引く
 
-import { COLLECTION, MEDIUM, OTHER_ICON, TAKEN, type Icon } from '../../schema/vocab';
+import { ACTION_STATUS, COLLECTION, MEDIUM, OTHER_ICON, PROBLEM_STATUS, TAKEN, type Icon } from '../../schema/vocab';
 export type { Icon };
 import type { Vocab, VocabEntry } from '../types';
 
-export { COLLECTION, MEDIUM, TAKEN };
+export { ACTION_STATUS, COLLECTION, MEDIUM, PROBLEM_STATUS, TAKEN };
+export type ActionStatus = keyof typeof ACTION_STATUS;
+export type ProblemStatus = keyof typeof PROBLEM_STATUS;
+// 済み・やめたアクションと、片付いた課題は薄く出す（ADR-0015）
+export const closed = (status: string) => status === 'done' || status === 'dropped' || status === 'resolved';
 export type Medium = keyof typeof MEDIUM;
 export type Taken = keyof typeof TAKEN;
 export const firsthand = (t?: string) => t !== 'skimmed';

@@ -19,6 +19,7 @@ classDiagram
   }
   class Problem["課題"] {
     出どころ : self / ai
+    状態 : open / resolved / parked
     名前
     今の状態 : 一覧
     気にしていること? : 一覧
@@ -74,6 +75,7 @@ classDiagram
   class Action["アクション"] {
     種類 : study / try / change
     出どころ : self / ai
+    状態 : idea / doing / done / dropped
     名前
     効きそうな理由?
     確かめること?
@@ -96,6 +98,7 @@ classDiagram
   ProblemLink "*" --> "1" Problem : 前にある課題
   ProblemLink "*" --> "1" Problem : 後にある課題
   InsightSource "*" --> "0..1" Session : セッション
+  InsightSource "*" --> "0..1" Action : 結果を記録したアクション
   Insight "*" --> "1" InsightSource : インプット
   Insight "*" --> "*" Problem : 手がかりになる課題
   Action "*" --> "1" Problem : 主な課題
@@ -126,6 +129,7 @@ classDiagram
 | もの | 項目 | 値 | 意味 |
 | :- | :- | :- | :- |
 | 課題 | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
+| 課題 | 状態 | `open` / `resolved` / `parked` | 書かなければ向き合っている（open） |
 | 課題のつながり | 種類 | `pre` / `ease` / `same` | 前提になる（pre）・進めると楽になる（ease）・似た構造（same） |
 | インプット | 受け取り方 | `live` / `watched` / `read` / `skimmed` | その場で聴いた（live）・録画を観た（watched）・全文を読んだ（read）・資料や要約だけ（skimmed） |
 | インプット | メモの種別 | `research` / `plan` / `record` | 調べたこと（research）・構想のメモ（plan）・記録（record） |
@@ -133,6 +137,7 @@ classDiagram
 | 知見 | 書き手 | `self` / `external` / `ai` | 自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai） |
 | アクション | 種類 | `study` / `try` / `change` | 踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える） |
 | アクション | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
+| アクション | 状態 | `idea` / `doing` / `done` / `dropped` | 書かなければ候補（idea） |
 | アクションのつながり | 種類 | `pre` / `alt` | 前に要る（pre）・どちらか（alt）。alt は向きを持たない |
 | 値 | アイコン | `presentation` / `file-text` / `video` / `podcast` / `book` / `graduation-cap` / `files` / `notebook-pen` / `messages-square` / `users` / `mic` / `monitor-play` / `newspaper` / `scroll-text` / `calendar` / `library` / `layers` / `wrench` / `flask-conical` / `lightbulb` / `globe` / `mail` / `image` / `code` / `circle-help` | 値の一覧のアイコン（Lucide の名前） |
 

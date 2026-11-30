@@ -3,7 +3,8 @@
 import { useEffect } from 'react';
 import { useStore } from '../state';
 import { ViewBar } from '../components/ViewBar';
-import { AiMark, CodePill, cx, Dot, FoldHead } from '../components/ui';
+import { AiMark, CodePill, cx, Dot, FoldHead, StatusBadge } from '../components/ui';
+import { closed } from '../model/source';
 
 const COLS = 'grid grid-cols-[48px_minmax(0,1fr)_40px_64px_56px_56px] items-start gap-x-3';
 
@@ -51,11 +52,11 @@ export function ProblemListView() {
                         onClick={() => select({ k: 'problem', id: r.p.id })}
                         onMouseEnter={() => setHover(r.p.id)}
                         onMouseLeave={() => setHover(null)}
-                        className={cx(COLS, 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken')}
+                        className={cx(COLS, 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken', closed(r.p.status) && !active && 'opacity-60')}
                       >
                         <span className="flex h-[22px] items-center"><CodePill code={r.p.id} ci={r.ci} /></span>
                         <span className={cx('line-clamp-2 min-w-0 text-[14px] leading-[22px] [word-break:auto-phrase]', active && 'font-semibold')} title={r.p.name}>
-                          {r.p.name}{r.p.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}
+                          {r.p.name}{r.p.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}{r.p.status !== 'open' && <span className="ml-1.5 inline-block align-[-1px]"><StatusBadge status={r.p.status} /></span>}
                         </span>
                         {[m.insightsOf(r.p.id).length, m.actionsOf(r.p.id).length + m.actionsAlso(r.p.id).length, m.above(r.p.id).size, m.below(r.p.id).size].map((n, i) => (
                           <span key={i} className="flex h-[22px] items-center justify-end text-[12px] tabular-nums text-ink2">{n}</span>

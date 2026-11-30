@@ -111,6 +111,19 @@ await step('同じノートに同時に知見を足しても、どれも消え�
   for (const t of ['並行1', '並行2', '並行3']) assert.ok(ins.some((i) => i.text === t), t);
 });
 
+await step('アクションと課題の状態を変え、試した結果をメモの記録に残せる', () => {
+  assert.ok(cli('set', 'A001', 'status', 'done').ok);
+  assert.ok(cli('set', 'P01', 'status', 'parked').ok);
+  assert.equal(cli('set', 'A001', 'status', 'resolved').ok, false);
+  assert.equal(cli('source', 'add', 'article', '--id', 'r0', '--title', '結果', '--taken', 'read', '--action', 'A001').ok, false);
+  assert.equal(cli('source', 'add', 'note', '--id', 'r0', '--title', '結果', '--type', 'record', '--action', 'A999').ok, false);
+  const r = json('source', 'add', 'note', '--id', 'result1', '--title', '試した結果', '--type', 'record', '--action', 'A001', '--at', '2026-01-20');
+  assert.ok(json('insight', 'add', r.id, '--text', '試すと速くなった。', '--kind', 'fact', '--author', 'self', '--problems', 'P01').id);
+  const a = json('show', 'A001');
+  assert.equal((a.item ?? a).status, 'done');
+  assert.match(cli('check').out, /エラー 0/);
+});
+
 await step('誤りを黙って受け流さない', () => {
   assert.equal(cli('merge', 'conf/talk1#1', 'conf/talk1#1').ok, false);
   assert.equal(cli('set', 'P01', 'kind', 'try').ok, false);

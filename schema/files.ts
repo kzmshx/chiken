@@ -3,7 +3,7 @@
 // 値の細かい決まりは、組み立てた地図の定義（schema/model.ts）で確かめる
 
 import { z } from 'zod';
-import { ActionKind, ActionLinkKind, At, Author, CollectionKind, Group, Icon, InsightKind, LinkKind, Medium, NoteType, Origin, Taken } from './model';
+import { ActionKind, ActionLinkKind, ActionStatus, At, Author, CollectionKind, Group, Icon, InsightKind, LinkKind, Medium, NoteType, Origin, ProblemStatus, Taken } from './model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -54,11 +54,11 @@ export const AreasFile = z.object({ contexts: z.array(ContextEntry).optional(), 
 const link = <K extends z.ZodType>(kind: K) => z.array(z.object({ id: z.string(), kind, reason: z.string() })).optional();
 
 export const ProblemFile = z.object({
-  id: z.string(), area: z.string(), origin: Origin, before: link(LinkKind), groups, found: z.string().optional(), updated: z.string().optional(),
+  id: z.string(), area: z.string(), origin: Origin, status: ProblemStatus.optional(), before: link(LinkKind), groups, found: z.string().optional(), updated: z.string().optional(),
 }).meta({ title: '課題のノートの frontmatter' });
 
 export const ActionFile = z.object({
-  id: z.string(), kind: ActionKind, origin: Origin, problem: z.string(), also: strs, needs: link(ActionLinkKind), basis: strs, groups, updated: z.string().optional(),
+  id: z.string(), kind: ActionKind, origin: Origin, status: ActionStatus.optional(), problem: z.string(), also: strs, needs: link(ActionLinkKind), basis: strs, groups, updated: z.string().optional(),
 }).meta({ title: 'アクションのノートの frontmatter' });
 
 export const CollectionFile = z.object({
@@ -75,6 +75,7 @@ export const SourceFile = z.object({
   id: z.string(), medium: Medium.optional(), taken: Taken.optional(), type: z.union([NoteType, z.string()]).optional(), title: z.string().optional(),
   org: z.string().optional(), who: z.string().optional(), at: At.optional(), taken_at: At.optional(),
   url: z.string().optional(), slides: z.array(SlideEntry).optional(), sum: z.string().optional(), take: z.string().optional(), notes: strs, points: strs,
+  action: z.string().optional().meta({ description: '結果を記録したアクション（メモの記録）' }),
   insights: z.array(InsightEntry).optional(), groups,
 }).meta({ title: 'インプットのノートの frontmatter' });
 

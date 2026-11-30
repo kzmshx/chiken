@@ -16,6 +16,15 @@
       ],
       "description": "自分（self）か AI の提案（ai）か"
     },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "resolved",
+        "parked"
+      ],
+      "description": "向き合っている（open）・片付いた（resolved）・寝かせている（parked）"
+    },
     "before": {
       "type": "array",
       "items": {
