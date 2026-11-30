@@ -5,7 +5,7 @@ import path from 'node:path';
 import { TAKEN } from '../../src/model/source';
 import { ACTION_STATUS, PROBLEM_STATUS } from '../../schema/vocab';
 import { At } from '../../schema/model';
-import { LAYOUT, baseOf, linkRoot, mdFiles, readMd, type Root } from './read';
+import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, readMd, type Root } from './read';
 import type { Tx } from './tx';
 
 const fail = (msg: string): never => { throw new Error(msg); };
@@ -101,13 +101,15 @@ export const ops = {
     if (!a.now.length) fail('今の状態（now）が要る');
     const id = nextId(v, 'P');
     const file = path.join(v.root, LAYOUT.problems, `${id} ${safeName(a.name)}.md`);
-    tx.writeMd(file, { id, area: a.area, origin: a.origin ?? 'ai', updated: today() }, `# ${a.name}\n\n## 今の状態\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## なぜ課題と見たか\n\n${a.why}\n` : ''}`);
+    const H = headingsOf(v.config);
+    tx.writeMd(file, { id, area: a.area, origin: a.origin ?? 'ai', updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`);
     return { id, file: path.relative(v.root, file) };
   },
   newAction(tx: Tx, v: Root, a: { name: string; problem: string; kind: string; also?: string[]; basis?: string[]; check?: string; done?: string; why?: string; origin?: string }) {
     const id = nextId(v, 'A');
     const file = path.join(v.root, LAYOUT.actions, `${id} ${safeName(a.name)}.md`);
-    tx.writeMd(file, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, also: a.also, basis: a.basis, updated: today() }, `# ${a.name}\n\n## 確かめること\n\n${a.check ?? ''}\n\n## 終わりの条件\n\n${a.done ?? ''}\n\n## 効きそうな理由\n\n${a.why ?? ''}\n`);
+    const H = headingsOf(v.config);
+    tx.writeMd(file, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, also: a.also, basis: a.basis, updated: today() }, `# ${a.name}\n\n## ${H.check}\n\n${a.check ?? ''}\n\n## ${H.done}\n\n${a.done ?? ''}\n\n## ${H.reason}\n\n${a.why ?? ''}\n`);
     return { id, file: path.relative(v.root, file) };
   },
   // インプットのノートの枠を作る。まとまりの中なら <まとまり>/（メモは notes/）、まとまりのないインプットは items/<年>/ に置く

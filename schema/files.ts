@@ -3,6 +3,7 @@
 // 値の細かい決まりは、組み立てた地図の定義（schema/model.ts）で確かめる
 
 import { z } from 'zod';
+import { SECTIONS } from './vocab';
 import { ActionKind, ActionLinkKind, ActionStatus, At, Author, CollectionKind, Group, Icon, InsightKind, LinkKind, Medium, NoteType, Origin, ProblemStatus, Taken } from './model';
 
 const groups = z.array(Group).optional();
@@ -33,6 +34,8 @@ const Export = z.object({
   start: z.enum(['sources', 'problems']).optional(),
 });
 
+const SectionsFile = z.object(Object.fromEntries(Object.entries(SECTIONS).map(([k, v]) => [k, z.string().optional().meta({ description: `既定は「${v}」` })])))
+  .meta({ description: '本文の見出しの言葉（ADR-0013）。課題は now・concern・own・why、アクションは check・done・reason・steps' });
 const VocabEntryFile = z.object({ id: z.string(), label: z.string(), icon: Icon.optional(), base: z.string().optional() });
 const VocabFile = z.object({ medium: z.array(VocabEntryFile).optional(), collection: z.array(VocabEntryFile).optional() }).meta({ description: '媒体とまとまりの種類に足す値（ADR-0016）' });
 
@@ -44,6 +47,7 @@ export const ConfigFile = z.object({
   linkBase: z.string().optional(),
   rules: z.record(z.string(), Rules).optional(),
   vocab: VocabFile.optional(),
+  sections: SectionsFile.optional(),
   exports: z.array(Export),
 }).meta({ title: 'chiken.yaml' });
 
@@ -82,6 +86,6 @@ export const SourceFile = z.object({
 // 点検が使う項目名の一覧
 const keysOf = (o: z.ZodObject) => Object.keys(o.shape);
 export const KEYS = {
-  config: keysOf(ConfigFile), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
+  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
   problem: keysOf(ProblemFile), action: keysOf(ActionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
 };

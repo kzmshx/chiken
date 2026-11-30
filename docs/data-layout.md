@@ -49,7 +49,7 @@ chiken が読み書きするデータフォルダ（root）の決まり。語の
 
 ## ファイルの中身
 
-frontmatter には機械が読む項目だけを置き、人が読む文章は本文に置く。本文の決まった見出しは chiken が読む。このページにない項目は点検で警告する。ただし、ノートを書くほかの道具がよく使う項目（`tags`・`aliases`・`summary`・`date`・`created`・`cssclasses`・`publish`）は、読まずにそのまま残し、警告もしない。見せる範囲に関わる項目（`groups`・`include`・`exclude`・`rules`）に似た綴りと、`chiken.yaml` の `exports`・`rules` の中の知らない項目はエラーにする（隠すつもりのものが出てしまうため）。
+frontmatter には機械が読む項目だけを置き、人が読む文章は本文に置く。本文の決まった見出しは chiken が読む（見出しの言葉は `chiken.yaml` の `sections` で変えられ、読まない `##` 見出しは点検で知らせる）。このページにない項目は点検で警告する。ただし、ノートを書くほかの道具がよく使う項目（`tags`・`aliases`・`summary`・`date`・`created`・`cssclasses`・`publish`）は、読まずにそのまま残し、警告もしない。見せる範囲に関わる項目（`groups`・`include`・`exclude`・`rules`）に似た綴りと、`chiken.yaml` の `exports`・`rules` の中の知らない項目はエラーにする（隠すつもりのものが出てしまうため）。
 
 ### areas.md
 
@@ -214,6 +214,9 @@ rules:                           # 名前を付けた書き換えの規則（ADR
     lead: …                      # ホームの説明の差し替え（任意）
     areaSum: {arch: …}           # 領域の説明の差し替え（任意）
     priorityText: [ … ]          # 「どこから手を付けるか」の文の差し替え（任意）
+sections:                        # 本文の見出しの言葉（任意。ADR-0013）。書かなかった項目は日本語の既定
+  now: 今の状態                  # 課題: now・concern（気にしていること）・own（自分の見立て）・why（なぜ課題と見たか）
+  reason: 効きそうな理由         # アクション: check（確かめること）・done（終わりの条件）・reason・steps（手順。あると本文全体を詳細として出す）
 vocab:                           # 媒体とまとまりの種類に値を足す（任意。ADR-0016）
   medium:
     - {id: workshop, label: ワークショップ, icon: wrench, base: talk}
@@ -294,6 +297,7 @@ exports:
 - 値の一覧にない媒体とまとまりの種類（画面では、その値のまま「その他」として出す）
 - セッションの日が、まとまりの `dates` にない
 - `action` を持つのに、メモの記録でないインプット
+- 課題と、詳細のないアクションの本文にある、chiken が読まない `##` 見出し（中身が画面に出ないため）
 
 ## 形式の版
 

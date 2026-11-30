@@ -199,6 +199,23 @@ await step('古い形式（版なし、share、org、audience、day・time・dat
   fs.rmSync(old, { recursive: true, force: true });
 });
 
+await step('本文の見出しの言葉を chiken.yaml の sections で変えられ、読まない見出しは知らせる', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-sections-'));
+  fs.cpSync(path.join(REPO, 'test', 'fixtures', 'root'), d, { recursive: true });
+  fs.appendFileSync(path.join(d, 'chiken.yaml'), 'sections:\n  now: Now\n  why: Why\n');
+  for (const f of fs.readdirSync(path.join(d, 'problems'))) {
+    const p = path.join(d, 'problems', f);
+    fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('## 今の状態', '## Now') + (f.startsWith('P01') ? '\n## Notes\n\n- 読まれない\n' : ''));
+  }
+  const run = (...a: string[]) => execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', d, ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
+  const out = run('check');
+  assert.match(out, /見出し「Notes」は chiken が読まない/);
+  assert.match(out, /エラー 0/);
+  const made = JSON.parse(run('--json', 'new', 'problem', '--name', '英語の課題', '--area', 'arch', '--now', 'a', '--why', 'b', '--origin', 'self'));
+  assert.match(fs.readFileSync(path.join(d, made.file), 'utf8'), /## Now\n\n- a\n\n## Why\n\nb/);
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
 await step('README の例（examples/acme）は点検を通る', () => {
   execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', path.join(REPO, 'examples', 'acme'), 'check'], { cwd: REPO, stdio: 'pipe' });
 });
