@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.5](https://github.com/kzmshx/chiken/compare/v0.1.4...v0.1.5) (2026-11-30)
+
+
+### Bug Fixes
+
+* validate with a single zod schema so check does not depend on cue ([#22](https://github.com/kzmshx/chiken/issues/22)) ([2e2b95c](https://github.com/kzmshx/chiken/commit/2e2b95c2ea9dad1f50fe0ffb56d0ee30016a280d))
+
+
+### Documentation
+
+* **adr:** plan input-to-input links shaped like ActionLink for 0.2 ([#24](https://github.com/kzmshx/chiken/issues/24)) ([f7416c1](https://github.com/kzmshx/chiken/commit/f7416c1e7ce23ea8163b59a25fb5a6502abf3193))
+
 ## [0.1.4](https://github.com/kzmshx/chiken/compare/v0.1.3...v0.1.4) (2026-11-30)
 
 
