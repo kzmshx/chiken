@@ -439,15 +439,15 @@ const CMDS: Record<string, Cmd> = {
   link: {
     write: true,
     usage: '--from <前の ID> --to <後の ID> --kind … --reason …',
-    about: '課題どうし（pre|ease|same）、アクションどうし（pre|alt）をつなぐ。前 → 後の向きで渡す',
+    about: '課題どうし（pre|ease|same）、アクションどうし（pre|alt）、インプットどうし（refer|same）をつなぐ。前 → 後の向きで渡す。インプットは参照している側を --from にする。課題とアクションは --reason が要る',
     flags: ['from', 'to', 'kind', 'reason'],
-    examples: ['chiken link --from P01 --to P02 --kind ease --reason "API が分かれると、テーブルの持ち主が決めやすい"'],
+    examples: ['chiken link --from P01 --to P02 --kind ease --reason "API が分かれると、テーブルの持ち主が決めやすい"', 'chiken link --from conf/keynote --to expert-generalist --kind refer'],
     max: Infinity,
     run: () => {
       if (args.length) usage('link は --from <前> --to <後> で渡す（0.1 の link <後> <前> の順は、取り違えないよう受け付けない）');
       const from = need('from', '前の ID');
       const to = need('to', '後の ID');
-      const a = { kind: flag('kind'), reason: need('reason', 'つなぐ理由') };
+      const a = { kind: flag('kind'), reason: flag('reason') };
       return write((tx, vv) => ops.link(tx, vv, to, from, a), () => `つないだ: ${from} → ${to}`);
     },
   },

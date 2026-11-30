@@ -119,6 +119,20 @@ await step('まとまりと領域を足し、インプットを移し・消す�
   assert.match(cli('check').out, /エラー 0/);
 });
 
+await step('インプットどうしをつなぎ、外し、移すと付け替わる', () => {
+  assert.ok(cli('link', '--from', 'conf/talk1', '--to', 'article1', '--kind', 'refer').ok);
+  assert.ok(cli('link', '--from', 'conf/talk2', '--to', 'conf/talk1', '--kind', 'same', '--reason', '同じ話').ok);
+  assert.equal(cli('link', '--from', 'conf/talk1', '--to', 'conf/talk1', '--kind', 'refer').ok, false);
+  assert.equal(cli('link', '--from', 'conf/talk1', '--to', 'article1', '--kind', 'pre').ok, false);
+  assert.ok(cli('source', 'mv', 'article1', 'article2').ok);
+  assert.match(fs.readFileSync(path.join(root, 'sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md'), 'utf8'), /id: article2/);
+  assert.ok(cli('source', 'mv', 'article2', 'article1').ok);
+  assert.ok(cli('unlink', '--from', 'conf/talk1', '--to', 'conf/talk2').ok); // same はどちらの側に書いてあっても外す
+  assert.ok(cli('unlink', '--from', 'conf/talk1', '--to', 'article1').ok);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, 'sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md'), 'utf8'), /refs:/);
+  assert.match(cli('check').out, /エラー 0/);
+});
+
 await step('本人が付けた名前は --force なしでは変えない', () => {
   assert.equal(cli('rename', 'P01', '別の名前').ok, false);
 });

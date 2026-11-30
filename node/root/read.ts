@@ -7,7 +7,7 @@ import YAML from 'yaml';
 import { KEYS } from '../../schema/files';
 import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, SECTIONS, type Icon, type SectionKey } from '../../schema/vocab';
 import { CURRENT_FORMAT, formatOf } from './format';
-import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, Summary, Vocab, VocabEntry } from '../../src/types';
+import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../src/types';
 
 export interface RootConfig {
   name: string;
@@ -264,6 +264,7 @@ export function readRoot(root: string): Root {
   const sessions: Session[] = [];
   const insightSources: InsightSource[] = [];
   const insights: Insight[] = [];
+  const sourceLinks: SourceLink[] = [];
   const sourceOf = new Map<string, string>();
   const indexFiles = mdFiles(path.join(root, LAYOUT.sources)).filter((f) => path.basename(f) === '_index.md');
   const collectionDirs = new Map(indexFiles.map((f) => [path.dirname(f), readMd(f).fm]));
@@ -330,6 +331,7 @@ export function readRoot(root: string): Root {
     }
     if (fm.url) src.url = String(fm.url);
     if (fm.action) src.action = String(fm.action);
+    for (const r of (fm.refs as { id: string; kind: SourceLink['kind']; reason?: string }[] | undefined) ?? []) sourceLinks.push({ from: sid, to: String(r.id), kind: r.kind, ...(r.reason ? { reason: String(r.reason) } : {}) });
     const sg = arr(fm.groups);
     if (sg?.length) src.groups = sg;
     // 知見がまだないインプットも入れる（取り込んだばかりの記事も、インプットに出す）
@@ -364,7 +366,7 @@ export function readRoot(root: string): Root {
     title: config.title,
     lead: config.lead,
     priorityNote: prio ? { up: arr(prio.up) ?? [], down: arr(prio.down) ?? [], text: arr(prio.text) ?? [] } : undefined,
-    contexts, problemAreas, problems, problemLinks, sessions, insightSources, insights, actions, actionLinks, vocab,
+    contexts, problemAreas, problems, problemLinks, sessions, insightSources, insights, actions, actionLinks, sourceLinks, vocab,
   };
   return { root, config, collections, map, legacyShare, issues, sourceOf, files };
 }

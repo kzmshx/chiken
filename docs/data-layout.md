@@ -165,6 +165,8 @@ medium: talk              # talk / article / video / podcast / book / paper / do
 taken: live               # live（その場で聴いた）/ watched（録画を観た）/ read（全文を読んだ）/ skimmed（資料や要約だけ）。note には書かない
 type: research            # note だけ。research（調べたこと）/ plan（構想のメモ）/ record（記録）
 action: A002              # 記録だけ（任意）。結果を記録したアクション
+refs:                     # ほかのインプットへのつながり（任意。ADR-0018）
+  - {id: article1, kind: refer, reason: 講演の中で紹介した}   # refer（参照している。参照している側に書く）/ same（同じ話題。どちらに書いてもよい）。reason は任意
 title: 画面を 1 つずつ移す
 org: Example
 who: Taro Example
@@ -271,7 +273,7 @@ exports:
 | `source rm <インプット>`・`source mv <インプット> <新しい ID>` | インプットを消す、ID を変える（`<まとまり>/<短い名前>` にするとそのまとまりのフォルダへ、短い名前だけにすると `items/<年>/` へ移す）。知見を指しているところ（アクションの根拠、課題の気づいたインプット、まとまりのまとめ）も外す・付け替える |
 | `collection add --id … --name … --kind … [--type …] [--dates …] [--url …] [--dir …]`・`area add --id … --name … --sum … [--context …]` | まとまり（`sources/<events\|series\|books>/<フォルダ>/_index.md`）と領域（`areas.md` の最後）を足す |
 | `insight add <インプット> --text … --kind … --author … [--problems …] [--who …] [--verify …]`・`insight set <インプット>#<n> <項目> <値>`・`insight merge <残す> <消す>` | 知見を足す・直す・まとめる。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`groups` |
-| `link --from <前> --to <後> --kind … --reason …`・`unlink --from … --to …` | 課題どうし（`pre`・`ease`・`same`）・アクションどうし（`pre`・`alt`）のつながり。前 → 後の向きで渡す |
+| `link --from <前> --to <後> --kind … [--reason …]`・`unlink --from … --to …` | 課題どうし（`pre`・`ease`・`same`）・アクションどうし（`pre`・`alt`）・インプットどうし（`refer`・`same`）のつながり。前 → 後の向きで渡し、インプットは参照している側を `--from` にする。課題とアクションは `--reason` が要る |
 | `tag <インプット>#<n> <課題…>`・`untag …` | 知見を、手がかりになる課題に結ぶ |
 | `show <ID>`・`search <語>` | 1 件の中身と逆向きを含むつながり、名前と文章からの検索 |
 | `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
@@ -309,7 +311,8 @@ exports:
 
 エラー（書き換えの命令の後なら、書き換えを戻す）:
 
-- ID の重なり・形の誤り、参照の切れ（課題・領域・コンテキスト・知見・アクション、記録の `action`、課題の `found`）
+- ID の重なり・形の誤り、参照の切れ（課題・領域・コンテキスト・知見・アクション、記録の `action`、課題の `found`、インプットの `refs`）
+- 自分を指す `refs` と、同じつながりの重なり
 - 値の誤り（種類・出どころ・書き手・グループの名前・日時の形）
 - 古い形式の版（`chiken migrate` で移すまで書き出さない）
 - `vocab` の誤り（核の値でない `base`、ない `icon`、`id` の重なり）

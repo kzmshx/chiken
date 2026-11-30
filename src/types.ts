@@ -27,6 +27,7 @@ export type Action = z.infer<typeof S.Action>;
 export type VocabEntry = z.infer<typeof S.VocabEntry>;
 export type Vocab = z.infer<typeof S.Vocab>;
 export type ActionLink = z.infer<typeof S.ActionLink>;
+export type SourceLink = z.infer<typeof S.SourceLink>;
 export type MapData = Omit<z.infer<typeof S.MapData>, 'sessions'> & {
   sessions: Session[];
   flow?: Flows; // マップの図の座標。ビルドのときに足す

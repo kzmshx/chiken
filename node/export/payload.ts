@@ -36,6 +36,7 @@ export function scope(src: MapData, v: Root, e: ExportConf): MapData {
     ...src, sessions, insightSources, insights, problems, actions,
     problemLinks: src.problemLinks.filter((l) => pk.has(l.up) && pk.has(l.down)),
     actionLinks: src.actionLinks.filter((l) => ak.has(l.from) && ak.has(l.to)),
+    sourceLinks: src.sourceLinks.filter((l) => sk.has(l.from) && sk.has(l.to)),
     problemAreas: src.problemAreas.filter((a) => problems.some((p) => p.area === a.id)),
   });
 }

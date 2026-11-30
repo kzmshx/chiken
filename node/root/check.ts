@@ -53,6 +53,15 @@ export function check(v: Root): Finding[] {
     if (!A.has(s.action)) err('missing_ref', `${s.id} の結果を記録したアクション（action）がない: ${s.action}`, s.id);
     if (m.vocab.medium.find((e) => e.id === (s.medium ?? 'article'))?.base !== 'note' || s.noteType !== 'record') warn('record_not_note', `${s.id} は action を持つが、メモの記録（medium: note、type: record）ではない`, s.id);
   }
+  // インプットどうしのつながり（ADR-0018）。参照の切れ、自分へのつながり、同じつながりの重なりを止める
+  const seenLink = new Set<string>();
+  for (const l of m.sourceLinks) {
+    if (!v.sourceOf.has(l.to)) err('missing_ref', `${l.from} の refs に、ないインプット: ${l.to}`, l.from);
+    if (l.from === l.to) err('self_link', `${l.from} の refs が自分を指している`, l.from);
+    const k = l.kind === 'same' ? [l.from, l.to].sort().join('|') : `${l.from}>${l.to}`;
+    if (seenLink.has(`${l.kind}:${k}`)) err('duplicate_link', `インプットのつながりの重なり: ${l.from} → ${l.to}（${l.kind}）`, l.from);
+    seenLink.add(`${l.kind}:${k}`);
+  }
   for (const i of m.insights) {
     for (const p of i.problems) if (!P.has(p)) err('missing_ref', `${i.id} の手がかりになる課題がない: ${p}`, i.id);
   }

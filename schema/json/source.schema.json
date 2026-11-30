@@ -102,6 +102,34 @@
       "description": "結果を記録したアクション（メモの記録）",
       "type": "string"
     },
+    "refs": {
+      "description": "ほかのインプットへのつながり（ADR-0018）",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "refer",
+              "same"
+            ],
+            "description": "参照している（refer、向きがある）・同じ話題（same、向きを持たない）"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "additionalProperties": false
+      }
+    },
     "insights": {
       "type": "array",
       "items": {

@@ -7,7 +7,7 @@ import type { MapData } from '../../src/types';
 // 地図の一覧の名前 → その中身の定義
 const LISTS: Record<string, z.ZodObject> = {
   contexts: S.Context, problemAreas: S.ProblemArea, problems: S.Problem, problemLinks: S.ProblemLink, sessions: S.Session,
-  insightSources: S.InsightSource, insights: S.Insight, actions: S.Action, actionLinks: S.ActionLink,
+  insightSources: S.InsightSource, insights: S.Insight, actions: S.Action, actionLinks: S.ActionLink, sourceLinks: S.SourceLink,
 };
 
 type Meta = { title?: string; description?: string };
