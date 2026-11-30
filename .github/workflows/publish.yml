@@ -1,0 +1,31 @@
+name: publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # npm の trusted publishing（トークンを持たずに出し、provenance を付ける）
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - name: Use an npm that supports trusted publishing
+        run: npm install -g npm@latest && npm --version
+      - name: Publish (prepack builds the screen templates and the CLI)
+        run: npm publish
+      - name: The published version installs and runs
+        run: |
+          v=$(node -p "require('./package.json').version")
+          for i in $(seq 1 30); do npm view "@kzmshx/chiken@$v" version && break; sleep 10; done
+          cd "$RUNNER_TEMP" && npx -y "@kzmshx/chiken@$v" --help | head -1
