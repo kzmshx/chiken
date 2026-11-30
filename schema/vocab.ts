@@ -57,4 +57,11 @@ export const OTHER_ICON: Icon = 'circle-help';
 export const ACTION_STATUS = { idea: '候補', doing: '進行中', done: '済み', dropped: 'やめた' } as const;
 export const PROBLEM_STATUS = { open: '向き合っている', resolved: '片付いた', parked: '寝かせている' } as const;
 
+// 本文の見出しの既定（ADR-0013）。chiken.yaml の sections で、項目ごとに見出しの言葉を変えられる
+export const SECTIONS = {
+  now: '今の状態', concern: '気にしていること', own: '自分の見立て', why: 'なぜ課題と見たか',
+  check: '確かめること', done: '終わりの条件', reason: '効きそうな理由', steps: '手順',
+} as const;
+export type SectionKey = keyof typeof SECTIONS;
+
 export const keys = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];

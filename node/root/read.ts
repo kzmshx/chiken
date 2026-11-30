@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { KEYS } from '../../schema/files';
-import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, type Icon } from '../../schema/vocab';
+import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, SECTIONS, type Icon, type SectionKey } from '../../schema/vocab';
 import { CURRENT_FORMAT, formatOf } from './format';
 import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, Summary, Vocab, VocabEntry } from '../../src/types';
 
@@ -17,6 +17,7 @@ export interface RootConfig {
 
   rules?: Record<string, Rules>; // 名前を付けた書き換えの規則。エクスポートの rules で指す
   vocab?: { medium?: VocabEntry[]; collection?: VocabEntry[] }; // 媒体とまとまりの種類に足す値（ADR-0016）
+  sections?: Partial<Record<SectionKey, string>>; // 本文の見出しの言葉（ADR-0013）
   exports: ExportConf[];
 }
 
@@ -132,7 +133,7 @@ export const mdFiles = (dir: string): string[] => (fs.existsSync(dir) ? fs.readd
 const title = (body: string) => /^#\s+(.+)$/m.exec(body)?.[1].trim() ?? '';
 // 本文の「## 見出し」の下を取る。箇条なら行の配列、文章ならそのまま
 function section(body: string, h: string): string | undefined {
-  const m = new RegExp(`^## ${h}\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(body);
+  const m = new RegExp(`^## ${esc(h)}\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(body);
   const t = m?.[1].trim();
   return t || undefined;
 }
@@ -174,6 +175,11 @@ function resolveVocab(conf: RootConfig['vocab'], issues: Issue[]): Vocab {
   if (conf) unknownKeys(conf, 'vocab', `${LAYOUT.config} の vocab`, issues);
   return { medium: one('medium', MEDIUM, MEDIUM_ICON), collection: one('collection', COLLECTION, COLLECTION_ICON) };
 }
+// 本文の見出しの言葉。書かなかった項目は既定（日本語）
+export const headingsOf = (config: Pick<RootConfig, 'sections'>): Record<SectionKey, string> => ({ ...SECTIONS, ...(config.sections ?? {}) });
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map((x) => x[1]);
+
 export const baseOf = (entries: VocabEntry[], id: string | undefined) => entries.find((e) => e.id === id)?.base;
 
 export function readRoot(root: string): Root {
@@ -187,6 +193,8 @@ export function readRoot(root: string): Root {
   for (const [n, r] of Object.entries(config.rules ?? {})) unknownKeys(r, 'rules', `${LAYOUT.config} の rules の ${n}`, issues);
   const files = new Map<string, string>();
   const vocab = resolveVocab(config.vocab, issues);
+  if (config.sections) unknownKeys(config.sections, 'sections', `${LAYOUT.config} の sections`, issues);
+  const H = headingsOf(config);
 
   const areasFm = readMd(path.join(root, LAYOUT.areas)).fm;
   // コンテキスト（課題が属する組織・プロジェクト）。領域はどれかのコンテキストに属する。コンテキストを書かなければ、コンテキストは 1 つとみなす
@@ -205,12 +213,14 @@ export function readRoot(root: string): Root {
     files.set(id, f);
     if (fm.share !== undefined) legacyShare.push(id);
     unknownKeys(Object.fromEntries(Object.entries(fm).filter(([k]) => k !== 'share')), 'problem', rel(f), issues);
-    const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bullets(section(body, '今の状態')) ?? [] };
+    const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bullets(section(body, H.now)) ?? [] };
     const pg = arr(fm.groups);
     if (pg?.length) p.groups = pg;
-    const concern = bullets(section(body, '気にしていること'));
-    const own = bullets(section(body, '自分の見立て'));
-    const why = section(body, 'なぜ課題と見たか');
+    const concern = bullets(section(body, H.concern));
+    const own = bullets(section(body, H.own));
+    const why = section(body, H.why);
+    // chiken が読まない見出しの中身は画面に出ないので、黙って消えないように知らせる
+    for (const h of headings(body)) if (![H.now, H.concern, H.own, H.why].includes(h)) issues.push({ level: 'warn', msg: `${rel(f)}: 見出し「${h}」は chiken が読まない（画面に出ない。読む見出しは ${[H.now, H.concern, H.own, H.why].join('・')}。言葉を変えるなら chiken.yaml の sections）` });
     if (concern) p.concern = concern;
     if (own) p.own = own;
     if (why) p.why = why;
@@ -226,15 +236,17 @@ export function readRoot(root: string): Root {
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     // 詳細を書いたアクションかどうかは、「手順」の見出しがあるかで決める。ないものは見出し 3 つだけの短い形
-    const detailed = /^## 手順/m.test(body);
+    const detailed = new RegExp(`^## ${esc(H.steps)}`, 'm').test(body);
     const a: Action = { id, kind: fm.kind as Action['kind'], origin: fm.origin as Action['origin'], status: (fm.status ?? 'idea') as Action['status'], name: title(body), problem: String(fm.problem) };
     const also = arr(fm.also);
     const basis = arr(fm.basis);
     if (also) a.also = also;
     if (basis) a.basis = basis;
-    const check = section(body, '確かめること');
-    const done = section(body, '終わりの条件');
-    const why = section(body, '効きそうな理由');
+    const check = section(body, H.check);
+    const done = section(body, H.done);
+    const why = section(body, H.reason);
+    // 詳細のあるアクションは本文全体を出すので、見出しを問わない
+    if (!detailed) for (const h of headings(body)) if (![H.check, H.done, H.reason].includes(h)) issues.push({ level: 'warn', msg: `${rel(f)}: 見出し「${h}」は chiken が読まない（画面に出ない。読む見出しは ${[H.check, H.done, H.reason].join('・')}。「${H.steps}」を書くと本文全体を出す。試した結果は記録のメモに書く）` });
     if (why) a.why = why;
     if (check) a.check = check;
     if (done) a.done = done;

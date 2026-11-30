@@ -1,6 +1,6 @@
 // データフォルダの点検（chiken check）。参照の切れ・値の誤り・前後の輪を止め、つながりのない課題などを知らせる。値と形はデータの定義（schema/model.ts）で確かめる
 
-import { readRoot, type Root } from './read';
+import { headingsOf, readRoot, type Root } from './read';
 import { schemaFindings } from './validate';
 import { CURRENT_FORMAT, formatOf } from './format';
 
@@ -12,6 +12,7 @@ export function check(v: Root): Finding[] {
   const err = (msg: string) => f.push({ level: 'error', msg });
   const warn = (msg: string) => f.push({ level: 'warn', msg });
   const m = v.map;
+  const H = headingsOf(v.config);
   const dup = (xs: string[], what: string) => { const seen = new Set<string>(); for (const x of xs) { if (seen.has(x)) err(`${what} の重なり: ${x}`); seen.add(x); } };
   // 形式の版
   const fmt = formatOf(v.config);
@@ -42,7 +43,7 @@ export function check(v: Root): Finding[] {
     for (const x of a.also ?? []) if (!P.has(x)) err(`${a.id} のあわせて進む課題がない: ${x}`);
     for (const b of a.basis ?? []) if (!I.has(b)) err(`${a.id} の根拠の知見がない: ${b}`);
     if (!a.basis?.length) warn(`${a.id} に根拠の知見がない（chiken set ${a.id} basis <知見>,…）`);
-    if (!a.why) warn(`${a.id} に「効きそうな理由」がない（本文の ## 効きそうな理由 に書く）`);
+    if (!a.why) warn(`${a.id} に「${H.reason}」がない（本文の ## ${H.reason} に書く）`);
   }
   for (const l of m.actionLinks) { if (!A.has(l.from)) err(`${l.to} の needs（前に要るアクション）に、ないアクション: ${l.from}`); }
   // 結果の記録（ADR-0015）。アクションを指すのはメモ（記録）だけ

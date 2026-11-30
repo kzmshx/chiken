@@ -195,6 +195,45 @@
       "additionalProperties": false,
       "description": "媒体とまとまりの種類に足す値（ADR-0016）"
     },
+    "sections": {
+      "type": "object",
+      "properties": {
+        "now": {
+          "description": "既定は「今の状態」",
+          "type": "string"
+        },
+        "concern": {
+          "description": "既定は「気にしていること」",
+          "type": "string"
+        },
+        "own": {
+          "description": "既定は「自分の見立て」",
+          "type": "string"
+        },
+        "why": {
+          "description": "既定は「なぜ課題と見たか」",
+          "type": "string"
+        },
+        "check": {
+          "description": "既定は「確かめること」",
+          "type": "string"
+        },
+        "done": {
+          "description": "既定は「終わりの条件」",
+          "type": "string"
+        },
+        "reason": {
+          "description": "既定は「効きそうな理由」",
+          "type": "string"
+        },
+        "steps": {
+          "description": "既定は「手順」",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "description": "本文の見出しの言葉（ADR-0013）。課題は now・concern・own・why、アクションは check・done・reason・steps"
+    },
     "exports": {
       "type": "array",
       "items": {
