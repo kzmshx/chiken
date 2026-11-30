@@ -2,6 +2,7 @@
 
 import { vetMap } from '../lib/cue';
 import { readRoot, type Root } from './read';
+import { MEDIUM, TAKEN } from '../../src/model/source';
 
 export interface Finding { level: 'error' | 'warn'; msg: string }
 export interface CheckResult { ok: boolean; schema: string | null; findings: Finding[] }
@@ -12,6 +13,19 @@ export function check(v: Root): Finding[] {
   const warn = (msg: string) => f.push({ level: 'warn', msg });
   const m = v.map;
   const dup = (xs: string[], what: string) => { const seen = new Set<string>(); for (const x of xs) { if (seen.has(x)) err(`${what} の重なり: ${x}`); seen.add(x); } };
+  // 読むときに見つけた誤り（知らない項目名、id のないノート、n のない知見など）
+  for (const i of v.issues) (i.level === 'error' ? err : warn)(i.msg);
+  // 値と形。schema/model.cue と同じ決まりを、CUE のない環境でも同じに確かめる
+  for (const c of m.contexts) if (!/^[a-z][a-z0-9]*$/.test(c.id)) err(`コンテキストの ID の形: ${c.id}（英小文字で始まる英小文字と数字）`);
+  for (const a of m.problemAreas) if (!/^[a-z]+$/.test(a.id)) err(`領域の ID の形: ${a.id}（英小文字だけ）`);
+  for (const p of m.problems) if (!p.now.length) err(`${p.id} の「今の状態」がない（本文の ## 今の状態 に箇条で書く）`);
+  for (const x of m.insightSources) {
+    if (x.medium && !(x.medium in MEDIUM)) err(`${x.id} の媒体（medium）の値: ${x.medium}（${Object.keys(MEDIUM).join(' / ')}）`);
+    if (x.taken && !(x.taken in TAKEN)) err(`${x.id} の受け取り方（taken）の値: ${x.taken}（${Object.keys(TAKEN).join(' / ')}）`);
+    if (x.noteType && !['research', 'plan', 'record'].includes(x.noteType)) err(`${x.id} のメモの種別（type）の値: ${x.noteType}（research / plan / record）`);
+    if (x.date && !(/^\d{4}-\d{2}-\d{2}$/.test(x.date) && !Number.isNaN(Date.parse(x.date)))) err(`${x.id} の日付（date）の形: ${x.date}（YYYY-MM-DD）`);
+  }
+  for (const s of m.sessions) if (!/^\d{1,2}:\d{2}$/.test(s.time)) err(`${s.id} の時刻（time）の形: ${s.time}（HH:MM）`);
   dup(m.problems.map((p) => p.id), '課題の ID');
   dup(m.actions.map((a) => a.id), 'アクションの ID');
   dup(m.insights.map((i) => i.id), '知見の番号');

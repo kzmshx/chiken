@@ -17,13 +17,14 @@ import { ops } from './root/ops';
 import { LAYOUT, readRoot, type Root } from './root/read';
 import { transact, type Tx } from './root/tx';
 import { initRoot } from './root/init';
+import { REPO } from './lib/paths';
 
 
 // ---- 引数 ----
 
 const argv = process.argv.slice(2);
 // 値を取らないフラグ。後ろの引数を値として扱わない
-const BOOL = new Set(['json', 'force', 'edit', 'help']);
+const BOOL = new Set(['json', 'force', 'edit', 'help', 'version']);
 // 受け付けるオプション。知らないオプションは黙って捨てずに止める
 const KNOWN = new Set([...BOOL, 'root', 'port', 'export', 'name', 'area', 'now', 'why', 'origin', 'problem', 'kind', 'also', 'basis', 'check', 'done', 'title', 'id', 'collection', 'type', 'taken', 'date', 'day', 'time', 'file', 'url', 'org', 'who', 'text', 'problems', 'verify', 'reason', 'source', 'author']);
 const flags = new Map<string, string | true>();
@@ -45,7 +46,12 @@ const list = (v?: string) => (v ? v.split(',').map((x) => x.trim()).filter(Boole
 
 function findRoot(): string {
   const given = flag('root') ?? process.env.CHIKEN_ROOT;
-  if (given) return path.resolve(given);
+  if (given) {
+    const dir = path.resolve(given);
+    if (!fs.existsSync(dir)) throw new Error(`データフォルダがない: ${dir}`);
+    if (!fs.existsSync(path.join(dir, LAYOUT.config))) throw new Error(`${LAYOUT.config} がない。chiken のデータフォルダか確かめる（新しく作るなら chiken init）: ${dir}`);
+    return dir;
+  }
   let dir = process.cwd();
   while (true) {
     if (fs.existsSync(path.join(dir, LAYOUT.config))) return dir;
@@ -70,19 +76,23 @@ function printCheck(c: CheckResult) {
 // 書き換えの命令を 1 回のトランザクションとして流し、点検でエラーがあれば戻す（--force なら残す）
 function write<R>(root: string, fn: (tx: Tx, v: Root) => R, human: (r: R) => string) {
   const r = transact(root, fn, { force: flags.has('force') });
-  if (r.check && !r.check.ok) {
-    printCheck(r.check);
-    console.error(r.rolledBack ? '点検で止まったので、書き換えを戻した（残すなら --force）' : `点検で止まったが --force なので残した。書き換える前のファイルは ${r.history} にある`);
-    process.exitCode = 1;
+  if (r.check) {
+    // この書き換えで増えたエラーだけを出す（もとからあるエラーと警告は chiken check で見る）
+    const lines = r.introduced.length ? r.introduced.map((x) => `エラー ${x.msg}`) : [`エラー ${r.check.schema ?? 'schema の検査で止まった'}`];
+    if (json) console.log(JSON.stringify({ ok: false, rolledBack: r.rolledBack, errors: r.introduced.length ? r.introduced : [{ level: 'error', msg: r.check.schema }] }, null, 2));
+    else console.error(lines.join('\n'));
+    console.error(r.rolledBack ? 'この書き換えでエラーが増えたので、書き換えを戻した（残すなら --force）' : `エラーが増えたが --force なので残した。書き換える前のファイルは ${r.history} にある`);
+    process.exitCode = r.rolledBack ? 3 : 1;
     return;
   }
   out(human(r.result), r.result);
 }
 
 const HELP = `chiken [--root <データフォルダ>] [--json] [--force] <命令> …
+chiken --version / chiken help（-h）
 
 データフォルダは --root、環境変数 CHIKEN_ROOT、今いるフォルダから上に chiken.yaml を探す、の順に決める。
-書き換える命令は、書き換える前のファイルを <データフォルダ>/.chiken/history/ にバックアップし、点検でエラーがあれば戻す（--force で残す）。
+書き換える命令は、書き換える前のファイルを <データフォルダ>/.chiken/history/ にバックアップし、点検でこの書き換えで増えたエラーがあれば戻す（--force で残す）。
 
 始める
   init [<フォルダ>] [--title …]   新しいデータフォルダの雛形を作る
@@ -125,8 +135,15 @@ const HELP = `chiken [--root <データフォルダ>] [--json] [--force] <命令
 
 // ---- 命令 ----
 
+// 命令ごとの位置引数の数の上限（余分な引数を黙って捨てない）。Infinity は文として後ろを全部使う
+const MAX_ARGS: Record<string, number> = { ls: 1, show: 1, search: Infinity, new: 1, source: 2, insight: Infinity, link: 2, unlink: 2, tag: Infinity, untag: Infinity, set: Infinity, rename: Infinity, merge: 2, rm: 1, check: 0, serve: 0, build: 1, release: 1, init: 1 };
+
 function main() {
+  if (pos.includes('-h')) return console.log(HELP);
+  if (pos.includes('-V') || flags.has('version')) return console.log(JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version);
   const [cmd, ...rest] = pos;
+  if (cmd && cmd !== 'help' && !(cmd in MAX_ARGS)) { console.error(`知らない命令: ${cmd}（chiken help）`); process.exitCode = 1; return; }
+  if (cmd && rest.length > (MAX_ARGS[cmd] ?? 0)) fail(`${cmd} の引数が多い: ${rest.slice(MAX_ARGS[cmd]).join(' ')}（1 回に 1 件。chiken help）`);
   const unknown = [...flags.keys()].filter((k) => !KNOWN.has(k));
   if (unknown.length) fail(`知らないオプション: ${unknown.map((k) => `--${k}`).join(' ')}（chiken help）`);
   if (!cmd || cmd === 'help' || flags.has('help')) return console.log(HELP);
@@ -256,6 +273,7 @@ function main() {
       return;
     }
     case 'serve':
+      if (flag('port') && !/^\d+$/.test(flag('port')!)) fail(`--port は数: ${flag('port')}`);
       void serve(root, { port: Number(flag('port') ?? 5178), edit: flags.has('edit'), exportName: flag('export') });
       return;
     case 'build':
