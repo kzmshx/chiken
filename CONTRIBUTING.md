@@ -30,6 +30,9 @@ release-please と npm の trusted publishing で出す。手元での `npm publ
 
 1. PR の題を Conventional Commits で書いて squash でマージする（`feat` で minor、`fix` で patch。0.x のうちは破壊的な変更も minor）
 2. release-please が、版と CHANGELOG を上げる PR を作る。中身を確かめてマージする
-3. GitHub Release ができ、`publish.yml` が `npm publish` を流す（`prepack` で画面の雛形と CLI を組み立て、provenance を付ける）。最後に、出した版を `npx` で入れて動くかを確かめる
+3. GitHub Release ができ、`publish.yml` が画面の雛形と CLI を組み立てて、npm に下書き（`npm stage publish`、provenance つき）として置く
+4. npm のサイト（npmjs.com）で下書きを開くか、 `npm stage approve <id>` で、2 段階認証つきで承認すると公開される。公開されたら `npx -y @kzmshx/chiken@<版> --help` で確かめる
+
+ワークフローに `npm publish` を許していないので、ワークフローや依存が乗っ取られても、承認なしには版が出ない。置き直すときは `gh workflow run publish.yml`
 
 版を指定して切るときは、squash の本文に `Release-As: x.y.z` を書く。CI の `package` ジョブが、PR ごとにパッケージを入れて `init`・`check`・`build`・`release` まで通す。
