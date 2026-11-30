@@ -34,6 +34,7 @@ const Export = z.object({
 });
 
 export const ConfigFile = z.object({
+  format: z.number().int().optional().meta({ description: 'データフォルダの形式の版（ADR-0019）' }),
   name: z.string(),
   title: z.string(),
   lead: z.string(),

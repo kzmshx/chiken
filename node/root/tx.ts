@@ -20,7 +20,16 @@ export class Tx {
   private created: string[] = []; // 新しく作ったファイル（戻すときは消す）
   private saved: { file: string; copy: string }[] = []; // 書き換える前のファイルのバックアップ（戻すときに写し戻す）
   touched = false;
-  constructor(readonly root: string) {}
+  // dry-run では書かずに、変わるファイルと前後の中身を集める
+  readonly planned: { file: string; before: string | null; after: string | null }[] = [];
+  constructor(readonly root: string, readonly dryRun = false) {}
+  private plan(file: string, after: string | null) {
+    const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+    const i = this.planned.findIndex((p) => p.file === file);
+    if (i >= 0) this.planned[i].after = after;
+    else this.planned.push({ file, before, after });
+    this.touched = true;
+  }
   get historyDir() { return path.join(this.root, '.chiken', 'history', this.stamp); }
 
   private backup(file: string) {
@@ -32,19 +41,19 @@ export class Tx {
     this.saved.push({ file, copy: to });
   }
   writeMd(file: string, fm: Record<string, unknown>, body: string) {
+    const clean = Object.fromEntries(Object.entries(fm).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length)));
+    this.writeRaw(file, `---\n${toYaml(clean)}---\n\n${body.replace(/^\n+/, '').replace(/\s*$/, '\n')}`);
+  }
+  // 中身をそのまま書く（名前を変えたときの wiki リンクの張り替え、chiken.yaml の書き換え、writeMd の下）
+  writeRaw(file: string, text: string) {
+    if (this.dryRun) return this.plan(file, text);
     this.backup(file);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    const clean = Object.fromEntries(Object.entries(fm).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length)));
-    fs.writeFileSync(file, `---\n${toYaml(clean)}---\n\n${body.replace(/^\n+/, '').replace(/\s*$/, '\n')}`);
-    this.touched = true;
-  }
-  // 本文ごと書き換える（名前を変えたときの wiki リンクの張り替えだけに使う）
-  writeRaw(file: string, text: string) {
-    this.backup(file);
     fs.writeFileSync(file, text);
     this.touched = true;
   }
   remove(file: string) {
+    if (this.dryRun) return this.plan(file, null);
     this.backup(file);
     fs.rmSync(file);
     this.touched = true;
@@ -79,15 +88,19 @@ const key = (f: CheckResult['findings'][number]) => f.msg;
 
 // 書き換えを 1 回のトランザクションとして流す。書き換えで増えたエラーがあれば戻す（force なら残す）。
 // 書き換える前からあったエラー（手で直したファイルの誤りなど）では、関係のない書き換えを止めない
-export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { force?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; history: string; introduced: CheckResult['findings'] } {
+export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { force?: boolean; dryRun?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; history: string; introduced: CheckResult['findings']; planned: Tx['planned'] } {
   const release = lock(root);
   try {
-    const tx = new Tx(root);
+    const tx = new Tx(root, !!opts.dryRun);
+    if (opts.dryRun) {
+      const result = fn(tx, readRoot(root));
+      return { result, check: null, rolledBack: false, history: '', introduced: [], planned: tx.planned };
+    }
     const before = runCheck(root);
     const had = new Set(before.findings.filter((f) => f.level === 'error').map(key));
     let result: R;
     try { result = fn(tx, readRoot(root)); } catch (e) { tx.rollback(); throw e; }
-    if (!tx.touched) return { result, check: null, rolledBack: false, history: tx.historyDir, introduced: [] };
+    if (!tx.touched) return { result, check: null, rolledBack: false, history: tx.historyDir, introduced: [], planned: [] };
     let c: CheckResult;
     // 点検そのものが投げたとき（書き換えでデータフォルダが読めなくなったときなど）も戻す
     try { c = runCheck(root); } catch (e) { tx.rollback(); throw e; }
@@ -95,7 +108,7 @@ export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { fo
     const bad = introduced.length > 0;
     const rolledBack = bad && !opts.force;
     if (rolledBack) tx.rollback();
-    return { result, check: bad ? c : null, rolledBack, history: tx.historyDir, introduced };
+    return { result, check: bad ? c : null, rolledBack, history: tx.historyDir, introduced, planned: [] };
   } finally {
     release();
   }

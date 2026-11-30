@@ -17,6 +17,7 @@ import { ops } from './root/ops';
 import { LAYOUT, readRoot, type Root } from './root/read';
 import { transact, type Tx } from './root/tx';
 import { initRoot } from './root/init';
+import { migrate } from './root/migrate';
 import { REPO } from './lib/paths';
 
 
@@ -24,7 +25,7 @@ import { REPO } from './lib/paths';
 
 const argv = process.argv.slice(2);
 // 値を取らないフラグ。後ろの引数を値として扱わない
-const BOOL = new Set(['json', 'force', 'edit', 'help', 'version']);
+const BOOL = new Set(['json', 'force', 'edit', 'help', 'version', 'dry-run']);
 // 受け付けるオプション。知らないオプションは黙って捨てずに止める
 const KNOWN = new Set([...BOOL, 'root', 'port', 'export', 'name', 'area', 'now', 'why', 'origin', 'problem', 'kind', 'also', 'basis', 'check', 'done', 'title', 'id', 'collection', 'type', 'taken', 'date', 'day', 'time', 'file', 'url', 'org', 'who', 'text', 'problems', 'verify', 'reason', 'source', 'author']);
 const flags = new Map<string, string | true>();
@@ -72,7 +73,31 @@ function printCheck(c: CheckResult) {
 }
 
 // 書き換えの命令を 1 回のトランザクションとして流し、点検でエラーがあれば戻す（--force なら残す）
+// dry-run のときに、変わるファイルと変わる行を見せる
+function showPlan(root: string, planned: Tx['planned']) {
+  if (!planned.length) return out('変わるファイルはない', { planned: [] });
+  const lines: string[] = [];
+  for (const p of planned) {
+    const rel = path.relative(root, p.file);
+    if (p.before === null) { lines.push(`+ ${rel}（作る）`); continue; }
+    if (p.after === null) { lines.push(`- ${rel}（消す）`); continue; }
+    lines.push(`~ ${rel}`);
+    const b = p.before.split('\n');
+    const a = p.after.split('\n');
+    const bs = new Set(b);
+    const as = new Set(a);
+    for (const l of b) if (!as.has(l)) lines.push(`    - ${l}`);
+    for (const l of a) if (!bs.has(l)) lines.push(`    + ${l}`);
+  }
+  out([...lines, `（dry-run。${planned.length} ファイル。書いていない）`].join('\n'), { planned: planned.map((p) => ({ file: path.relative(root, p.file), before: p.before, after: p.after })) });
+}
+
 function write<R>(root: string, fn: (tx: Tx, v: Root) => R, human: (r: R) => string) {
+  if (flags.has('dry-run')) {
+    const d = transact(root, fn, { dryRun: true });
+    if (!json) console.log(`dry-run: ${human(d.result)}`);
+    return showPlan(root, d.planned);
+  }
   const r = transact(root, fn, { force: flags.has('force') });
   if (r.check) {
     // この書き換えで増えたエラーだけを出す（もとからあるエラーと警告は chiken check で見る）
@@ -90,10 +115,11 @@ const HELP = `chiken [--root <データフォルダ>] [--json] [--force] <命令
 chiken --version / chiken help（-h）
 
 データフォルダは --root、環境変数 CHIKEN_ROOT、今いるフォルダから上に chiken.yaml を探す、の順に決める。
-書き換える命令は、書き換える前のファイルを <データフォルダ>/.chiken/history/ にバックアップし、点検でこの書き換えで増えたエラーがあれば戻す（--force で残す）。
+書き換える命令は --dry-run で、変わるファイルと行を見せるだけにできる。書き換えるときは、書き換える前のファイルを <データフォルダ>/.chiken/history/ にバックアップし、点検でこの書き換えで増えたエラーがあれば戻す（--force で残す）。
 
 始める
   init [<フォルダ>] [--title …]   新しいデータフォルダの雛形を作る
+  migrate [--dry-run]           データフォルダの形式を、この chiken の版に移す
 
 見る
   ls problems [--area <領域>]
@@ -134,7 +160,7 @@ chiken --version / chiken help（-h）
 // ---- 命令 ----
 
 // 命令ごとの位置引数の数の上限（余分な引数を黙って捨てない）。Infinity は文として後ろを全部使う
-const MAX_ARGS: Record<string, number> = { ls: 1, show: 1, search: Infinity, new: 1, source: 2, insight: Infinity, link: 2, unlink: 2, tag: Infinity, untag: Infinity, set: Infinity, rename: Infinity, merge: 2, rm: 1, check: 0, serve: 0, build: 1, release: 1, init: 1 };
+const MAX_ARGS: Record<string, number> = { migrate: 0, ls: 1, show: 1, search: Infinity, new: 1, source: 2, insight: Infinity, link: 2, unlink: 2, tag: Infinity, untag: Infinity, set: Infinity, rename: Infinity, merge: 2, rm: 1, check: 0, serve: 0, build: 1, release: 1, init: 1 };
 
 function main() {
   if (pos.includes('-h')) return console.log(HELP);
@@ -264,6 +290,8 @@ function main() {
       const id = rest[0] ?? fail('rm <ID>（課題・アクション・知見）');
       return write(root, (tx, vv) => ops.rm(tx, vv, id), (r) => `消した: ${r.id}${r.touched.length ? `（指していたところを外した: ${r.touched.join(' ')}）` : ''}`);
     }
+    case 'migrate':
+      return write(root, (tx) => migrate(tx, root), (r) => (r.from === r.to ? `形式は最新（${r.to}）。移すものはない` : [`形式を ${r.from} から ${r.to} に移した`, ...r.changes].join('\n')));
     case 'check': {
       const c = runCheck(root);
       printCheck(c);
