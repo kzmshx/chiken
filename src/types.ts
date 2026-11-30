@@ -63,7 +63,7 @@ export interface Problem {
   own?: string[];
   why?: string;
   session?: string;
-  groups?: string[]; // グループ。書き出しの include・exclude で絞る（ADR-0011）
+  groups?: string[]; // グループ。エクスポートの include・exclude で絞る（ADR-0011）
 }
 
 export interface ProblemLink {
@@ -163,9 +163,9 @@ export interface Summary {
 export type Side = 'sources' | 'problems';
 export interface Sides {
   start: Side; // どちらの側を先に置いて最初に開くか
-  sources: string; // インプットの側の名前。範囲を 1 つのまとまりに絞った書き出しはその名前、絞らないものは「ライブラリ」
+  sources: string; // インプットの側の名前。範囲を 1 つのまとまりに絞ったエクスポートはその名前、絞らないものは「ライブラリ」
   problems: string; // 課題の側の名前。<context> の課題
-  context?: string; // 書き出しの領域がすべて 1 つのコンテキストに属するとき、その名前（node/export/payload.ts）
+  context?: string; // エクスポートの領域がすべて 1 つのコンテキストに属するとき、その名前（node/export/payload.ts）
 }
 
 // 編集モードだけで渡すもの。課題・アクション・インプットの ID → データフォルダからの相対パス
@@ -173,7 +173,7 @@ export interface EditInfo {
   files: Record<string, string>;
 }
 
-// 書き出しの範囲に入るまとまり（イベント・連載・本）。まとめはまとまりごとに持つ
+// エクスポートの範囲に入るまとまり（イベント・連載・本）。まとめはまとまりごとに持つ
 export interface CollectionInfo {
   id: string;
   name: string;
