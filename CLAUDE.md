@@ -35,12 +35,12 @@ No emojis in CLAUDE.md or `.claude/` files.
 ## 構成
 
 ```txt
-node/                 Node の側（CLI・データフォルダの読み書き・書き出し・編集モードのサーバー）
+node/                 Node の側（CLI・データフォルダの読み書き・エクスポート・編集モードのサーバー）
   cli.ts              CLI の入口（pnpm chiken）
   serve.ts            編集モードのサーバー（chiken serve --edit）
   root/               データフォルダを読む（read.ts）、書き換えのトランザクション（tx.ts）、点検（check.ts）、書き換えの命令（ops.ts）、雛形（init.ts）
-  export/             書き出し: Payload の組み立て（payload.ts）、範囲と書き換え（scope.ts）、写真（photos.ts）、
-                      図の座標（flow.ts）、画面の雛形への差し込み（app.ts）と雛形の組み立て（template-build.ts）、書き出し（build.ts）、
+  export/             エクスポート: Payload の組み立て（payload.ts）、範囲と書き換え（scope.ts）、写真（photos.ts）、
+                      図の座標（flow.ts）、画面の雛形への差し込み（app.ts）と雛形の組み立て（template-build.ts）、エクスポート（build.ts）、
                       レポート（report.ts）、zip（release.ts）
   lib/                リポジトリの位置（paths.ts）、cue の呼び出し（cue.ts）
 src/                  画面（React）。1 枚の HTML にビルドする
@@ -60,7 +60,7 @@ templates/ dist/      npm に出す前に pnpm package が作る（画面の雛�
 
 - **リポジトリに実データを入れない。** 自分や勤め先の知見・課題・書き出した HTML・写真をコミットしない。例は架空の名前（Acme、Example Conf）で書く。`pnpm leaks` と pre-commit の hook が、手元の `.leakwords` の語を止める
 - **データフォルダの構造は使う人との約束。** 変えるときは ADR を書き、[docs/data-layout.md](docs/data-layout.md) と `test/fixtures/root` を直し、移し替えの手順を用意する
-- **配る書き出しは人に見せる。** グループでの除外、言い換え、外す語、止める語は `chiken.yaml` の `rules` と `node/export/scope.ts` が持つ（ADR-0011）。規則の当て方を変えたら `pnpm test` の除外の確かめも直す
+- **配るエクスポートは人に見せる。** グループでの除外、言い換え、外す語、止める語は `chiken.yaml` の `rules` と `node/export/scope.ts` が持つ（ADR-0011）。規則の当て方を変えたら `pnpm test` の除外の確かめも直す
 
 ## Local Context
 

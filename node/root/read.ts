@@ -12,15 +12,15 @@ export interface RootConfig {
   lead: string;
   linkBase?: string; // wiki リンクのパスの起点（データフォルダからの相対）。既定は ..
 
-  rules?: Record<string, Rules>; // 名前を付けた書き換えの規則。書き出しの rules で指す
+  rules?: Record<string, Rules>; // 名前を付けた書き換えの規則。エクスポートの rules で指す
   exports: ExportConf[];
 }
 
-// 書き換えの規則（ADR-0011）。人に配る書き出しで、言い換え、文を外す語、残っていたら止める語を当てる
+// 書き換えの規則（ADR-0011）。人に配るエクスポートで、言い換え、文を外す語、残っていたら止める語を当てる
 export interface Rules {
   replace?: [string, string][]; // 言い換え。(?i) で始まると正規表現
   drop?: string[]; // 含む文（知見・セッションの文・要点）を外す語。止めはしない
-  forbid?: string[]; // 含む文を外し、それでも書き出しに残っていたら止める語
+  forbid?: string[]; // 含む文を外し、それでもエクスポートに残っていたら止める語
   lead?: string; // ホームの説明の差し替え
   areaSum?: Record<string, string>; // 領域の説明の差し替え
   priorityText?: string[]; // 「どこから手を付けるか」の文の差し替え
@@ -39,7 +39,7 @@ export interface ExportConf {
   out: string;
   release?: { name: string; title: string; version: string }; // zip にする（レポートと写真を添える）
   contexts?: string[]; // 課題をコンテキストで絞る（areas.md の contexts の ID）。省略はすべて
-  start?: 'sources' | 'problems'; // どちらの側を先に開くか。既定は、sources を絞った書き出しが sources、絞らないものが problems
+  start?: 'sources' | 'problems'; // どちらの側を先に開くか。既定は、sources を絞ったエクスポートが sources、絞らないものが problems
 }
 
 export interface Collection {

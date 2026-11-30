@@ -1,4 +1,4 @@
-// 書き出しの範囲と書き換え（ADR-0011）。グループと受け取り方で外し、規則があれば言い換えを当て、外す語・止める語を含む文を外す
+// エクスポートの範囲と書き換え（ADR-0011）。グループと受け取り方で外し、規則があれば言い換えを当て、外す語・止める語を含む文を外す
 
 import type { MapData, Summary } from '../../src/types';
 import { firsthand } from '../../src/model/source';

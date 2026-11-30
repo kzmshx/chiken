@@ -116,9 +116,9 @@ const HELP = `chiken [--root <データフォルダ>] [--json] [--force] <命令
   rm <ID>   課題・アクション・知見を消し、指しているところも外す
 
 書き出す
-  build [<書き出しの名前>]      chiken.yaml の exports の HTML
-  release [<書き出しの名前>]    release を持つ書き出しの zip
-  serve [--edit] [--port 5178] [--export <書き出しの名前>]
+  build [<エクスポートの名前>]      chiken.yaml の exports の HTML
+  release [<エクスポートの名前>]    release を持つエクスポートの zip
+  serve [--edit] [--port 5178] [--export <エクスポートの名前>]
                                 画面を手元で開く（--edit で編集モード）
 
 --json は、一覧・中身・点検・書き換えの結果を JSON で出す。詳しくは docs/data-layout.md の「CLI」。`;

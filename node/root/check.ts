@@ -47,15 +47,15 @@ export function check(v: Root): Finding[] {
   const G = /^[a-z0-9][a-z0-9-]*$/;
   const groupsOf: [string, string[] | undefined][] = [...m.problems.map((p) => [p.id, p.groups] as [string, string[] | undefined]), ...m.actions.map((a) => [a.id, a.groups] as [string, string[] | undefined]), ...m.insightSources.map((x) => [x.id, x.groups] as [string, string[] | undefined]), ...m.insights.map((i) => [i.id, i.groups] as [string, string[] | undefined])];
   for (const [id, gs] of groupsOf) for (const g of gs ?? []) if (!G.test(g)) err(`${id} のグループの名前: ${g}（英小文字・数字・ハイフン）`);
-  for (const id of v.legacyShare) err(`${id} に share がある。今は groups で書く（share: self は groups: [private] にし、書き出しで exclude: [private]）`);
-  // 書き出しの設定。規則の名前とグループの綴りを確かめる（綴りを誤ると、外すつもりのものが出てしまう）
+  for (const id of v.legacyShare) err(`${id} に share がある。今は groups で書く（share: self は groups: [private] にし、エクスポートで exclude: [private]）`);
+  // エクスポートの設定。規則の名前とグループの綴りを確かめる（綴りを誤ると、外すつもりのものが出てしまう）
   const used = new Set(groupsOf.flatMap(([, gs]) => gs ?? []));
   for (const e of v.config.exports ?? []) {
-    if (e.rules && !v.config.rules?.[e.rules]) err(`書き出し ${e.name} の rules がない: ${e.rules}（chiken.yaml の rules）`);
-    for (const g of [...(e.include ?? []), ...(e.exclude ?? [])]) if (!used.has(g)) warn(`書き出し ${e.name} のグループ ${g} を持つものがない（綴りを確かめる）`);
-    if ((e as { audience?: unknown }).audience !== undefined) err(`書き出し ${e.name} に audience がある。今は exclude と rules で書く（ADR-0011）`);
+    if (e.rules && !v.config.rules?.[e.rules]) err(`エクスポート ${e.name} の rules がない: ${e.rules}（chiken.yaml の rules）`);
+    for (const g of [...(e.include ?? []), ...(e.exclude ?? [])]) if (!used.has(g)) warn(`エクスポート ${e.name} のグループ ${g} を持つものがない（綴りを確かめる）`);
+    if ((e as { audience?: unknown }).audience !== undefined) err(`エクスポート ${e.name} に audience がある。今は exclude と rules で書く（ADR-0011）`);
   }
-  if ((v.config as { org?: unknown }).org !== undefined) err('chiken.yaml に org がある。今は rules に名前を付けて書き、書き出しの rules で指す（ADR-0011）');
+  if ((v.config as { org?: unknown }).org !== undefined) err('chiken.yaml に org がある。今は rules に名前を付けて書き、エクスポートの rules で指す（ADR-0011）');
   // 前後の輪
   const cyc = (edges: [string, string][], what: string) => {
     const g = new Map<string, string[]>();

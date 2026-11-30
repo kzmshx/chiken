@@ -1,5 +1,5 @@
 // 上部のバー（ADR-0007）。左にロゴ、ホームと 4 つのページを 1 行に並べ、右に色の切り替えを置く。
-// ページは、インプットの側（インプット・知見）と課題の側（課題・アクション）の 2 組に分け、書き出しが先に開く側を前に置く。
+// ページは、インプットの側（インプット・知見）と課題の側（課題・アクション）の 2 組に分け、エクスポートが先に開く側を前に置く。
 // 課題とアクションのページでは、その下のツールバー（ProblemToolbar）に表示（リスト・ボード・マップ）と絞り込みを出す。
 
 import type React from 'react';
@@ -34,7 +34,7 @@ export function TopBar() {
   const { p, m, mode, setMode } = useStore();
   const page = pageOf(mode);
   const view = viewOf(mode);
-  // イベント 1 つに絞った書き出しでは、インプットのページをイベントの呼び方（セッション）にする
+  // イベント 1 つに絞ったエクスポートでは、インプットのページをイベントの呼び方（セッション）にする
   const oneEvent = p.collections.length === 1 && p.collections[0].kind === 'event' && m.sources.every((s) => s.collection === p.collections[0].id);
   const src: Opt<Page>[] = [
     { v: 'sources', label: oneEvent ? 'セッション' : 'インプット', title: `${p.sides.sources}: 取り込んだ登壇・記事・動画・文書・メモ`, icon: <Presentation {...ICON} /> },

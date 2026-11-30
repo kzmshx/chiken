@@ -1,10 +1,10 @@
 // データフォルダ（docs/data-layout.md）を読み、chiken.yaml の exports の HTML を書き出す。
 //
-//   pnpm chiken --root <データフォルダ> build [<書き出しの名前>]
+//   pnpm chiken --root <データフォルダ> build [<エクスポートの名前>]
 //
 // データフォルダは Markdown だけで、地図（MapData）はここで組み立てる（node/root/read.ts）。組み立てたものは cue vet で検査する。
 // 会場の写真はまとまりごとに撮影時刻でセッションに割り当て、縮小画像と大きい画像を写真のフォルダの thumbs/ に書いて、HTML からの相対パスで読む。
-// release を持つ書き出しは、zip の中身（レポート・index.html・写真）を .cache/report-<名前>/ に書く（ADR-0010）。
+// release を持つエクスポートは、zip の中身（レポート・index.html・写真）を .cache/report-<名前>/ に書く（ADR-0010）。
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,7 +36,7 @@ async function buildOne(payload: Payload, name: string, outFile: string, forbid:
   return html;
 }
 
-// chiken.yaml の exports を書き出す。only を渡したら、その名前の書き出しだけ
+// chiken.yaml の exports を書き出す。only を渡したら、その名前のエクスポートだけ
 export async function buildExports(root: string, only?: string) {
   if (!fs.existsSync(path.join(root, 'chiken.yaml'))) throw new Error(`chiken.yaml がない。chiken のデータフォルダを渡す: ${root}`);
   const v = readRoot(root);
@@ -44,7 +44,7 @@ export async function buildExports(root: string, only?: string) {
   const photoOf = await preparePhotos(v);
 
   const targets = v.config.exports.filter((x) => !only || x.name === only);
-  if (only && !targets.length) throw new Error(`書き出しがない: ${only}（chiken.yaml の exports: ${v.config.exports.map((x) => x.name).join(', ')}）`);
+  if (only && !targets.length) throw new Error(`エクスポートがない: ${only}（chiken.yaml の exports: ${v.config.exports.map((x) => x.name).join(', ')}）`);
   for (const e of targets) {
     const forbid = (e.rules && v.config.rules?.[e.rules]?.forbid) || [];
     const out = path.resolve(root, e.out);

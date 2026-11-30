@@ -1,4 +1,4 @@
-// 小さなデータフォルダ（test/fixtures/root）の写しで、CLI の書き換え・点検・戻し、書き出し、グループと規則での除外を通して確かめる。
+// 小さなデータフォルダ（test/fixtures/root）の写しで、CLI の書き換え・点検・戻し、エクスポート、グループと規則での除外を通して確かめる。
 //
 //   pnpm test
 //
@@ -85,7 +85,7 @@ await step('グループの名前の誤りと、今は使わない share を止�
   assert.ok(cli('set', 'P01', 'groups', '').ok);
 });
 
-await step('書き出しができ、規則とグループを当てた書き出しは、資料だけのインプットの知見と private のものを外す', () => {
+await step('エクスポートができ、規則とグループを当てたエクスポートは、資料だけのインプットの知見と private のものを外す', () => {
   assert.ok(cli('build').ok);
   const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
   const org = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');

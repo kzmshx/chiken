@@ -26,7 +26,7 @@ export const SOURCE_GROUP: Record<SourceGroup, string> = {
 };
 const GROUP_ORDER: SourceGroup[] = ['attended', 'slides', 'talk', 'research', 'plan', 'record', 'article', 'video', 'podcast', 'book', 'paper', 'doc'];
 
-// 出どころと書き手の表示。どの書き出しでも同じ語にする（ADR-0011）
+// 出どころと書き手の表示。どのエクスポートでも同じ語にする（ADR-0011）
 export const ORIGIN_LABEL: Record<Origin, string> = { self: '自分が感じている', ai: 'AI の提案' };
 export const AUTHOR_LABEL: Record<Author, string> = { self: '自分', external: '登壇・資料・記事', ai: 'AI の提案' };
 
