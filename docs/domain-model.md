@@ -59,6 +59,7 @@ classDiagram
     メモの種別? : research / plan / record
     日時?
     受け取った日?
+    概要?
     要点? : 一覧
     リンク? : 一覧
     URL?

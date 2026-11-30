@@ -8,7 +8,7 @@ import { useStore, type Sel } from '../../state';
 import { ICON, IconButton } from '../ui';
 import { ActionPanel } from './ActionPanel';
 import { ProblemPanel } from './ProblemPanel';
-import { CellPanel, SessionPanel, SourcePanel } from './SourcePanels';
+import { CellPanel, InputPanel } from './SourcePanels';
 
 export function Panel() {
   const { sel, setPanel, select, setPanelWidth } = useStore();
@@ -61,8 +61,8 @@ function Body({ sel }: { sel: Sel }) {
     const a = m.actionById.get(sel.id)!;
     return <ActionPanel key={a.id} a={a} />;
   }
-  if (sel.k === 'session' && m.sessions.has(sel.id)) return <SessionPanel key={sel.id} sid={sel.id} />;
-  if (sel.k === 'source' && m.sourceById.has(sel.id)) return <SourcePanel key={sel.id} id={sel.id} />;
+  if (sel.k === 'session' && m.sourceOfSession(sel.id)) return <InputPanel key={sel.id} id={m.sourceOfSession(sel.id)!.id} />;
+  if (sel.k === 'source' && m.sourceById.has(sel.id)) return <InputPanel key={sel.id} id={sel.id} />;
   // 選んだものがデータフォルダから消えたとき（編集モードで消した直後など）
   return <p className="pt-2 text-[14px] text-ink2">選んだものが見つからない。</p>;
 }

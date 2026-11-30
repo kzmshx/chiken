@@ -1,14 +1,17 @@
-// インプットまわりの詳細。インプットと課題の組（その課題の手がかりになる知見）、セッションでないインプット、セッション
+// インプットまわりの詳細。インプットと課題の組（その課題の手がかりになる知見）と、インプットの詳細（セッションも同じ形）
 
 import { useState } from 'react';
+import { ExternalLink } from 'lucide-react';
 import { useStore } from '../../state';
 import { SOURCE_GROUP } from '../../model/map';
 import { InsightList, PLink, Bullets } from '../blocks';
 import { Lightbox } from '../Lightbox';
-import { SectionTitle } from '../ui';
+import { AiMark, CodePill, cx, SectionTitle } from '../ui';
 import { VocabTag } from '../VocabIcon';
-import { dayOf, mediumOf } from '../../model/source';
-import { ExternalLinks, PointList, Title } from './parts';
+import { InsightTags } from '../EditControls';
+import { dayOf, mediumOf, TAKEN } from '../../model/source';
+import type { Insight } from '../../types';
+import { PointList, Section, Title } from './parts';
 
 // インプットのつながり（ADR-0018）。参照しているもの・参照されているもの・同じ話題を、両向きに出す
 function SourceLinks({ id }: { id: string }) {
@@ -24,7 +27,7 @@ function SourceLinks({ id }: { id: string }) {
     <>
       {groups.filter(([, xs]) => xs.length).map(([title, xs, other]) => (
         <div key={title}>
-          <SectionTitle>{title}（{xs.length}）</SectionTitle>
+          <div className="mb-2 mt-3 text-[12px] font-semibold text-ink2 first:mt-0">{title}（{xs.length}）</div>
           <ul className="m-0 grid list-none gap-2 p-0">
             {xs.map((l) => {
               const o = m.sourceById.get(other(l));
@@ -62,84 +65,117 @@ export function CellPanel({ src, pid }: { src: string; pid: string }) {
   );
 }
 
-// セッションでないインプット（調べたこと・構想のメモ・記録・記事）。題と外部へのリンクと、拾った知見を出す
-export function SourcePanel({ id }: { id: string }) {
-  const { m, p, setMode, select } = useStore();
-  const s = m.sourceById.get(id)!;
-  const ins = m.insightsFrom(id);
-  const collection = p.collections.find((b) => b.id === s.collection);
+// インプットの詳細の 1 件の知見。地図の本体なので本文を 15px で出し、種類・誰の言葉か・課題は 1 行にまとめる。
+// 確かめられることは押したときだけ開く。hide は、課題で絞っているときにその課題の番号を繰り返さないため
+function InputInsight({ i, hide }: { i: Insight; hide?: string }) {
+  const { m, select } = useStore();
+  const [open, setOpen] = useState(false);
+  const by = i.author === 'self' ? '自分' : i.who ?? '';
   return (
-    <>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink2">
-        {collection && <span>{collection.name}</span>}
-        {['research', 'plan', 'record'].includes(m.groupOf(s)) ? <span>{SOURCE_GROUP[m.groupOf(s)]}</span> : <VocabTag e={mediumOf(m.d.vocab, s.medium)} />}
-        {s.at && <span className="tabular-nums">{s.at.slice(0, 10)}</span>}
-        {s.takenAt && s.takenAt.slice(0, 10) !== s.at?.slice(0, 10) && <span className="tabular-nums">受け取った日 {s.takenAt.slice(0, 10)}</span>}
+    <li id={`in-${i.id}`} className="border-b border-hair py-3.5 last:border-b-0">
+      <p className="m-0 text-[15px] leading-[1.8]">{i.text}</p>
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
+        <span>{i.kind === 'impression' ? '所感' : '事実'}{by ? `・${by}` : ''}</span>
+        {i.author === 'ai' && <AiMark />}
+        {i.problems.filter((p) => p !== hide).map((p) => {
+          const r = m.problems.get(p);
+          return r ? <button key={p} type="button" title={`手がかりになる課題: ${r.p.name}`} onClick={() => select({ k: 'problem', id: p, insight: i.id })}><CodePill code={p} ci={r.ci} /></button> : null;
+        })}
+        {i.verify && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto underline decoration-axis underline-offset-4 hover:text-ink">{open ? '閉じる' : '確かめられること'}</button>}
       </div>
-      <Title>{s.title ?? s.label}</Title>
-      {s.title && s.label !== s.title && <p className="text-[14px] text-ink2">{s.label}</p>}
-      {s.action && m.actionById.get(s.action) && (
-        <p className="mt-1 text-[14px] text-ink2">
-          <button type="button" onClick={() => { setMode('aboard'); select({ k: 'action', id: s.action! }); }} className="text-left underline decoration-axis underline-offset-4 hover:text-ink">{s.action} {m.actionById.get(s.action)!.name}</button> を試した結果の記録。
-        </p>
-      )}
-      <ExternalLinks links={[...(s.url ? [{ label: '元のページを開く', url: s.url }] : []), ...(s.links ?? [])]} />
-      {s.points?.length ? (<><SectionTitle>要点</SectionTitle><PointList list={s.points} /></>) : null}
-      <SourceLinks id={id} />
-      <SectionTitle>知見（{ins.length}）</SectionTitle>
-      {ins.length ? <InsightList list={ins} flat withProblems inSource /> : <p className="text-[14px] text-ink2">このインプットから拾った知見はない。</p>}
-    </>
+      {open && i.verify && <p className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">{i.verify}</p>}
+      {__EDIT__ && <InsightTags id={i.id} problems={i.problems} />}
+    </li>
   );
 }
 
-export function SessionPanel({ sid }: { sid: string }) {
-  const { m } = useStore();
-  const s = m.sessions.get(sid)!;
-  const src = m.sourceOfSession(sid);
-  const ins = src ? m.insightsFrom(src.id) : [];
-  const photos = s.photos ?? [];
+// インプットの詳細（セッションも同じ形）。読む順に、要約（何の話か）・持ち帰ったこと（自分にとって何だったか）・知見（根拠の 1 件ずつ）を置き、
+// 所感・会場の写真・つながるインプットはたたんでおく。どの節も見出しを押せばたためる
+export function InputPanel({ id }: { id: string }) {
+  const { m, p, setMode, select } = useStore();
+  const src = m.sourceById.get(id)!;
+  const s = src.session ? m.sessions.get(src.session) : undefined;
+  const ins = m.insightsFrom(id);
+  const [pf, setPf] = useState<string | null>(null);
   const [lb, setLb] = useState<number | null>(null);
+  const title = s?.title ?? src.title ?? src.label;
+  const sub = s ? [s.name, s.who].filter(Boolean).join('　') : src.title && src.label !== src.title ? src.label : '';
+  const coll = p.collections.find((b) => b.id === src.collection);
+  const group = m.groupOf(src);
+  const links = [...(src.url ? [{ label: '元のページ', url: src.url }] : []), ...(s?.slides ?? src.links ?? []).map((x) => ({ label: x.host || '資料', url: x.url }))];
+  const sum = s?.sum ?? src.sum;
+  const points = s?.points ?? src.points;
+  const photos = s?.photos ?? [];
+  const counts = m.order.map((r) => ({ r, n: ins.filter((i) => i.problems.includes(r.p.id)).length })).filter((x) => x.n > 0);
+  const shown = pf ? ins.filter((i) => i.problems.includes(pf)) : ins;
+  const action = src.action ? m.actionById.get(src.action) : undefined;
   return (
     <>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
-        <span>{s.day} 日目　{s.time}</span>
-        {src && src.medium !== 'talk' && <VocabTag e={mediumOf(m.d.vocab, src.medium)} />}
-        <span>{s.attended ? '聴いた' : '資料だけ読んだ'}</span>
-      </div>
-      <Title>{s.title ?? s.name}</Title>
-      <p className="text-[14px] text-ink2">{[s.name, s.who].filter(Boolean).join('　')}</p>
-      <ExternalLinks links={s.slides ?? []} />
-      {s.sum && <p className="mt-3">{s.sum}</p>}
-      {s.take && (
-        <div className="mt-4 rounded-r-lg border-l-[3px] border-axis bg-sunken py-2 pl-3.5 pr-3 text-[14px] leading-[1.8]" title="メモから AI がまとめたもの">
-          <b className="mb-1 block text-[12px] font-semibold tracking-wide text-ink2">持ち帰ったこと</b>
-          {s.take}
+      <div className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink2">
+          {coll && <span>{coll.name}</span>}
+          {['research', 'plan', 'record'].includes(group) ? <span>{SOURCE_GROUP[group]}</span> : <VocabTag e={mediumOf(m.d.vocab, src.medium)} />}
+          {s ? <span className="tabular-nums">{s.day} 日目 {s.time}</span> : dayOf(src) && <span className="tabular-nums">{dayOf(src)}</span>}
+          {src.taken && <span>{TAKEN[src.taken]}</span>}
         </div>
+        {links.length > 0 && (
+          <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1.5">
+            {links.map((l) => (
+              <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex h-6 items-center gap-1 rounded-md border border-hair px-2 text-[12px] text-ink2 hover:border-axis hover:text-ink"><ExternalLink size={12} aria-hidden />{l.label}</a>
+            ))}
+          </div>
+        )}
+      </div>
+      <h2 className="mb-1 mt-2 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]">{title}</h2>
+      {sub && <p className="text-[12px] text-ink2">{sub}</p>}
+      {action && (
+        <p className="mt-2 text-[12px] text-ink2">
+          <button type="button" onClick={() => { setMode('aboard'); select({ k: 'action', id: action.id }); }} className="underline decoration-axis underline-offset-4 hover:text-ink">{action.id} {action.name}</button> を試した結果の記録
+        </p>
       )}
+
+      {(sum || points?.length) ? (
+        <Section id="input-summary" title="要約">
+          {sum && <p className="m-0">{sum}</p>}
+          {points?.length ? <div className={cx(sum && 'mt-2')}><PointList list={points} /></div> : null}
+        </Section>
+      ) : null}
+      {s?.take && <Section id="input-take" title="持ち帰ったこと"><p className="m-0">{s.take}</p></Section>}
+      <Section id="input-insights" title="知見" count={pf ? shown.length : ins.length}>
+        {counts.length > 1 && (
+          <div className="mb-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[12px] text-ink2">課題で絞る</span>
+              {counts.map(({ r, n }) => (
+                <button key={r.p.id} type="button" aria-pressed={pf === r.p.id} title={r.p.name} onClick={() => setPf(pf === r.p.id ? null : r.p.id)} className={cx('inline-flex h-7 items-center gap-1.5 rounded-lg border pl-1 pr-2 text-[12px] tabular-nums transition-colors', pf === r.p.id ? 'border-ink bg-sunken' : 'border-hair hover:border-axis')}>
+                  <CodePill code={r.p.id} ci={r.ci} />{n}
+                </button>
+              ))}
+            </div>
+            {pf && (
+              <div className="mt-2 flex items-center gap-2 rounded-lg bg-sunken px-3 py-2 text-[12px] text-ink2">
+                <span className="min-w-0 flex-1"><b className="font-semibold text-ink">{m.problems.get(pf)?.p.name}</b> の手がかりになる知見だけを出している</span>
+                <button type="button" onClick={() => setPf(null)} className="shrink-0 underline decoration-axis underline-offset-4 hover:text-ink">すべて出す</button>
+              </div>
+            )}
+          </div>
+        )}
+        {ins.length ? <ul className="m-0 list-none p-0">{shown.map((i) => <InputInsight key={i.id} i={i} hide={pf ?? undefined} />)}</ul> : <p className="m-0 text-[14px] text-ink2">このインプットから拾った知見はない。</p>}
+      </Section>
+      {s?.notes?.length ? <Section id="input-notes" title="所感" count={s.notes.length} open={false}><Bullets list={s.notes} /></Section> : null}
       {photos.length > 0 && (
-        <>
-          <SectionTitle>会場の写真（{photos.length}）</SectionTitle>
-          <div className="-mx-7 flex snap-x scroll-px-7 gap-2 overflow-x-auto px-7 pb-2">
-            {photos.map((ph, i) => (
-              <button
-                key={i}
-                type="button"
-                title="写真を大きく見る"
-                onClick={() => setLb(i)}
-                className="h-[112px] w-[168px] shrink-0 cursor-zoom-in snap-start overflow-hidden rounded-lg border border-hair bg-sunken hover:border-axis"
-              >
-                <img src={ph.t} alt={`${s.title ?? s.name} の会場の写真 ${i + 1}`} loading="lazy" className="block size-full object-cover" />
+        <Section id="input-photos" title="会場の写真" count={photos.length} open={false} extra={photos.slice(0, 4).map((ph, k) => <img key={k} src={ph.t} alt="" className="h-7 w-10 rounded object-cover" />)}>
+          <div className="grid grid-cols-3 gap-2">
+            {photos.map((ph, k) => (
+              <button key={k} type="button" title="写真を大きく見る" onClick={() => setLb(k)} className="aspect-[3/2] cursor-zoom-in overflow-hidden rounded-lg border border-hair bg-sunken hover:border-axis">
+                <img src={ph.t} alt={`${title} の会場の写真 ${k + 1}`} loading="lazy" className="block size-full object-cover" />
               </button>
             ))}
           </div>
-        </>
+        </Section>
       )}
-      {s.points?.length ? (<><SectionTitle>資料の要点</SectionTitle><PointList list={s.points} /></>) : null}
-      {s.notes?.length ? (<><SectionTitle>所感</SectionTitle><Bullets list={s.notes} /></>) : null}
-      {src && <SourceLinks id={src.id} />}
-      {ins.length > 0 && (<><SectionTitle>知見（{ins.length}）</SectionTitle><InsightList list={ins} flat withProblems inSource /></>)}
-      {lb !== null && <Lightbox list={photos} i={lb} title={s.title ?? s.name} onClose={() => setLb(null)} onStep={(d) => setLb((lb + d + photos.length) % photos.length)} />}
+      {m.sourceLinksOf(id).length > 0 && <Section id="input-links" title="つながるインプット" count={m.sourceLinksOf(id).length} open={false}><SourceLinks id={id} /></Section>}
+      {lb !== null && <Lightbox list={photos} i={lb} title={title} onClose={() => setLb(null)} onStep={(d) => setLb((lb + d + photos.length) % photos.length)} />}
     </>
   );
 }
-

@@ -282,7 +282,7 @@ const CMDS: Record<string, Cmd> = {
       return out(['# インプット  知見の数  ファイル', ...xs.map((s) => `${s.id.padEnd(32)} ${String(s.insights).padStart(3)}  ${s.file}`)].join('\n'), xs);
     },
   },
-  'source set': setCmd('source', 'groups・at・taken_at・taken・title・org・who・url・action', ['chiken source set conf/talk1 taken_at 2026-02-01']),
+  'source set': setCmd('source', 'groups・at・taken_at・taken・title・org・who・url・action・sum（概要）・take（持ち帰ったこと）', ['chiken source set conf/talk1 taken_at 2026-02-01']),
   'insight add': {
     write: true,
     usage: '<インプット> --text … --kind fact|impression --author self|external|ai [--problems P01,P02] [--who …] [--verify …]',

@@ -175,10 +175,9 @@ taken_at: 2026-01-20      # 受け取った日（任意）。書かなければ 
 url: https://…            # 元の記事・動画・文書
 groups: [private]         # グループ（任意）。このインプットのすべての知見にも効く
 slides: [{label: …, host: Speaker Deck, url: https://…}]   # 資料などのリンク（任意）
-sum: …                    # 概要（1〜2 文）
-take: …                   # 持ち帰ったこと（自分のメモがあるとき、その要約）
-notes: [ … ]              # 所感を整理したもの
-points: [ … ]             # 資料・記事・動画の要点。リンク先のあるインプットは書く
+sum: …                    # 概要（1〜2 文）。メモにも書く
+take: …                   # 持ち帰ったこと。知見をまたいで、自分にとって何だったかの結論を 1〜2 文で（ADR-0020）
+points: [ … ]             # 資料・記事・動画の要点。リンク先のあるインプットは書く。概要と合わせて「要約」として出る
 insights:
   - n: 1
     text: …
@@ -198,6 +197,7 @@ insights:
 - イベントのまとまりの中で、時刻のある `at` を持つインプット（メモを除く）が、画面のセッションになる。何日目は保存せず、まとまりの `dates` と `at` から数える（イベント 1 つに絞ったエクスポートでは、インプットのページを「セッション」と呼ぶ）
 - 結果の記録や調べたことのようなメモ（`medium: note`）は、時刻を書いてもセッションにならない
 - リンク先のないインプット（資料のない勉強会など）は、本文をメモそのものにする
+- 自分の所感は、知見（`kind: impression`、`author: self`）にする。0.2 までの `notes`（所感）は読むが、点検で知見に移すよう知らせる
 
 ## 設定（chiken.yaml）
 
@@ -266,7 +266,7 @@ exports:
 | `problem add --name … --area … --now … --origin self\|ai [--why …]` | 課題を足す。`--now` はカンマ区切りで複数 |
 | `action add --name … --problem … --kind … --origin self\|ai [--basis …] [--also …] [--check …] [--done …] [--why …]` | アクションを足す |
 | `problem ls [--area …] [--status …]`・`action ls [--problem …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--problem …] [--source …]`・`collection ls`・`area ls` | 一覧 |
-| `problem set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。課題は `area`・`origin`・`status`・`groups`・`found`、アクションは `kind`・`origin`・`status`・`problem`・`also`・`basis`・`groups`、インプットは `groups`・`at`・`taken_at`・`taken`・`title`・`org`・`who`・`url`・`action`。`also`・`basis`・`groups` はカンマ区切りで、値を空にすると外す |
+| `problem set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。課題は `area`・`origin`・`status`・`groups`・`found`、アクションは `kind`・`origin`・`status`・`problem`・`also`・`basis`・`groups`、インプットは `groups`・`at`・`taken_at`・`taken`・`title`・`org`・`who`・`url`・`action`・`sum`・`take`。`also`・`basis`・`groups` はカンマ区切りで、値を空にすると外す |
 | `problem rename`・`action rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
 | `problem rm`・`action rm <ID>`・`insight rm <インプット>#<n>` | 消し、指しているところも外す |
 | `source add <媒体> --id <短い名前> --title … --taken … [--collection …] [--at …] [--taken-at …] [--type …] [--action …] [--url …] [--org …] [--who …] [--file …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。試した結果は `note --type record --action <アクション>`。概要・持ち帰ったこと・要点は frontmatter を直接書く |
@@ -328,6 +328,7 @@ exports:
 - エクスポートの `include`・`exclude` にあるのに、どの項目も持たないグループ（綴りの誤り）
 - 値の一覧にない媒体とまとまりの種類（画面では、その値のまま「その他」として出す）
 - セッションの日が、まとまりの `dates` にない
+- 所感（`notes`）を持つインプット（所感の知見に移す）
 - `action` を持つのに、メモの記録でないインプット
 - 課題と、詳細のないアクションの本文にある、chiken が読まない `##` 見出し（中身が画面に出ないため）
 

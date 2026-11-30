@@ -106,7 +106,7 @@ export const ops = {
     const ALLOWED: Record<string, string[]> = {
       problem: ['area', 'origin', 'status', 'groups', 'found'],
       action: ['kind', 'origin', 'status', 'problem', 'also', 'basis', 'groups'],
-      source: ['groups', 'at', 'taken_at', 'taken', 'title', 'org', 'who', 'url', 'action'],
+      source: ['groups', 'at', 'taken_at', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take'],
     };
     if (!k) notFound(`見つからない: ${id}`);
     if (k === 'insight') fail(`知見の項目は insight set で変える: ${id}`);

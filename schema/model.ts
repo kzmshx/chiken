@@ -112,6 +112,7 @@ export const InsightSource = z.object({
   noteType: NoteType.optional().meta({ title: 'メモの種別' }),
   at: At.optional().meta({ title: '日時', description: 'インプットそのものの日時（登壇なら開始、記事なら公開）' }),
   takenAt: At.optional().meta({ title: '受け取った日', description: '書かなければ日時と同じ' }),
+  sum: z.string().optional().meta({ title: '概要' }),
   points: z.array(z.string()).optional().meta({ title: '要点' }),
   links: z.array(Slide).optional().meta({ title: 'リンク' }),
   url: z.string().optional().meta({ title: 'URL' }),
