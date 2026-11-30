@@ -28,5 +28,3 @@ jobs:
       # 下書き（stage）として置く。公開は、人が npmjs.com か `npm stage approve <id>` で 2 段階認証つきで承認する（ADR-0012）
       - name: Stage the package on npm
         run: npm stage publish . --ignore-scripts
-      - name: Show the staged versions
-        run: npm stage list @kzmshx/chiken || true
