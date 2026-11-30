@@ -1,3 +1,4 @@
+format: 1
 name: chiken
 title: 課題から見る知見（検査用）
 lead: CI で使う小さなデータフォルダ。

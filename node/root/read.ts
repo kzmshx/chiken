@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { KEYS } from '../../schema/files';
+import { CURRENT_FORMAT, formatOf } from './format';
 import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, Summary } from '../../src/types';
 
 export interface RootConfig {
@@ -144,6 +145,7 @@ const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : undefined);
 
 export function readRoot(root: string): Root {
   const config = YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as RootConfig;
+  if (formatOf(config) > CURRENT_FORMAT) throw new Error(`このデータフォルダの形式（${formatOf(config)}）は、この chiken（形式 ${CURRENT_FORMAT}）より新しい。chiken を上げる（npm install -g @kzmshx/chiken@latest）`);
   const legacyShare: string[] = [];
   const issues: Issue[] = [];
   const rel = (f: string) => path.relative(root, f);

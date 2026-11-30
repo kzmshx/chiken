@@ -2,6 +2,7 @@
 
 import { readRoot, type Root } from './read';
 import { schemaFindings } from './validate';
+import { CURRENT_FORMAT, formatOf } from './format';
 
 export interface Finding { level: 'error' | 'warn'; msg: string }
 export interface CheckResult { ok: boolean; findings: Finding[] }
@@ -12,6 +13,9 @@ export function check(v: Root): Finding[] {
   const warn = (msg: string) => f.push({ level: 'warn', msg });
   const m = v.map;
   const dup = (xs: string[], what: string) => { const seen = new Set<string>(); for (const x of xs) { if (seen.has(x)) err(`${what} の重なり: ${x}`); seen.add(x); } };
+  // 形式の版
+  const fmt = formatOf(v.config);
+  if (fmt < CURRENT_FORMAT) warn(`データフォルダの形式の版が古い（${fmt}、今は ${CURRENT_FORMAT}）。chiken migrate --dry-run で変わるものを見て、chiken migrate で移す`);
   // 読むときに見つけた誤り（知らない項目名、id のないノート、n のない知見など）
   for (const i of v.issues) (i.level === 'error' ? err : warn)(i.msg);
   // 値と形は、データの定義（schema/model.ts）で確かめる

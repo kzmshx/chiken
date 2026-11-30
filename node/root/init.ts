@@ -7,7 +7,8 @@ import { LAYOUT } from './read';
 export function initRoot(dir: string, title = 'chiken'): string[] {
   if (fs.existsSync(path.join(dir, LAYOUT.config))) throw new Error(`すでに chiken のデータフォルダがある: ${dir}`);
   const files: Record<string, string> = {
-    [LAYOUT.config]: `name: chiken
+    [LAYOUT.config]: `format: 1
+name: chiken
 title: ${title}
 lead: 拾った知見と、向き合っている課題、次にやるアクションをつないだ地図。
 exports:

@@ -135,6 +135,35 @@ await step('見せる範囲の綴りの誤りは、点検で止め、書き出�
   fs.writeFileSync(p, po);
 });
 
+await step('古い形式（版なし、share、org、audience）を migrate で移せ、dry-run は書かない', () => {
+  const old = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-old-'));
+  fs.cpSync(path.join(REPO, 'test', 'fixtures', 'root'), old, { recursive: true });
+  const y = path.join(old, 'chiken.yaml');
+  fs.writeFileSync(y, [
+    'name: chiken', 'title: 古い形式', 'lead: 古い形式の設定。',
+    'org:', '  title: 古い', '  replace:', '    - [(?i)(?<!日)本人, 参加者]', '  forbid: [private/]',
+    'exports:',
+    '  - {name: all-self, audience: self, title: chiken, problems: all, out: exports/all-self.html}',
+    '  - {name: conf-team, audience: org, title: 組織向け, sources: [conf], problems: all, firsthand: true, out: exports/conf-team.html}', '',
+  ].join('\n'));
+  const p = path.join(old, 'problems', fs.readdirSync(path.join(old, 'problems')).find((f) => f.startsWith('P03'))!);
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('groups: [private]', 'share: self'));
+  const run = (...a: string[]) => execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', old, ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
+  const before = fs.readFileSync(y, 'utf8');
+  run('migrate', '--dry-run');
+  assert.equal(fs.readFileSync(y, 'utf8'), before);
+  run('migrate');
+  const after = fs.readFileSync(y, 'utf8');
+  assert.match(after, /^format: 1/);
+  assert.match(after, /rules:\n  team:/);
+  assert.match(after, /exclude:/);
+  assert.doesNotMatch(after, /audience|^org:/m);
+  assert.match(fs.readFileSync(p, 'utf8'), /groups: \[private\]/);
+  run('check');
+  assert.match(run('migrate'), /最新/);
+  fs.rmSync(old, { recursive: true, force: true });
+});
+
 await step('README の例（examples/acme）は点検を通る', () => {
   execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', path.join(REPO, 'examples', 'acme'), 'check'], { cwd: REPO, stdio: 'pipe' });
 });

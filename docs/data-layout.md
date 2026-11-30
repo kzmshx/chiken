@@ -194,6 +194,7 @@ insights:
 ## 設定（chiken.yaml）
 
 ```yaml
+format: 1                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
 name: chiken
 title: 課題から見る知見          # 課題の側のホームの題
 lead: …
@@ -236,11 +237,12 @@ exports:
 
 ### CLI
 
-`chiken [--root <データフォルダ>] [--json] [--force] <命令>`（clone から動かすときは `pnpm chiken`）。データフォルダは `--root`、環境変数 `CHIKEN_ROOT`、今いるフォルダから上に `chiken.yaml` を探す、の順に決める。書き換える命令は、書き換える前のファイルを `.chiken/history/<日時>/` にバックアップし、書き換えた後に点検し、この書き換えで増えたエラーがあれば戻す（`--force` で残す。もとからあるエラーでは止めない）。書き換えは 1 つずつ流れ（`.chiken/lock`）、戻したときの終了コードは 3。知らないオプションは止める。`new` は `--origin` を省くと `ai`（AI の提案）にするので、自分で出したものは `--origin self` を付ける。ふだんの使い方の一覧は `chiken help`。
+`chiken [--root <データフォルダ>] [--json] [--force] <命令>`（clone から動かすときは `pnpm chiken`）。データフォルダは `--root`、環境変数 `CHIKEN_ROOT`、今いるフォルダから上に `chiken.yaml` を探す、の順に決める。書き換える命令は `--dry-run` で、変わるファイルと行を見せるだけにできる。書き換えるときは、書き換える前のファイルを `.chiken/history/<日時>/` にバックアップし、書き換えた後に点検し、この書き換えで増えたエラーがあれば戻す（`--force` で残す。もとからあるエラーでは止めない）。書き換えは 1 つずつ流れ（`.chiken/lock`）、戻したときの終了コードは 3。知らないオプションは止める。`new` は `--origin` を省くと `ai`（AI の提案）にするので、自分で出したものは `--origin self` を付ける。ふだんの使い方の一覧は `chiken help`。
 
 | 命令 | すること |
 | :- | :- |
 | `init [<フォルダ>] [--title …]` | 新しいデータフォルダの雛形を作る（chiken.yaml・areas.md・空のフォルダ） |
+| `migrate [--dry-run]` | データフォルダの形式を、この chiken の版に移す（下の「形式の版」） |
 | `ls problems [--area …]`・`ls actions [--problem …] [--kind …]`・`ls insights [--problem …] [--source …]`・`ls sources` | 一覧 |
 | `show <ID>` | 1 件の中身と、逆向きを含むつながり |
 | `search <語>` | 名前・文章から探す |
@@ -276,6 +278,14 @@ exports:
 - 根拠の知見がないアクション、「効きそうな理由」のないアクション
 - どの課題にも結ばれていない知見
 - エクスポートの `include`・`exclude` にあるのに、どの項目も持たないグループ（綴りの誤り）
+
+## 形式の版
+
+`chiken.yaml` の `format` が、データフォルダの形式の版である（今は 1。書いていなければ 0 とみなす）。
+
+- 形式を変える版の chiken を入れたら、`chiken migrate --dry-run` で変わるファイルと行を見て、`chiken migrate` で移す。移し替えは 1 版ずつ順に流れ、ほかの書き換えと同じくバックアップを取り、点検でエラーが増えたら戻す
+- 版が古いと点検が知らせる。chiken より新しい版のデータフォルダは読まずに止める（chiken を上げる）
+- 0 から 1 では、版を書き、`share: self` を `groups: [private]` に、`chiken.yaml` の `org` を `rules.team` に、エクスポートの `audience` を `exclude` と `rules` に移す
 
 ## 履歴
 
