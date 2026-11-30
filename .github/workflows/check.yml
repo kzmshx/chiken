@@ -22,7 +22,7 @@ jobs:
       - name: Type check and module boundaries
         run: pnpm lint
       - name: Domain model diagram is up to date
-        run: pnpm diagram && git diff --exit-code docs/domain-model.md docs/architecture.md docs/adr/README.md
+        run: pnpm diagram && git diff --exit-code docs/domain-model.md docs/architecture.md docs/adr/README.md schema/json
       - name: Smoke test on the fixture root
         run: pnpm test
 

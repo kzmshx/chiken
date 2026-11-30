@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
+import { KEYS } from '../../schema/files';
 import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, Summary } from '../../src/types';
 
 export interface RootConfig {
@@ -87,21 +88,8 @@ export const LAYOUT = {
 type Fm = Record<string, unknown>;
 export interface Issue { level: 'error' | 'warn'; msg: string }
 
-// ファイルの種類ごとの項目名（docs/data-layout.md）。ここにない項目は点検で知らせる。
+// ファイルの種類ごとの項目名は schema/files.ts が持つ。ここにない項目は点検で知らせる。
 // 見せる範囲に関わる項目の綴りの誤り（group など）は、隠したいものが出てしまうのでエラーにする
-export const KEYS = {
-  config: ['name', 'title', 'lead', 'linkBase', 'rules', 'exports'],
-  export: ['name', 'title', 'subtitle', 'sources', 'problems', 'firsthand', 'include', 'exclude', 'rules', 'out', 'release', 'contexts', 'start'],
-  rules: ['replace', 'drop', 'forbid', 'lead', 'areaSum', 'priorityText'],
-  areas: ['contexts', 'areas'],
-  context: ['id', 'name', 'sum'],
-  area: ['id', 'name', 'context', 'sum'],
-  problem: ['id', 'area', 'origin', 'before', 'groups', 'session', 'updated'],
-  action: ['id', 'kind', 'origin', 'problem', 'also', 'needs', 'basis', 'groups', 'updated'],
-  collection: ['id', 'kind', 'type', 'name', 'dates', 'days', 'sessionMinutes', 'photos', 'summary', 'url'],
-  source: ['id', 'medium', 'taken', 'type', 'title', 'org', 'who', 'date', 'day', 'time', 'url', 'slides', 'sum', 'take', 'notes', 'points', 'insights', 'groups'],
-  insight: ['n', 'text', 'kind', 'author', 'who', 'problems', 'verify', 'groups'],
-} as const;
 const SENSITIVE = ['groups', 'include', 'exclude', 'rules'];
 // ノートを書くほかの道具（Obsidian など）がよく使う項目。chiken は読まずにそのまま残し、知らせもしない
 const PASSTHROUGH = ['tags', 'aliases', 'summary', 'date', 'created', 'cssclasses', 'publish'];
@@ -119,7 +107,7 @@ function nearSensitive(k: string): string | undefined {
 export function unknownKeys(o: unknown, kind: keyof typeof KEYS, where: string, issues: Issue[]) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return;
   for (const k of Object.keys(o)) {
-    if ((KEYS[kind] as readonly string[]).includes(k)) continue;
+    if (KEYS[kind].includes(k)) continue;
     if (NOTE_KINDS.includes(kind) && PASSTHROUGH.includes(k)) continue;
     const near = nearSensitive(k);
     if (near || kind === 'export' || kind === 'rules') issues.push({ level: 'error', msg: `${where}: 知らない項目 ${k}${near ? `（${near} の綴りの誤りなら、隠すつもりのものが出てしまう）` : ''}` });
@@ -274,7 +262,7 @@ export function readRoot(root: string): Root {
     const src: InsightSource = { id: sid, label: String(fm.org ?? (isSession ? short : fm.title ?? short)), medium: medium as InsightSource['medium'] };
     if (isSession) src.session = sid;
     if (b) src.collection = String(b[1].id);
-    if (medium === 'note' && fm.type) src.noteType = String(fm.type);
+    if (medium === 'note' && fm.type) src.noteType = String(fm.type) as InsightSource['noteType'];
     if (fm.taken) src.taken = String(fm.taken) as InsightSource['taken'];
     if (fm.date) src.date = String(fm.date);
     if (!isSession) {

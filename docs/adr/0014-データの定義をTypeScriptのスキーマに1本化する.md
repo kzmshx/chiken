@@ -10,7 +10,7 @@ components:
 
 # データの定義を TypeScript のスキーマに 1 本化し、CUE をやめる
 
-0.2 で入れる。[ADR-0006](0006-ドメインモデルをCUEで定義する.md) を置き換える。
+0.1.5 で入れた。[ADR-0006](0006-ドメインモデルをCUEで定義する.md) を置き換える。
 
 ## 背景と問題
 
@@ -25,7 +25,8 @@ components:
   - JSON Schema（エディタの frontmatter の補完と警告、ほかの道具とスキルが読む形）
   - ドメインモデルの図と用語の表（日本語の名前はスキーマの説明として持つ）
 - ファイルをまたぐ決まり（参照の切れ、前後の輪）は `check.ts` に置く
-- `schema/*.cue` と mise の CUE は外す
+- `schema/*.cue` は外す。構造のモデル（`architecture/*.cue`、`pnpm arch`）は開発の道具なので CUE のまま残し、mise の CUE もそのために残す
+- 定義は `schema/model.ts`（地図）、`schema/files.ts`（データフォルダの各ファイルの項目）、`schema/vocab.ts`（決まった値の一覧。画面も使うので zod を読まない）に分ける。JSON Schema は `schema/json/` に書き出し、npm のパッケージにも入れる
 
 ## 検討した案
 
@@ -36,4 +37,5 @@ components:
 
 - 検査・型・JSON Schema・図が 1 つの定義から出るので、ずれない
 - `schema/model.cue`・`check.cue`・図を作る道具（`tools/diagram.ts`）の作り直しが要る
-- 組織向けの zip に入れていた `model.cue` は、JSON Schema に置き換える
+- zip に入れていた `model.cue` は、JSON Schema（`data/schema.json`）に置き換えた
+- 点検の値と形のメッセージは、定義の日本語の名前と説明から作る（例: 「インプット conf/talk1 の受け取り方（taken）の値が違う: liev（live / watched / read / skimmed）」）

@@ -2,7 +2,7 @@
 //
 //   pnpm chiken --root <データフォルダ> build [<エクスポートの名前>]
 //
-// データフォルダは Markdown だけで、地図（MapData）はここで組み立てる（node/root/read.ts）。組み立てたものは cue vet で検査する。
+// データフォルダは Markdown だけで、地図（MapData）はここで組み立てる（node/root/read.ts）。書き出す前に点検（node/root/check.ts）を通す。
 // 会場の写真はまとまりごとに撮影時刻でセッションに割り当て、縮小画像と大きい画像を写真のフォルダの thumbs/ に書いて、HTML からの相対パスで読む。
 // release を持つエクスポートは、zip の中身（レポート・index.html・写真）を .cache/report-<名前>/ に書く（ADR-0010）。
 
@@ -12,8 +12,7 @@ import { writeReport } from './report';
 import type { Payload } from '../../src/types';
 import { readRoot } from '../root/read';
 import { check } from '../root/check';
-import { vetMap } from '../lib/cue';
-import { CACHE, REPO } from '../lib/paths';
+import { CACHE } from '../lib/paths';
 import { leaked } from './scope';
 import { makePayload } from './payload';
 import { preparePhotos } from './photos';
@@ -44,7 +43,6 @@ export async function buildExports(root: string, only?: string) {
   // 点検でエラーのあるデータフォルダは書き出さない（隠すつもりのものが出たり、壊れた地図になったりする）
   const errors = check(v).filter((f) => f.level === 'error');
   if (errors.length) throw new Error(`点検でエラーがあるので書き出さない（chiken check で見る）:\n${errors.slice(0, 10).map((f) => `  ${f.msg}`).join('\n')}${errors.length > 10 ? `\n  ほか ${errors.length - 10} 件` : ''}`);
-  vetMap(v.map);
   const photoOf = await preparePhotos(v);
 
   const targets = v.config.exports.filter((x) => !only || x.name === only);
@@ -68,7 +66,7 @@ export async function buildExports(root: string, only?: string) {
     if (e.release) {
       // zip の中身: レポートと index.html と写真。写真は assets/ の下に写し、HTML の中のパスをそこへ向ける
       const dir = path.join(CACHE, `report-${e.name}`);
-      writeReport(dir, { ...m, flow: undefined, sessions: m.sessions.map(({ photos: _p, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])), fs.readFileSync(path.join(REPO, 'schema', 'model.cue'), 'utf8'));
+      writeReport(dir, { ...m, flow: undefined, sessions: m.sessions.map(({ photos: _p, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])));
       const text = fs.readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith('.md') || String(f).endsWith('.json')).map((f) => fs.readFileSync(path.join(dir, String(f)), 'utf8')).join('\n');
       const leak = leaked(forbid, text);
       if (leak.length) throw new Error(`止める語がレポートに残っている（${e.name}）: ${leak.join(', ')}`);

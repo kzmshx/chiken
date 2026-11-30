@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "area": {
+      "type": "string"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "self",
+        "ai"
+      ],
+      "description": "自分（self）か AI の提案（ai）か"
+    },
+    "before": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pre",
+              "ease",
+              "same"
+            ],
+            "description": "前提になる（pre）・進めると楽になる（ease）・似た構造（same）"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "description": "英小文字・数字・ハイフン"
+      }
+    },
+    "session": {
+      "type": "string"
+    },
+    "updated": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "area",
+    "origin"
+  ],
+  "additionalProperties": false,
+  "title": "課題のノートの frontmatter"
+}

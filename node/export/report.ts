@@ -4,11 +4,13 @@
 //   sessions/<id>.md   セッションごと（知見と、それぞれが手がかりになる課題）
 //   problems/<id>.md   課題ごと（今の状態・つながり・アクション・手がかりになる知見）
 //   actions/<id>.md    アクションごと（確かめること・終わりの条件・根拠の知見）
-//   data/map.json      同じ中身の構造化データ。形は data/model.cue
+//   data/map.json      同じ中身の構造化データ。形は data/schema.json（JSON Schema）
 //
 // 範囲と規則を当てた中身（scope.ts の redact を通したもの）を渡す。
 
 import fs from 'node:fs';
+import { z } from 'zod';
+import { MapData as MapSchema } from '../../schema/model';
 import path from 'node:path';
 import type { Action, Insight, MapData, Summary } from '../../src/types';
 
@@ -18,7 +20,7 @@ const ALINK = { pre: '前に要る', alt: 'どちらか' } as const;
 const ORIGIN = { self: '自分が感じている', ai: 'AI の提案' } as const;
 const AUTHOR = { self: '参加者', external: '登壇・資料・記事', ai: 'AI の提案' } as const;
 
-export function writeReport(out: string, d: MapData, summaries: Summary[], modelCue: string) {
+export function writeReport(out: string, d: MapData, summaries: Summary[]) {
   fs.rmSync(out, { recursive: true, force: true });
   for (const sub of ['sessions', 'problems', 'actions', 'data']) fs.mkdirSync(path.join(out, sub), { recursive: true });
   const P = new Map(d.problems.map((p) => [p.id, p]));
@@ -96,7 +98,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], model
   for (const p of d.problems) fs.writeFileSync(path.join(out, 'problems', `${p.id}.md`), problemMd(p.id));
   for (const a of d.actions) fs.writeFileSync(path.join(out, 'actions', `${a.id}.md`), actionMd(a));
   fs.writeFileSync(path.join(out, 'data', 'map.json'), JSON.stringify(d, null, 1));
-  fs.writeFileSync(path.join(out, 'data', 'model.cue'), modelCue);
+  fs.writeFileSync(path.join(out, 'data', 'schema.json'), JSON.stringify(z.toJSONSchema(MapSchema, { unrepresentable: 'any' }), null, 1));
 
   const summaryMd = summaries.flatMap((summary) => [`## ${summary.title}`, '', summary.lead, '', ...summary.themes.flatMap((t) => [`### ${t.name}`, '', t.sum, '', ...t.items.map((c) => `- **${c.name}** : ${c.sum}`), ''])]);
   const report = [
@@ -105,7 +107,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], model
     '## このレポートの読み方', '',
     '- 受け取ったインプット（イベントの登壇、記事など）の知見を、課題に結び付けたもの',
     '- 「AI の提案」と書いた課題・アクション・つながりは、記録を突き合わせて AI が挙げたもので、まだ検討していない',
-    '- 同じ中身を、セッション・課題・アクションごとのファイル（sessions/・problems/・actions/）と、構造化データ（data/map.json、形は data/model.cue）でも置いている', '',
+    '- 同じ中身を、セッション・課題・アクションごとのファイル（sessions/・problems/・actions/）と、構造化データ（data/map.json、形は data/schema.json）でも置いている', '',
     ...summaryMd,
     '## 課題', '',
     ...d.problemAreas.flatMap((ar) => [`### ${ar.name}`, '', ar.sum, '', ...d.problems.filter((p) => p.area === ar.id).map((p) => problemMd(p.id, '####')), '']),
@@ -122,7 +124,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], model
     '- `index.html` : 人が読むための地図（ブラウザで開く）',
     '- `report.md` : 全部を 1 本にまとめたレポート。AI に読ませるならまずこれ',
     '- `sessions/` `problems/` `actions/` : セッション・課題・アクションごとの Markdown',
-    '- `data/map.json` : 同じ中身の構造化データ（形は `data/model.cue`）', '',
+    '- `data/map.json` : 同じ中身の構造化データ（形は `data/schema.json` の JSON Schema）', '',
     'AI に渡すときの例: 「report.md を読んで、P03 に関係する知見と、試せるアクションを説明して」', '',
   ].join('\n'));
 }

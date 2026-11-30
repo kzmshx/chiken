@@ -1,6 +1,6 @@
 # データフォルダの構造
 
-chiken が読み書きするデータフォルダ（root）の決まり。語の意味は [glossary.md](glossary.md)、型の正本は [schema/model.cue](../schema/model.cue)、判断の理由は [ADR-0002](adr/0002-データは決まった構造のMarkdownのフォルダに置く.md) と [ADR-0005](adr/0005-インプットを媒体とまとまりと受け取り方で持つ.md)。ここはファイルの置き方と書き方を決める。
+chiken が読み書きするデータフォルダ（root）の決まり。語の意味は [glossary.md](glossary.md)、型の正本は [schema/model.ts](../schema/model.ts) と [schema/files.ts](../schema/files.ts)（JSON Schema は [schema/json/](../schema/json)）、判断の理由は [ADR-0002](adr/0002-データは決まった構造のMarkdownのフォルダに置く.md) と [ADR-0005](adr/0005-インプットを媒体とまとまりと受け取り方で持つ.md)。ここはファイルの置き方と書き方を決める。
 
 データフォルダは、決まった構造を持つ Markdown のフォルダである。どこに置いてもよく、どのエディタで直してもよい。chiken はデータフォルダを読んで地図を組み立て、HTML と zip を書き出す。例は [examples/acme](../examples/acme) にある（テストに使う最小の例は [test/fixtures/root](../test/fixtures/root)）。
 
@@ -268,7 +268,7 @@ exports:
 - 値の誤り（種類・出どころ・書き手・グループの名前）
 - 今は使わない項目（`share`、エクスポートの `audience`、`chiken.yaml` の `org`）と、ない規則を指すエクスポート
 - 前後のつながりの輪（課題どうし、アクションどうし）
-- schema/model.cue と check.cue に合わないもの
+- データの定義（schema/model.ts）に合わない値と形（ID の形、決まった値、空でないはずの項目）
 
 警告（知らせるだけ）:
 

@@ -92,8 +92,7 @@ export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { fo
     // 点検そのものが投げたとき（書き換えでデータフォルダが読めなくなったときなど）も戻す
     try { c = runCheck(root); } catch (e) { tx.rollback(); throw e; }
     const introduced = c.findings.filter((f) => f.level === 'error' && !had.has(key(f)));
-    const schemaNew = !!c.schema && !before.schema;
-    const bad = introduced.length > 0 || schemaNew;
+    const bad = introduced.length > 0;
     const rolledBack = bad && !opts.force;
     if (rolledBack) tx.rollback();
     return { result, check: bad ? c : null, rolledBack, history: tx.historyDir, introduced };

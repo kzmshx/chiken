@@ -1,6 +1,6 @@
 # ドメインモデル
 
-chiken が扱うものと、そのつながり。定義の正は [schema/model.cue](../schema/model.cue) で、下の図・用語・値の決まりは `pnpm diagram` がそこから書き出す。データフォルダから組み立てた地図は [schema/check.cue](../schema/check.cue) の決まりで参照の切れを検査する。ファイルとしての置き方は [data-layout.md](data-layout.md)。
+chiken が扱うものと、そのつながり。定義の正本は [schema/model.ts](../schema/model.ts)（zod）で、下の図・用語・値の決まりと JSON Schema は `pnpm diagram` がそこから書き出す。ファイルをまたぐ決まり（参照の切れ、前後の輪）は点検（node/root/check.ts）が確かめる。ファイルとしての置き方は [data-layout.md](data-layout.md)。
 
 <!-- generated:start（pnpm diagram が書く。手で直さない） -->
 
@@ -117,15 +117,15 @@ classDiagram
 
 | もの | 項目 | 値 | 意味 |
 | :- | :- | :- | :- |
-| 課題 | 出どころ | `self` / `ai` | 出どころ: 自分が感じたもの（self）か、AI の提案（ai）か |
+| 課題 | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
 | 課題のつながり | 種類 | `pre` / `ease` / `same` | 前提になる（pre）・進めると楽になる（ease）・似た構造（same） |
-| インプット | 媒体 | `talk` / `article` / `video` / `podcast` / `book` / `paper` / `doc` / `note` | 媒体と受け取り方（src/model/source.ts）。画面の並びの区分は、こことメモの種別から決める |
-| インプット | 受け取り方 | `live` / `watched` / `read` / `skimmed` |  |
-| インプット | メモの種別 | `research` / `plan` / `record` | メモ（note）の種別 |
+| インプット | 媒体 | `talk` / `article` / `video` / `podcast` / `book` / `paper` / `doc` / `note` | 登壇（talk）・記事（article）・動画（video）・ポッドキャスト（podcast）・本（book）・論文（paper）・組織の文書（doc）・メモ（note） |
+| インプット | 受け取り方 | `live` / `watched` / `read` / `skimmed` | その場で聴いた（live）・録画を観た（watched）・全文を読んだ（read）・資料や要約だけ（skimmed） |
+| インプット | メモの種別 | `research` / `plan` / `record` | 調べたこと（research）・構想のメモ（plan）・記録（record） |
 | 知見 | 種類 | `fact` / `impression` | 事実（fact）か所感（impression）か |
-| 知見 | 書き手 | `self` / `external` / `ai` | 書き手: 自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai） |
+| 知見 | 書き手 | `self` / `external` / `ai` | 自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai） |
 | アクション | 種類 | `study` / `try` / `change` | 踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える） |
-| アクション | 出どころ | `self` / `ai` | 出どころ: 自分が感じたもの（self）か、AI の提案（ai）か |
+| アクション | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
 | アクションのつながり | 種類 | `pre` / `alt` | 前に要る（pre）・どちらか（alt）。alt は向きを持たない |
 
 <!-- generated:end -->

@@ -48,7 +48,7 @@ my-map/
 
 ## 開発
 
-clone して動かすときは、[mise](https://mise.jdx.dev/)（Node と CUE を入れる）と pnpm を使います。決まりは [CONTRIBUTING.md](CONTRIBUTING.md)、構成は [CLAUDE.md](CLAUDE.md) にあります。
+clone して動かすときは、[mise](https://mise.jdx.dev/)（Node と、構造のモデルの検査に使う CUE を入れる）と pnpm を使います。決まりは [CONTRIBUTING.md](CONTRIBUTING.md)、構成は [CLAUDE.md](CLAUDE.md) にあります。
 
 ```sh
 mise install && pnpm install

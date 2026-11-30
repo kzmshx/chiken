@@ -69,7 +69,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
         if (!ALLOWED.includes(op)) return send(res, 400, { error: `使えない命令: ${op}` });
         const fn = ops[op] as (...a: unknown[]) => unknown;
         const r = transact(root, (tx, v) => fn(tx, v, ...args));
-        const errors = r.check ? [...r.introduced.map((x) => x.msg), ...(r.check.schema && !r.introduced.length ? [r.check.schema] : [])] : [];
+        const errors = r.introduced.map((x) => x.msg);
         console.log(`${op} ${JSON.stringify(args)} → ${r.rolledBack ? '戻した' : '書いた'}`);
         return send(res, r.rolledBack ? 409 : 200, { ok: !r.rolledBack, result: r.result, errors });
       }
