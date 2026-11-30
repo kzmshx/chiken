@@ -18,7 +18,8 @@ function editFm(tx: Tx, v: Root, id: string, fn: (fm: Fm) => void) {
   const file = v.files.get(id) ?? fail(`見つからない: ${id}`);
   const { fm, body } = readMd(file);
   fn(fm);
-  fm.updated = today();
+  const k = kindOf(v, id);
+  if (k === 'problem' || k === 'action') fm.updated = today();
   tx.writeMd(file, fm, body);
   return file;
 }
@@ -68,8 +69,17 @@ export const ops = {
   },
   // frontmatter の 1 項目を変える。文章は本文で直すので、ここでは扱わない
   set(tx: Tx, v: Root, id: string, field: string, value: string | string[] | undefined) {
-    const allowed = ['kind', 'area', 'origin', 'problem', 'groups', 'also', 'basis', 'session'];
-    if (!allowed.includes(field)) fail(`変えられる項目: ${allowed.join(', ')}（文章は本文で直す。知見は insight set、知見と課題は tag）`);
+    // 変えられる項目は種類ごとに決める（課題に kind を書くような誤りを入れない）
+    const k = v.collections.some((c) => c.id === id) ? 'collection' : kindOf(v, id);
+    const ALLOWED: Record<string, string[]> = {
+      problem: ['area', 'origin', 'groups', 'session'],
+      action: ['kind', 'origin', 'problem', 'also', 'basis', 'groups'],
+      source: ['groups'],
+    };
+    if (!k) fail(`見つからない: ${id}`);
+    if (k === 'insight') fail(`知見の項目は insight set で変える: ${id}`);
+    const allowed = ALLOWED[k as string] ?? [];
+    if (!allowed.includes(field)) fail(allowed.length ? `${id} で変えられる項目: ${allowed.join(', ')}（文章は本文で直す。知見と課題は tag）` : `${id}（${k}）は set で変えられない。ファイルを直接直す`);
     editFm(tx, v, id, (fm) => { fm[field] = Array.isArray(value) ? (value.length ? value : undefined) : value || undefined; });
     return { id, field, value };
   },
@@ -100,12 +110,16 @@ export const ops = {
     if (a.medium !== 'note' && !a.taken) fail(`--taken が要る（${Object.keys(TAKEN).join(', ')}）`);
     if (a.taken && !(a.taken in TAKEN)) fail(`受け取り方の値: ${Object.keys(TAKEN).join(', ')}`);
     if (a.day && !a.collection) fail('--day はまとまり（イベント）の中の登壇だけ');
-    if (a.date && !/^\d{4}-\d{2}-\d{2}$/.test(a.date)) fail('日付は YYYY-MM-DD');
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id は英小文字と数字とハイフン: ${a.id}`);
+    if (a.date && !(/^\d{4}-\d{2}-\d{2}$/.test(a.date) && !Number.isNaN(Date.parse(a.date)))) fail(`日付は YYYY-MM-DD: ${a.date}`);
+    if (a.time && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(a.time)) fail(`時刻は HH:MM: ${a.time}`);
+    if (a.day && !/^[1-9]\d*$/.test(a.day)) fail(`--day は 1 以上の数: ${a.day}`);
     let file: string;
     let id: string;
     const name = `${safeName(a.file ?? a.title)}.md`;
     if (a.collection) {
       const b = v.collections.find((x) => x.id === a.collection) ?? fail(`まとまりがない: ${a.collection}（使えるまとまり: ${v.collections.map((x) => x.id).join(', ') || 'なし'}）`);
+      if (a.day && b.days && !(a.day in b.days)) fail(`${b.id} に ${a.day} 日目がない（_index.md の days: ${Object.keys(b.days).join(', ')}）`);
       id = `${b.id}/${a.id}`;
       file = path.join(v.root, b.dir, a.medium === 'note' ? 'notes' : '', name);
     } else {
@@ -160,6 +174,7 @@ export const ops = {
   },
   // 同じインプットの中で重なる知見を 1 件にまとめる。drop の課題を keep に足し、drop を根拠にしていたアクションを keep に付け替えて、drop を消す
   merge(tx: Tx, v: Root, keep: string, drop: string) {
+    if (keep === drop) fail('残す知見と消す知見が同じ');
     if (keep.split('#')[0] !== drop.split('#')[0]) fail('まとめられるのは同じインプットの知見だけ');
     const d = v.map.insights.find((i) => i.id === drop) ?? fail(`知見がない: ${drop}`);
     ops.tag(tx, v, keep, d.problems);

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { writeReport } from './report';
 import type { Payload } from '../../src/types';
 import { readRoot } from '../root/read';
+import { check } from '../root/check';
 import { vetMap } from '../lib/cue';
 import { CACHE, REPO } from '../lib/paths';
 import { leaked } from './scope';
@@ -40,6 +41,9 @@ async function buildOne(payload: Payload, name: string, outFile: string, forbid:
 export async function buildExports(root: string, only?: string) {
   if (!fs.existsSync(path.join(root, 'chiken.yaml'))) throw new Error(`chiken.yaml がない。chiken のデータフォルダを渡す: ${root}`);
   const v = readRoot(root);
+  // 点検でエラーのあるデータフォルダは書き出さない（隠すつもりのものが出たり、壊れた地図になったりする）
+  const errors = check(v).filter((f) => f.level === 'error');
+  if (errors.length) throw new Error(`点検でエラーがあるので書き出さない（chiken check で見る）:\n${errors.slice(0, 10).map((f) => `  ${f.msg}`).join('\n')}${errors.length > 10 ? `\n  ほか ${errors.length - 10} 件` : ''}`);
   vetMap(v.map);
   const photoOf = await preparePhotos(v);
 

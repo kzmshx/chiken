@@ -99,6 +99,42 @@ await step('エクスポートができ、規則とグループを当てたエ�
   }
 });
 
+await step('同じノートに同時に知見を足しても、どれも消えない', async () => {
+  const run = (t: string) => new Promise<void>((ok, ng) => {
+    const p = spawn('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'insight', 'add', 'conf/talk2', '--text', t, '--kind', 'fact', '--author', 'external'], { cwd: REPO, stdio: 'ignore' });
+    p.on('exit', (c) => (c === 0 ? ok() : ng(new Error(`exit ${c}`))));
+  });
+  await Promise.all(['並行1', '並行2', '並行3'].map(run));
+  const ins = json('ls', 'insights', '--source', 'conf/talk2') as { text: string }[];
+  for (const t of ['並行1', '並行2', '並行3']) assert.ok(ins.some((i) => i.text === t), t);
+});
+
+await step('誤りを黙って受け流さない', () => {
+  assert.equal(cli('merge', 'conf/talk1#1', 'conf/talk1#1').ok, false);
+  assert.equal(cli('set', 'P01', 'kind', 'try').ok, false);
+  assert.equal(cli('rm', 'P01', 'P02').ok, false);
+  assert.equal(cli('nosuchcommand').ok, false);
+  assert.equal(cli('source', 'add', 'article', '--id', 'Bad Id', '--title', 't', '--taken', 'read').ok, false);
+  assert.equal(cli('source', 'add', 'article', '--id', 'ok', '--title', 't', '--taken', 'read', '--date', '2026-13-45').ok, false);
+  assert.match(cli('--version').out, /^\d+\.\d+\.\d+/);
+});
+
+await step('見せる範囲の綴りの誤りは、点検で止め、書き出さない', () => {
+  const y = path.join(root, 'chiken.yaml');
+  const orig = fs.readFileSync(y, 'utf8');
+  fs.writeFileSync(y, orig.replace('exclude: [private]', 'exlude: [private]'));
+  assert.equal(cli('check').ok, false);
+  assert.equal(cli('build').ok, false);
+  fs.writeFileSync(y, orig);
+  const p = path.join(root, 'problems', fs.readdirSync(path.join(root, 'problems')).find((f) => f.startsWith('P03'))!);
+  const po = fs.readFileSync(p, 'utf8');
+  fs.writeFileSync(p, po.replace('groups: [private]', 'group: [private]'));
+  assert.equal(cli('check').ok, false);
+  // もとからあるエラーでは、関係のない書き換えを止めない
+  assert.ok(cli('tag', 'conf/talk1#1', 'P02').ok);
+  fs.writeFileSync(p, po);
+});
+
 await step('README の例（examples/acme）は点検を通る', () => {
   execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', path.join(REPO, 'examples', 'acme'), 'check'], { cwd: REPO, stdio: 'pipe' });
 });

@@ -48,7 +48,7 @@ chiken が読み書きするデータフォルダ（root）の決まり。語の
 
 ## ファイルの中身
 
-frontmatter には機械が読む項目だけを置き、人が読む文章は本文に置く。本文の決まった見出しは chiken が読む。
+frontmatter には機械が読む項目だけを置き、人が読む文章は本文に置く。本文の決まった見出しは chiken が読む。このページにない項目は点検で警告する。ただし、ノートを書くほかの道具がよく使う項目（`tags`・`aliases`・`summary`・`date`・`created`・`cssclasses`・`publish`）は、読まずにそのまま残し、警告もしない。見せる範囲に関わる項目（`groups`・`include`・`exclude`・`rules`）に似た綴りと、`chiken.yaml` の `exports`・`rules` の中の知らない項目はエラーにする（隠すつもりのものが出てしまうため）。
 
 ### areas.md
 
@@ -139,6 +139,7 @@ dates: [2026-01-08, 2026-01-09]
 days: {"1": 2026-01-08, "2": 2026-01-09}   # 何日目がいつか（登壇の day と、写真の割り当てに使う）
 sessionMinutes: 45        # 登壇の長さ（写真の割り当てに使う）
 photos: assets            # 写真のフォルダ（任意）。撮影時刻で登壇に割り当てる
+url: https://…            # イベントのページ（任意）
 summary:                  # まとめ（任意）。ホームと zip のレポートに出る
   title: Example Conf で学んだこと
   lead: …
@@ -235,7 +236,7 @@ exports:
 
 ### CLI
 
-`chiken [--root <データフォルダ>] [--json] [--force] <命令>`（clone から動かすときは `pnpm chiken`）。データフォルダは `--root`、環境変数 `CHIKEN_ROOT`、今いるフォルダから上に `chiken.yaml` を探す、の順に決める。書き換える命令は、書き換える前のファイルを `.chiken/history/<日時>/` にバックアップし、書き換えた後に点検し、エラーなら戻す（`--force` で残す）。知らないオプションは止める。`new` は `--origin` を省くと `ai`（AI の提案）にするので、自分で出したものは `--origin self` を付ける。ふだんの使い方の一覧は `chiken help`。
+`chiken [--root <データフォルダ>] [--json] [--force] <命令>`（clone から動かすときは `pnpm chiken`）。データフォルダは `--root`、環境変数 `CHIKEN_ROOT`、今いるフォルダから上に `chiken.yaml` を探す、の順に決める。書き換える命令は、書き換える前のファイルを `.chiken/history/<日時>/` にバックアップし、書き換えた後に点検し、この書き換えで増えたエラーがあれば戻す（`--force` で残す。もとからあるエラーでは止めない）。書き換えは 1 つずつ流れ（`.chiken/lock`）、戻したときの終了コードは 3。知らないオプションは止める。`new` は `--origin` を省くと `ai`（AI の提案）にするので、自分で出したものは `--origin self` を付ける。ふだんの使い方の一覧は `chiken help`。
 
 | 命令 | すること |
 | :- | :- |

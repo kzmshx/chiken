@@ -1,5 +1,5 @@
 // CUE の呼び出し。cue が PATH になければ mise から呼ぶ。データフォルダから組み立てた地図を schema で検査する。
-// cue がない環境（npm で入れただけ）では schema の検査を飛ばす。chiken check の点検（node/root/check.ts）は cue なしで動く
+// cue がない環境（npm で入れただけ）では schema の検査を飛ばす。値と形の決まりは点検（node/root/check.ts）も確かめるので、結果は変わらない
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -33,20 +33,19 @@ export function cue(args: string[]): string {
 
 // 組み立てた地図を schema/model.cue と check.cue で検査する（形・値・参照の切れ）。
 // 詳細の Markdown（doc）と図の座標（flow）は schema の項目ではないので外して渡す
-let warned = false;
-
 export function vetMap(map: MapData) {
-  const file = path.join(CACHE, 'map.json');
-  fs.mkdirSync(path.dirname(file), { recursive: true });
+  // 実行ごとに別の一時ファイルにする（同時に動くほかのプロセスと取り違えない）
+  fs.mkdirSync(CACHE, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(CACHE, 'vet-'));
+  const file = path.join(dir, 'map.json');
   fs.writeFileSync(file, JSON.stringify({ ...map, flow: undefined, actions: map.actions.map(({ doc: _d, ...a }) => a) }));
   try {
     cue(['vet', '-c', './schema/model.cue', './schema/check.cue', file, '-d', '#Checked']);
   } catch (e) {
-    if (e instanceof NoCue) {
-      if (!warned) console.error('cue がないので、schema の検査（cue vet）は飛ばした。入れるなら https://cuelang.org/docs/introduction/installation/');
-      warned = true;
-      return;
-    }
+    // cue がなくても点検（check.ts）は同じ決まりを確かめるので、ここは飛ばしてよい
+    if (e instanceof NoCue) return;
     throw new Error(`データフォルダから組み立てた地図が schema に合わない:\n${(e as Error).message}`);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 }
