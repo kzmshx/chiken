@@ -7,6 +7,7 @@ import path from 'node:path';
 import YAML from 'yaml';
 import { runCheck, type CheckResult } from './check';
 import { readRoot, type Root } from './read';
+import { ChikenError } from './errors';
 
 // 短い文字列や数だけの並びは 1 行に書く
 export function toYaml(o: unknown): string {
@@ -52,6 +53,8 @@ export class Tx {
   }
   // 中身をそのまま書く（名前を変えたときの wiki リンクの張り替え、chiken.yaml の書き換え、writeMd の下）
   writeRaw(file: string, text: string) {
+    // 中身が変わらない書き換えは書かない（同じ命令を繰り返しても changed: false になる）
+    if (fs.existsSync(file) && this.read(file) === text) return;
     if (this.dryRun) return this.plan(file, text);
     this.backup(file);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -84,7 +87,7 @@ function lock(root: string): () => void {
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
       try { if (Date.now() - fs.statSync(file).mtimeMs > 60_000) { fs.rmSync(file, { force: true }); continue; } } catch { continue; }
-      if (Date.now() > until) throw new Error(`ほかの書き換えが終わらない（${path.relative(root, file)}）。止まったプロセスの残りなら消す`);
+      if (Date.now() > until) throw new ChikenError('conflict', `ほかの書き換えが終わらない（${path.relative(root, file)}）。止まったプロセスの残りなら消す`);
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
     }
   }
@@ -94,19 +97,19 @@ const key = (f: CheckResult['findings'][number]) => f.msg;
 
 // 書き換えを 1 回のトランザクションとして流す。書き換えで増えたエラーがあれば戻す（force なら残す）。
 // 書き換える前からあったエラー（手で直したファイルの誤りなど）では、関係のない書き換えを止めない
-export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { force?: boolean; dryRun?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; history: string; introduced: CheckResult['findings']; planned: Tx['planned'] } {
+export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { force?: boolean; dryRun?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; changed: boolean; history: string; introduced: CheckResult['findings']; planned: Tx['planned'] } {
   const release = lock(root);
   try {
     const tx = new Tx(root, !!opts.dryRun);
     if (opts.dryRun) {
       const result = fn(tx, readRoot(root));
-      return { result, check: null, rolledBack: false, history: '', introduced: [], planned: tx.planned };
+      return { result, check: null, rolledBack: false, changed: tx.planned.length > 0, history: '', introduced: [], planned: tx.planned };
     }
     const before = runCheck(root);
     const had = new Set(before.findings.filter((f) => f.level === 'error').map(key));
     let result: R;
     try { result = fn(tx, readRoot(root)); } catch (e) { tx.rollback(); throw e; }
-    if (!tx.touched) return { result, check: null, rolledBack: false, history: tx.historyDir, introduced: [], planned: [] };
+    if (!tx.touched) return { result, check: null, rolledBack: false, changed: false, history: tx.historyDir, introduced: [], planned: [] };
     let c: CheckResult;
     // 点検そのものが投げたとき（書き換えでデータフォルダが読めなくなったときなど）も戻す
     try { c = runCheck(root); } catch (e) { tx.rollback(); throw e; }
@@ -114,7 +117,7 @@ export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { fo
     const bad = introduced.length > 0;
     const rolledBack = bad && !opts.force;
     if (rolledBack) tx.rollback();
-    return { result, check: bad ? c : null, rolledBack, history: tx.historyDir, introduced, planned: [] };
+    return { result, check: bad ? c : null, rolledBack, changed: !rolledBack, history: tx.historyDir, introduced, planned: [] };
   } finally {
     release();
   }

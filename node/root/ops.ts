@@ -8,7 +8,7 @@ import { At } from '../../schema/model';
 import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, readMd, type Root } from './read';
 import type { Tx } from './tx';
 
-const fail = (msg: string): never => { throw new Error(msg); };
+import { fail, notFound } from './errors';
 const today = () => new Date().toISOString().slice(0, 10);
 
 type Fm = Record<string, unknown>;
@@ -17,7 +17,7 @@ export const safeName = (name: string) => name.replace(/[\\/:*?"<>|#^[\]]/g, '�
 export const kindOf = (v: Root, id: string) => (v.map.problems.some((p) => p.id === id) ? 'problem' : v.map.actions.some((a) => a.id === id) ? 'action' : v.map.insights.some((i) => i.id === id) ? 'insight' : v.files.has(id) ? 'source' : undefined);
 
 function editFm(tx: Tx, v: Root, id: string, fn: (fm: Fm) => void) {
-  const file = v.files.get(id) ?? fail(`見つからない: ${id}`);
+  const file = v.files.get(id) ?? notFound(`見つからない: ${id}`);
   const { fm, body } = readMd(file);
   fn(fm);
   const k = kindOf(v, id);
@@ -29,10 +29,10 @@ function editFm(tx: Tx, v: Root, id: string, fn: (fm: Fm) => void) {
 function editInsight(tx: Tx, v: Root, ref: string, fn: (it: Fm, list: Fm[]) => void) {
   const [sid, n] = ref.split('#');
   if (!n) fail(`知見は <インプットの ID>#<n> で指す（例: conf/talk1#1）: ${ref}`);
-  const file = v.files.get(sid) ?? fail(`インプットがない: ${sid}（まとまりの中のインプットは <まとまり>/<短い名前>）`);
+  const file = v.files.get(sid) ?? notFound(`インプットがない: ${sid}（まとまりの中のインプットは <まとまり>/<短い名前>）`);
   const { fm, body } = readMd(file);
   const list = (fm.insights as Fm[] | undefined) ?? [];
-  const it = list.find((x) => String(x.n) === n) ?? fail(`知見がない: ${ref}`);
+  const it = list.find((x) => String(x.n) === n) ?? notFound(`知見がない: ${ref}`);
   fn(it, list);
   fm.insights = list;
   tx.writeMd(file, fm, body);
@@ -76,12 +76,15 @@ export const ops = {
     const ALLOWED: Record<string, string[]> = {
       problem: ['area', 'origin', 'status', 'groups', 'found'],
       action: ['kind', 'origin', 'status', 'problem', 'also', 'basis', 'groups'],
-      source: ['groups'],
+      source: ['groups', 'at', 'taken_at', 'taken', 'title', 'org', 'who', 'url', 'action'],
     };
-    if (!k) fail(`見つからない: ${id}`);
+    if (!k) notFound(`見つからない: ${id}`);
     if (k === 'insight') fail(`知見の項目は insight set で変える: ${id}`);
     const allowed = ALLOWED[k as string] ?? [];
     if (!allowed.includes(field)) fail(allowed.length ? `${id} で変えられる項目: ${allowed.join(', ')}（文章は本文で直す。知見と課題は tag）` : `${id}（${k}）は set で変えられない。ファイルを直接直す`);
+    if ((field === 'at' || field === 'taken_at') && value && (typeof value !== 'string' || !At.safeParse(value).success)) fail(`${field} は YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00: ${value}`);
+    if (field === 'taken' && value && !(String(value) in TAKEN)) fail(`受け取り方の値: ${Object.keys(TAKEN).join(', ')}`);
+    if (field === 'action' && value && !v.map.actions.some((x) => x.id === value)) notFound(`アクションがない: ${value}`, String(value));
     if (field === 'status' && value) {
       const ok = Object.keys(k === 'action' ? ACTION_STATUS : PROBLEM_STATUS);
       if (typeof value !== 'string' || !ok.includes(value)) fail(`状態の値: ${ok.join(', ')}`);
@@ -123,13 +126,13 @@ export const ops = {
     if (a.taken && !(a.taken in TAKEN)) fail(`受け取り方の値: ${Object.keys(TAKEN).join(', ')}`);
     if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id は英小文字と数字とハイフン: ${a.id}`);
     if (a.action && (!note || a.type !== 'record')) fail('--action はメモの記録（source add note --type record）に付ける');
-    if (a.action && !v.map.actions.some((x) => x.id === a.action)) fail(`アクションがない: ${a.action}`);
+    if (a.action && !v.map.actions.some((x) => x.id === a.action)) notFound(`アクションがない: ${a.action}`);
     for (const [k, x] of [['--at', a.at], ['--taken-at', a.takenAt]] as const) if (x && !At.safeParse(x).success) fail(`${k} は YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00: ${x}`);
     let file: string;
     let id: string;
     const name = `${safeName(a.file ?? a.title)}.md`;
     if (a.collection) {
-      const b = v.collections.find((x) => x.id === a.collection) ?? fail(`まとまりがない: ${a.collection}（使えるまとまり: ${v.collections.map((x) => x.id).join(', ') || 'なし'}）`);
+      const b = v.collections.find((x) => x.id === a.collection) ?? notFound(`まとまりがない: ${a.collection}（使えるまとまり: ${v.collections.map((x) => x.id).join(', ') || 'なし'}）`);
       if (a.at?.includes('T') && b.dates?.length && !b.dates.includes(a.at.slice(0, 10))) fail(`${b.id} の dates に ${a.at.slice(0, 10)} がない（_index.md の dates: ${b.dates.join(', ')}）`);
       id = `${b.id}/${a.id}`;
       file = path.join(v.root, b.dir, note ? 'notes' : '', name);
@@ -137,13 +140,13 @@ export const ops = {
       id = a.id;
       file = path.join(v.root, LAYOUT.sources, 'items', (a.at ?? today()).slice(0, 4), name);
     }
-    if (v.sourceOf.has(id)) fail(`インプットの ID が重なる: ${id}`);
-    if (fs.existsSync(file)) fail(`ファイルがすでにある: ${file}`);
+    if (v.sourceOf.has(id)) fail(`インプットの ID が重なる: ${id}`, 'exists');
+    if (fs.existsSync(file)) fail(`ファイルがすでにある: ${file}`, 'exists');
     tx.writeMd(file, { id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, taken_at: a.takenAt, url: a.url, action: a.action }, `# ${a.title}\n`);
     return { id, file: path.relative(v.root, file) };
   },
   addInsight(tx: Tx, v: Root, sid: string, a: { text: string; kind: string; author: string; who?: string; problems?: string[]; verify?: string }) {
-    const file = v.files.get(sid) ?? fail(`インプットがない: ${sid}`);
+    const file = v.files.get(sid) ?? notFound(`インプットがない: ${sid}`);
     const { fm, body } = readMd(file);
     const list = (fm.insights as Fm[] | undefined) ?? [];
     const n = Math.max(0, ...list.map((x) => Number(x.n) || 0)) + 1;
@@ -187,7 +190,7 @@ export const ops = {
   merge(tx: Tx, v: Root, keep: string, drop: string) {
     if (keep === drop) fail('残す知見と消す知見が同じ');
     if (keep.split('#')[0] !== drop.split('#')[0]) fail('まとめられるのは同じインプットの知見だけ');
-    const d = v.map.insights.find((i) => i.id === drop) ?? fail(`知見がない: ${drop}`);
+    const d = v.map.insights.find((i) => i.id === drop) ?? notFound(`知見がない: ${drop}`);
     ops.tag(tx, v, keep, d.problems);
     for (const a of v.map.actions.filter((x) => x.basis?.includes(drop))) {
       editFm(tx, v, a.id, (fm) => { fm.basis = [...new Set(((fm.basis as string[]) ?? []).map((x) => (x === drop ? keep : x)))]; });

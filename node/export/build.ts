@@ -12,6 +12,7 @@ import { writeReport } from './report';
 import type { Payload } from '../../src/types';
 import { readRoot } from '../root/read';
 import { check } from '../root/check';
+import { ChikenError } from '../root/errors';
 import { CACHE } from '../lib/paths';
 import { leaked } from './scope';
 import { makePayload } from './payload';
@@ -21,7 +22,7 @@ import { buildApp } from './app';
 
 // ---- ビルド ----
 
-async function buildOne(payload: Payload, name: string, outFile: string, forbid: string[]): Promise<string> {
+async function buildOne(payload: Payload, name: string, outFile: string, forbid: string[], log: (s: string) => void): Promise<string> {
   const html = await buildApp({ payload, title: payload.title });
   if (forbid.length) {
     const text = html.replace(/data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]+/g, '');
@@ -32,21 +33,24 @@ async function buildOne(payload: Payload, name: string, outFile: string, forbid:
     }
   }
   fs.writeFileSync(outFile, html);
-  console.log(`${path.basename(outFile)}  ${(html.length / 1024 / 1024).toFixed(1)} MB`);
+  log(`${path.basename(outFile)}  ${(html.length / 1024 / 1024).toFixed(1)} MB`);
   return html;
 }
 
-// chiken.yaml の exports を書き出す。only を渡したら、その名前のエクスポートだけ
-export async function buildExports(root: string, only?: string) {
+export interface Built { name: string; out: string; bytes: number; report?: string }
+
+// chiken.yaml の exports を書き出す。only を渡したら、その名前のエクスポートだけ。log は進みを書く先（--json のときは標準エラー）
+export async function buildExports(root: string, only?: string, log: (s: string) => void = console.log): Promise<Built[]> {
   if (!fs.existsSync(path.join(root, 'chiken.yaml'))) throw new Error(`chiken.yaml がない。chiken のデータフォルダを渡す: ${root}`);
   const v = readRoot(root);
   // 点検でエラーのあるデータフォルダは書き出さない（隠すつもりのものが出たり、壊れた地図になったりする）
   const errors = check(v).filter((f) => f.level === 'error');
-  if (errors.length) throw new Error(`点検でエラーがあるので書き出さない（chiken check で見る）:\n${errors.slice(0, 10).map((f) => `  ${f.msg}`).join('\n')}${errors.length > 10 ? `\n  ほか ${errors.length - 10} 件` : ''}`);
+  if (errors.length) throw new ChikenError('check_failed', `点検でエラーがあるので書き出さない（chiken check で見る）:\n${errors.slice(0, 10).map((f) => `  ${f.msg}`).join('\n')}${errors.length > 10 ? `\n  ほか ${errors.length - 10} 件` : ''}`);
   const photoOf = await preparePhotos(v);
 
   const targets = v.config.exports.filter((x) => !only || x.name === only);
-  if (only && !targets.length) throw new Error(`エクスポートがない: ${only}（chiken.yaml の exports: ${v.config.exports.map((x) => x.name).join(', ')}）`);
+  if (only && !targets.length) throw new ChikenError('not_found', `エクスポートがない: ${only}（chiken.yaml の exports: ${v.config.exports.map((x) => x.name).join(', ')}）`, only);
+  const built: Built[] = [];
   for (const e of targets) {
     const forbid = (e.rules && v.config.rules?.[e.rules]?.forbid) || [];
     const out = path.resolve(root, e.out);
@@ -62,7 +66,9 @@ export async function buildExports(root: string, only?: string) {
         throw new Error(`止める語がデータに残っている（${e.name}）:\n${where.join('\n')}`);
       }
     }
-    const html = await buildOne(payload, e.name, out, forbid);
+    const html = await buildOne(payload, e.name, out, forbid, log);
+    const b: Built = { name: e.name, out: path.relative(root, out), bytes: html.length };
+    built.push(b);
     if (e.release) {
       // zip の中身: レポートと index.html と写真。写真は assets/ の下に写し、HTML の中のパスをそこへ向ける
       const dir = path.join(CACHE, `report-${e.name}`);
@@ -78,7 +84,9 @@ export async function buildExports(root: string, only?: string) {
       }
       fs.writeFileSync(path.join(dir, 'index.html'), site);
       if (e.release) fs.writeFileSync(path.join(dir, 'release.json'), JSON.stringify(e.release, null, 2));
-      console.log(`zip の中身: ${dir}（写真 ${used.size / 2} 枚）`);
+      log(`zip の中身: ${dir}（写真 ${used.size / 2} 枚）`);
+      b.report = dir;
     }
   }
+  return built;
 }

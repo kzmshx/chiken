@@ -90,7 +90,7 @@ export const LAYOUT = {
 } as const;
 
 type Fm = Record<string, unknown>;
-export interface Issue { level: 'error' | 'warn'; msg: string }
+export interface Issue { level: 'error' | 'warn'; code: string; msg: string }
 
 // ファイルの種類ごとの項目名は schema/files.ts が持つ。ここにない項目は点検で知らせる。
 // 見せる範囲に関わる項目の綴りの誤り（group など）は、隠したいものが出てしまうのでエラーにする
@@ -114,8 +114,8 @@ export function unknownKeys(o: unknown, kind: keyof typeof KEYS, where: string, 
     if (KEYS[kind].includes(k)) continue;
     if (NOTE_KINDS.includes(kind) && PASSTHROUGH.includes(k)) continue;
     const near = nearSensitive(k);
-    if (near || kind === 'export' || kind === 'rules') issues.push({ level: 'error', msg: `${where}: 知らない項目 ${k}${near ? `（${near} の綴りの誤りなら、隠すつもりのものが出てしまう）` : ''}` });
-    else issues.push({ level: 'warn', msg: `${where}: 知らない項目 ${k}（chiken は読まない）` });
+    if (near || kind === 'export' || kind === 'rules') issues.push({ level: 'error', code: 'unknown_key', msg: `${where}: 知らない項目 ${k}${near ? `（${near} の綴りの誤りなら、隠すつもりのものが出てしまう）` : ''}` });
+    else issues.push({ level: 'warn', code: 'unknown_key', msg: `${where}: 知らない項目 ${k}（chiken は読まない）` });
   }
 }
 
@@ -154,19 +154,19 @@ function resolveVocab(conf: RootConfig['vocab'], issues: Issue[]): Vocab {
     const where = `${LAYOUT.config} の vocab.${what}`;
     for (const e of conf?.[what] ?? []) {
       unknownKeys(e, 'vocabEntry', `${where} の ${e.id}`, issues);
-      if (!e.id || !/^[a-z][a-z0-9-]*$/.test(String(e.id))) { issues.push({ level: 'error', msg: `${where}: id は英小文字で始まる英小文字・数字・ハイフン: ${e.id}` }); continue; }
-      if (!e.label) issues.push({ level: 'error', msg: `${where} の ${e.id}: label（表示名）がない` });
-      if (e.icon && !(ICONS as readonly string[]).includes(e.icon)) issues.push({ level: 'error', msg: `${where} の ${e.id}: icon の値が違う: ${e.icon}（${ICONS.join(' / ')}）` });
+      if (!e.id || !/^[a-z][a-z0-9-]*$/.test(String(e.id))) { issues.push({ level: 'error', code: 'invalid_vocab', msg: `${where}: id は英小文字で始まる英小文字・数字・ハイフン: ${e.id}` }); continue; }
+      if (!e.label) issues.push({ level: 'error', code: 'invalid_vocab', msg: `${where} の ${e.id}: label（表示名）がない` });
+      if (e.icon && !(ICONS as readonly string[]).includes(e.icon)) issues.push({ level: 'error', code: 'invalid_vocab', msg: `${where} の ${e.id}: icon の値が違う: ${e.icon}（${ICONS.join(' / ')}）` });
       const icon = e.icon && (ICONS as readonly string[]).includes(e.icon) ? e.icon : undefined;
       const coreHit = out.find((x) => x.id === e.id && x.base === e.id);
       if (coreHit) {
-        if (e.base && e.base !== e.id) issues.push({ level: 'error', msg: `${where} の ${e.id}: 核の値は base を持てない` });
+        if (e.base && e.base !== e.id) issues.push({ level: 'error', code: 'invalid_vocab', msg: `${where} の ${e.id}: 核の値は base を持てない` });
         if (e.label) coreHit.label = String(e.label);
         if (icon) coreHit.icon = icon;
         continue;
       }
-      if (out.some((x) => x.id === e.id)) { issues.push({ level: 'error', msg: `${where}: id の重なり: ${e.id}` }); continue; }
-      if (e.base && !(e.base in core)) issues.push({ level: 'error', msg: `${where} の ${e.id}: base は核の値: ${e.base}（${Object.keys(core).join(' / ')}）` });
+      if (out.some((x) => x.id === e.id)) { issues.push({ level: 'error', code: 'invalid_vocab', msg: `${where}: id の重なり: ${e.id}` }); continue; }
+      if (e.base && !(e.base in core)) issues.push({ level: 'error', code: 'invalid_vocab', msg: `${where} の ${e.id}: base は核の値: ${e.base}（${Object.keys(core).join(' / ')}）` });
       const base = e.base && e.base in core ? e.base : undefined;
       out.push({ id: String(e.id), label: String(e.label ?? e.id), icon: icon ?? (base ? icons[base] : OTHER_ICON), ...(base ? { base } : {}) });
     }
@@ -220,7 +220,7 @@ export function readRoot(root: string): Root {
     const own = bullets(section(body, H.own));
     const why = section(body, H.why);
     // chiken が読まない見出しの中身は画面に出ないので、黙って消えないように知らせる
-    for (const h of headings(body)) if (![H.now, H.concern, H.own, H.why].includes(h)) issues.push({ level: 'warn', msg: `${rel(f)}: 見出し「${h}」は chiken が読まない（画面に出ない。読む見出しは ${[H.now, H.concern, H.own, H.why].join('・')}。言葉を変えるなら chiken.yaml の sections）` });
+    for (const h of headings(body)) if (![H.now, H.concern, H.own, H.why].includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: 見出し「${h}」は chiken が読まない（画面に出ない。読む見出しは ${[H.now, H.concern, H.own, H.why].join('・')}。言葉を変えるなら chiken.yaml の sections）` });
     if (concern) p.concern = concern;
     if (own) p.own = own;
     if (why) p.why = why;
@@ -246,7 +246,7 @@ export function readRoot(root: string): Root {
     const done = section(body, H.done);
     const why = section(body, H.reason);
     // 詳細のあるアクションは本文全体を出すので、見出しを問わない
-    if (!detailed) for (const h of headings(body)) if (![H.check, H.done, H.reason].includes(h)) issues.push({ level: 'warn', msg: `${rel(f)}: 見出し「${h}」は chiken が読まない（画面に出ない。読む見出しは ${[H.check, H.done, H.reason].join('・')}。「${H.steps}」を書くと本文全体を出す。試した結果は記録のメモに書く）` });
+    if (!detailed) for (const h of headings(body)) if (![H.check, H.done, H.reason].includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: 見出し「${h}」は chiken が読まない（画面に出ない。読む見出しは ${[H.check, H.done, H.reason].join('・')}。「${H.steps}」を書くと本文全体を出す。試した結果は記録のメモに書く）` });
     if (why) a.why = why;
     if (check) a.check = check;
     if (done) a.done = done;
@@ -269,13 +269,13 @@ export function readRoot(root: string): Root {
   const collectionDirs = new Map(indexFiles.map((f) => [path.dirname(f), readMd(f).fm]));
   for (const [dir, fm] of collectionDirs) {
     const idx = path.join(dir, '_index.md');
-    if (!fm.id) { issues.push({ level: 'error', msg: `${rel(idx)}: id がない（まとまりとして読まない）` }); continue; }
-    if (collections.some((c) => c.id === String(fm.id))) issues.push({ level: 'error', msg: `まとまりの ID の重なり: ${fm.id}（${rel(idx)}）` });
+    if (!fm.id) { issues.push({ level: 'error', code: 'missing_id', msg: `${rel(idx)}: id がない（まとまりとして読まない）` }); continue; }
+    if (collections.some((c) => c.id === String(fm.id))) issues.push({ level: 'error', code: 'duplicate_id', msg: `まとまりの ID の重なり: ${fm.id}（${rel(idx)}）` });
     unknownKeys(fm, 'collection', rel(idx), issues);
     files.set(String(fm.id), idx);
     const kind = String(fm.kind ?? 'event');
     const base = baseOf(vocab.collection, kind);
-    if (!vocab.collection.some((e) => e.id === kind)) issues.push({ level: 'warn', msg: `${rel(idx)}: まとまりの種類 ${kind} は値の一覧にない（その他として出す。足すなら chiken.yaml の vocab.collection）` });
+    if (!vocab.collection.some((e) => e.id === kind)) issues.push({ level: 'warn', code: 'unknown_collection_kind', msg: `${rel(idx)}: まとまりの種類 ${kind} は値の一覧にない（その他として出す。足すなら chiken.yaml の vocab.collection）` });
     collections.push({ id: String(fm.id), kind, ...(base ? { base } : {}), type: str(fm.type), dates: arr(fm.dates), dir: path.relative(root, dir), name: String(fm.name), sessionMinutes: fm.sessionMinutes as number, photos: str(fm.photos), summary: fm.summary as Summary });
   }
   const collectionOf = (f: string) => [...collectionDirs.entries()].find(([dir]) => f.startsWith(dir + path.sep));
@@ -283,7 +283,7 @@ export function readRoot(root: string): Root {
     const { fm } = readMd(f);
     if (!fm.id) {
       // frontmatter のない Markdown（ただのメモ）は読まない。frontmatter があって id がないものは誤り
-      if (Object.keys(fm).length) issues.push({ level: 'error', msg: `${rel(f)}: id がない（インプットとして読まない）` });
+      if (Object.keys(fm).length) issues.push({ level: 'error', code: 'missing_id', msg: `${rel(f)}: id がない（インプットとして読まない）` });
       continue;
     }
     const sid = String(fm.id);
@@ -292,9 +292,9 @@ export function readRoot(root: string): Root {
     files.set(sid, f);
     // イベントのまとまりの中で、時刻のある日時を持つインプット（メモを除く）を、セッションとして扱う（ADR-0016）。
     // セッションの ID はインプットの ID と同じ（まとまりをまたいでも重ならない）。何日目は、あとでまとまりの dates から数える
-    if (fm.medium === undefined) issues.push({ level: 'warn', msg: `${rel(f)}: medium がない（article とみなした）` });
+    if (fm.medium === undefined) issues.push({ level: 'warn', code: 'missing_medium', msg: `${rel(f)}: medium がない（article とみなした）` });
     const medium = String(fm.medium ?? 'article');
-    if (!vocab.medium.some((e) => e.id === medium)) issues.push({ level: 'warn', msg: `${rel(f)}: 媒体 ${medium} は値の一覧にない（その他として出す。足すなら chiken.yaml の vocab.medium）` });
+    if (!vocab.medium.some((e) => e.id === medium)) issues.push({ level: 'warn', code: 'unknown_medium', msg: `${rel(f)}: 媒体 ${medium} は値の一覧にない（その他として出す。足すなら chiken.yaml の vocab.medium）` });
     const mBase = baseOf(vocab.medium, medium);
     const b = collectionOf(f);
     const coll = b ? collections.find((c) => c.id === String(b[1].id)) : undefined;
@@ -336,7 +336,7 @@ export function readRoot(root: string): Root {
     insightSources.push(src);
     const list = (fm.insights as Fm[] | undefined) ?? [];
     for (const i of list) {
-      if (i.n === undefined || i.n === null || !/^\d+$/.test(String(i.n))) { issues.push({ level: 'error', msg: `${rel(f)}: 番号 n のない知見がある（${String(i.text ?? '').slice(0, 30)}…）` }); continue; }
+      if (i.n === undefined || i.n === null || !/^\d+$/.test(String(i.n))) { issues.push({ level: 'error', code: 'missing_n', msg: `${rel(f)}: 番号 n のない知見がある（${String(i.text ?? '').slice(0, 30)}…）` }); continue; }
       unknownKeys(Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'share')), 'insight', `${rel(f)} の知見 ${i.n}`, issues);
       const ins: Insight = { id: `${sid}#${i.n}`, source: sid, text: String(i.text), kind: i.kind as Insight['kind'], author: i.author as Insight['author'], problems: arr(i.problems) ?? [] };
       if (i.who) ins.who = String(i.who);
@@ -355,7 +355,7 @@ export function readRoot(root: string): Root {
     const days = [...new Set([...(c.dates ?? []), ...ss.map((s) => s.at.slice(0, 10))])].sort();
     for (const s of ss) {
       s.day = days.indexOf(s.at.slice(0, 10)) + 1;
-      if (!c.dates?.includes(s.at.slice(0, 10))) issues.push({ level: 'warn', msg: `${rel(files.get(s.id)!)}: 日時 ${s.at} の日が、まとまり ${c.id} の dates にない（何日目が dates とずれる）` });
+      if (!c.dates?.includes(s.at.slice(0, 10))) issues.push({ level: 'warn', code: 'date_outside_collection', msg: `${rel(files.get(s.id)!)}: 日時 ${s.at} の日が、まとまり ${c.id} の dates にない（何日目が dates とずれる）` });
     }
   }
 

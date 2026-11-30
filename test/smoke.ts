@@ -5,7 +5,7 @@
 // CI でも流す。cue が要る（mise か PATH）。
 
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,7 +23,13 @@ const cli = (...args: string[]) => {
     return { ok: false, out: `${er.stdout ?? ''}${er.stderr ?? ''}` };
   }
 };
-const json = (...args: string[]) => JSON.parse(cli('--json', ...args).out);
+// --json の封筒の data を返す
+const json = (...args: string[]) => JSON.parse(cli('--json', ...args).out).data;
+// 終了コードと標準出力・標準エラーを返す
+const exec = (...args: string[]) => {
+  const r = spawnSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, ...args], { cwd: REPO, encoding: 'utf8' });
+  return { status: r.status, out: r.stdout, err: r.stderr };
+};
 let n = 0;
 const step = async (name: string, fn: () => void | Promise<void>) => { await fn(); n++; console.log(`ok ${n} ${name}`); };
 
@@ -32,18 +38,47 @@ await step('データフォルダが点検を通る', () => assert.ok(cli('check
 await step('一覧と中身が読める', () => {
   assert.equal(json('ls', 'problems').length, 3);
   assert.equal(json('ls', 'insights').length, 6);
-  assert.deepEqual(json('show', 'P02').before.map((l: { up: string }) => l.up), ['P01']);
+  assert.deepEqual(json('show', 'P02').before.map((l: { from: string }) => l.from), ['P01']);
 });
 
 await step('課題を足し、知見を結び、名前を変え、消せる', () => {
-  assert.ok(cli('new', 'problem', '--name', 'テスト用の課題', '--area', 'db', '--now', '状態').ok);
+  assert.ok(cli('problem', 'add', '--name', 'テスト用の課題', '--area', 'db', '--now', '状態', '--origin', 'ai').ok);
   assert.equal(json('ls', 'problems').length, 4);
   assert.ok(cli('tag', 'article1#1', 'P04').ok);
   assert.deepEqual(json('show', 'article1#1').problems, ['P02', 'P04']);
-  assert.ok(cli('rename', 'P04', '名前を変えた課題').ok);
+  assert.ok(cli('problem', 'rename', 'P04', '名前を変えた課題').ok);
   assert.ok(fs.existsSync(path.join(root, 'problems', 'P04 名前を変えた課題.md')));
-  assert.ok(cli('rm', 'P04').ok);
+  assert.ok(cli('problem', 'rm', 'P04').ok);
   assert.deepEqual(json('show', 'article1#1').problems, ['P02']);
+});
+
+await step('CLI は名詞と動詞の形で、JSON の封筒と終了コードを約束どおりに返す（0.1 の書き方は別名で動く）', () => {
+  const env = JSON.parse(exec('--json', 'problem', 'ls').out);
+  assert.equal(env.version, 1);
+  assert.equal(env.ok, true);
+  assert.ok(Array.isArray(env.data));
+  const nf = exec('--json', 'show', 'P99');
+  assert.equal(nf.status, 2);
+  assert.equal(JSON.parse(nf.out).error.code, 'not_found');
+  const bad = exec('--json', 'problem', 'add', '--name', 'x', '--area', 'db', '--now', 'y');
+  assert.equal(bad.status, 1);
+  assert.equal(JSON.parse(bad.out).error.code, 'usage'); // --origin を省けない
+  const old = exec('link', 'P02', 'P01', '--kind', 'pre', '--reason', 'x');
+  assert.equal(old.status, 1);
+  assert.match(old.err, /--from/);
+  const cyc = exec('--json', 'link', '--from', 'P02', '--to', 'P01', '--kind', 'pre', '--reason', '輪');
+  assert.equal(cyc.status, 3);
+  const ce = JSON.parse(cyc.out);
+  assert.equal(ce.error.code, 'rolled_back');
+  assert.ok(ce.check.findings.some((f: { code: string }) => f.code === 'cycle'));
+  const al = exec('ls', 'problems');
+  assert.equal(al.status, 0);
+  assert.match(al.err, /別名/);
+  assert.match(exec('problem', 'add', '--help').out, /例:/);
+  assert.equal(JSON.parse(exec('--json', 'problem', 'set', 'P02', 'groups', 'draft').out).data.changed, true);
+  assert.equal(JSON.parse(exec('--json', 'problem', 'set', 'P02', 'groups', 'draft').out).data.changed, false);
+  assert.ok(cli('problem', 'set', 'P02', 'groups', '').ok);
+  assert.equal(exec('action', 'set', 'P02', 'kind', 'try').status, 1); // 種類の違う ID
 });
 
 await step('本人が付けた名前は --force なしでは変えない', () => {
@@ -53,7 +88,7 @@ await step('本人が付けた名前は --force なしでは変えない', () =>
 await step('輪になるつながりは止めて戻す', () => {
   const file = path.join(root, 'problems', 'P01 画面と API が分かれていない.md');
   const before = fs.readFileSync(file, 'utf8');
-  const r = cli('link', 'P01', 'P02', '--kind', 'pre', '--reason', '輪');
+  const r = cli('link', '--from', 'P02', '--to', 'P01', '--kind', 'pre', '--reason', '輪');
   assert.equal(r.ok, false);
   assert.match(r.out, /輪/);
   assert.equal(fs.readFileSync(file, 'utf8'), before);
@@ -211,7 +246,7 @@ await step('本文の見出しの言葉を chiken.yaml の sections で変えら
   const out = run('check');
   assert.match(out, /見出し「Notes」は chiken が読まない/);
   assert.match(out, /エラー 0/);
-  const made = JSON.parse(run('--json', 'new', 'problem', '--name', '英語の課題', '--area', 'arch', '--now', 'a', '--why', 'b', '--origin', 'self'));
+  const made = JSON.parse(run('--json', 'problem', 'add', '--name', '英語の課題', '--area', 'arch', '--now', 'a', '--why', 'b', '--origin', 'self')).data;
   assert.match(fs.readFileSync(path.join(d, made.file), 'utf8'), /## Now\n\n- a\n\n## Why\n\nb/);
   fs.rmSync(d, { recursive: true, force: true });
 });

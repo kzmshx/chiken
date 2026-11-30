@@ -38,11 +38,11 @@ my-map/
 /plugin install chiken@kzmshx
 ```
 
-`/chiken:init` でデータフォルダを作り、`/chiken:ingest` で登壇や記事を取り込みます。新しい課題やアクションは候補として見せるだけで、勝手には足しません。
+`/chiken:init` でデータフォルダを作り、`/chiken:ingest` で登壇や記事を取り込みます。新しい課題やアクションは候補として見せるだけで、勝手には足しません。スキルは CLI の `--json` の出力を読みます。この形は、出力に含まれる `version` が変わらない限り壊しません。
 
 ## 詳しく
 
-- [docs/data-layout.md](docs/data-layout.md) : ファイルの書き方、CLI の命令、見せる相手ごとに絞る設定
+- [docs/data-layout.md](docs/data-layout.md) : ファイルの書き方、CLI の命令と `--json` の形、見せる相手ごとに絞る設定
 - [docs/glossary.md](docs/glossary.md) : 語の意味
 - [docs/adr/](docs/adr/README.md) : 判断の記録
 
