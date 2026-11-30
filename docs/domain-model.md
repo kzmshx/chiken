@@ -118,7 +118,7 @@ classDiagram
 | もの | 項目 | 値 | 意味 |
 | :- | :- | :- | :- |
 | 課題 | 出どころ | `self` / `ai` | 出どころ: 自分が感じたもの（self）か、AI の提案（ai）か |
-| 課題のつながり | 種類 | `pre` / `ease` / `same` | 前提になる（pre）・進めると楽になる（ease）・同じ形（same） |
+| 課題のつながり | 種類 | `pre` / `ease` / `same` | 前提になる（pre）・進めると楽になる（ease）・似た構造（same） |
 | インプット | 媒体 | `talk` / `article` / `video` / `podcast` / `book` / `paper` / `doc` / `note` | 媒体と受け取り方（src/model/source.ts）。画面の並びの区分は、こことメモの種別から決める |
 | インプット | 受け取り方 | `live` / `watched` / `read` / `skimmed` |  |
 | インプット | メモの種別 | `research` / `plan` / `record` | メモ（note）の種別 |

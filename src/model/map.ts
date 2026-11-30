@@ -5,7 +5,7 @@ import type { Medium } from './source';
 
 // 踏み込みの浅い順。調べる（判断の材料を作る）→ 試す（1 か所で小さく動かす）→ 変える（チームや本番の仕組みを変える）
 export const ACTION_KIND: Record<ActionKind, string> = { study: '調べる', try: '試す', change: '変える' };
-export const LINK_KIND: Record<LinkKind, string> = { pre: '前提になる', ease: '進めると楽になる', same: '同じ形' };
+export const LINK_KIND: Record<LinkKind, string> = { pre: '前提になる', ease: '進めると楽になる', same: '似た構造' };
 export const ACTION_LINK: Record<ActionLink['kind'], string> = { pre: '前に要る', alt: 'どちらか' };
 
 // インプットの並びの区分。イベントのセッションは聴いたものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）

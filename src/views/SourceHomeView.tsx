@@ -2,7 +2,7 @@
 // 範囲を絞らないエクスポート（ライブラリ）なら、まとまりの一覧と最近のインプットを出す。
 
 import { useStore } from '../state';
-import { MEDIUM, TAKEN, firsthand } from '../model/source';
+import { MEDIUM, TAKEN, collectionsWord, firsthand } from '../model/source';
 import type { CollectionInfo, InsightSource } from '../types';
 import { CodePill, Dot } from '../components/ui';
 
@@ -123,6 +123,7 @@ function Library() {
   const loose = m.sources.filter((s) => !s.collection);
   const byMedium = Object.entries(MEDIUM).map(([k, label]) => [label, m.sources.filter((s) => s.medium === k).length] as const).filter(([, n]) => n > 0);
   const recent = [...m.sources].filter((s) => s.date).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '')).slice(0, 8);
+  const cw = collectionsWord(p.collections.map((b) => b.kind));
   const openSource = (s: InsightSource) => { setMode('sources'); select(s.session ? { k: 'session', id: s.session } : { k: 'source', id: s.id }); };
   return (
     <>
@@ -130,10 +131,10 @@ function Library() {
         <h1 className="text-[24px] font-bold leading-snug">ライブラリ</h1>
         <p className="mt-2 text-[14px] leading-[1.85] text-ink2">取り込んだインプット（イベントの登壇、記事、動画、文書、調べたこと）と、そこから拾った知見。</p>
       </header>
-      <Tiles cells={[['インプット', m.sources.length], ['まとまり', p.collections.length], ['まとまりに入っていないもの', loose.length], ['知見', m.d.insights.length]]} />
+      <Tiles cells={[['インプット', m.sources.length], [cw, p.collections.length], [`${cw}に入っていないもの`, loose.length], ['知見', m.d.insights.length]]} />
       <p className="-mt-6 text-[12px] text-ink2">媒体: {byMedium.map(([l, n]) => `${l} ${n}`).join('・')}　受け取り方: {Object.entries(TAKEN).map(([k, l]) => `${l} ${m.sources.filter((s) => s.taken === k).length}`).join('・')}（自分で聴いた・観た・読んだもの {m.sources.filter((s) => s.taken && firsthand(s.taken)).length}）</p>
       <section>
-        <h2 className="mb-3 text-[16px] font-bold">まとまり</h2>
+        <h2 className="mb-3 text-[16px] font-bold">{cw}</h2>
         <div className="grid gap-3">
           {p.collections.map((b) => {
             const ids = new Set(m.sources.filter((s) => s.collection === b.id).map((s) => s.id));

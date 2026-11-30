@@ -13,7 +13,7 @@ import path from 'node:path';
 import type { Action, Insight, MapData, Summary } from '../../src/types';
 
 const KIND = { study: '調べる', try: '試す', change: '変える' } as const;
-const LINK = { pre: '前提になる', ease: '進めると楽になる', same: '同じ形' } as const;
+const LINK = { pre: '前提になる', ease: '進めると楽になる', same: '似た構造' } as const;
 const ALINK = { pre: '前に要る', alt: 'どちらか' } as const;
 const ORIGIN = { self: '自分が感じている', ai: 'AI の提案' } as const;
 const AUTHOR = { self: '参加者', external: '登壇・資料・記事', ai: 'AI の提案' } as const;
