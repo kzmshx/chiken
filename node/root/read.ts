@@ -325,6 +325,7 @@ export function readRoot(root: string): Root {
     if (fm.taken_at) src.takenAt = String(fm.taken_at);
     if (!isSession) {
       if (fm.title) src.title = String(fm.title);
+      if (fm.sum) src.sum = String(fm.sum);
       const points = arr(fm.points);
       if (points) src.points = points;
       if (Array.isArray(fm.slides) && fm.slides.length) src.links = fm.slides as Session['slides'];

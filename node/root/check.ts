@@ -62,6 +62,8 @@ export function check(v: Root): Finding[] {
     if (seenLink.has(`${l.kind}:${k}`)) err('duplicate_link', `インプットのつながりの重なり: ${l.from} → ${l.to}（${l.kind}）`, l.from);
     seenLink.add(`${l.kind}:${k}`);
   }
+  // 所感（notes）は、所感の知見（kind: impression、author: self）にまとめる（ADR-0020）。読みはするが、移すよう知らせる
+  for (const x of m.sessions) if (x.notes?.length) warn('legacy_notes', `${x.id} に所感（notes）がある。所感の知見（chiken insight add ${x.id} --kind impression --author self …）に移す（ADR-0020）`, x.id);
   for (const i of m.insights) {
     for (const p of i.problems) if (!P.has(p)) err('missing_ref', `${i.id} の手がかりになる課題がない: ${p}`, i.id);
   }
