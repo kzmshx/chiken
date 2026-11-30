@@ -19,7 +19,7 @@ export function CellPanel({ src, pid }: { src: string; pid: string }) {
       <Title>{s?.label}{(sess?.title ?? s?.title) ? <span className="mt-1 block text-[14px] font-normal text-ink2">{sess?.title ?? s?.title}</span> : null}</Title>
       <div className="mb-2"><PLink id={pid} /></div>
       <SectionTitle>この課題の手がかりになる知見（{is.length}）</SectionTitle>
-      <InsightList list={is} flat />
+      <InsightList list={is} flat inSource />
     </>
   );
 }
@@ -38,7 +38,7 @@ export function SourcePanel({ id }: { id: string }) {
       <ExternalLinks links={[...(s.url ? [{ label: '元のページを開く', url: s.url }] : []), ...(s.links ?? [])]} />
       {s.points?.length ? (<><SectionTitle>要点</SectionTitle><PointList list={s.points} /></>) : null}
       <SectionTitle>知見（{ins.length}）</SectionTitle>
-      {ins.length ? <InsightList list={ins} flat withProblems /> : <p className="text-[14px] text-ink2">このインプットから拾った知見はない。</p>}
+      {ins.length ? <InsightList list={ins} flat withProblems inSource /> : <p className="text-[14px] text-ink2">このインプットから拾った知見はない。</p>}
     </>
   );
 }
@@ -83,7 +83,7 @@ export function SessionPanel({ sid }: { sid: string }) {
       )}
       {s.points?.length ? (<><SectionTitle>資料の要点</SectionTitle><PointList list={s.points} /></>) : null}
       {s.notes?.length ? (<><SectionTitle>所感</SectionTitle><Bullets list={s.notes} /></>) : null}
-      {ins.length > 0 && (<><SectionTitle>知見（{ins.length}）</SectionTitle><InsightList list={ins} flat withProblems /></>)}
+      {ins.length > 0 && (<><SectionTitle>知見（{ins.length}）</SectionTitle><InsightList list={ins} flat withProblems inSource /></>)}
       {lb !== null && <Lightbox list={photos} i={lb} title={s.title ?? s.name} onClose={() => setLb(null)} onStep={(d) => setLb((lb + d + photos.length) % photos.length)} />}
     </>
   );

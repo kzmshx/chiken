@@ -24,7 +24,8 @@ export function PLink({ id, children }: { id: string; children?: ReactNode }) {
 }
 
 // onRemove は編集モードで、一覧から外すボタンを付ける（アクションの根拠から外すなど）
-export function InsightList({ list, focus, flat, withProblems, onRemove }: { list: Insight[]; focus?: string; flat?: boolean; withProblems?: boolean; onRemove?: (id: string) => void }) {
+// inSource は、1 つのインプットの中の一覧（インプットの名前を各カードに繰り返さない）
+export function InsightList({ list, focus, flat, withProblems, inSource, onRemove }: { list: Insight[]; focus?: string; flat?: boolean; withProblems?: boolean; inSource?: boolean; onRemove?: (id: string) => void }) {
   const { m } = useStore();
   if (!list.length) return <p className="text-[14px] text-ink2">取り込んだインプットには見つからなかった。</p>;
   const gOf = (i: Insight): SourceGroup => { const s = m.sourceById.get(i.source); return s ? m.groupOf(s) : 'article'; };
@@ -36,7 +37,7 @@ export function InsightList({ list, focus, flat, withProblems, onRemove }: { lis
         return (
           <div key={g}>
             {!flat && <div className="mb-2 text-[12px] font-semibold tracking-wide text-ink2">{SOURCE_GROUP[g]}（{is.length}）</div>}
-            <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-3 p-0">{is.map((i) => <InsightItem key={i.id} i={i} on={focus === i.id} withProblems={withProblems} onRemove={onRemove} />)}</ul>
+            <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-3 p-0">{is.map((i) => <InsightItem key={i.id} i={i} on={focus === i.id} withProblems={withProblems} inSource={inSource} onRemove={onRemove} />)}</ul>
           </div>
         );
       })}
@@ -44,38 +45,40 @@ export function InsightList({ list, focus, flat, withProblems, onRemove }: { lis
   );
 }
 
-function InsightItem({ i, on, withProblems, onRemove }: { i: Insight; on?: boolean; withProblems?: boolean; onRemove?: (id: string) => void }) {
+// 知見のカード。主役は本文なので先頭に大きく置き、誰の言葉か・どこで拾ったか・種類は本文の下に小さく添える。
+// 手がかりになる課題と確かめられることは、本文より目立たない書き方にする
+function InsightItem({ i, on, withProblems, inSource, onRemove }: { i: Insight; on?: boolean; withProblems?: boolean; inSource?: boolean; onRemove?: (id: string) => void }) {
   const { m, mode, setMode, select } = useStore();
-  const al = AUTHOR_LABEL;
   const s = m.sourceById.get(i.source);
   const href = s?.url;
   const label = s?.label ?? '';
   const who = i.who && i.who !== label ? (i.who.startsWith(label) ? i.who.slice(label.length).replace(/^\s*\/\s*/, '') : i.who) : '';
-  const tags = [i.kind === 'impression' ? '所感' : null, i.author === 'ai' ? null : al[i.author]].filter(Boolean).join('・');
+  const meta = [i.kind === 'impression' ? '所感' : '事実', i.author === 'ai' ? null : AUTHOR_LABEL[i.author]].filter(Boolean).join('・');
+  const openSource = () => { if (!s) return; setMode('sources'); select(s.session ? { k: 'session', id: s.session } : { k: 'source', id: s.id }); };
   return (
     <li id={`in-${i.id}`} className={cx('min-w-0 rounded-xl border bg-surface px-5 py-4', on ? 'border-ink' : 'border-hair')}>
-      <div className="mb-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
-        {s && mode !== 'sources' ? (
-          <button type="button" title="このインプットを開く" onClick={() => { setMode('sources'); select(s.session ? { k: 'session', id: s.session } : { k: 'source', id: s.id }); }} className="max-w-full truncate font-semibold text-ink hover:underline hover:decoration-axis hover:underline-offset-4">{label}</button>
-        ) : <span className="max-w-full truncate font-semibold text-ink">{label}</span>}
+      <p className={'m-0 text-[15px] leading-[1.85] text-ink'}>{i.text}</p>
+      <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
+        {!inSource && label && (s && mode !== 'sources'
+          ? <button type="button" title="このインプットを開く" onClick={openSource} className="max-w-full truncate hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">{label}</button>
+          : <span className="max-w-full truncate">{label}</span>)}
         {who && <span className="min-w-0 truncate">{who}</span>}
-        {tags && <span className="whitespace-nowrap">{tags}</span>}
+        <span className="whitespace-nowrap">{meta}</span>
         {i.author === 'ai' && <AiMark />}
-        {href && (
-          <a href={href} target="_blank" rel="noreferrer" className="ml-auto inline-flex shrink-0 items-center gap-1 hover:text-ink" title={s?.title ?? href}>
+        {href && !inSource && (
+          <a href={href} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 hover:text-ink" title={s?.title ?? href}>
             <ExternalLink size={12} />元を開く
           </a>
         )}
-        {onRemove && <RemoveButton label="根拠から外す" onClick={() => onRemove(i.id)} />}
+        {onRemove && <span className="ml-auto"><RemoveButton label="根拠から外す" onClick={() => onRemove(i.id)} /></span>}
       </div>
-      <p className="m-0 text-[14px] leading-[1.85] text-ink">{i.text}</p>
       {i.verify && (
-        <p className="mt-2 rounded-lg border border-hair bg-page px-3 py-2 text-[12px] leading-[1.7] text-ink2"><span className="mr-2 font-semibold text-ink">確かめられること</span>{i.verify}</p>
+        <p className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">確かめられること: {i.verify}</p>
       )}
       {withProblems && i.problems.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-1.5" aria-label="手がかりになる課題">
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-hair pt-3" aria-label="手がかりになる課題">
           {i.problems.map((id) => { const r = m.problems.get(id); return r ? (
-            <button key={id} type="button" title={`手がかりになる課題: ${r.p.name}`} onClick={() => select({ k: 'problem', id, insight: i.id })} className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-lg border border-hair bg-page pl-1 pr-2.5 text-[12px] text-ink hover:border-axis">
+            <button key={id} type="button" title={`手がかりになる課題: ${r.p.name}`} onClick={() => select({ k: 'problem', id, insight: i.id })} className="inline-flex max-w-full items-center gap-1.5 text-left text-[12px] text-ink2 hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">
               <CodePill code={id} ci={r.ci} /><span className="truncate">{r.p.name}</span>
             </button>
           ) : null; })}
@@ -85,4 +88,3 @@ function InsightItem({ i, on, withProblems, onRemove }: { i: Insight; on?: boole
     </li>
   );
 }
-
