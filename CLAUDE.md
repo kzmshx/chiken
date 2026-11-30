@@ -4,7 +4,7 @@
 
 ## Quick Start
 
-前提: mise（Node と CUE）、pnpm。
+前提: mise（Node と、構造のモデルの検査に使う CUE）、pnpm。
 
 ```bash
 mise install && pnpm install
@@ -48,7 +48,7 @@ src/                  画面（React）。1 枚の HTML にビルドする
   model/              型から画面が引きやすい形への組み直し（map.ts）、インプットの語彙（source.ts）、図の座標の型（flow.ts）
   views/              ページ（ホーム・インプット・知見・課題・アクション）
   components/         部品。panel/（詳細の欄）、graph/（マップの図）、ui.tsx（共通の部品）
-schema/               ドメインモデル（model.cue）と参照の決まり（check.cue）
+schema/               データの定義（zod）。地図（model.ts）、ファイル（files.ts）、値の一覧（vocab.ts）、JSON Schema（json/）
 architecture/         コードの構成要素と依存してよい向き。tools/arch.ts が検査する
 tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs・package.ts、hooks/）
 test/                 スモークテスト（smoke.ts）と、架空の例のデータフォルダ（fixtures/root）

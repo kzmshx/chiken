@@ -1,0 +1,81 @@
+// データフォルダの各ファイルの項目（ADR-0014）。docs/data-layout.md の形を zod で書く。
+// 点検（node/root/read.ts）は、ここにない項目を「知らない項目」として知らせる。JSON Schema（schema/json/）もここから作る。
+// 値の細かい決まりは、組み立てた地図の定義（schema/model.ts）で確かめる
+
+import { z } from 'zod';
+import { ActionKind, ActionLinkKind, Author, CollectionKind, Group, InsightKind, LinkKind, Medium, NoteType, Origin, Taken } from './model';
+
+const groups = z.array(Group).optional();
+const strs = z.array(z.string()).optional();
+
+const Rules = z.object({
+  replace: z.array(z.tuple([z.string(), z.string()])).optional().meta({ description: '言い換え。(?i) で始まると正規表現' }),
+  drop: strs.meta({ description: '含む文を外す語' }),
+  forbid: strs.meta({ description: '含む文を外し、それでも残っていたらエクスポートを止める語' }),
+  lead: z.string().optional(),
+  areaSum: z.record(z.string(), z.string()).optional(),
+  priorityText: strs,
+});
+
+const Export = z.object({
+  name: z.string(),
+  title: z.string(),
+  subtitle: z.string().optional(),
+  sources: strs.meta({ description: 'まとまりかインプットの ID' }),
+  problems: z.enum(['all', 'linked']).optional(),
+  firsthand: z.boolean().optional(),
+  include: groups,
+  exclude: groups,
+  rules: z.string().optional(),
+  out: z.string(),
+  release: z.object({ name: z.string(), title: z.string(), version: z.string() }).optional(),
+  contexts: strs,
+  start: z.enum(['sources', 'problems']).optional(),
+});
+
+export const ConfigFile = z.object({
+  name: z.string(),
+  title: z.string(),
+  lead: z.string(),
+  linkBase: z.string().optional(),
+  rules: z.record(z.string(), Rules).optional(),
+  exports: z.array(Export),
+}).meta({ title: 'chiken.yaml' });
+
+const ContextEntry = z.object({ id: z.string(), name: z.string(), sum: z.string().optional() });
+const AreaEntry = z.object({ id: z.string(), name: z.string(), context: z.string().optional(), sum: z.string() });
+export const AreasFile = z.object({ contexts: z.array(ContextEntry).optional(), areas: z.array(AreaEntry) }).meta({ title: 'areas.md の frontmatter' });
+
+const link = <K extends z.ZodType>(kind: K) => z.array(z.object({ id: z.string(), kind, reason: z.string() })).optional();
+
+export const ProblemFile = z.object({
+  id: z.string(), area: z.string(), origin: Origin, before: link(LinkKind), groups, session: z.string().optional(), updated: z.string().optional(),
+}).meta({ title: '課題のノートの frontmatter' });
+
+export const ActionFile = z.object({
+  id: z.string(), kind: ActionKind, origin: Origin, problem: z.string(), also: strs, needs: link(ActionLinkKind), basis: strs, groups, updated: z.string().optional(),
+}).meta({ title: 'アクションのノートの frontmatter' });
+
+export const CollectionFile = z.object({
+  id: z.string(), kind: CollectionKind.optional(), type: z.string().optional(), name: z.string(), dates: strs, days: z.record(z.string(), z.string()).optional(),
+  sessionMinutes: z.number().optional(), photos: z.string().optional(), summary: z.unknown().optional(), url: z.string().optional(),
+}).meta({ title: 'まとまりの _index.md の frontmatter' });
+
+export const InsightEntry = z.object({
+  n: z.number().int(), text: z.string(), kind: InsightKind, author: Author, who: z.string().optional(), problems: strs, verify: z.string().optional(), groups,
+});
+
+const SlideEntry = z.object({ label: z.string(), host: z.string().optional(), url: z.string() });
+export const SourceFile = z.object({
+  id: z.string(), medium: Medium.optional(), taken: Taken.optional(), type: z.union([NoteType, z.string()]).optional(), title: z.string().optional(),
+  org: z.string().optional(), who: z.string().optional(), date: z.string().optional(), day: z.number().optional(), time: z.string().optional(),
+  url: z.string().optional(), slides: z.array(SlideEntry).optional(), sum: z.string().optional(), take: z.string().optional(), notes: strs, points: strs,
+  insights: z.array(InsightEntry).optional(), groups,
+}).meta({ title: 'インプットのノートの frontmatter' });
+
+// 点検が使う項目名の一覧
+const keysOf = (o: z.ZodObject) => Object.keys(o.shape);
+export const KEYS = {
+  config: keysOf(ConfigFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
+  problem: keysOf(ProblemFile), action: keysOf(ActionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
+};

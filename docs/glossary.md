@@ -1,6 +1,6 @@
 # 用語集
 
-chiken の文書・画面・データで使う語の対応。文書と画面の語は同じにし、画面とデータ・コードでの呼び名を並べる。型の正本は [schema/model.cue](../schema/model.cue)、ファイルの書き方は [data-layout.md](data-layout.md)。
+chiken の文書・画面・データで使う語の対応。文書と画面の語は同じにし、画面とデータ・コードでの呼び名を並べる。型の正本は [schema/model.ts](../schema/model.ts) と [schema/files.ts](../schema/files.ts)（JSON Schema は [schema/json/](../schema/json)）、ファイルの書き方は [data-layout.md](data-layout.md)。
 
 ## もの
 
@@ -44,7 +44,7 @@ chiken の文書・画面・データで使う語の対応。文書と画面の�
 | 語 | 意味 |
 | :- | :- |
 | 点検 | `chiken check`。データフォルダの ID・参照・値・前後の輪を確かめる。書き換えの命令の後の点検でエラーがあれば書き換えを戻し、警告は知らせるだけ |
-| 検査 | 開発の側の確かめ。`cue vet`（地図の形）、`pnpm arch`（コードの構成要素と ADR）、`pnpm lint` |
+| 検査 | 開発の側の確かめ。`pnpm arch`（コードの構成要素と ADR。CUE を使う）、`pnpm lint` |
 | トランザクション | CLI と編集モードがデータフォルダを書き換えるときの一続きの手順。書き換える前のファイルを `.chiken/history/` にバックアップし、書き換え、点検し、この書き換えで増えたエラーがあれば戻す。同時には流さない（`.chiken/lock`） |
 | 編集モード | `chiken serve --edit`。画面を手元（127.0.0.1）で開き、つながりと種類を画面から付け外しする |
 | 詳細の欄 | 画面の右に出る、選んだものの詳細。何かを選んだときだけ出る |

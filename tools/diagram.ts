@@ -1,124 +1,79 @@
-// schema/model.cue からドメインモデルの図と用語の表を作り、docs/domain-model.md の生成部分を書き換える。
+// データの定義（schema/model.ts・schema/files.ts）から、ドメインモデルの図と用語の表（docs/domain-model.md の生成部分）と、
+// JSON Schema（schema/json/）を書き出す。ADR-0014
 //
 //   pnpm diagram
-//
-// 構造（もの・属性・参照・多重度）は `cue def --out openapi` の結果から、
-// 各フィールドの説明は model.cue のコメントから取る（OpenAPI では参照のフィールドの説明が落ちるため）。
 
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { z } from 'zod';
+import * as F from '../schema/files';
+import { ENTITIES, MapData } from '../schema/model';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const MODEL = path.join(ROOT, 'schema', 'model.cue');
 const DOC = path.join(ROOT, 'docs', 'domain-model.md');
 const START = '<!-- generated:start（pnpm diagram が書く。手で直さない） -->';
 const END = '<!-- generated:end -->';
 
-interface Prop { $ref?: string; type?: string; enum?: string[]; items?: Prop; description?: string }
-interface Schema { description?: string; type?: string; enum?: string[]; pattern?: string; required?: string[]; properties?: Record<string, Prop> }
+interface Meta { title?: string; description?: string; ref?: string }
+type Def = { type: string; innerType?: z.ZodType; element?: z.ZodType; entries?: Record<string, string> };
+const def = (s: z.ZodType) => (s as unknown as { _zod: { def: Def } })._zod.def;
+const meta = (s: z.ZodType) => (s.meta() ?? {}) as Meta;
 
-function cue(args: string[]): string {
-  try {
-    return execFileSync('cue', args, { cwd: ROOT, encoding: 'utf8' });
-  } catch {
-    return execFileSync('mise', ['exec', '--', 'cue', ...args], { cwd: ROOT, encoding: 'utf8' });
+// 項目の形を、任意か・一覧か・値の一覧と、指すもの（ref）に分ける
+function shapeOf(s: z.ZodType): { optional: boolean; many: boolean; values?: string[]; kind: string; ref?: string } {
+  let cur = s;
+  let optional = false;
+  let many = false;
+  let ref = meta(s).ref;
+  for (;;) {
+    const d = def(cur);
+    if (d.type === 'optional') { optional = true; cur = d.innerType!; ref ??= meta(cur).ref; continue; }
+    if (d.type === 'array') { many = true; cur = d.element!; ref ??= meta(cur).ref; continue; }
+    return { optional, many, ref, kind: d.type, values: d.type === 'enum' ? Object.values(d.entries!) : undefined };
   }
 }
-
-// model.cue の #Name: { ... } ごとに、フィールドの直前のコメントと @ja(短い名前) を集める
-const jaNames = new Map<string, Map<string, string>>();
-function fieldComments(src: string): Map<string, Map<string, string>> {
-  const out = new Map<string, Map<string, string>>();
-  let cur: Map<string, string> | null = null;
-  let curJa: Map<string, string> | null = null;
-  let buf: string[] = [];
-  for (const raw of src.split('\n')) {
-    const line = raw.trim();
-    const def = line.match(/^#(\w+):\s*\{/);
-    if (def) { cur = new Map(); out.set(def[1], cur); curJa = new Map(); jaNames.set(def[1], curJa); buf = []; continue; }
-    if (line === '}') { cur = null; curJa = null; buf = []; continue; }
-    if (!cur) continue;
-    if (line.startsWith('//')) { buf.push(line.replace(/^\/\/\s?/, '')); continue; }
-    const f = line.match(/^(\w+)\??:/);
-    if (f) {
-      if (buf.length) cur.set(f[1], buf.join(' '));
-      const ja = line.match(/@ja\(([^)]*)\)/);
-      if (ja) curJa!.set(f[1], ja[1]);
-      buf = [];
-    }
-  }
-  return out;
-}
-
-const refName = (r?: string) => r?.split('/').pop();
-const head = (t?: string) => (t ?? '').split(/[:：]/)[0].trim();
 
 function main() {
-  const api = JSON.parse(cue(['def', './schema/model.cue', '--out', 'openapi'])) as { components: { schemas: Record<string, Schema> } };
-  const S = api.components.schemas;
-  const notes = fieldComments(fs.readFileSync(MODEL, 'utf8'));
-  const order = [...notes.keys()];
-  const entities = Object.entries(S).filter(([k, s]) => s.type === 'object' && k !== 'Map').sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
-  const ja = (k: string, f: string) => jaNames.get(k)?.get(f) ?? f;
-  const entityOf = (idName?: string) => (idName && idName.endsWith('Id') ? idName.slice(0, -2) : undefined);
-  const label = (k: string) => head(S[k]?.description) || k;
-
   const lines: string[] = ['```mermaid', 'classDiagram', '  direction LR'];
   const rels: string[] = [];
-  for (const [k, s] of entities) {
-    const req = new Set(s.required ?? []);
+  const enums: string[] = [];
+  for (const [name, o] of Object.entries(ENTITIES)) {
+    const em = meta(o);
     const attrs: string[] = [];
-    for (const [f, p] of Object.entries(s.properties ?? {})) {
+    for (const [f, fs_] of Object.entries(o.shape)) {
       if (f === 'id') continue;
-      const target = entityOf(refName(p.$ref) ?? refName(p.items?.$ref));
-      if (target && target !== k && S[target]) {
-        const many = p.type === 'array';
-        const mult = many ? '*' : req.has(f) ? '1' : '0..1';
-        rels.push(`  ${k} "*" --> "${mult}" ${target} : ${ja(k, f)}`);
+      const field = fs_ as z.ZodType;
+      const sh = shapeOf(field);
+      const title = meta(field).title ?? f;
+      if (sh.ref && sh.ref !== name && sh.ref in ENTITIES) {
+        rels.push(`  ${name} "*" --> "${sh.many ? '*' : sh.optional ? '0..1' : '1'}" ${sh.ref} : ${title}`);
         continue;
       }
-      const en = p.enum ?? (p.$ref ? S[refName(p.$ref)!]?.enum : undefined);
-      const name = ja(k, f);
-      const kind = en ? en.join(' / ') : p.type === 'array' ? '一覧' : p.type === 'boolean' ? 'はい / いいえ' : '';
-      attrs.push(`    ${name}${req.has(f) ? '' : '?'}${kind ? ` : ${kind}` : ''}`);
+      const kind = sh.values ? sh.values.join(' / ') : sh.many ? '一覧' : sh.kind === 'boolean' ? 'はい / いいえ' : '';
+      attrs.push(`    ${title}${sh.optional ? '?' : ''}${kind ? ` : ${kind}` : ''}`);
+      if (sh.values) {
+        const inner = (() => { let c = field; for (;;) { const d = def(c); if (d.type === 'optional' || d.type === 'array') c = (d.innerType ?? d.element)!; else return c; } })();
+        enums.push(`| ${em.title} | ${title} | ${sh.values.map((v) => `\`${v}\``).join(' / ')} | ${meta(inner).description ?? ''} |`);
+      }
     }
-    lines.push(`  class ${k}["${label(k)}"] {`, ...attrs, '  }');
+    lines.push(`  class ${name}["${em.title}"] {`, ...attrs, '  }');
   }
   lines.push(...rels, '```');
-
-  const glossary = ['| もの | 意味 |', '| :- | :- |', ...entities.map(([k, s]) => `| ${label(k)} | ${(s.description ?? '').split(/[:：]/).slice(1).join('：').trim()} |`)];
-  const enums: string[] = [];
-  for (const [k, s] of entities) {
-    for (const [f, p] of Object.entries(s.properties ?? {})) {
-      const en = p.enum ?? (p.$ref ? S[refName(p.$ref)!]?.enum : undefined);
-      if (en) enums.push(`| ${label(k)} | ${ja(k, f)} | ${en.map((v) => `\`${v}\``).join(' / ')} | ${notes.get(k)?.get(f) ?? p.description ?? S[refName(p.$ref) ?? '']?.description ?? ''} |`);
-    }
-  }
-  const body = [
-    START,
-    '',
-    '## 図',
-    '',
-    ...lines,
-    '',
-    '## 用語',
-    '',
-    ...glossary,
-    '',
-    '## 値の決まり',
-    '',
-    '| もの | 項目 | 値 | 意味 |',
-    '| :- | :- | :- | :- |',
-    ...enums,
-    '',
-    END,
-  ].join('\n');
+  const glossary = ['| もの | 意味 |', '| :- | :- |', ...Object.values(ENTITIES).map((o) => `| ${meta(o).title} | ${meta(o).description ?? ''} |`)];
+  const body = [START, '', '## 図', '', ...lines, '', '## 用語', '', ...glossary, '', '## 値の決まり', '', '| もの | 項目 | 値 | 意味 |', '| :- | :- | :- | :- |', ...enums, '', END].join('\n');
   const doc = fs.existsSync(DOC) ? fs.readFileSync(DOC, 'utf8') : '';
-  const next = doc.includes(START) ? doc.slice(0, doc.indexOf(START)) + body + doc.slice(doc.indexOf(END) + END.length) : `${doc.trimEnd()}\n\n${body}\n`;
-  fs.writeFileSync(DOC, next);
-  console.log(`${path.relative(ROOT, DOC)} を書き換えた（もの ${entities.length}、参照 ${rels.length}）`);
+  fs.writeFileSync(DOC, doc.includes(START) ? doc.slice(0, doc.indexOf(START)) + body + doc.slice(doc.indexOf(END) + END.length) : `${doc.trimEnd()}\n\n${body}\n`);
+
+  // JSON Schema。エディタで frontmatter と chiken.yaml に補完と警告を効かせ、ほかの道具とスキルが読む
+  const out = path.join(ROOT, 'schema', 'json');
+  fs.mkdirSync(out, { recursive: true });
+  const schemas: Record<string, z.ZodType> = {
+    'map.schema.json': MapData, 'chiken.yaml.schema.json': F.ConfigFile, 'areas.schema.json': F.AreasFile, 'problem.schema.json': F.ProblemFile,
+    'action.schema.json': F.ActionFile, 'collection.schema.json': F.CollectionFile, 'source.schema.json': F.SourceFile,
+  };
+  for (const [f, s] of Object.entries(schemas)) fs.writeFileSync(path.join(out, f), `${JSON.stringify(z.toJSONSchema(s, { unrepresentable: 'any' }), null, 2)}\n`);
+  console.log(`${path.relative(ROOT, DOC)} と schema/json/ を書き換えた（もの ${Object.keys(ENTITIES).length}、参照 ${rels.length}、JSON Schema ${Object.keys(schemas).length}）`);
 }
 
 main();

@@ -65,12 +65,10 @@ function findRoot(): string {
 const out = (human: string, data: unknown) => console.log(json ? JSON.stringify(data, null, 2) : human);
 const fail = (msg: string): never => { throw new Error(msg); };
 
-// 点検の結果を出す。chiken の点検で止まったものがあれば、schema（cue）の出力は長いので --json にだけ残す
+// 点検の結果を出す
 function printCheck(c: CheckResult) {
-  const own = c.findings.filter((x) => x.level === 'error').length;
-  const errors = own + (c.schema ? 1 : 0);
-  const schema = c.schema ? [own ? 'エラー schema の検査も止まった（詳しくは --json）' : `エラー ${c.schema}`] : [];
-  out([...c.findings.map((x) => `${x.level === 'error' ? 'エラー' : '警告  '} ${x.msg}`), ...schema, `エラー ${errors}、警告 ${c.findings.length - errors + (c.schema ? 1 : 0)}`].join('\n'), c);
+  const errors = c.findings.filter((x) => x.level === 'error').length;
+  out([...c.findings.map((x) => `${x.level === 'error' ? 'エラー' : '警告  '} ${x.msg}`), `エラー ${errors}、警告 ${c.findings.length - errors}`].join('\n'), c);
 }
 
 // 書き換えの命令を 1 回のトランザクションとして流し、点検でエラーがあれば戻す（--force なら残す）
@@ -78,8 +76,8 @@ function write<R>(root: string, fn: (tx: Tx, v: Root) => R, human: (r: R) => str
   const r = transact(root, fn, { force: flags.has('force') });
   if (r.check) {
     // この書き換えで増えたエラーだけを出す（もとからあるエラーと警告は chiken check で見る）
-    const lines = r.introduced.length ? r.introduced.map((x) => `エラー ${x.msg}`) : [`エラー ${r.check.schema ?? 'schema の検査で止まった'}`];
-    if (json) console.log(JSON.stringify({ ok: false, rolledBack: r.rolledBack, errors: r.introduced.length ? r.introduced : [{ level: 'error', msg: r.check.schema }] }, null, 2));
+    const lines = r.introduced.map((x) => `エラー ${x.msg}`);
+    if (json) console.log(JSON.stringify({ ok: false, rolledBack: r.rolledBack, errors: r.introduced }, null, 2));
     else console.error(lines.join('\n'));
     console.error(r.rolledBack ? 'この書き換えでエラーが増えたので、書き換えを戻した（残すなら --force）' : `エラーが増えたが --force なので残した。書き換える前のファイルは ${r.history} にある`);
     process.exitCode = r.rolledBack ? 3 : 1;

@@ -1,4 +1,4 @@
-// 課題の地図のデータ（schema/model.cue の形）を、画面が引きやすい形に組み直す。
+// 課題の地図のデータ（schema/model.ts の形）を、画面が引きやすい形に組み直す。
 
 import type { Action, ActionKind, ActionLink, Author, Insight, InsightSource, LinkKind, MapData, Origin, Problem, ProblemArea, ProblemLink, Session } from '../types';
 import type { Medium } from './source';

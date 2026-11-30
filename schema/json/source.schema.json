@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "medium": {
+      "type": "string",
+      "enum": [
+        "talk",
+        "article",
+        "video",
+        "podcast",
+        "book",
+        "paper",
+        "doc",
+        "note"
+      ],
+      "description": "登壇（talk）・記事（article）・動画（video）・ポッドキャスト（podcast）・本（book）・論文（paper）・組織の文書（doc）・メモ（note）"
+    },
+    "taken": {
+      "type": "string",
+      "enum": [
+        "live",
+        "watched",
+        "read",
+        "skimmed"
+      ],
+      "description": "その場で聴いた（live）・録画を観た（watched）・全文を読んだ（read）・資料や要約だけ（skimmed）"
+    },
+    "type": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "research",
+            "plan",
+            "record"
+          ],
+          "description": "調べたこと（research）・構想のメモ（plan）・記録（record）"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "org": {
+      "type": "string"
+    },
+    "who": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string"
+    },
+    "day": {
+      "type": "number"
+    },
+    "time": {
+      "type": "string"
+    },
+    "url": {
+      "type": "string"
+    },
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "host": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "sum": {
+      "type": "string"
+    },
+    "take": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "points": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "insights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "n": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "text": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fact",
+              "impression"
+            ],
+            "description": "事実（fact）か所感（impression）か"
+          },
+          "author": {
+            "type": "string",
+            "enum": [
+              "self",
+              "external",
+              "ai"
+            ],
+            "description": "自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）"
+          },
+          "who": {
+            "type": "string"
+          },
+          "problems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verify": {
+            "type": "string"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]*$",
+              "description": "英小文字・数字・ハイフン"
+            }
+          }
+        },
+        "required": [
+          "n",
+          "text",
+          "kind",
+          "author"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "description": "英小文字・数字・ハイフン"
+      }
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "additionalProperties": false,
+  "title": "インプットのノートの frontmatter"
+}
