@@ -99,6 +99,10 @@ await step('書き出しができ、規則とグループを当てた書き出�
   }
 });
 
+await step('README の例（examples/acme）は点検を通る', () => {
+  execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', path.join(REPO, 'examples', 'acme'), 'check'], { cwd: REPO, stdio: 'pipe' });
+});
+
 await step('init で作った雛形は点検を通る', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-init-'));
   execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' });
