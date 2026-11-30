@@ -268,10 +268,13 @@ exports:
 | `problem rename`・`action rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
 | `problem rm`・`action rm <ID>`・`insight rm <インプット>#<n>` | 消し、指しているところも外す |
 | `source add <媒体> --id <短い名前> --title … --taken … [--collection …] [--at …] [--taken-at …] [--type …] [--action …] [--url …] [--org …] [--who …] [--file …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。試した結果は `note --type record --action <アクション>`。概要・持ち帰ったこと・要点は frontmatter を直接書く |
+| `source rm <インプット>`・`source mv <インプット> <新しい ID>` | インプットを消す、ID を変える（`<まとまり>/<短い名前>` にするとそのまとまりのフォルダへ、短い名前だけにすると `items/<年>/` へ移す）。知見を指しているところ（アクションの根拠、課題の気づいたインプット、まとまりのまとめ）も外す・付け替える |
+| `collection add --id … --name … --kind … [--type …] [--dates …] [--url …] [--dir …]`・`area add --id … --name … --sum … [--context …]` | まとまり（`sources/<events\|series\|books>/<フォルダ>/_index.md`）と領域（`areas.md` の最後）を足す |
 | `insight add <インプット> --text … --kind … --author … [--problems …] [--who …] [--verify …]`・`insight set <インプット>#<n> <項目> <値>`・`insight merge <残す> <消す>` | 知見を足す・直す・まとめる。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`groups` |
 | `link --from <前> --to <後> --kind … --reason …`・`unlink --from … --to …` | 課題どうし（`pre`・`ease`・`same`）・アクションどうし（`pre`・`alt`）のつながり。前 → 後の向きで渡す |
 | `tag <インプット>#<n> <課題…>`・`untag …` | 知見を、手がかりになる課題に結ぶ |
 | `show <ID>`・`search <語>` | 1 件の中身と逆向きを含むつながり、名前と文章からの検索 |
+| `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
 | `check` | 点検 |
 | `init [<フォルダ>] [--title …]`・`migrate [--offset +09:00]` | 雛形を作る、形式を移す（下の「形式の版」） |
 | `build [<エクスポート>]`・`release [<エクスポート>]`・`serve [--edit] [--port 5178] [--export …]` | エクスポート、zip（書き出した HTML と同じフォルダに置く）、編集モード |

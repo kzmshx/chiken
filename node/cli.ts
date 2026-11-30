@@ -9,6 +9,7 @@
 // 書き換える命令は node/root/tx.ts のトランザクションで流す。書き換える前のファイルを <データフォルダ>/.chiken/history/<日時>/ にバックアップし、書き換えた後に点検し、エラーが増えたら戻す。
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { buildExports } from './export/build';
 import { releaseZip } from './export/release';
@@ -53,7 +54,9 @@ const list = (v?: string) => (v ? v.split(',').map((x) => x.trim()).filter(Boole
 const usage = (msg: string): never => { throw new ChikenError('usage', msg); };
 const need = (k: string, what: string) => flag(k) ?? usage(`--${k}（${what}）が要る`);
 
+let rootOverride: string | null = null; // apply の dry-run は、データフォルダの写しで流す
 function findRoot(): string {
+  if (rootOverride) return rootOverride;
   const given = flag('root') ?? process.env.CHIKEN_ROOT;
   if (given) {
     const dir = path.resolve(given);
@@ -114,8 +117,12 @@ function showPlan(root: string, planned: Tx['planned'], head: string, result: un
   console.log([...lines, `（dry-run。${planned.length} ファイル。書いていない）`].join('\n'));
 }
 
+// apply の中では、書き換えをその場で同じトランザクションに流し、結果を集める
+let applying: { tx: Tx; results: unknown[] } | null = null;
+
 // 書き換えの命令を 1 回のトランザクションとして流し、点検でエラーが増えたら戻す（--force なら残す）
 function write<R>(fn: (tx: Tx, v: Root) => R, human: (r: R) => string) {
+  if (applying) { applying.results.push(fn(applying.tx, readRoot(applying.tx.root))); return; }
   const root = findRoot();
   if (flags.has('dry-run')) {
     const d = transact(root, fn, { dryRun: true });
@@ -137,6 +144,7 @@ function write<R>(fn: (tx: Tx, v: Root) => R, human: (r: R) => string) {
 // ---- 命令 ----
 
 interface Cmd {
+  write?: boolean; // データフォルダを書き換える命令（apply で流せる）
   usage: string; // 使い方（名詞と動詞を除く）
   about: string;
   flags?: string[]; // この命令が受け付けるオプション（GLOBAL を除く）
@@ -165,6 +173,7 @@ const ofKind = (id: string, k: keyof typeof KIND_WORD) => {
   return id;
 };
 const setCmd = (k: 'problem' | 'action' | 'source', fields: string, examples: string[]): Cmd => ({
+  write: true,
   usage: '<ID> <項目> <値>',
   about: `frontmatter の項目を 1 つ変える。項目: ${fields}。カンマ区切りの項目は値を空にすると外す`,
   max: Infinity,
@@ -177,6 +186,7 @@ const setCmd = (k: 'problem' | 'action' | 'source', fields: string, examples: st
   },
 });
 const renameCmd = (k: 'problem' | 'action'): Cmd => ({
+  write: true,
   usage: '<ID> <新しい名前>',
   about: '見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。ID は変えない。origin: self の名前は --force が要る',
   max: Infinity,
@@ -187,6 +197,7 @@ const renameCmd = (k: 'problem' | 'action'): Cmd => ({
   },
 });
 const rmCmd = (k: 'problem' | 'action' | 'insight'): Cmd => ({
+  write: true,
   usage: k === 'insight' ? '<インプット>#<n>' : '<ID>',
   about: `${KIND_WORD[k]}を消し、ほかから指しているところも外す`,
   max: 1,
@@ -198,6 +209,7 @@ const rmCmd = (k: 'problem' | 'action' | 'insight'): Cmd => ({
 
 const CMDS: Record<string, Cmd> = {
   'problem add': {
+    write: true,
     usage: '--name … --area <領域> --now …（カンマ区切りで複数） --origin self|ai [--why …]',
     about: '課題を足す。ID を振り、本文の「今の状態」（と「なぜ課題と見たか」）を書く',
     flags: ['name', 'area', 'now', 'why', 'origin'],
@@ -220,6 +232,7 @@ const CMDS: Record<string, Cmd> = {
   'problem rename': renameCmd('problem'),
   'problem rm': rmCmd('problem'),
   'action add': {
+    write: true,
     usage: '--name … --problem <課題> --kind study|try|change --origin self|ai [--basis <知見>,…] [--also <課題>,…] [--check …] [--done …] [--why …]',
     about: 'アクションを足す。ID を振り、本文の「確かめること」「終わりの条件」「効きそうな理由」の枠を書く',
     flags: ['name', 'problem', 'kind', 'origin', 'also', 'basis', 'check', 'done', 'why'],
@@ -242,6 +255,7 @@ const CMDS: Record<string, Cmd> = {
   'action rename': renameCmd('action'),
   'action rm': rmCmd('action'),
   'source add': {
+    write: true,
     usage: '<媒体> --id <短い名前> --title … --taken live|watched|read|skimmed [--collection <まとまり>] [--at <日時>] [--taken-at <日>] [--type <メモの種別>] [--action <アクション>] [--url …] [--org …] [--who …] [--file <ファイル名>]',
     about: 'インプットのノートの枠を作る。日時は 2026-11-26 か、時差つきの 2026-11-26T10:40+09:00。媒体が note なら --taken は要らない。イベントの中で時刻のある日時を付けると、セッションになる。試した結果は note --type record --action <アクション> で残す',
     flags: ['id', 'title', 'taken', 'collection', 'type', 'at', 'taken-at', 'action', 'url', 'org', 'who', 'file'],
@@ -270,6 +284,7 @@ const CMDS: Record<string, Cmd> = {
   },
   'source set': setCmd('source', 'groups・at・taken_at・taken・title・org・who・url・action', ['chiken source set conf/talk1 taken_at 2026-02-01']),
   'insight add': {
+    write: true,
     usage: '<インプット> --text … --kind fact|impression --author self|external|ai [--problems P01,P02] [--who …] [--verify …]',
     about: '知見を足す。番号 n はノートの中で振り、外からは <インプット>#<n> で指す',
     flags: ['text', 'kind', 'author', 'who', 'problems', 'verify'],
@@ -291,6 +306,7 @@ const CMDS: Record<string, Cmd> = {
     },
   },
   'insight set': {
+    write: true,
     usage: '<インプット>#<n> kind|author|text|who|verify|groups <値>',
     about: '知見の項目を変える。課題との結び付きは tag で変える',
     max: Infinity,
@@ -301,6 +317,7 @@ const CMDS: Record<string, Cmd> = {
     },
   },
   'insight merge': {
+    write: true,
     usage: '<残す知見> <消す知見>',
     about: '同じインプットの中の重なる知見をまとめる。消す知見の課題と、それを根拠にするアクションを、残す知見に移す',
     max: 2,
@@ -311,6 +328,50 @@ const CMDS: Record<string, Cmd> = {
     },
   },
   'insight rm': rmCmd('insight'),
+  'source rm': {
+    write: true,
+    usage: '<インプット>',
+    about: 'インプットのノートを消し、その知見を指しているところ（アクションの根拠、課題の気づいたインプット、まとまりのまとめ）も外す',
+    max: 1,
+    run: () => {
+      const id = ofKind(arg(0, 'インプットの ID '), 'source');
+      return write((tx, vv) => ops.rmSource(tx, vv, id), (r) => `消した: ${r.id}${r.touched.length ? `（指していたところを外した: ${r.touched.join(' ')}）` : ''}`);
+    },
+  },
+  'source mv': {
+    write: true,
+    usage: '<インプット> <新しい ID>',
+    about: 'インプットの ID を変える。<まとまり>/<短い名前> にするとそのまとまりのフォルダへ、短い名前だけにすると items/<年>/ へ移す。知見を指しているところも付け替える',
+    max: 2,
+    examples: ['chiken source mv fowler-talk conf/keynote'],
+    run: () => {
+      const id = ofKind(arg(0, 'インプットの ID '), 'source');
+      const to = arg(1, '新しい ID ');
+      return write((tx, vv) => ops.mvSource(tx, vv, id, to), (r) => `${r.id} → ${r.to}  ${r.file}${r.touched.length ? `（付け替えた: ${r.touched.join(' ')}）` : ''}`);
+    },
+  },
+  'collection add': {
+    write: true,
+    usage: '--id <短い名前> --name … --kind event|series|book [--type conference|meetup|…] [--dates YYYY-MM-DD,…] [--url …] [--dir <フォルダ名>]',
+    about: 'まとまりを足す。sources/<events|series|books>/<フォルダ>/_index.md を作る。イベントのフォルダ名は既定で「YYYY-MM 名前」',
+    flags: ['id', 'name', 'kind', 'type', 'dates', 'url', 'dir'],
+    examples: ['chiken collection add --id conf26 --name "Example Conf 2026" --kind event --type conference --dates 2026-06-10,2026-06-11'],
+    run: () => {
+      const a = { id: need('id', '英小文字と数字とハイフンの短い名前'), name: need('name', '名前'), kind: need('kind', 'event|series|book か、vocab で足した値'), type: flag('type'), dates: list(flag('dates')), url: flag('url'), dir: flag('dir') };
+      return write((tx, vv) => ops.addCollection(tx, vv, a), (r) => `作った: ${r.id} ${r.file}`);
+    },
+  },
+  'area add': {
+    write: true,
+    usage: '--id <英小文字> --name … --sum … [--context <コンテキスト>]',
+    about: '領域を足す。areas.md の areas の最後に置く（並びの順が画面の並びと色の順になる）',
+    flags: ['id', 'name', 'sum', 'context'],
+    examples: ['chiken area add --id release --name リリース --sum "出し方と頻度" --context acme'],
+    run: () => {
+      const a = { id: need('id', '英小文字だけ'), name: need('name', '名前'), sum: need('sum', '説明'), context: flag('context') };
+      return write((tx, vv) => ops.addArea(tx, vv, a), (r) => `足した: ${r.id}`);
+    },
+  },
   'collection ls': {
     usage: '',
     about: 'まとまり（イベント・連載・本）の一覧',
@@ -376,6 +437,7 @@ const CMDS: Record<string, Cmd> = {
     },
   },
   link: {
+    write: true,
     usage: '--from <前の ID> --to <後の ID> --kind … --reason …',
     about: '課題どうし（pre|ease|same）、アクションどうし（pre|alt）をつなぐ。前 → 後の向きで渡す',
     flags: ['from', 'to', 'kind', 'reason'],
@@ -390,6 +452,7 @@ const CMDS: Record<string, Cmd> = {
     },
   },
   unlink: {
+    write: true,
     usage: '--from <前の ID> --to <後の ID>',
     about: 'つながりを外す',
     flags: ['from', 'to'],
@@ -402,6 +465,7 @@ const CMDS: Record<string, Cmd> = {
     },
   },
   tag: {
+    write: true,
     usage: '<インプット>#<n> <課題…>',
     about: '知見を、手がかりになる課題に結ぶ',
     max: Infinity,
@@ -413,6 +477,7 @@ const CMDS: Record<string, Cmd> = {
     },
   },
   untag: {
+    write: true,
     usage: '<インプット>#<n> <課題…>',
     about: '知見と課題の結び付きを外す',
     max: Infinity,
@@ -421,6 +486,17 @@ const CMDS: Record<string, Cmd> = {
       const probs = args.length > 1 ? args.slice(1) : usage('課題が要る');
       return write((tx, vv) => ops.tag(tx, vv, ref, [], probs), (r) => `${r.id}: [${r.problems.join(',')}]`);
     },
+  },
+  apply: {
+    usage: '<ファイル>',
+    about: '書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON）を、1 回のトランザクション（1 回の lock と 1 回の点検）で流す。途中で失敗したらすべて戻す。--dry-run では、データフォルダの写しで流して変わるものを見せる',
+    max: 1,
+    examples: [
+      'chiken apply plan.ndjson --dry-run',
+      '1 行の形: ["problem", "add", "--name", "…", "--area", "db", "--now", "…", "--origin", "ai"]',
+      'または: {"cmd": "link", "flags": {"from": "P01", "to": "P02", "kind": "ease", "reason": "…"}}',
+    ],
+    run: () => runApply(arg(0, 'ファイル')),
   },
   check: { usage: '', about: '点検（ID・参照・値・前後の輪）。エラーがあると終了コード 3', run: () => printCheck(runCheck(root())) },
   migrate: {
@@ -469,6 +545,113 @@ const CMDS: Record<string, Cmd> = {
 };
 
 const NOUNS = ['problem', 'action', 'source', 'insight', 'collection', 'area'];
+
+// apply のファイルを読む。JSON の配列か、1 行 1 つ（空行と # で始まる行は飛ばす）。1 つは引数の並びか {cmd, args, flags}
+type Entry = string[] | { cmd: string; args?: string[]; flags?: Record<string, string | boolean> };
+function readEntries(file: string): string[][] {
+  const text = fs.readFileSync(path.resolve(file), 'utf8');
+  let raw: Entry[];
+  const t = text.trim();
+  try {
+    // ファイル全体が 1 つの JSON（命令の配列か、1 件だけ）か、1 行 1 つか
+    const whole = JSON.parse(t) as unknown;
+    raw = Array.isArray(whole) && whole.length && typeof whole[0] === 'string' ? [whole as string[]] : Array.isArray(whole) ? (whole as Entry[]) : [whole as Entry];
+  } catch {
+    try { raw = t.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => JSON.parse(l) as Entry); } catch (e) { return usage(`${file} が読めない（JSON の配列か、1 行 1 つの JSON）: ${(e as Error).message}`); }
+  }
+  return raw.map((e, i) => {
+    if (Array.isArray(e)) return e.map(String);
+    if (!e || typeof e !== 'object' || typeof e.cmd !== 'string') return usage(`${file} の ${i + 1} 番目の形が違う（引数の並びか {cmd, args, flags}）`);
+    return [...e.cmd.split(/\s+/), ...(e.args ?? []).map(String), ...Object.entries(e.flags ?? {}).flatMap(([k, val]) => (val === true ? [`--${k}`] : val === false ? [] : [`--${k}`, String(val)]))];
+  });
+}
+
+// 1 件の引数の並びを、命令と位置引数と、その命令のオプションに分ける（apply の中で使う）
+function parseEntry(words: string[]): { key: string; args: string[]; flags: Map<string, string | true> } {
+  const fl = new Map<string, string | true>();
+  const ps: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const a = words[i];
+    if (a.startsWith('--')) {
+      const eq = a.indexOf('=');
+      const k = eq < 0 ? a.slice(2) : a.slice(2, eq);
+      if (eq >= 0) fl.set(k, a.slice(eq + 1));
+      else if (!BOOL.has(k) && words[i + 1] !== undefined && !words[i + 1].startsWith('--')) fl.set(k, words[++i]);
+      else fl.set(k, true);
+    } else ps.push(a);
+  }
+  const r = resolve(ps);
+  return { key: r.key, args: r.args, flags: fl };
+}
+
+function runApply(file: string) {
+  const entries = readEntries(file);
+  if (!entries.length) usage(`${file} に命令がない`);
+  const real = findRoot();
+  const dry = flags.has('dry-run');
+  // dry-run は、Markdown と設定だけを写したデータフォルダで本当に流し、もとと比べて変わるものを見せる（前の命令で足したものを、後の命令が指せるように）
+  const work = dry ? copyData(real) : real;
+  const base = new Map(flags);
+  const keys: string[] = [];
+  try {
+    const r = transact(work, (tx) => {
+      applying = { tx, results: [] };
+      rootOverride = work;
+      entries.forEach((words, i) => {
+        const e = parseEntry(words);
+        const c = CMDS[e.key];
+        try {
+          if (!c.write) usage(`${e.key} は書き換える命令ではない`);
+          if (e.args.length > (c.max ?? 0)) usage(`引数が多い: ${e.args.slice(c.max ?? 0).join(' ')}`);
+          const known = new Set([...GLOBAL, ...(c.flags ?? [])]);
+          const unknown = [...e.flags.keys()].filter((k) => !known.has(k));
+          if (unknown.length) usage(`知らないオプション: ${unknown.map((k) => `--${k}`).join(' ')}`);
+          flags.clear();
+          for (const [k, val] of base) if (GLOBAL.includes(k)) flags.set(k, val);
+          for (const [k, val] of e.flags) flags.set(k, val);
+          args = e.args;
+          keys.push(e.key);
+          c.run();
+        } catch (err) {
+          const ce = err instanceof ChikenError ? err : new ChikenError('error', (err as Error).message);
+          throw new ChikenError(ce.code, `${i + 1} 番目（${e.key}）: ${ce.message}`, ce.id, ce.file);
+        }
+      });
+      return applying.results;
+    }, { force: base.has('force') });
+    applying = null;
+    flags.clear();
+    for (const [k, val] of base) flags.set(k, val);
+    if (r.check) {
+      const message = r.rolledBack ? 'この書き換えでエラーが増えたので、すべて戻した（残すなら --force）' : `エラーが増えたが --force なので残した。書き換える前のファイルは ${r.history} にある`;
+      if (json) emit(false, null, { error: { code: r.rolledBack ? 'rolled_back' : 'check_failed', message }, check: { rolledBack: r.rolledBack, findings: r.introduced.map(finding) } });
+      else console.error([...r.introduced.map((x) => `エラー ${x.msg}`), message].join('\n'));
+      process.exitCode = EXIT.rolled_back;
+      return;
+    }
+    const results = r.result.map((x, i) => ({ cmd: keys[i], result: x }));
+    if (dry) return showPlan(real, diffData(real, work), `${entries.length} 件を流す`, results);
+    out(`${entries.length} 件を流した${r.changed ? '' : '（変わったものはない）'}`, { results, changed: r.changed });
+  } finally {
+    applying = null;
+    rootOverride = null;
+    if (dry) fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
+// データフォルダの Markdown と設定だけを写す（写真は写さない）
+const DATA_FILE = /\.(md|ya?ml)$/;
+const dataFiles = (dir: string) => fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => DATA_FILE.test(f) && !f.split(path.sep).includes('.chiken'));
+function copyData(from: string): string {
+  const to = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-apply-'));
+  for (const f of dataFiles(from)) { fs.mkdirSync(path.dirname(path.join(to, f)), { recursive: true }); fs.copyFileSync(path.join(from, f), path.join(to, f)); }
+  return to;
+}
+function diffData(real: string, work: string): Tx['planned'] {
+  const files = [...new Set([...dataFiles(real), ...dataFiles(work)])].sort();
+  const read = (d: string, f: string) => (fs.existsSync(path.join(d, f)) ? fs.readFileSync(path.join(d, f), 'utf8') : null);
+  return files.map((f) => ({ file: path.join(real, f), before: read(real, f), after: read(work, f) })).filter((p) => p.before !== p.after);
+}
 const verbsOf = (n: string) => Object.keys(CMDS).filter((k) => k.startsWith(`${n} `));
 
 // 0.1 の書き方（0.x の間の別名）。新しい命令と位置引数に読み替え、使ったら新しい書き方を案内する
@@ -514,27 +697,29 @@ function fatal(e: unknown) {
   process.exitCode = EXIT[code];
 }
 
+// 位置引数から命令を決める。名詞と動詞、種類をまたぐ命令、0.1 の別名の順に見る
+function resolve(p: string[]): { key: string; args: string[] } {
+  if (NOUNS.includes(p[0])) {
+    const key = `${p[0]} ${p[1] ?? ''}`;
+    if (!CMDS[key]) usage(`知らない命令: ${key.trim()}（${verbsOf(p[0]).join('、')}）`);
+    return { key, args: p.slice(2) };
+  }
+  if (CMDS[p[0]]) return { key: p[0], args: p.slice(1) };
+  const al = alias(p) ?? usage(`知らない命令: ${p[0]}（chiken help）`);
+  console.error(`（${al.was} は 0.x のうちの別名。今は chiken ${al.key} …）`);
+  return { key: al.key, args: al.args };
+}
+
 function main() {
   if (flags.has('version')) {
     const pkg = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')) as { version: string };
     return out(pkg.version, { version: pkg.version });
   }
   if (!pos.length || pos[0] === 'help') return console.log(HELP);
-  let key: string;
-  if (NOUNS.includes(pos[0])) {
-    if (!pos[1]) return console.log(verbsOf(pos[0]).map(helpOf).join('\n\n'));
-    key = `${pos[0]} ${pos[1]}`;
-    if (!CMDS[key]) usage(`知らない命令: ${key}（${verbsOf(pos[0]).join('、')}）`);
-    args = pos.slice(2);
-  } else if (CMDS[pos[0]]) {
-    key = pos[0];
-    args = pos.slice(1);
-  } else {
-    const al = alias(pos) ?? usage(`知らない命令: ${pos[0]}（chiken help）`);
-    key = al.key;
-    args = al.args;
-    console.error(`（${al.was} は 0.x のうちの別名。今は chiken ${key} …）`);
-  }
+  if (NOUNS.includes(pos[0]) && !pos[1]) return console.log(verbsOf(pos[0]).map(helpOf).join('\n\n'));
+  const r = resolve(pos);
+  const key = r.key;
+  args = r.args;
   const c = CMDS[key];
   if (flags.has('help')) return console.log(helpOf(key));
   if (args.length > (c.max ?? 0)) usage(`${key} の引数が多い: ${args.slice(c.max ?? 0).join(' ')}（1 回に 1 件。chiken ${key} --help）`);
