@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/kzmshx/chiken/compare/v0.1.5...v0.1.6) (2026-11-30)
+
+
+### Features
+
+* version the data-folder format and add chiken migrate and --dry-run ([#25](https://github.com/kzmshx/chiken/issues/25)) ([461bd90](https://github.com/kzmshx/chiken/commit/461bd90f579729af2b4802c7d0a2f5686e1528d8))
+
 ## [0.1.5](https://github.com/kzmshx/chiken/compare/v0.1.4...v0.1.5) (2026-11-30)
 
 
