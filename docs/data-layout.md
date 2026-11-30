@@ -38,8 +38,8 @@ chiken が読み書きするデータフォルダ（root）の決まり。語の
 | 対象 | 形 | 振り方 |
 | :- | :- | :- |
 | コンテキスト・領域 | 英小文字の短い名前（`acme`、`arch`） | 人が決める |
-| 課題 | `P` と 2 桁以上の連番 | `chiken new problem` |
-| アクション | `A` と 3 桁以上の連番 | `chiken new action` |
+| 課題 | `P` と 2 桁以上の連番 | `chiken problem add` |
+| アクション | `A` と 3 桁以上の連番 | `chiken action add` |
 | まとまり | 英小文字と数字の短い名前（`conf`） | `_index.md` の `id` |
 | インプット | まとまりの中は `<まとまり>/<短い名前>`（`conf/talk1`）、まとまりのないインプットは短い名前 | 短い名前は人が決める（`chiken source add --id`）。`--collection` を付けると前に `<まとまり>/` が付く |
 | 知見 | インプットのノートの中だけの番号 `n`。外からは `<インプットの ID>#<n>`（`conf/talk1#1`） | `chiken insight add` |
@@ -251,26 +251,52 @@ exports:
 
 ### CLI
 
-`chiken [--root <データフォルダ>] [--json] [--force] <命令>`（clone から動かすときは `pnpm chiken`）。データフォルダは `--root`、環境変数 `CHIKEN_ROOT`、今いるフォルダから上に `chiken.yaml` を探す、の順に決める。書き換える命令は `--dry-run` で、変わるファイルと行を見せるだけにできる。書き換えるときは、書き換える前のファイルを `.chiken/history/<日時>/` にバックアップし、書き換えた後に点検し、この書き換えで増えたエラーがあれば戻す（`--force` で残す。もとからあるエラーでは止めない）。書き換えは 1 つずつ流れ（`.chiken/lock`）、戻したときの終了コードは 3。知らないオプションは止める。`new` は `--origin` を省くと `ai`（AI の提案）にするので、自分で出したものは `--origin self` を付ける。ふだんの使い方の一覧は `chiken help`。
+`chiken [--root <データフォルダ>] [--json] [--dry-run] [--force] <名詞> <動詞> …`（clone から動かすときは `pnpm chiken`。[ADR-0017](adr/0017-CLIを名詞と動詞の形にそろえJSONを版付きの約束にする.md)）。
+
+- データフォルダは `--root`、環境変数 `CHIKEN_ROOT`、今いるフォルダから上に `chiken.yaml` を探す、の順に決める
+- 書き換える命令は、書き換える前のファイルを `.chiken/history/<日時>/` にバックアップし、書き換えた後に点検し、この書き換えで増えたエラーがあれば戻す（`--force` で残す。もとからあるエラーでは止めない）。書き換えは 1 つずつ流れる（`.chiken/lock`）
+- `--dry-run` は、変わるファイルと行を見せるだけで書かない。同じ書き換えを繰り返しても安全で、変わらなければ `changed: false` を返す
+- 知らないオプションと余分な引数は止める。命令ごとの使い方と例は `chiken <名詞> <動詞> --help`、一覧は `chiken help`
+- `problem add`・`action add` は `--origin`（`self` か `ai`）を省けない。AI が足したものを自分のものと取り違えないため
 
 | 命令 | すること |
 | :- | :- |
-| `init [<フォルダ>] [--title …]` | 新しいデータフォルダの雛形を作る（chiken.yaml・areas.md・空のフォルダ） |
-| `migrate [--dry-run] [--offset +09:00]` | データフォルダの形式を、この chiken の版に移す（下の「形式の版」）。`--offset` は時刻に付ける時差で、省くと手元の時計の時差 |
-| `ls problems [--area …]`・`ls actions [--problem …] [--kind …]`・`ls insights [--problem …] [--source …]`・`ls sources` | 一覧 |
-| `show <ID>` | 1 件の中身と、逆向きを含むつながり |
-| `search <語>` | 名前・文章から探す |
-| `new problem --name … --area … --now …`（`--now` はカンマ区切りで複数）/ `new action --name … --problem … --kind … [--basis …]` | ID を振ってファイルを作る。アクションの本文の見出しは枠だけなので、「効きそうな理由」などは本文に書く |
-| `source add <媒体> --id <短い名前> --title … --taken … [--collection <まとまり>] [--at <日時>] [--taken-at <日>] [--action <アクション>] [--url …] [--org …] [--who …]` | インプットのノートの枠を作る。試した結果は `note --type record --action <アクション>` で作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。ファイル名は題になり、変えたいときは `--file` で渡す。概要・持ち帰ったこと・要点は frontmatter を直接書く |
-| `insight add <インプット> --text … --kind … --author … [--problems …] [--verify …]` / `insight set <インプット>#<n> <項目> <値>` | 知見を足す・直す。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`groups`。課題との結び付きは `tag` で変える |
-| `link <後の ID> <前の ID> --kind … --reason …` / `unlink …` | 課題どうし（`pre`・`ease`・`same`）・アクションどうし（`pre`・`alt`）のつながり |
-| `tag <インプット>#<n> <課題…>` / `untag …` | 知見を、手がかりになる課題に結ぶ |
-| `set <ID> <項目> <値>` | 項目は frontmatter の名前で渡す。`kind`（種類）・`area`（領域。課題だけ）・`origin`（出どころ）・`status`（状態）・`problem`（主な課題）・`also`（あわせて進む課題）・`basis`（根拠）・`groups`（グループ）・`found`（気づいたインプット。課題だけ）。`also`・`basis`・`groups` はカンマ区切りで、値を空にすると外す |
-| `rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
-| `merge <残す知見> <消す知見>` | 同じインプットの中の重なる知見をまとめる |
-| `rm <ID>` | 課題・アクション・知見を消し、指しているところも外す |
+| `problem add --name … --area … --now … --origin self\|ai [--why …]` | 課題を足す。`--now` はカンマ区切りで複数 |
+| `action add --name … --problem … --kind … --origin self\|ai [--basis …] [--also …] [--check …] [--done …] [--why …]` | アクションを足す |
+| `problem ls [--area …] [--status …]`・`action ls [--problem …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--problem …] [--source …]`・`collection ls`・`area ls` | 一覧 |
+| `problem set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。課題は `area`・`origin`・`status`・`groups`・`found`、アクションは `kind`・`origin`・`status`・`problem`・`also`・`basis`・`groups`、インプットは `groups`・`at`・`taken_at`・`taken`・`title`・`org`・`who`・`url`・`action`。`also`・`basis`・`groups` はカンマ区切りで、値を空にすると外す |
+| `problem rename`・`action rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
+| `problem rm`・`action rm <ID>`・`insight rm <インプット>#<n>` | 消し、指しているところも外す |
+| `source add <媒体> --id <短い名前> --title … --taken … [--collection …] [--at …] [--taken-at …] [--type …] [--action …] [--url …] [--org …] [--who …] [--file …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。試した結果は `note --type record --action <アクション>`。概要・持ち帰ったこと・要点は frontmatter を直接書く |
+| `insight add <インプット> --text … --kind … --author … [--problems …] [--who …] [--verify …]`・`insight set <インプット>#<n> <項目> <値>`・`insight merge <残す> <消す>` | 知見を足す・直す・まとめる。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`groups` |
+| `link --from <前> --to <後> --kind … --reason …`・`unlink --from … --to …` | 課題どうし（`pre`・`ease`・`same`）・アクションどうし（`pre`・`alt`）のつながり。前 → 後の向きで渡す |
+| `tag <インプット>#<n> <課題…>`・`untag …` | 知見を、手がかりになる課題に結ぶ |
+| `show <ID>`・`search <語>` | 1 件の中身と逆向きを含むつながり、名前と文章からの検索 |
 | `check` | 点検 |
-| `build [<エクスポート>]` / `release [<エクスポート>]` / `serve [--edit] [--port 5178] [--export …]` | エクスポート・zip（書き出した HTML と同じフォルダに置く）・編集モード |
+| `init [<フォルダ>] [--title …]`・`migrate [--offset +09:00]` | 雛形を作る、形式を移す（下の「形式の版」） |
+| `build [<エクスポート>]`・`release [<エクスポート>]`・`serve [--edit] [--port 5178] [--export …]` | エクスポート、zip（書き出した HTML と同じフォルダに置く）、編集モード |
+
+0.1 の書き方（`new problem`、`ls problems`、`set <ID> …`、`rename`、`rm`、`merge`）は 0.x の間は別名として動き、標準エラーに新しい書き方を出す。`new` は `--origin` を省くと `ai` にする。`link <後> <前>` の順は、取り違えないよう受け付けない。
+
+#### JSON と終了コード
+
+`--json` は、すべての命令で同じ封筒を返す。封筒の `version` が変わらない限り、形を壊さない。
+
+```json
+{
+  "version": 1,
+  "ok": false,
+  "data": null,
+  "error": { "code": "rolled_back", "message": "…" },
+  "check": { "rolledBack": true, "findings": [{ "code": "cycle", "level": "error", "message": "…" }] }
+}
+```
+
+- `data` は命令ごとの中身。書き換える命令は結果と `changed` を持ち、`--dry-run` では `planned`（変わるファイルの前後の中身）を持つ
+- `error.code` と `findings[].code` は英語の安定した名前で、判断に使う。`message` は人が読む文で、変わりうる
+- 誤りの `code`: `usage`・`invalid`・`exists`・`not_found`・`rolled_back`・`check_failed`・`conflict`・`error`
+- 終了コード: 0 成功、1 使い方や値の誤り、2 見つからない、3 点検で止めた（書き換えなら戻した）、4 ほかの書き換えと競合した
+- `build` と `release` の進みの表示は、`--json` のときは標準エラーに出す
 
 ### 編集モード
 
