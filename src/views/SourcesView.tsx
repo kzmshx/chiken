@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state';
 import { CodePill, Count, cx, FilterSelect, PageToolbar, SearchBox } from '../components/ui';
 import { SOURCE_GROUP, type Model, type SourceGroup } from '../model/map';
-import { MEDIUM, TAKEN, type Medium, type Taken } from '../model/source';
+import { MEDIUM, TAKEN, collectionsWord, type Medium, type Taken } from '../model/source';
 
 import type { InsightSource, Payload, Session } from '../types';
 
@@ -67,7 +67,7 @@ export function SourcesView() {
         <SearchBox value={q} onChange={setQ} placeholder="題・会社・登壇者で探す" label="インプットを題・会社・登壇者で探す" />
         {media.length > 1 && <FilterSelect label="媒体" all="媒体すべて" value={medium} onChange={setMedium} options={media.map((k) => [k, MEDIUM[k]])} />}
         <FilterSelect label="受け取り方" all="受け取り方すべて" value={taken} onChange={setTaken} options={(Object.keys(TAKEN) as Taken[]).filter((k) => m.sources.some((x) => x.taken === k)).map((k) => [k, TAKEN[k]])} />
-        {(p.collections.length > 1 || m.sources.some((x) => !x.collection)) && <FilterSelect label="まとまり" all="まとまりすべて" value={coll} onChange={setColl} options={[...p.collections.map((b) => [b.id, b.name] as [string, string]), ['_none', 'まとまりに入っていないもの']]} />}
+        {(p.collections.length > 1 || m.sources.some((x) => !x.collection)) && <FilterSelect label={collectionsWord(p.collections.map((b) => b.kind))} all={`${collectionsWord(p.collections.map((b) => b.kind))}すべて`} value={coll} onChange={setColl} options={[...p.collections.map((b) => [b.id, b.name] as [string, string]), ['_none', `${collectionsWord(p.collections.map((b) => b.kind))}に入っていないもの`]]} />}
         <Count n={filtered ? total : allTotal} total={allTotal} />
       </PageToolbar>
     <div ref={box} className="min-h-0 overflow-y-auto px-8 pb-12 pt-6">

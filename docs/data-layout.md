@@ -86,7 +86,7 @@ id: P02
 area: db
 origin: ai                # self（自分が感じているもの）/ ai（AI の提案）
 before:                   # この課題の前にある課題（前後のつながりは後の課題の側に書く）
-  - {id: P01, kind: ease, reason: API が分かれると、テーブルの持ち主が決めやすい}   # pre（前提になる）/ ease（進めると楽になる）/ same（同じ形）
+  - {id: P01, kind: ease, reason: API が分かれると、テーブルの持ち主が決めやすい}   # pre（前提になる）/ ease（進めると楽になる）/ same（似た構造）
 groups: [private]         # グループ（任意。英小文字・数字・ハイフン）。エクスポートの include・exclude で絞る
 updated: 2026-01-10
 ---

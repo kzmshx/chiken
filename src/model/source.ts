@@ -31,6 +31,14 @@ export const COLLECTION = {
 } as const;
 export type CollectionKind = keyof typeof COLLECTION;
 
+// 画面で「まとまり」を中身の名前で呼ぶ。範囲にあるまとまりの種類を、決まった順に「・」でつなぐ（イベントだけなら「イベント」）
+export function collectionsWord(kinds: string[]): string {
+  const ks = [...new Set(kinds)];
+  const known = (Object.keys(COLLECTION) as CollectionKind[]).filter((k) => ks.includes(k)).map((k) => COLLECTION[k]);
+  const other = ks.filter((k) => !(k in COLLECTION));
+  return [...known, ...other].join('・') || 'イベント・連載・本';
+}
+
 // イベントの種別（_index.md の type）。ここにない値はそのまま出す
 export const EVENT_TYPE: Record<string, string> = {
   conference: 'カンファレンス',

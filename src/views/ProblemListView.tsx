@@ -5,7 +5,7 @@ import { useStore } from '../state';
 import { ViewBar } from '../components/ViewBar';
 import { AiMark, CodePill, cx, Dot, FoldHead } from '../components/ui';
 
-const COLS = 'grid grid-cols-[48px_minmax(0,1fr)_40px_64px_32px_32px] items-start gap-x-3';
+const COLS = 'grid grid-cols-[48px_minmax(0,1fr)_40px_64px_56px_56px] items-start gap-x-3';
 
 export function ProblemListView() {
   const { m, sel, select, setHover, visible, folded, toggleFold, setFolded } = useStore();
@@ -37,8 +37,8 @@ export function ProblemListView() {
                     <span>ID</span><span>課題</span>
                     <span className="text-right" title="手がかりになる知見の数">知見</span>
                     <span className="text-right" title="アクションの数（あわせて進むものを含む）">アクション</span>
-                    <span className="text-right" title="この課題の前にある課題の数（間接のものも含む）">前</span>
-                    <span className="text-right" title="この課題の後に続く課題の数（間接のものも含む）">後</span>
+                    <span className="text-right" title="この課題の前にある課題の数（間接のものも含む）">前の課題</span>
+                    <span className="text-right" title="この課題の後に続く課題の数（間接のものも含む）">後の課題</span>
                   </div>
                   {list.map((r) => {
                     const active = focus === r.p.id;

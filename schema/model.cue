@@ -62,7 +62,7 @@ package chiken
 	up: #ProblemId @ja(前にある課題)
 	// 後にある課題
 	down: #ProblemId @ja(後にある課題)
-	// 前提になる（pre）・進めると楽になる（ease）・同じ形（same）
+	// 前提になる（pre）・進めると楽になる（ease）・似た構造（same）
 	kind: "pre" | "ease" | "same" @ja(種類)
 	reason: string @ja(理由)
 }

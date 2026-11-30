@@ -26,6 +26,7 @@ CLI を一番多く使うのは AI（Claude Code のスキル）である。今�
 文法:
 
 - 種類ごとの命令は「名詞 動詞」にする。`problem add|ls|set|rename|rm`、`action add|ls|set|rename|rm`、`source add|ls|set|rm|mv`、`insight add|ls|set|merge|rm`、`collection add|ls`、`area add|ls`
+- `problem add`・`action add` は `--origin`（`self` か `ai`）を省けない。AI が足したものを自分のものと取り違えないため（0.1 の `new` は省くと `ai`）
 - 種類をまたぐ命令は名詞を付けない。`show`・`search`・`link`・`unlink`・`tag`・`untag`・`check`・`build`・`release`・`serve`・`init`・`migrate`・`apply`
 - つながりは `link --from <前> --to <後>` と名前付きで渡す（今の順で書いても黙って逆にならず、エラーになる）
 - 今の書き方は 0.x の間は別名として動かし、使うと新しい書き方を案内する
