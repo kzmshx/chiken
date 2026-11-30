@@ -73,7 +73,8 @@ export async function buildExports(root: string, only?: string, log: (s: string)
       // zip の中身: レポートと index.html と写真。写真は assets/ の下に写し、HTML の中のパスをそこへ向ける
       const dir = path.join(CACHE, `report-${e.name}`);
       writeReport(dir, { ...m, flow: undefined, sessions: m.sessions.map(({ photos: _p, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])));
-      const text = fs.readdirSync(dir, { recursive: true }).filter((f) => String(f).endsWith('.md') || String(f).endsWith('.json')).map((f) => fs.readFileSync(path.join(dir, String(f)), 'utf8')).join('\n');
+      // data/schema.json は chiken のデータの定義（どのデータフォルダでも同じ文）なので、止める語を探さない
+      const text = fs.readdirSync(dir, { recursive: true }).filter((f) => (String(f).endsWith('.md') || String(f).endsWith('.json')) && String(f) !== path.join('data', 'schema.json')).map((f) => fs.readFileSync(path.join(dir, String(f)), 'utf8')).join('\n');
       const leak = leaked(forbid, text);
       if (leak.length) throw new Error(`止める語がレポートに残っている（${e.name}）: ${leak.join(', ')}`);
       let site = html;
