@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.4](https://github.com/kzmshx/chiken/compare/v0.1.3...v0.1.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* call collections by their kind on screen, rename same to 似た構造, and spell out list headers ([#21](https://github.com/kzmshx/chiken/issues/21)) ([7f8148b](https://github.com/kzmshx/chiken/commit/7f8148b8f6afe341257bf16819182c61364e20a3))
+
+
+### Documentation
+
+* **adr:** defer the English scaffold; Japanese only for now ([#20](https://github.com/kzmshx/chiken/issues/20)) ([41f8fbf](https://github.com/kzmshx/chiken/commit/41f8fbfc7cb4e24b8bbd7ca71175a1b830dadce6))
+* **adr:** plan a noun-verb CLI and a versioned JSON envelope for 0.2 ([#19](https://github.com/kzmshx/chiken/issues/19)) ([748f246](https://github.com/kzmshx/chiken/commit/748f246842dfcc3d0f6e65f9587c1bd738a9e057))
+* **adr:** plan a single datetime and user-extensible vocabularies for 0.2 ([#18](https://github.com/kzmshx/chiken/issues/18)) ([42ec051](https://github.com/kzmshx/chiken/commit/42ec051645bace5679447af031c1e20ea39ca70e))
+* **adr:** plan section headings per data folder and a single TypeScript schema for 0.2 ([#15](https://github.com/kzmshx/chiken/issues/15)) ([3a40e78](https://github.com/kzmshx/chiken/commit/3a40e7874d5c1f4d8dac4f0a52c5bf7f44e65e84))
+* **adr:** plan statuses for actions and problems and results as insights ([#17](https://github.com/kzmshx/chiken/issues/17)) ([3a92e06](https://github.com/kzmshx/chiken/commit/3a92e06176f162e6de883e568cdf780362991666))
+
 ## [0.1.3](https://github.com/kzmshx/chiken/compare/v0.1.2...v0.1.3) (2026-11-30)
 
 
