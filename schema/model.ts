@@ -25,6 +25,7 @@ export const LinkKind = z.enum(['pre', 'ease', 'same']).meta({ description: '前
 export const ActionKind = z.enum(['study', 'try', 'change']).meta({ description: '踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える）' });
 export const Author = z.enum(['self', 'external', 'ai']).meta({ description: '自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）' });
 export const InsightKind = z.enum(['fact', 'impression']).meta({ description: '事実（fact）か所感（impression）か' });
+export const SourceLinkKind = z.enum(['refer', 'same']).meta({ description: '参照している（refer、向きがある）・同じ話題（same、向きを持たない）' });
 export const ActionLinkKind = z.enum(['pre', 'alt']).meta({ description: '前に要る（pre）・どちらか（alt）。alt は向きを持たない' });
 // 媒体とまとまりの種類は、核の値（chiken が持つ）に、chiken.yaml の vocab で値を足せる（ADR-0016）
 export const ActionStatus = z.enum(keys(ACTION_STATUS)).meta({ description: Object.entries(ACTION_STATUS).map(([k, v]) => `${v}（${k}）`).join('・') });
@@ -153,6 +154,13 @@ export const ActionLink = z.object({
   reason: z.string().meta({ title: '理由' }),
 }).meta({ title: 'アクションのつながり', description: 'やることの段取り。課題のつながりとは独立に持つ' });
 
+export const SourceLink = z.object({
+  from: InsightSourceId.meta({ title: '参照している側', ref: 'InsightSource' }),
+  to: InsightSourceId.meta({ title: '参照されている側', ref: 'InsightSource' }),
+  kind: SourceLinkKind.meta({ title: '種類' }),
+  reason: z.string().optional().meta({ title: '理由' }),
+}).meta({ title: 'インプットのつながり', description: '講演が記事を紹介した、記事が論文を引いている、同じ話題を扱う、など（ADR-0018）。参照している側のノートの refs に書く' });
+
 export const VocabEntry = z.object({
   id: z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ title: 'ID', description: 'ノートに書く値。変えない' }),
   label: z.string().meta({ title: '表示名' }),
@@ -183,8 +191,9 @@ export const MapData = z.object({
   insights: z.array(Insight),
   actions: z.array(Action),
   actionLinks: z.array(ActionLink),
+  sourceLinks: z.array(SourceLink),
   vocab: Vocab,
 }).meta({ title: '地図', description: 'すべてをまとめる' });
 
 // 図と表に出すもの（この順に並べる）
-export const ENTITIES = { Context, ProblemArea, Problem, ProblemLink, Session, Slide, InsightSource, Insight, Action, ActionLink, VocabEntry } as const;
+export const ENTITIES = { Context, ProblemArea, Problem, ProblemLink, Session, Slide, InsightSource, Insight, Action, ActionLink, SourceLink, VocabEntry } as const;

@@ -1,6 +1,6 @@
 // 課題の地図のデータ（schema/model.ts の形）を、画面が引きやすい形に組み直す。
 
-import type { Action, ActionKind, ActionLink, Author, Insight, InsightSource, LinkKind, MapData, Origin, Problem, ProblemArea, ProblemLink, Session } from '../types';
+import type { Action, ActionKind, ActionLink, Author, Insight, InsightSource, LinkKind, MapData, Origin, Problem, ProblemArea, ProblemLink, Session, SourceLink } from '../types';
 
 // 踏み込みの浅い順。調べる（判断の材料を作る）→ 試す（1 か所で小さく動かす）→ 変える（チームや本番の仕組みを変える）
 export const ACTION_KIND: Record<ActionKind, string> = { study: '調べる', try: '試す', change: '変える' };
@@ -60,6 +60,7 @@ export interface Model {
   actionById: Map<string, Action>;
   sourceOfSession: (sid: string) => InsightSource | undefined;
   resultsOf: (aid: string) => InsightSource[]; // アクションの結果を記録したメモ（ADR-0015）
+  sourceLinksOf: (sid: string) => SourceLink[]; // インプットのつながり（両向き。ADR-0018）
   actionsOf: (pid: string) => Action[]; // 主な課題がこの課題のもの
   actionsAlso: (pid: string) => Action[]; // あわせて進む課題としてこの課題を持つもの
   ups: (pid: string) => ProblemLink[];
@@ -127,6 +128,7 @@ export function buildModel(d: MapData): Model {
   const preDown = group(aEdges.filter((e) => e.kind === 'pre'), (e) => [e.up]);
   const sourceOfSession = new Map(d.insightSources.filter((s) => s.session).map((s) => [s.session!, s]));
   const results = group(d.insightSources.filter((s) => s.action), (s) => [s.action!]);
+  const linksOfSource = group(d.sourceLinks ?? [], (l) => [l.from, l.to]);
   const memo = <T,>(f: (k: string) => T) => { const c = new Map<string, T>(); return (k: string) => (c.has(k) ? c.get(k)! : (c.set(k, f(k)), c.get(k)!)); };
   const walk = (start: string, next: (id: string) => string[]) => {
     const seen = new Set<string>();
@@ -155,6 +157,7 @@ export function buildModel(d: MapData): Model {
     actionById: new Map(d.actions.map((a) => [a.id, a])),
     sourceOfSession: (sid) => sourceOfSession.get(sid),
     resultsOf: (aid) => results.get(aid) ?? [],
+    sourceLinksOf: (sid) => linksOfSource.get(sid) ?? [],
     actionsOf: (pid) => byProblem.get(pid) ?? [],
     actionsAlso: (pid) => byAlso.get(pid) ?? [],
     ups: (pid) => upsOf.get(pid) ?? [],

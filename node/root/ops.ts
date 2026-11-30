@@ -16,7 +16,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 type Fm = Record<string, unknown>;
 type Link = { id: string; kind: string; reason: string };
 export const safeName = (name: string) => name.replace(/[\\/:*?"<>|#^[\]]/g, '・').trim();
-export const kindOf = (v: Root, id: string) => (v.map.problems.some((p) => p.id === id) ? 'problem' : v.map.actions.some((a) => a.id === id) ? 'action' : v.map.insights.some((i) => i.id === id) ? 'insight' : v.files.has(id) ? 'source' : undefined);
+export const kindOf = (v: Root, id: string) => (v.map.problems.some((p) => p.id === id) ? 'problem' : v.map.actions.some((a) => a.id === id) ? 'action' : v.map.insights.some((i) => i.id === id) ? 'insight' : v.sourceOf.has(id) ? 'source' : undefined);
 
 function editFm(tx: Tx, v: Root, id: string, fn: (fm: Fm) => void) {
   const file = v.files.get(id) ?? notFound(`見つからない: ${id}`);
@@ -45,10 +45,11 @@ export function nextId(v: Root, prefix: 'P' | 'A'): string {
 }
 
 export const ops = {
-  // 課題どうし（後の課題の before）か、アクションどうし（後のアクションの needs）をつなぐ・外す
+  // 課題どうし（後の課題の before）か、アクションどうし（後のアクションの needs）か、インプットどうし（参照している側の refs）をつなぐ・外す
   link(tx: Tx, v: Root, later: string, earlier: string, link: { kind?: string; reason?: string } | null) {
+    if (v.sourceOf.has(later) && v.sourceOf.has(earlier)) return ops.linkSources(tx, v, earlier, later, link);
     const k = kindOf(v, later);
-    if (k !== kindOf(v, earlier) || (k !== 'problem' && k !== 'action')) fail(`課題どうしか、アクションどうしをつなぐ（渡された ID: ${later} と ${earlier}）`);
+    if (k !== kindOf(v, earlier) || (k !== 'problem' && k !== 'action')) fail(`課題どうし、アクションどうし、インプットどうしをつなぐ（渡された ID: ${earlier} と ${later}。ないものは chiken show で確かめる）`);
     if (later === earlier) fail('同じものどうしはつなげない');
     const field = k === 'problem' ? 'before' : 'needs';
     editFm(tx, v, later, (fm) => {
@@ -57,6 +58,33 @@ export const ops = {
       fm[field] = xs;
     });
     return { from: earlier, to: later, field };
+  },
+  // インプットどうしのつながり（ADR-0018）。refer は参照している側（from）の refs に書く。same は向きを持たず、from の側に書く。
+  // 外すときは、どちらの側に書いてあっても外す
+  linkSources(tx: Tx, v: Root, from: string, to: string, link: { kind?: string; reason?: string } | null) {
+    if (from === to) fail('同じものどうしはつなげない');
+    const kind = link?.kind ?? 'refer';
+    if (link && kind !== 'refer' && kind !== 'same') fail(`インプットどうしのつながりの種類: refer（参照している）・same（同じ話題）: ${kind}`);
+    type Ref = { id: string; kind: string; reason?: string };
+    const drop = (owner: string, other: string, kinds: string[]) => {
+      const file = v.files.get(owner)!;
+      const { fm } = readMd(file);
+      const refs = (fm.refs as Ref[] | undefined) ?? [];
+      if (!refs.some((r) => r.id === other && kinds.includes(r.kind))) return;
+      editFm(tx, v, owner, (f) => { f.refs = ((f.refs as Ref[] | undefined) ?? []).filter((r) => !(r.id === other && kinds.includes(r.kind))); });
+    };
+    if (!link) {
+      drop(from, to, ['refer', 'same']);
+      drop(to, from, ['same']);
+      return { from, to, field: 'refs' };
+    }
+    if (kind === 'same') drop(to, from, ['same']);
+    editFm(tx, v, from, (fm) => {
+      const refs = ((fm.refs as Ref[] | undefined) ?? []).filter((r) => !(r.id === to && r.kind === kind));
+      refs.push({ id: to, kind, ...(link.reason ? { reason: link.reason } : {}) });
+      fm.refs = refs;
+    });
+    return { from, to, kind, field: 'refs' };
   },
   // 知見を課題に結ぶ・外す
   tag(tx: Tx, v: Root, ref: string, add: string[], remove: string[] = []) {
@@ -258,6 +286,10 @@ export const ops = {
     for (const a of v.map.actions.filter((x) => x.basis?.some((b) => b.split('#')[0] === id))) {
       editFm(tx, v, a.id, (fm) => { fm.basis = ((fm.basis as string[]) ?? []).map(swap).filter((x): x is string => !!x); });
       touched.push(a.id);
+    }
+    for (const s of v.map.insightSources.filter((x) => x.id !== id && v.map.sourceLinks.some((l) => l.from === x.id && l.to === id))) {
+      editFm(tx, v, s.id, (fm) => { fm.refs = ((fm.refs as { id: string }[] | undefined) ?? []).flatMap((r) => (r.id === id ? (to ? [{ ...r, id: to }] : []) : [r])); });
+      touched.push(s.id);
     }
     for (const p of v.map.problems.filter((x) => x.found === id)) {
       editFm(tx, v, p.id, (fm) => { if (to) fm.found = to; else delete fm.found; });

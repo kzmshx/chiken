@@ -7,8 +7,44 @@ import { InsightList, PLink, Bullets } from '../blocks';
 import { Lightbox } from '../Lightbox';
 import { SectionTitle } from '../ui';
 import { VocabTag } from '../VocabIcon';
-import { mediumOf } from '../../model/source';
+import { dayOf, mediumOf } from '../../model/source';
 import { ExternalLinks, PointList, Title } from './parts';
+
+// インプットのつながり（ADR-0018）。参照しているもの・参照されているもの・同じ話題を、両向きに出す
+function SourceLinks({ id }: { id: string }) {
+  const { m, select } = useStore();
+  const ls = m.sourceLinksOf(id);
+  if (!ls.length) return null;
+  const groups: [string, typeof ls, (l: (typeof ls)[number]) => string][] = [
+    ['参照しているインプット', ls.filter((l) => l.kind === 'refer' && l.from === id), (l) => l.to],
+    ['参照されているインプット', ls.filter((l) => l.kind === 'refer' && l.to === id), (l) => l.from],
+    ['同じ話題のインプット', ls.filter((l) => l.kind === 'same'), (l) => (l.from === id ? l.to : l.from)],
+  ];
+  return (
+    <>
+      {groups.filter(([, xs]) => xs.length).map(([title, xs, other]) => (
+        <div key={title}>
+          <SectionTitle>{title}（{xs.length}）</SectionTitle>
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {xs.map((l) => {
+              const o = m.sourceById.get(other(l));
+              if (!o) return null;
+              return (
+                <li key={`${l.from}-${l.to}-${l.kind}`}>
+                  <button type="button" onClick={() => select(o.session ? { k: 'session', id: o.session } : { k: 'source', id: o.id })} className="grid w-full gap-0.5 rounded-xl border border-hair px-4 py-2.5 text-left hover:border-axis">
+                    <span className="flex min-w-0 items-center gap-2 text-[12px] text-ink2"><VocabTag e={mediumOf(m.d.vocab, o.medium)} />{dayOf(o) && <span className="tabular-nums">{dayOf(o)}</span>}</span>
+                    <span className="text-[14px] font-semibold leading-[1.6]">{(o.session ? m.sessions.get(o.session)?.title : undefined) ?? o.title ?? o.label}</span>
+                    {l.reason && <span className="text-[12px] leading-[1.7] text-ink2">{l.reason}</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </>
+  );
+}
 
 export function CellPanel({ src, pid }: { src: string; pid: string }) {
   const { m } = useStore();
@@ -49,6 +85,7 @@ export function SourcePanel({ id }: { id: string }) {
       )}
       <ExternalLinks links={[...(s.url ? [{ label: '元のページを開く', url: s.url }] : []), ...(s.links ?? [])]} />
       {s.points?.length ? (<><SectionTitle>要点</SectionTitle><PointList list={s.points} /></>) : null}
+      <SourceLinks id={id} />
       <SectionTitle>知見（{ins.length}）</SectionTitle>
       {ins.length ? <InsightList list={ins} flat withProblems inSource /> : <p className="text-[14px] text-ink2">このインプットから拾った知見はない。</p>}
     </>
@@ -99,6 +136,7 @@ export function SessionPanel({ sid }: { sid: string }) {
       )}
       {s.points?.length ? (<><SectionTitle>資料の要点</SectionTitle><PointList list={s.points} /></>) : null}
       {s.notes?.length ? (<><SectionTitle>所感</SectionTitle><Bullets list={s.notes} /></>) : null}
+      {src && <SourceLinks id={src.id} />}
       {ins.length > 0 && (<><SectionTitle>知見（{ins.length}）</SectionTitle><InsightList list={ins} flat withProblems inSource /></>)}
       {lb !== null && <Lightbox list={photos} i={lb} title={s.title ?? s.name} onClose={() => setLb(null)} onStep={(d) => setLb((lb + d + photos.length) % photos.length)} />}
     </>

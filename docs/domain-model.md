@@ -87,6 +87,10 @@ classDiagram
     種類 : pre / alt
     理由
   }
+  class SourceLink["インプットのつながり"] {
+    種類 : refer / same
+    理由?
+  }
   class VocabEntry["値"] {
     表示名
     アイコン? : presentation / file-text / video / podcast / book / graduation-cap / files / notebook-pen / messages-square / users / mic / monitor-play / newspaper / scroll-text / calendar / library / layers / wrench / flask-conical / lightbulb / globe / mail / image / code / circle-help
@@ -106,6 +110,8 @@ classDiagram
   Action "*" --> "*" Insight : 根拠の知見
   ActionLink "*" --> "1" Action : 前のアクション
   ActionLink "*" --> "1" Action : 後のアクション
+  SourceLink "*" --> "1" InsightSource : 参照している側
+  SourceLink "*" --> "1" InsightSource : 参照されている側
 ```
 
 ## 用語
@@ -122,6 +128,7 @@ classDiagram
 | 知見 | インプットから受け取ったもの。事実・事例・数字（fact）と、自分の受け止め（impression、所感）がある |
 | アクション | 課題に対して次にやること。調べる・試す・変える |
 | アクションのつながり | やることの段取り。課題のつながりとは独立に持つ |
+| インプットのつながり | 講演が記事を紹介した、記事が論文を引いている、同じ話題を扱う、など（ADR-0018）。参照している側のノートの refs に書く |
 | 値 | 媒体やまとまりの種類の値。核の値と、chiken.yaml の vocab で足した値 |
 
 ## 値の決まり
@@ -139,6 +146,7 @@ classDiagram
 | アクション | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
 | アクション | 状態 | `idea` / `doing` / `done` / `dropped` | 書かなければ候補（idea） |
 | アクションのつながり | 種類 | `pre` / `alt` | 前に要る（pre）・どちらか（alt）。alt は向きを持たない |
+| インプットのつながり | 種類 | `refer` / `same` | 参照している（refer、向きがある）・同じ話題（same、向きを持たない） |
 | 値 | アイコン | `presentation` / `file-text` / `video` / `podcast` / `book` / `graduation-cap` / `files` / `notebook-pen` / `messages-square` / `users` / `mic` / `monitor-play` / `newspaper` / `scroll-text` / `calendar` / `library` / `layers` / `wrench` / `flask-conical` / `lightbulb` / `globe` / `mail` / `image` / `code` / `circle-help` | 値の一覧のアイコン（Lucide の名前） |
 
 <!-- generated:end -->

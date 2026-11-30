@@ -96,6 +96,8 @@ export function redact(src: MapData, e: ExportConf, rules: Rules | undefined, ti
     insights,
     actions,
     actionLinks: src.actionLinks.filter((l) => ak.has(l.from) && ak.has(l.to)).map((l) => ({ ...l, reason: fix(l.reason) })),
+    // インプットのつながりは、両端が範囲に残るものだけ。外す語を含む理由は外す
+    sourceLinks: src.sourceLinks.filter((l) => shown.has(l.from) && shown.has(l.to)).map((l) => ({ ...l, reason: l.reason && !leaks(fix(l.reason)) ? fix(l.reason) : undefined })),
     vocab: { medium: src.vocab.medium.map((x) => ({ ...x, label: fix(x.label) })), collection: src.vocab.collection.map((x) => ({ ...x, label: fix(x.label) })) },
   };
 }
