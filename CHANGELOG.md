@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1](https://github.com/kzmshx/chiken/compare/v0.2.0...v0.2.1) (2026-11-30)
+
+
+### Features
+
+* split the input detail into summary, takeaway and insights sections, and fold notes into insights ([#35](https://github.com/kzmshx/chiken/issues/35)) ([f4c796d](https://github.com/kzmshx/chiken/commit/f4c796d1962d584604c85f267042e9be70aa11e0))
+
+
+### Maintenance
+
+* release the input panel as 0.2.1 ([#37](https://github.com/kzmshx/chiken/issues/37)) ([4e14798](https://github.com/kzmshx/chiken/commit/4e14798e3c95cd09f2e74b50e94540f32ff2a3ce))
+
 ## [0.2.0](https://github.com/kzmshx/chiken/compare/v0.1.6...v0.2.0) (2026-11-30)
 
 
