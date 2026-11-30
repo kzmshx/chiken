@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/kzmshx/chiken/compare/v0.1.2...v0.1.3) (2026-11-30)
+
+
+### Bug Fixes
+
+* harden the data folder checks and the CLI for other users ([#13](https://github.com/kzmshx/chiken/issues/13)) ([45d2cd8](https://github.com/kzmshx/chiken/commit/45d2cd8d49cd7a9dbab5fcf27569e65c4df43396))
+
 ## [0.1.2](https://github.com/kzmshx/chiken/compare/v0.1.1...v0.1.2) (2026-11-30)
 
 
