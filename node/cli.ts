@@ -4,7 +4,6 @@
 //   pnpm chiken [--root <データフォルダ>] [--json] [--dry-run] [--force] <名詞> <動詞> …
 //
 // 命令は「名詞 動詞」（problem add、insight set）と、種類をまたぐ命令（show、link、check、build）に分ける（ADR-0017）。
-// 0.1 の書き方（new problem、ls problems、set <ID>…）は 0.x の間は別名として動かし、新しい書き方を案内する。
 // --json はすべての命令で同じ封筒 {version, ok, data, error, check} を返す。封筒の version が変わらない限り形を壊さない。
 // 書き換える命令は node/root/tx.ts のトランザクションで流す。書き換える前のファイルを <データフォルダ>/.chiken/history/<日時>/ にバックアップし、書き換えた後に点検し、エラーが増えたら戻す。
 
@@ -172,14 +171,13 @@ interface Cmd {
 }
 
 let args: string[] = [];
-let aliasNew = false; // 0.1 の new から来たか（--origin を省くと ai にする）
 const root = () => findRoot();
 const v = () => readRoot(root());
 const arg = (i: number, what: string) => args[i] ?? usage(`${what}が要る`);
 const rel = (vv: Root, id: string) => path.relative(vv.root, vv.files.get(id)!);
-// 新しい add は --origin を省けない（AI が足したものを自分のものと取り違えないため）。0.1 の new は省くと ai
+// add は --origin を省けない（AI が足したものを自分のものと取り違えないため）
 const originOf = () => {
-  const x = flag('origin') ?? (aliasNew ? 'ai' : usage('--origin（self か ai）が要る。自分で出したものは self、AI が出したものは ai'));
+  const x = flag('origin') ?? usage('--origin（self か ai）が要る。自分で出したものは self、AI が出したものは ai');
   if (x !== 'self' && x !== 'ai') usage(`--origin は self か ai: ${x}`);
   return x;
 };
@@ -487,7 +485,7 @@ const CMDS: Record<string, Cmd> = {
     examples: ['chiken link --from P01 --to P02 --kind ease --reason "API が分かれると、テーブルの持ち主が決めやすい"', 'chiken link --from conf/keynote --to expert-generalist --kind refer'],
     max: Infinity,
     run: () => {
-      if (args.length) usage('link は --from <前> --to <後> で渡す（0.1 の link <後> <前> の順は、取り違えないよう受け付けない）');
+      if (args.length) usage('link は --from <前> --to <後> で渡す');
       const from = need('from', '前の ID');
       const to = need('to', '後の ID');
       const a = { kind: flag('kind'), reason: flag('reason') };
@@ -741,22 +739,6 @@ function diffData(real: string, work: string): Tx['planned'] {
 }
 const verbsOf = (n: string) => Object.keys(CMDS).filter((k) => k.startsWith(`${n} `));
 
-// 0.1 の書き方（0.x の間の別名）。新しい命令と位置引数に読み替え、使ったら新しい書き方を案内する
-function alias(p: string[]): { key: string; args: string[]; was: string } | null {
-  const [a, b, ...rest] = p;
-  if (a === 'new' && (b === 'problem' || b === 'action')) { aliasNew = true; return { key: `${b} add`, args: rest, was: `new ${b}` }; }
-  if (a === 'ls' && ['problems', 'actions', 'insights', 'sources'].includes(b)) return { key: `${b.slice(0, -1)} ls`, args: rest, was: `ls ${b}` };
-  if (a === 'merge') return { key: 'insight merge', args: p.slice(1), was: 'merge' };
-  if ((a === 'set' || a === 'rename' || a === 'rm') && b) {
-    const k = kindOf(v(), b);
-    if (!k) throw new ChikenError('not_found', `見つからない: ${b}`, b);
-    const key = `${k} ${a}`;
-    if (!CMDS[key]) usage(`${b} は ${a} できない`);
-    return { key, args: p.slice(1), was: a };
-  }
-  return null;
-}
-
 const HELP = `chiken [--root <データフォルダ>] [--json] [--dry-run] [--force] <名詞> <動詞> …
 chiken --version / chiken help / chiken <名詞> <動詞> --help（使い方と例）
 
@@ -785,7 +767,7 @@ function fatal(e: unknown) {
   process.exitCode = EXIT[code];
 }
 
-// 位置引数から命令を決める。名詞と動詞、種類をまたぐ命令、0.1 の別名の順に見る
+// 位置引数から命令を決める。名詞と動詞、種類をまたぐ命令の順に見る
 function resolve(p: string[]): { key: string; args: string[] } {
   if (NOUNS.includes(p[0])) {
     const key = `${p[0]} ${p[1] ?? ''}`;
@@ -793,9 +775,7 @@ function resolve(p: string[]): { key: string; args: string[] } {
     return { key, args: p.slice(2) };
   }
   if (CMDS[p[0]]) return { key: p[0], args: p.slice(1) };
-  const al = alias(p) ?? usage(`知らない命令: ${p[0]}（chiken help）`);
-  console.error(`（${al.was} は 0.x のうちの別名。今は chiken ${al.key} …）`);
-  return { key: al.key, args: al.args };
+  return usage(`知らない命令: ${p[0]}（chiken help）`);
 }
 
 function main() {
@@ -815,7 +795,7 @@ function main() {
   if (args.length > (c.max ?? 0)) usage(`${key} の引数が多い: ${args.slice(c.max ?? 0).join(' ')}（1 回に 1 件。chiken ${key} --help）`);
   const known = new Set([...GLOBAL, ...(c.flags ?? [])]);
   const unknown = [...flags.keys()].filter((k) => !known.has(k));
-  if (unknown.length) usage(`知らないオプション: ${unknown.map((k) => `--${k}`).join(' ')}${unknown.some((k) => ['date', 'day', 'time'].includes(k)) ? '（--date・--day・--time は --at にまとめた。例: --at 2026-11-26T10:40+09:00）' : ''}（chiken ${key} --help）`);
+  if (unknown.length) usage(`知らないオプション: ${unknown.map((k) => `--${k}`).join(' ')}（chiken ${key} --help）`);
   c.run();
 }
 

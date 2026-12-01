@@ -47,14 +47,14 @@ const step = async (name: string, fn: () => void | Promise<void>) => { await fn(
 await step('データフォルダが点検を通る', () => assert.ok(cli('check').ok, cli('check').out));
 
 await step('一覧と中身が読める', () => {
-  assert.equal(json('ls', 'problems').length, 3);
-  assert.equal(json('ls', 'insights').length, 6);
+  assert.equal(json('problem', 'ls').length, 3);
+  assert.equal(json('insight', 'ls').length, 6);
   assert.deepEqual(json('show', 'P02').before.map((l: { from: string }) => l.from), ['P01']);
 });
 
 await step('課題を足し、知見を結び、名前を変え、消せる', () => {
   assert.ok(cli('problem', 'add', '--name', 'テスト用の課題', '--area', 'db', '--now', '状態', '--origin', 'ai').ok);
-  assert.equal(json('ls', 'problems').length, 4);
+  assert.equal(json('problem', 'ls').length, 4);
   assert.ok(cli('tag', 'article1#1', 'P04').ok);
   assert.deepEqual(json('show', 'article1#1').problems, ['P02', 'P04']);
   assert.ok(cli('problem', 'rename', 'P04', '名前を変えた課題').ok);
@@ -63,7 +63,7 @@ await step('課題を足し、知見を結び、名前を変え、消せる', ()
   assert.deepEqual(json('show', 'article1#1').problems, ['P02']);
 });
 
-await step('CLI は名詞と動詞の形で、JSON の封筒と終了コードを約束どおりに返す（0.1 の書き方は別名で動く）', () => {
+await step('CLI は名詞と動詞の形で、JSON の封筒と終了コードを約束どおりに返す（0.1 の書き方は受け付けない）', () => {
   const env = JSON.parse(exec('--json', 'problem', 'ls').out);
   assert.equal(env.version, 1);
   assert.equal(env.ok, true);
@@ -82,9 +82,7 @@ await step('CLI は名詞と動詞の形で、JSON の封筒と終了コード�
   const ce = JSON.parse(cyc.out);
   assert.equal(ce.error.code, 'rolled_back');
   assert.ok(ce.check.findings.some((f: { code: string }) => f.code === 'cycle'));
-  const al = exec('ls', 'problems');
-  assert.equal(al.status, 0);
-  assert.match(al.err, /別名/);
+  for (const old of [['ls', 'problems'], ['new', 'problem'], ['set', 'P01', 'status', 'parked'], ['merge', 'conf/talk1#1', 'conf/talk1#2']]) assert.equal(exec(...old).status, 1, old.join(' '));
   assert.match(exec('problem', 'add', '--help').out, /例:/);
   assert.equal(JSON.parse(exec('--json', 'problem', 'set', 'P02', 'groups', 'draft').out).data.changed, true);
   assert.equal(JSON.parse(exec('--json', 'problem', 'set', 'P02', 'groups', 'draft').out).data.changed, false);
@@ -159,8 +157,8 @@ await step('輪になるつながりは止めて戻す', () => {
 
 await step('知見を足し、同じインプットの知見をまとめられる', () => {
   assert.equal(json('insight', 'add', 'conf/talk1', '--text', '足した知見', '--kind', 'fact', '--author', 'ai', '--problems', 'P01').id, 'conf/talk1#4');
-  assert.ok(cli('merge', 'conf/talk1#1', 'conf/talk1#4').ok);
-  assert.equal(json('ls', 'insights', '--source', 'conf/talk1').length, 3);
+  assert.ok(cli('insight', 'merge', 'conf/talk1#1', 'conf/talk1#4').ok);
+  assert.equal(json('insight', 'ls', '--source', 'conf/talk1').length, 3);
 });
 
 await step('dry-run の差分は、同じファイルを何度書き換える命令でも、実際に書く中身と同じ', () => {
@@ -169,8 +167,8 @@ await step('dry-run の差分は、同じファイルを何度書き換える命
   const run = (...a: string[]) => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', d, '--json', ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
   // merge は、同じインプットのノートに、知見を結び直す書き換え（#2 だけが結んでいる P02 を #1 にも）と、まとめた知見を消す書き換えを続けて当てる
   run('tag', 'conf/talk1#2', 'P02');
-  const plan = JSON.parse(run('--dry-run', 'merge', 'conf/talk1#1', 'conf/talk1#2')).data.planned as { file: string; after: string | null }[];
-  run('merge', 'conf/talk1#1', 'conf/talk1#2');
+  const plan = JSON.parse(run('--dry-run', 'insight', 'merge', 'conf/talk1#1', 'conf/talk1#2')).data.planned as { file: string; after: string | null }[];
+  run('insight', 'merge', 'conf/talk1#1', 'conf/talk1#2');
   assert.ok(plan.length > 0);
   for (const p of plan) assert.equal(fs.readFileSync(path.join(d, p.file), 'utf8'), p.after, p.file);
   fs.rmSync(d, { recursive: true, force: true });
@@ -184,7 +182,7 @@ await step('まとまりのないインプットを足すと items/<年>/ に置
 await step('受け取り方のないインプットと、知らないオプションは止める。イベントの中で時刻のある --at を付けるとセッションになる', () => {
   assert.equal(cli('source', 'add', 'article', '--id', 'a9', '--title', '題').ok, false);
   assert.equal(cli('source', 'add', 'article', '--id', 'a9', '--title', '題', '--taken', 'read', '--bogus', 'x').ok, false);
-  assert.match(cli('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--day', '2').out, /--at にまとめた/);
+  assert.match(cli('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--day', '2').out, /知らないオプション: --day/);
   assert.equal(cli('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-09T13:00').ok, false);
   const r = json('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-09T13:00+09:00');
   assert.equal(r.id, 'conf/talk3');
@@ -192,10 +190,10 @@ await step('受け取り方のないインプットと、知らないオプシ�
 });
 
 await step('グループの名前の誤りと、今は使わない share を止める', () => {
-  assert.equal(cli('set', 'P01', 'groups', 'Bad_Name').ok, false);
-  assert.equal(cli('set', 'P01', 'share', 'self').ok, false);
-  assert.ok(cli('set', 'P01', 'groups', 'draft').ok);
-  assert.ok(cli('set', 'P01', 'groups', '').ok);
+  assert.equal(cli('problem', 'set', 'P01', 'groups', 'Bad_Name').ok, false);
+  assert.equal(cli('problem', 'set', 'P01', 'share', 'self').ok, false);
+  assert.ok(cli('problem', 'set', 'P01', 'groups', 'draft').ok);
+  assert.ok(cli('problem', 'set', 'P01', 'groups', '').ok);
 });
 
 await step('エクスポートができ、規則とグループを当てたエクスポートは、資料だけのインプットの知見と private のものを外す', () => {
@@ -267,14 +265,14 @@ await step('同じノートに同時に知見を足しても、どれも消え�
     p.on('exit', (c) => (c === 0 ? ok() : ng(new Error(`exit ${c}`))));
   });
   await Promise.all(['並行1', '並行2', '並行3'].map(run));
-  const ins = json('ls', 'insights', '--source', 'conf/talk2') as { text: string }[];
+  const ins = json('insight', 'ls', '--source', 'conf/talk2') as { text: string }[];
   for (const t of ['並行1', '並行2', '並行3']) assert.ok(ins.some((i) => i.text === t), t);
 });
 
 await step('アクションと課題の状態を変え、試した結果をメモの記録に残せる', () => {
-  assert.ok(cli('set', 'A001', 'status', 'done').ok);
-  assert.ok(cli('set', 'P01', 'status', 'parked').ok);
-  assert.equal(cli('set', 'A001', 'status', 'resolved').ok, false);
+  assert.ok(cli('action', 'set', 'A001', 'status', 'done').ok);
+  assert.ok(cli('problem', 'set', 'P01', 'status', 'parked').ok);
+  assert.equal(cli('action', 'set', 'A001', 'status', 'resolved').ok, false);
   assert.equal(cli('source', 'add', 'article', '--id', 'r0', '--title', '結果', '--taken', 'read', '--action', 'A001').ok, false);
   assert.equal(cli('source', 'add', 'note', '--id', 'r0', '--title', '結果', '--type', 'record', '--action', 'A999').ok, false);
   const r = json('source', 'add', 'note', '--id', 'result1', '--title', '試した結果', '--type', 'record', '--action', 'A001', '--at', '2026-01-20');
@@ -285,9 +283,9 @@ await step('アクションと課題の状態を変え、試した結果をメ�
 });
 
 await step('誤りを黙って受け流さない', () => {
-  assert.equal(cli('merge', 'conf/talk1#1', 'conf/talk1#1').ok, false);
-  assert.equal(cli('set', 'P01', 'kind', 'try').ok, false);
-  assert.equal(cli('rm', 'P01', 'P02').ok, false);
+  assert.equal(cli('insight', 'merge', 'conf/talk1#1', 'conf/talk1#1').ok, false);
+  assert.equal(cli('problem', 'set', 'P01', 'kind', 'try').ok, false);
+  assert.equal(cli('problem', 'rm', 'P01', 'P02').ok, false);
   assert.equal(cli('nosuchcommand').ok, false);
   assert.equal(cli('source', 'add', 'article', '--id', 'Bad Id', '--title', 't', '--taken', 'read').ok, false);
   assert.equal(cli('source', 'add', 'article', '--id', 'ok', '--title', 't', '--taken', 'read', '--at', '2026-13-45').ok, false);
@@ -439,8 +437,7 @@ await step('skill install は入口を --to の書く先に書き、自分で書
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('# chiken', '# 古い chiken'));
   assert.deepEqual(run('agents').env.data.stale, [{ to: 'claude', names: ['chiken-cli'] }]);
   assert.deepEqual(run('skill', 'ls').env.data.find((t: { to: string }) => t.to === 'claude').stale, ['chiken-cli']);
-  // 0.3.0 の chiken agents install が書いた印のものも、自分のものとして扱う
-  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/<!-- chiken skill install:[^>]*-->/, '<!-- chiken agents install: この入口は chiken agents uninstall で消せる -->'));
+  // 古い入口は、install で書き直す
   assert.deepEqual(run('skill', 'install', '--to', 'claude').env.data[0].written, ['chiken-cli']);
   // 印のない同じ名前のスキルがあれば、何も書かずに止める
   assert.deepEqual(run('skill', 'uninstall', '--to', 'agents').env.data[0].removed, ['chiken-cli', 'chiken-ingest', 'chiken-init']);

@@ -289,7 +289,7 @@ exports:
 | `skill install`・`skill uninstall --to claude\|agents`・`skill ls` | 入口のスキル（`chiken-init`・`chiken-ingest`・`chiken-cli`）を、AI の道具の置き場所に書く・消す・見る（ADR-0025）。`claude` は `~/.claude/skills/`、`agents` は `~/.agents/skills/`（Codex・GitHub Copilot・Cursor・Gemini CLI など）。`--to` は省けず、カンマ区切りで両方。中身は書く先によらず同じ。印のない同じ名前のスキルがあれば何も書かずに止める（`exists`）。`uninstall` は印のあるものだけを消す。ほかの書く先にも入っていれば知らせる |
 | `build [<エクスポート>]`・`release [<エクスポート>]`・`serve [--edit] [--port 5178] [--export …]` | エクスポート、zip（書き出した HTML と同じフォルダに置く）、編集モード |
 
-0.1 の書き方（`new problem`、`ls problems`、`set <ID> …`、`rename`、`rm`、`merge`）は 0.x の間は別名として動き、標準エラーに新しい書き方を出す。`new` は `--origin` を省くと `ai` にする。`link <後> <前>` の順は、取り違えないよう受け付けない。
+0.1 の書き方（`new problem`、`ls problems`、`set <ID> …`、`rename`、`rm`、`merge`、`link <後> <前>`）は受け付けない（0.6.0 で外した）。
 
 #### JSON と終了コード
 
@@ -326,7 +326,7 @@ exports:
 - 値の誤り（種類・出どころ・書き手・グループの名前・日時の形）
 - 古い形式の版（`chiken migrate` で移すまで書き出さない）
 - `vocab` の誤り（核の値でない `base`、ない `icon`、`id` の重なり）
-- 今は使わない項目（`share`、エクスポートの `audience`、`chiken.yaml` の `org`）と、ない規則を指すエクスポート
+- ない規則を指すエクスポート
 - 前後のつながりの輪（課題どうし、アクションどうし）
 - データの定義（schema/model.ts）に合わない値と形（ID の形、決まった値、空でないはずの項目）
 
