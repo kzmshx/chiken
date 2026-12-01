@@ -81,9 +81,11 @@
       }
     },
     "sum": {
+      "title": "概要",
       "type": "string"
     },
     "take": {
+      "title": "持ち帰ったこと",
       "type": "string"
     },
     "notes": {

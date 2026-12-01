@@ -88,6 +88,12 @@ await step('CLI は名詞と動詞の形で、JSON の封筒と終了コード�
   assert.equal(JSON.parse(exec('--json', 'problem', 'set', 'P02', 'groups', 'draft').out).data.changed, false);
   assert.ok(cli('problem', 'set', 'P02', 'groups', '').ok);
   assert.equal(exec('action', 'set', 'P02', 'kind', 'try').status, 1); // 種類の違う ID
+  // 値はファイルの定義（schema/files.ts）で確かめ、書く前に止める
+  const bo = exec('problem', 'set', 'P02', 'origin', 'someone');
+  assert.equal(bo.status, 1);
+  assert.match(bo.err, /origin の値: self, ai/);
+  assert.match(exec('source', 'set', 'article1', 'at', '2026/01/01').err, /at の値が違う: 2026\/01\/01（YYYY-MM-DD/);
+  assert.match(exec('insight', 'set', 'article1#1', 'kind', 'rumor').err, /kind の値: fact, impression/);
 });
 
 await step('apply は複数の書き換えを 1 回で流し、途中で失敗したらすべて戻す。dry-run は書かない', () => {

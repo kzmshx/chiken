@@ -272,7 +272,7 @@ exports:
 | `problem add --name … --area … --now … --origin self\|ai [--why …]` | 課題を足す。`--now` はカンマ区切りで複数 |
 | `action add --name … --problem … --kind … --origin self\|ai [--basis …] [--also …] [--check …] [--done …] [--why …]` | アクションを足す |
 | `problem ls [--area …] [--status …]`・`action ls [--problem …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--problem …] [--source …]`・`collection ls`・`area ls` | 一覧 |
-| `problem set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。課題は `area`・`origin`・`status`・`groups`・`found`、アクションは `kind`・`origin`・`status`・`problem`・`also`・`basis`・`groups`、インプットは `groups`・`at`・`taken_at`・`taken`・`title`・`org`・`who`・`url`・`action`・`sum`・`take`。`also`・`basis`・`groups` はカンマ区切りで、値で置き換える。`--add` は今の値に足し、`--remove` は今の値から外す。値を空にすると外す |
+| `problem set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。変えられる項目と値は `chiken <名詞> set --help` が出す（ファイルの定義 `schema/files.ts` の `SETTABLE` から作る）。値は書く前にファイルの定義で確かめる。並びの項目（`also`・`basis`・`groups`）はカンマ区切りで、値で置き換える。`--add` は今の値に足し、`--remove` は今の値から外す。値を空にすると外す |
 | `problem rename`・`action rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
 | `problem rm`・`action rm <ID>`・`insight rm <インプット>#<n>` | 消し、指しているところも外す |
 | `source add <媒体> --id <短い名前> --title … --taken … [--collection …] [--at …] [--taken-at …] [--type …] [--action …] [--url …] [--org …] [--who …] [--file …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。試した結果は `note --type record --action <アクション>`。概要・持ち帰ったこと・要点は frontmatter を直接書く |

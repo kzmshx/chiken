@@ -2,9 +2,8 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { TAKEN } from '../../src/model/source';
-import { ACTION_STATUS, PROBLEM_STATUS } from '../../schema/vocab';
-import { At } from '../../schema/model';
+import { TAKEN } from '../../schema/vocab';
+import { SETTABLE, fieldError, isList, settable } from '../../schema/files';
 import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, type Root } from './read';
 import type { Tx } from './tx';
 import { editFm as editNote, editFmDoc, newMd, parseMd, type Fm } from './md';
@@ -101,30 +100,24 @@ export const ops = {
   set(tx: Tx, v: Root, id: string, field: string, value: string | string[] | undefined) {
     // 変えられる項目は種類ごとに決める（課題に kind を書くような誤りを入れない）
     const k = v.collections.some((c) => c.id === id) ? 'collection' : kindOf(v, id);
-    const ALLOWED: Record<string, string[]> = {
-      problem: ['area', 'origin', 'status', 'groups', 'found'],
-      action: ['kind', 'origin', 'status', 'problem', 'also', 'basis', 'groups'],
-      source: ['groups', 'at', 'taken_at', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take'],
-    };
     if (!k) notFound(`見つからない: ${id}`);
     if (k === 'insight') fail(`知見の項目は insight set で変える: ${id}`);
-    const allowed = ALLOWED[k as string] ?? [];
-    if (!allowed.includes(field)) fail(allowed.length ? `${id} で変えられる項目: ${allowed.join(', ')}（文章は本文で直す。知見と課題は tag）` : `${id}（${k}）は set で変えられない。ファイルを直接直す`);
-    if ((field === 'at' || field === 'taken_at') && value && (typeof value !== 'string' || !At.safeParse(value).success)) fail(`${field} は YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00: ${value}`);
-    if (field === 'taken' && value && !(String(value) in TAKEN)) fail(`受け取り方の値: ${Object.keys(TAKEN).join(', ')}`);
+    if (k === 'collection') fail(`${id}（まとまり）は set で変えられない。ファイルを直接直す`);
+    const kk = k as 'problem' | 'action' | 'source';
+    if (!settable(kk, field)) fail(`${id} で変えられる項目: ${SETTABLE[kk].join(', ')}（文章は本文で直す。知見と課題は tag）`);
+    const bad = fieldError(kk, field, value);
+    if (bad) fail(bad);
     if (field === 'action' && value && !v.map.actions.some((x) => x.id === value)) notFound(`アクションがない: ${value}`, String(value));
-    if (field === 'status' && value) {
-      const ok = Object.keys(k === 'action' ? ACTION_STATUS : PROBLEM_STATUS);
-      if (typeof value !== 'string' || !ok.includes(value)) fail(`状態の値: ${ok.join(', ')}`);
-    }
     editFm(tx, v, id, (fm) => { fm[field] = Array.isArray(value) ? (value.length ? value : undefined) : value || undefined; });
     return { id, field, value };
   },
   // 知見の項目を変える（kind・author・verify・groups・text・who）。groups はカンマ区切り
   setInsight(tx: Tx, v: Root, ref: string, field: string, value: string | undefined) {
-    if (!['kind', 'author', 'verify', 'groups', 'text', 'who'].includes(field)) fail(`知見で変えられる項目: kind, author, verify, groups, text, who`);
+    if (!settable('insight', field)) fail(`知見で変えられる項目: ${SETTABLE.insight.join(', ')}`);
     if (field === 'text' && !value) fail('知見の文は空にできない');
-    const v2 = field === 'groups' ? (value ?? '').split(',').map((x) => x.trim()).filter(Boolean) : value;
+    const v2 = isList('insight', field) ? (value ?? '').split(',').map((x) => x.trim()).filter(Boolean) : value;
+    const bad = fieldError('insight', field, v2);
+    if (bad) fail(bad);
     editInsight(tx, v, ref, (it) => { if (Array.isArray(v2) ? v2.length : v2) it[field] = v2; else delete it[field]; });
     return { id: ref, field, value };
   },
@@ -151,11 +144,10 @@ export const ops = {
     if (!media.includes(a.medium)) fail(`媒体の値: ${media.join(', ')}（足すなら chiken.yaml の vocab.medium）`);
     const note = baseOf(v.map.vocab.medium, a.medium) === 'note';
     if (!note && !a.taken) fail(`--taken が要る（${Object.keys(TAKEN).join(', ')}）`);
-    if (a.taken && !(a.taken in TAKEN)) fail(`受け取り方の値: ${Object.keys(TAKEN).join(', ')}`);
     if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id は英小文字と数字とハイフン: ${a.id}`);
     if (a.action && (!note || a.type !== 'record')) fail('--action はメモの記録（source add note --type record）に付ける');
     if (a.action && !v.map.actions.some((x) => x.id === a.action)) notFound(`アクションがない: ${a.action}`);
-    for (const [k, x] of [['--at', a.at], ['--taken-at', a.takenAt]] as const) if (x && !At.safeParse(x).success) fail(`${k} は YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00: ${x}`);
+    for (const [f, x] of [['taken', a.taken], ['at', a.at], ['taken_at', a.takenAt]] as const) { const bad = fieldError('source', f, x); if (bad) fail(bad); }
     let file: string;
     let id: string;
     const name = `${safeName(a.file ?? a.title)}.md`;

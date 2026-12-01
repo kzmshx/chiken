@@ -4,50 +4,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { KEYS } from '../../schema/files';
+import { KEYS, type Config, type ExportConf, type Rules } from '../../schema/files';
 import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, SECTIONS, type Icon, type SectionKey } from '../../schema/vocab';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './md';
 import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../src/types';
 
-export interface RootConfig {
-  name: string;
-  title: string;
-  lead: string;
-  linkBase?: string; // wiki リンクのパスの起点（データフォルダからの相対）。既定は ..
-
-  rules?: Record<string, Rules>; // 名前を付けた書き換えの規則。エクスポートの rules で指す
-  vocab?: { medium?: VocabEntry[]; collection?: VocabEntry[] }; // 媒体とまとまりの種類に足す値（ADR-0016）
-  sections?: Partial<Record<SectionKey, string>>; // 本文の見出しの言葉（ADR-0013）
-  exports: ExportConf[];
-}
-
-// 書き換えの規則（ADR-0011）。人に配るエクスポートで、言い換え、文を外す語、残っていたら止める語を当てる
-export interface Rules {
-  replace?: [string, string][]; // 言い換え。(?i) で始まると正規表現
-  drop?: string[]; // 含む文（知見・セッションの文・要点）を外す語。止めはしない
-  forbid?: string[]; // 含む文を外し、それでもエクスポートに残っていたら止める語
-  lead?: string; // ホームの説明の差し替え
-  areaSum?: Record<string, string>; // 領域の説明の差し替え
-  priorityText?: string[]; // 「どこから手を付けるか」の文の差し替え
-}
-
-export interface ExportConf {
-  name: string;
-  title: string;
-  subtitle?: string;
-  sources?: string[];
-  problems?: 'all' | 'linked';
-  body?: boolean; // インプットの本文を出すか（ADR-0021）。既定は出す。規則があれば、言い換えを当て、外す語を含む行を外す
-  firsthand?: boolean; // 自分で聴いた・観た・読んだインプットだけにする（受け取り方が skimmed のものを外す）
-  include?: string[]; // このグループのどれかを持つ課題・アクション・インプット・知見だけを残す
-  exclude?: string[]; // このグループのどれかを持つものを外す
-  rules?: string; // 当てる規則の名前（chiken.yaml の rules）
-  out: string;
-  release?: { name: string; title: string; version: string }; // zip にする（レポートと写真を添える）
-  contexts?: string[]; // 課題をコンテキストで絞る（areas.md の contexts の ID）。省略はすべて
-  start?: 'sources' | 'problems'; // どちらの側を先に開くか。既定は、sources を絞ったエクスポートが sources、絞らないものが problems
-}
+// 設定の型は、ファイルの定義（schema/files.ts）から作る
+export type RootConfig = Config;
+export type { ExportConf, Rules };
 
 export interface Collection {
   id: string;
