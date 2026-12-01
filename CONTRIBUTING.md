@@ -35,6 +35,6 @@ release-please と npm の trusted publishing で出す。手元での `npm publ
 
 ワークフローに `npm publish` を許していないので、ワークフローや依存が乗っ取られても、承認なしには版が出ない。置き直すときは `gh workflow run publish.yml`
 
-AI 向けの手順（`agents/`）は npm のパッケージに入り、`chiken agents` が版を埋めて出す。Claude Code のプラグイン（`plugin/`）は手順への入口だけを持ち、release-please が `plugin.json` の版を CLI と同じに上げる。スモークテストが、手順と入口に書いた命令とオプションが CLI にあることを確かめる。マーケットプレイスは `kzmshx/claude-plugins` で、`git-subdir` でこのリポジトリの `plugin/` を指している（ADR-0022・ADR-0023）。
+AI 向けの手順（`agents/`）は npm のパッケージに入り、`chiken agents` が版を埋めて出す。Claude Code のプラグイン（`plugin/`）は手順への入口だけを持ち、release-please が `plugin.json` の版を CLI と同じに上げる。スモークテストが、手順と入口に書いた命令とオプションが CLI にあることを確かめる。このリポジトリがマーケットプレイスを兼ね（`.claude-plugin/marketplace.json`）、`plugin/` を指している。CI が `claude plugin validate` でマーケットプレイスとプラグインを確かめる（ADR-0022・ADR-0023・ADR-0024）。
 
 版を指定して切るときは、squash の本文に `Release-As: x.y.z` を書く。CI の `package` ジョブが、PR ごとにパッケージを入れて `init`・`check`・`build`・`release` まで通す。

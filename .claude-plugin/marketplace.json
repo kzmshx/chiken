@@ -1,0 +1,15 @@
+{
+  "name": "chiken",
+  "description": "chiken を Claude Code から使うためのプラグイン",
+  "owner": {
+    "name": "kzmshx",
+    "url": "https://github.com/kzmshx"
+  },
+  "plugins": [
+    {
+      "name": "chiken",
+      "source": "./plugin",
+      "description": "chiken のデータフォルダを作り、カンファレンス・記事・動画・調べたことから拾った知見を取り込み、課題とアクションの地図を扱うスキル。手順は CLI の chiken agents が出す"
+    }
+  ]
+}
