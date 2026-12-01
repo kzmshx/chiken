@@ -22,6 +22,7 @@ import { transact, type Tx } from './root/tx';
 import { initRoot } from './root/init';
 import { migrate } from './root/migrate';
 import { REPO } from './lib/paths';
+import { SETTABLE, fieldHelp, isList, listFields } from '../schema/files';
 import { execFileSync } from 'node:child_process';
 
 // JSON の封筒の版。形を壊すときだけ上げる
@@ -188,17 +189,16 @@ const ofKind = (id: string, k: keyof typeof KIND_WORD) => {
   if (got !== k) usage(`${id} は${KIND_WORD[got]}（chiken ${got} …）`);
   return id;
 };
-// カンマ区切りで持つ項目と、今の値
-const LISTS: Record<'problem' | 'action' | 'source', string[]> = { problem: ['groups'], action: ['also', 'basis', 'groups'], source: ['groups'] };
+// カンマ区切りで持つ項目の今の値
 function currentList(vv: Root, k: 'problem' | 'action' | 'source', id: string, field: string): string[] {
   const m = vv.map;
   const o = (k === 'problem' ? m.problems.find((x) => x.id === id) : k === 'action' ? m.actions.find((x) => x.id === id) : m.insightSources.find((x) => x.id === id)) as Record<string, unknown> | undefined;
   return Array.isArray(o?.[field]) ? (o[field] as string[]) : [];
 }
-const setCmd = (k: 'problem' | 'action' | 'source', fields: string, examples: string[]): Cmd => ({
+const setCmd = (k: 'problem' | 'action' | 'source', examples: string[]): Cmd => ({
   write: true,
   usage: '<ID> <項目> <値> [--add | --remove]',
-  about: `frontmatter の項目を 1 つ変える。項目: ${fields}。カンマ区切りの項目（${LISTS[k].join('・')}）は、値で置き換える。--add は今の値に足し、--remove は今の値から外す。値を空にすると外す`,
+  about: `frontmatter の項目を 1 つ変える。項目: ${fieldHelp(k)}。カンマ区切りの項目（${listFields(k).join('・')}）は、値で置き換える。--add は今の値に足し、--remove は今の値から外す。値を空にすると外す`,
   flags: ['add', 'remove'],
   max: Infinity,
   examples,
@@ -206,14 +206,14 @@ const setCmd = (k: 'problem' | 'action' | 'source', fields: string, examples: st
     const id = ofKind(arg(0, 'ID '), k);
     const field = arg(1, '項目');
     const value = args.slice(2).join(' ');
-    const isList = LISTS[k].includes(field);
+    const asList = isList(k, field);
     const mode = flags.has('add') ? 'add' : flags.has('remove') ? 'remove' : null;
     if (mode && flags.has('add') && flags.has('remove')) usage('--add と --remove は一緒に使えない');
-    if (mode && !isList) usage(`--${mode} はカンマ区切りの項目（${LISTS[k].join('・')}）にだけ使える`);
+    if (mode && !asList) usage(`--${mode} はカンマ区切りの項目（${listFields(k).join('・')}）にだけ使える`);
     if (mode && !list(value).length) usage(`--${mode} には値が要る`);
     return write((tx, vv) => {
-      const cur = isList ? currentList(vv, k, id, field) : [];
-      const next = mode === 'add' ? [...cur, ...list(value).filter((x) => !cur.includes(x))] : mode === 'remove' ? cur.filter((x) => !list(value).includes(x)) : isList ? list(value) : value;
+      const cur = asList ? currentList(vv, k, id, field) : [];
+      const next = mode === 'add' ? [...cur, ...list(value).filter((x) => !cur.includes(x))] : mode === 'remove' ? cur.filter((x) => !list(value).includes(x)) : asList ? list(value) : value;
       return ops.set(tx, vv, id, field, next);
     }, (r) => `${id}.${field} = ${(Array.isArray(r.value) ? r.value.join(',') : r.value) || '（外した）'}`);
   },
@@ -261,7 +261,7 @@ const CMDS: Record<string, Cmd> = {
       return out(['# ID  領域  状態  出どころ（AI は AI の提案）  名前', ...xs.map((p) => `${p.id}  ${p.area.padEnd(8)} ${p.status.padEnd(8)} ${p.origin === 'ai' ? 'AI  ' : '    '}${p.name}`)].join('\n'), xs.map(({ id, area, origin, status, name }) => ({ id, area, origin, status, name })));
     },
   },
-  'problem set': setCmd('problem', 'area・origin・status（open|resolved|parked）・groups・found', ['chiken problem set P03 status resolved', 'chiken problem set P03 groups private']),
+  'problem set': setCmd('problem', ['chiken problem set P03 status resolved', 'chiken problem set P03 groups private']),
   'problem rename': renameCmd('problem'),
   'problem rm': rmCmd('problem'),
   'action add': {
@@ -284,7 +284,7 @@ const CMDS: Record<string, Cmd> = {
       return out(['# ID  主な課題  種類  状態  詳細の有無  名前', ...xs.map((a) => `${a.id}  ${a.problem}  ${a.kind.padEnd(6)} ${a.status.padEnd(8)} ${a.doc ? '詳細 ' : '     '}${a.name}`)].join('\n'), xs.map(({ id, problem, kind, origin, status, name, also, basis, doc }) => ({ id, problem, kind, origin, status, name, also, basis, detailed: !!doc })));
     },
   },
-  'action set': setCmd('action', 'kind・origin・status（idea|doing|done|dropped）・problem・also・basis・groups', ['chiken action set A012 status doing', 'chiken action set A012 basis conf/talk1#2,conf/talk2#1']),
+  'action set': setCmd('action', ['chiken action set A012 status doing', 'chiken action set A012 basis conf/talk1#2,conf/talk2#1']),
   'action rename': renameCmd('action'),
   'action rm': rmCmd('action'),
   'source add': {
@@ -315,7 +315,7 @@ const CMDS: Record<string, Cmd> = {
       return out(['# インプット  知見の数  ファイル', ...xs.map((s) => `${s.id.padEnd(32)} ${String(s.insights).padStart(3)}  ${s.file}`)].join('\n'), xs);
     },
   },
-  'source set': setCmd('source', 'groups・at・taken_at・taken・title・org・who・url・action・sum（概要）・take（持ち帰ったこと）', ['chiken source set conf/talk1 taken_at 2026-02-01']),
+  'source set': setCmd('source', ['chiken source set conf/talk1 taken_at 2026-02-01']),
   'insight add': {
     write: true,
     usage: '<インプット> --text … --kind fact|impression --author self|external|ai [--problems P01,P02] [--who …] [--verify …]',
@@ -340,7 +340,7 @@ const CMDS: Record<string, Cmd> = {
   },
   'insight set': {
     write: true,
-    usage: '<インプット>#<n> kind|author|text|who|verify|groups <値>',
+    usage: `<インプット>#<n> ${SETTABLE.insight.join('|')} <値>`,
     about: '知見の項目を変える。課題との結び付きは tag で変える',
     max: Infinity,
     run: () => {

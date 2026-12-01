@@ -48,6 +48,7 @@ flowchart LR
   cli -.->|コードを使う| server
   cli -.->|コードを使う| data
   cli -.->|コードを使う| lib
+  cli -.->|コードを使う| schema
   devtools -.->|コードを使う| build
   devtools -.->|コードを使う| lib
   devtools -.->|コードを使う| schema

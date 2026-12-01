@@ -9,7 +9,7 @@ import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, C
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
 
-const Rules = z.object({
+export const Rules = z.object({
   replace: z.array(z.tuple([z.string(), z.string()])).optional().meta({ description: '言い換え。(?i) で始まると正規表現' }),
   drop: strs.meta({ description: '含む文を外す語' }),
   forbid: strs.meta({ description: '含む文を外し、それでも残っていたらエクスポートを止める語' }),
@@ -18,7 +18,7 @@ const Rules = z.object({
   priorityText: strs,
 });
 
-const Export = z.object({
+export const Export = z.object({
   name: z.string(),
   title: z.string(),
   subtitle: z.string().optional(),
@@ -79,7 +79,7 @@ const SlideEntry = z.object({ label: z.string(), host: z.string().optional(), ur
 export const SourceFile = z.object({
   id: z.string(), medium: Medium.optional(), taken: Taken.optional(), type: z.union([NoteType, z.string()]).optional(), title: z.string().optional(),
   org: z.string().optional(), who: z.string().optional(), at: At.optional(), taken_at: At.optional(),
-  url: z.string().optional(), slides: z.array(SlideEntry).optional(), sum: z.string().optional(), take: z.string().optional(), notes: strs, points: strs,
+  url: z.string().optional(), slides: z.array(SlideEntry).optional(), sum: z.string().optional().meta({ title: '概要' }), take: z.string().optional().meta({ title: '持ち帰ったこと' }), notes: strs, points: strs,
   action: z.string().optional().meta({ description: '結果を記録したアクション（メモの記録）' }),
   refs: z.array(z.object({ id: z.string(), kind: SourceLinkKind, reason: z.string().optional() })).optional().meta({ description: 'ほかのインプットへのつながり（ADR-0018）' }),
   insights: z.array(InsightEntry).optional(), groups,
@@ -91,3 +91,55 @@ export const KEYS = {
   config: keysOf(ConfigFile), sections: keysOf(SectionsFile), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
   problem: keysOf(ProblemFile), action: keysOf(ActionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
 };
+
+export type Config = z.infer<typeof ConfigFile>;
+export type ExportConf = z.infer<typeof Export>;
+export type Rules = z.infer<typeof Rules>;
+
+// ---- set で変える項目 ----
+// 種類ごとに、set で変えられる項目。文章は本文で直し、つながりは link と tag で、ID は rename・mv で変える。
+// 値の決まりは、上のファイルの定義をそのまま使う
+const SHAPES = { problem: ProblemFile.shape, action: ActionFile.shape, source: SourceFile.shape, insight: InsightEntry.shape };
+export type SetKind = keyof typeof SHAPES;
+export const SETTABLE = {
+  problem: ['area', 'origin', 'status', 'groups', 'found'],
+  action: ['kind', 'origin', 'status', 'problem', 'also', 'basis', 'groups'],
+  source: ['groups', 'at', 'taken_at', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take'],
+  insight: ['kind', 'author', 'text', 'who', 'verify', 'groups'],
+} as const satisfies { [K in SetKind]: readonly (keyof (typeof SHAPES)[K])[] };
+
+type Def = { type: string; innerType?: z.ZodType; element?: z.ZodType; entries?: Record<string, string> };
+const def = (x: z.ZodType) => (x as unknown as { _zod: { def: Def } })._zod.def;
+const unwrap = (x: z.ZodType): z.ZodType => (def(x).type === 'optional' ? unwrap(def(x).innerType!) : x);
+const fieldOf = (k: SetKind, f: string) => unwrap((SHAPES[k] as Record<string, z.ZodType>)[f]);
+const metaOf = (x: z.ZodType | undefined) => (x?.meta() ?? {}) as { title?: string; description?: string };
+// 名前と説明は、任意の包みに付けたものを先に、中身に付けたものを後に見る
+const rawOf = (k: SetKind, f: string) => (SHAPES[k] as Record<string, z.ZodType>)[f];
+
+export const settable = (k: SetKind, f: string) => (SETTABLE[k] as readonly string[]).includes(f);
+// カンマ区切りで持つ（並びの）項目
+export const isList = (k: SetKind, f: string) => def(fieldOf(k, f)).type === 'array';
+export const listFields = (k: SetKind) => SETTABLE[k].filter((f) => isList(k, f));
+
+// 値がファイルの定義に合うか。合わなければ、直し方の分かる文を返す。空の値（外す）は確かめない
+export function fieldError(k: SetKind, f: string, value: string | string[] | undefined): string | undefined {
+  if (value === undefined || value === '' || (Array.isArray(value) && !value.length)) return undefined;
+  const s = fieldOf(k, f);
+  if (s.safeParse(value).success) return undefined;
+  const one = def(s).type === 'array' ? def(s).element! : s;
+  const d = def(one);
+  if (d.type === 'enum') return `${f} の値: ${Object.keys(d.entries!).join(', ')}`;
+  const hint = metaOf(rawOf(k, f)).description ?? metaOf(one).description;
+  return `${f} の値が違う: ${Array.isArray(value) ? value.join(',') : value}${hint ? `（${hint}）` : ''}`;
+}
+
+// ヘルプに出す項目の一覧。決まった値のある項目は値を、名前の分かりにくい項目は日本語の名前を添える
+export function fieldHelp(k: SetKind): string {
+  return SETTABLE[k].map((f) => {
+    const s = fieldOf(k, f);
+    const d = def(s);
+    if (d.type === 'enum') return `${f}（${Object.keys(d.entries!).join('|')}）`;
+    const t = metaOf(rawOf(k, f)).title ?? metaOf(s).title;
+    return t ? `${f}（${t}）` : f;
+  }).join('・');
+}
