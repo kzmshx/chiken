@@ -1,6 +1,6 @@
 // インプットまわりの詳細。インプットと課題の組（その課題の手がかりになる知見）と、インプットの詳細（セッションも同じ形）
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useStore } from '../../state';
 import { SOURCE_GROUP } from '../../model/map';
@@ -12,6 +12,22 @@ import { InsightTags } from '../EditControls';
 import { dayOf, mediumOf, TAKEN } from '../../model/source';
 import type { Insight } from '../../types';
 import { PointList, Section, Title } from './parts';
+import { Markdown } from '../Markdown';
+import type { Model } from '../../model/map';
+
+// 本文の [[src:<インプットの ID>|名前]]（読むときに解いたリンク）は、地図に残っていればそのインプットへのリンクに、なければ名前だけにする。
+// ほかの [[パス|名前]] は名前だけにする（地図はエディタがなくても読めるようにする）
+function bodyMarkdown(md: string, m: Model): string {
+  return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_x, t: string, l?: string) => {
+    if (t.startsWith('src:')) {
+      const id = t.slice(4);
+      const o = m.sourceById.get(id);
+      const name = l ?? o?.title ?? o?.label ?? id;
+      return o ? `[${name}](#sources:${encodeURIComponent(id)})` : name;
+    }
+    return l ?? t.split('/').pop() ?? t;
+  });
+}
 
 // インプットのつながり（ADR-0018）。参照しているもの・参照されているもの・同じ話題を、両向きに出す
 function SourceLinks({ id }: { id: string }) {
@@ -67,12 +83,12 @@ export function CellPanel({ src, pid }: { src: string; pid: string }) {
 
 // インプットの詳細の 1 件の知見。地図の本体なので本文を 15px で出し、種類・誰の言葉か・課題は 1 行にまとめる。
 // 確かめられることは押したときだけ開く。hide は、課題で絞っているときにその課題の番号を繰り返さないため
-function InputInsight({ i, hide }: { i: Insight; hide?: string }) {
+function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean }) {
   const { m, select } = useStore();
   const [open, setOpen] = useState(false);
   const by = i.author === 'self' ? '自分' : i.who ?? '';
   return (
-    <li id={`in-${i.id}`} className="border-b border-hair py-3.5 last:border-b-0">
+    <li id={`in-${i.id}`} className={cx('border-b border-hair py-3.5 last:border-b-0', on && '-mx-3 rounded-lg border-transparent bg-sunken px-3')}>
       <p className="m-0 text-[15px] leading-[1.8]">{i.text}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
         <span>{i.kind === 'impression' ? '所感' : '事実'}{by ? `・${by}` : ''}</span>
@@ -89,10 +105,18 @@ function InputInsight({ i, hide }: { i: Insight; hide?: string }) {
   );
 }
 
-// インプットの詳細（セッションも同じ形）。読む順に、要約（何の話か）・持ち帰ったこと（自分にとって何だったか）・知見（根拠の 1 件ずつ）を置き、
-// 所感・会場の写真・つながるインプットはたたんでおく。どの節も見出しを押せばたためる
+// インプットの詳細（セッションも同じ形）。本文のあるインプットは、本文（そのインプットのノート）を主にし、
+// 「ノート」と「知見」のタブで切り替える（ADR-0021）。知見から来たときは知見のタブを開き、その知見を目立たせる。
+// 本文のないインプットは、要約（何の話か）・持ち帰ったこと・知見を節で並べる（ADR-0020）。
+// 所感・会場の写真・つながるインプットは、どちらでも、たたんだ節として後ろに置く
 export function InputPanel({ id }: { id: string }) {
-  const { m, p, setMode, select } = useStore();
+  const { m, p, setMode, select, sel } = useStore();
+  const focus = sel.k === 'session' || sel.k === 'source' ? sel.insight : undefined;
+  const [tab, setTab] = useState<'doc' | 'ins'>(focus ? 'ins' : 'doc');
+  useEffect(() => {
+    // 知見のタブが描かれてから、その知見まで送る
+    if (focus) requestAnimationFrame(() => document.getElementById(`in-${focus}`)?.scrollIntoView({ block: 'center' }));
+  }, [focus]);
   const src = m.sourceById.get(id)!;
   const s = src.session ? m.sessions.get(src.session) : undefined;
   const ins = m.insightsFrom(id);
@@ -109,6 +133,39 @@ export function InputPanel({ id }: { id: string }) {
   const counts = m.order.map((r) => ({ r, n: ins.filter((i) => i.problems.includes(r.p.id)).length })).filter((x) => x.n > 0);
   const shown = pf ? ins.filter((i) => i.problems.includes(pf)) : ins;
   const action = src.action ? m.actionById.get(src.action) : undefined;
+  const body = src.body ? bodyMarkdown(src.body, m) : undefined;
+  // 本文の中のインプットへのリンクは、ページを読み直さずに詳細を切り替える
+  const openLink = (e: React.MouseEvent) => {
+    const a = (e.target as HTMLElement).closest('a');
+    const h = a?.getAttribute('href');
+    if (!h?.startsWith('#sources:')) return;
+    e.preventDefault();
+    const to = m.sourceById.get(decodeURIComponent(h.slice(9)));
+    if (to) select(to.session ? { k: 'session', id: to.session } : { k: 'source', id: to.id });
+  };
+  const insightsBody = (
+    <>
+        {counts.length > 1 && (
+          <div className="mb-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-[12px] text-ink2">課題で絞る</span>
+              {counts.map(({ r, n }) => (
+                <button key={r.p.id} type="button" aria-pressed={pf === r.p.id} title={r.p.name} onClick={() => setPf(pf === r.p.id ? null : r.p.id)} className={cx('inline-flex h-7 items-center gap-1.5 rounded-lg border pl-1 pr-2 text-[12px] tabular-nums transition-colors', pf === r.p.id ? 'border-ink bg-sunken' : 'border-hair hover:border-axis')}>
+                  <CodePill code={r.p.id} ci={r.ci} />{n}
+                </button>
+              ))}
+            </div>
+            {pf && (
+              <div className="mt-2 flex items-center gap-2 rounded-lg bg-sunken px-3 py-2 text-[12px] text-ink2">
+                <span className="min-w-0 flex-1"><b className="font-semibold text-ink">{m.problems.get(pf)?.p.name}</b> の手がかりになる知見だけを出している</span>
+                <button type="button" onClick={() => setPf(null)} className="shrink-0 underline decoration-axis underline-offset-4 hover:text-ink">すべて出す</button>
+              </div>
+            )}
+          </div>
+        )}
+        {ins.length ? <ul className="m-0 list-none p-0">{shown.map((i) => <InputInsight key={i.id} i={i} hide={pf ?? undefined} on={i.id === focus} />)}</ul> : <p className="m-0 text-[14px] text-ink2">このインプットから拾った知見はない。</p>}
+    </>
+  );
   return (
     <>
       <div className="flex items-start gap-3">
@@ -134,34 +191,39 @@ export function InputPanel({ id }: { id: string }) {
         </p>
       )}
 
-      {(sum || points?.length) ? (
-        <Section id="input-summary" title="要約">
-          {sum && <p className="m-0">{sum}</p>}
-          {points?.length ? <div className={cx(sum && 'mt-2')}><PointList list={points} /></div> : null}
-        </Section>
-      ) : null}
-      {s?.take && <Section id="input-take" title="持ち帰ったこと"><p className="m-0">{s.take}</p></Section>}
-      <Section id="input-insights" title="知見" count={pf ? shown.length : ins.length}>
-        {counts.length > 1 && (
-          <div className="mb-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[12px] text-ink2">課題で絞る</span>
-              {counts.map(({ r, n }) => (
-                <button key={r.p.id} type="button" aria-pressed={pf === r.p.id} title={r.p.name} onClick={() => setPf(pf === r.p.id ? null : r.p.id)} className={cx('inline-flex h-7 items-center gap-1.5 rounded-lg border pl-1 pr-2 text-[12px] tabular-nums transition-colors', pf === r.p.id ? 'border-ink bg-sunken' : 'border-hair hover:border-axis')}>
-                  <CodePill code={r.p.id} ci={r.ci} />{n}
-                </button>
-              ))}
-            </div>
-            {pf && (
-              <div className="mt-2 flex items-center gap-2 rounded-lg bg-sunken px-3 py-2 text-[12px] text-ink2">
-                <span className="min-w-0 flex-1"><b className="font-semibold text-ink">{m.problems.get(pf)?.p.name}</b> の手がかりになる知見だけを出している</span>
-                <button type="button" onClick={() => setPf(null)} className="shrink-0 underline decoration-axis underline-offset-4 hover:text-ink">すべて出す</button>
-              </div>
-            )}
+      {body ? (
+        <>
+          <div role="tablist" aria-label="ノートと知見" className="mt-4 flex gap-5 border-b border-hair">
+            {([['doc', 'ノート', undefined], ['ins', '知見', ins.length]] as const).map(([k, l, n]) => (
+              <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('-mb-px flex items-baseline gap-1.5 border-b-2 pb-2 text-[14px] font-semibold', tab === k ? 'border-ink text-ink' : 'border-transparent text-ink2 hover:text-ink')}>
+                {l}{n != null && <span className="text-[12px] font-normal tabular-nums">{n}</span>}
+              </button>
+            ))}
           </div>
-        )}
-        {ins.length ? <ul className="m-0 list-none p-0">{shown.map((i) => <InputInsight key={i.id} i={i} hide={pf ?? undefined} />)}</ul> : <p className="m-0 text-[14px] text-ink2">このインプットから拾った知見はない。</p>}
-      </Section>
+          {tab === 'doc' ? (
+            <>
+              {s?.take && (
+                <div className="mt-5 rounded-lg bg-sunken px-4 py-3">
+                  <div className="text-[12px] font-semibold text-ink2">持ち帰ったこと</div>
+                  <p className="m-0 mt-1 text-[15px] leading-[1.8]">{s.take}</p>
+                </div>
+              )}
+              <div className="md-main mt-5" onClick={openLink}><Markdown src={body} compact /></div>
+            </>
+          ) : <div className="mt-4 text-[15px] leading-[1.8]">{insightsBody}</div>}
+        </>
+      ) : (
+        <>
+          {(sum || points?.length) ? (
+            <Section id="input-summary" title="要約">
+              {sum && <p className="m-0">{sum}</p>}
+              {points?.length ? <div className={cx(sum && 'mt-2')}><PointList list={points} /></div> : null}
+            </Section>
+          ) : null}
+          {s?.take && <Section id="input-take" title="持ち帰ったこと"><p className="m-0">{s.take}</p></Section>}
+          <Section id="input-insights" title="知見" count={pf ? shown.length : ins.length}>{insightsBody}</Section>
+        </>
+      )}
       {s?.notes?.length ? <Section id="input-notes" title="所感" count={s.notes.length} open={false}><Bullets list={s.notes} /></Section> : null}
       {photos.length > 0 && (
         <Section id="input-photos" title="会場の写真" count={photos.length} open={false} extra={photos.slice(0, 4).map((ph, k) => <img key={k} src={ph.t} alt="" className="h-7 w-10 rounded object-cover" />)}>

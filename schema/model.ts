@@ -116,6 +116,7 @@ export const InsightSource = z.object({
   points: z.array(z.string()).optional().meta({ title: '要点' }),
   links: z.array(Slide).optional().meta({ title: 'リンク' }),
   url: z.string().optional().meta({ title: 'URL' }),
+  body: z.string().optional().meta({ title: '本文', description: 'ノートの本文の Markdown（題の行と HTML のコメントを除く）' }),
   action: ActionId.optional().meta({ title: '結果を記録したアクション', description: 'メモ（記録）に書く。試した結果の知見を、アクションの結果として出す', ref: 'Action' }),
   groups,
 }).meta({ title: 'インプット', description: '知見が書かれている場所' });

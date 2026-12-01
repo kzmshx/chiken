@@ -25,6 +25,7 @@ const Export = z.object({
   sources: strs.meta({ description: 'まとまりかインプットの ID' }),
   problems: z.enum(['all', 'linked']).optional(),
   firsthand: z.boolean().optional(),
+  body: z.boolean().optional().meta({ description: 'インプットの本文を出すか（ADR-0021）。既定は出す' }),
   include: groups,
   exclude: groups,
   rules: z.string().optional(),

@@ -463,6 +463,11 @@
             "title": "URL",
             "type": "string"
           },
+          "body": {
+            "title": "本文",
+            "description": "ノートの本文の Markdown（題の行と HTML のコメントを除く）",
+            "type": "string"
+          },
           "action": {
             "title": "結果を記録したアクション",
             "description": "メモ（記録）に書く。試した結果の知見を、アクションの結果として出す",

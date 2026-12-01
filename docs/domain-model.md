@@ -63,6 +63,7 @@ classDiagram
     要点? : 一覧
     リンク? : 一覧
     URL?
+    本文?
     グループ? : 一覧
   }
   class Insight["知見"] {

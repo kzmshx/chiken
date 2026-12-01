@@ -37,6 +37,7 @@ export interface ExportConf {
   subtitle?: string;
   sources?: string[];
   problems?: 'all' | 'linked';
+  body?: boolean; // インプットの本文を出すか（ADR-0021）。既定は出す。規則があれば、言い換えを当て、外す語を含む行を外す
   firsthand?: boolean; // 自分で聴いた・観た・読んだインプットだけにする（受け取り方が skimmed のものを外す）
   include?: string[]; // このグループのどれかを持つ課題・アクション・インプット・知見だけを残す
   exclude?: string[]; // このグループのどれかを持つものを外す
@@ -281,7 +282,7 @@ export function readRoot(root: string): Root {
   }
   const collectionOf = (f: string) => [...collectionDirs.entries()].find(([dir]) => f.startsWith(dir + path.sep));
   for (const f of mdFiles(path.join(root, LAYOUT.sources)).filter((x) => path.basename(x) !== '_index.md').sort()) {
-    const { fm } = readMd(f);
+    const { fm, body } = readMd(f);
     if (!fm.id) {
       // frontmatter のない Markdown（ただのメモ）は読まない。frontmatter があって id がないものは誤り
       if (Object.keys(fm).length) issues.push({ level: 'error', code: 'missing_id', msg: `${rel(f)}: id がない（インプットとして読まない）` });
@@ -331,6 +332,9 @@ export function readRoot(root: string): Root {
       if (Array.isArray(fm.slides) && fm.slides.length) src.links = fm.slides as Session['slides'];
     }
     if (fm.url) src.url = String(fm.url);
+    // 本文（題の行と HTML のコメントを除く）。URL だけの本文（記事を取り込んだばかりのノート）は、本文がないものとして扱う（ADR-0021）
+    const text = body.replace(/<!--[\s\S]*?-->/g, '').replace(/^#\s.*\n*/m, '').trim();
+    if (text.split('\n').some((l) => l.trim() && !/^<?https?:\/\/\S+>?$/.test(l.trim()))) src.body = text;
     if (fm.action) src.action = String(fm.action);
     for (const r of (fm.refs as { id: string; kind: SourceLink['kind']; reason?: string }[] | undefined) ?? []) sourceLinks.push({ from: sid, to: String(r.id), kind: r.kind, ...(r.reason ? { reason: String(r.reason) } : {}) });
     const sg = arr(fm.groups);
@@ -349,6 +353,18 @@ export function readRoot(root: string): Root {
       if (ig?.length) ins.groups = ig;
       insights.push(ins);
     }
+  }
+
+  // 本文の wiki リンクのうち、ほかのインプットのノートを指すものを [[src:<ID>|名前]] に解く。
+  // リンク先はデータフォルダの外から書いたパス（vault の中の chiken/sources/… など）でもよいので、データフォルダからの相対パスで後ろを合わせる
+  const byPath = new Map(insightSources.filter((x) => files.has(x.id)).map((x) => [path.relative(root, files.get(x.id)!).replace(/\.md$/, '').split(path.sep).join('/'), x.id]));
+  const resolve = (t: string) => {
+    const p = t.split('#')[0].replace(/\.md$/, '');
+    for (const [rp, sid] of byPath) if (p === rp || p.endsWith('/' + rp)) return sid;
+    return undefined;
+  };
+  for (const x of insightSources) {
+    if (x.body) x.body = x.body.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (all, t: string, l?: string) => { const sid = resolve(t); return sid ? `[[src:${sid}|${l ? l.slice(1) : (() => { const o = insightSources.find((y) => y.id === sid)!; return o.title ?? o.label; })()}]]` : all; });
   }
 
   // セッションの何日目: まとまりの dates の何番目の日か。dates にない日は、dates とセッションの日を合わせて並べた順で数え、点検で知らせる

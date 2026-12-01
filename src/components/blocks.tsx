@@ -54,7 +54,7 @@ function InsightItem({ i, on, withProblems, inSource, onRemove }: { i: Insight; 
   const label = s?.label ?? '';
   const who = i.who && i.who !== label ? (i.who.startsWith(label) ? i.who.slice(label.length).replace(/^\s*\/\s*/, '') : i.who) : '';
   const meta = [i.kind === 'impression' ? '所感' : '事実', i.author === 'ai' ? null : AUTHOR_LABEL[i.author]].filter(Boolean).join('・');
-  const openSource = () => { if (!s) return; setMode('sources'); select(s.session ? { k: 'session', id: s.session } : { k: 'source', id: s.id }); };
+  const openSource = () => { if (!s) return; setMode('sources'); select(s.session ? { k: 'session', id: s.session, insight: i.id } : { k: 'source', id: s.id, insight: i.id }); };
   return (
     <li id={`in-${i.id}`} className={cx('min-w-0 rounded-xl border bg-surface px-5 py-4', on ? 'border-ink' : 'border-hair')}>
       <p className={'m-0 text-[15px] leading-[1.85] text-ink'}>{i.text}</p>

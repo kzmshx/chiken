@@ -73,6 +73,8 @@ export function check(v: Root): Finding[] {
   // エクスポートの設定。規則の名前とグループの綴りを確かめる（綴りを誤ると、外すつもりのものが出てしまう）
   const used = new Set(groupsOf.flatMap(([, gs]) => gs ?? []));
   for (const e of v.config.exports ?? []) {
+    // グループで外す書き出しでは、本文に外した知見の中身が残りうる。出すかどうかを書いてもらう
+    if ((e.include?.length || e.exclude?.length) && e.body === undefined) warn('export_body', `エクスポート ${e.name} はグループで絞っているが、本文を出すかを書いていない（本文には外した知見の中身が残りうる。出さないなら body: false、出すなら body: true）`);
     if (e.rules && !v.config.rules?.[e.rules]) err('missing_rules', `エクスポート ${e.name} の rules がない: ${e.rules}（chiken.yaml の rules）`);
     for (const g of [...(e.include ?? []), ...(e.exclude ?? [])]) if (!used.has(g)) warn('unused_group', `エクスポート ${e.name} のグループ ${g} を持つものがない（綴りを確かめる）`);
     if ((e as { audience?: unknown }).audience !== undefined) err('legacy_audience', `エクスポート ${e.name} に audience がある。今は exclude と rules で書く（ADR-0011）`);

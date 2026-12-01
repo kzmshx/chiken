@@ -109,6 +109,11 @@ p, li, h1, h2, h3, dd { text-wrap: pretty; }
 .md-sm code { font-size: 12px; }
 .md-sm table { font-size: 12px; }
 .md-sm .md-diagram { padding: 12px; }
+/* インプットの詳細の本文（ADR-0021）。本文の ## を詳細の欄の節の見出し（16px と線）と同じ重さにし、本文は 15px */
+.md-main .md { font-size: 15px; line-height: 1.85; }
+.md-main .md h2 { margin: 28px 0 10px; padding-top: 16px; border-top: 1px solid var(--hair); font-size: 16px; }
+.md-main .md > h2:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.md-main .md h3 { font-size: 15px; }
 .md-diagram { margin: 0 0 16px; padding: 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--surface); overflow-x: auto; }
 .md-diagram svg { max-width: 100%; height: auto; }
 .md-diagram-error { outline: 1px dashed var(--s8); }

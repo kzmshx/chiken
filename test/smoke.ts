@@ -188,6 +188,33 @@ await step('エクスポートができ、規則とグループを当てたエ�
   }
 });
 
+await step('インプットの本文を地図に入れ、ほかのインプットへのリンクを ID に解く。URL だけの本文は入れない。書き出しの body と規則で本文を絞る', () => {
+  const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
+  const team = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');
+  const nobody = fs.readFileSync(path.join(root, 'exports', 'conf-nobody.html'), 'utf8');
+  // vault の中から書いたパスも、データフォルダからの相対パスも解く。名前のないリンクには、リンク先の題を添える
+  assert.match(self, /\[\[src:conf\/talk1\|Talk One の講演\]\]/);
+  assert.match(self, /\[\[src:conf\/talk2\|[^\]]+\]\]/);
+  assert.match(self, /\[\[daily\/2026-01-10\]\]/);
+  assert.doesNotMatch(self, /https:\/\/example\.com\/schema-change/);
+  // 規則を当てた書き出しは、言い換え、外す語の行を外し、ほかの wiki リンクを名前だけにする。インプットへのリンクは残す
+  assert.match(team, /参加者が気になった切り出しの事例/);
+  assert.doesNotMatch(team, /自分の会社に近い事例/);
+  assert.doesNotMatch(team, /daily\/2026-01-10/);
+  assert.doesNotMatch(team, /file:\/\/\/tmp/);
+  assert.match(team, /A 社/);
+  assert.match(team, /\[\[src:conf\/talk1\|Talk One の講演\]\]/);
+  assert.match(nobody, /切り出しの他社事例/);
+  assert.doesNotMatch(nobody, /A 社/);
+  // グループで絞るのに body を書いていない書き出しは知らせる
+  const yml = path.join(root, 'chiken.yaml');
+  const before = fs.readFileSync(yml, 'utf8');
+  assert.doesNotMatch(cli('--json', 'check').out, /export_body/);
+  fs.writeFileSync(yml, before.replace('    body: false\n', ''));
+  assert.match(cli('--json', 'check').out, /export_body/);
+  fs.writeFileSync(yml, before);
+});
+
 await step('同じノートに同時に知見を足しても、どれも消えない', async () => {
   const run = (t: string) => new Promise<void>((ok, ng) => {
     const p = spawn('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'insight', 'add', 'conf/talk2', '--text', t, '--kind', 'fact', '--author', 'external'], { cwd: REPO, stdio: 'ignore' });

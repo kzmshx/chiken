@@ -265,6 +265,10 @@
           "firsthand": {
             "type": "boolean"
           },
+          "body": {
+            "description": "インプットの本文を出すか（ADR-0021）。既定は出す",
+            "type": "boolean"
+          },
           "include": {
             "type": "array",
             "items": {
