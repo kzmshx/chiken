@@ -215,6 +215,28 @@ await step('インプットの本文を地図に入れ、ほかのインプッ�
   fs.writeFileSync(yml, before);
 });
 
+await step('apply は作った ID を並べ、書き換えで増えた警告を添える。set の --add・--remove は今の値に足し・外す。show --insights は知見を並べる。--version は clone のコミットを出す', () => {
+  const f = path.join(root, 'ops-made.jsonl');
+  fs.writeFileSync(f, '["insight","add","conf/r1","--text","どこにも結ばない知見","--kind","fact","--author","ai"]\n');
+  const r = cli('apply', f);
+  assert.match(r.out, /insight add → conf\/r1#\d+/);
+  assert.match(r.out, /どの課題にも結ばれていない知見.*この書き換えで増えた/);
+  const env = JSON.parse(cli('--json', 'insight', 'add', 'conf/r1', '--text', 'もう 1 つ結ばない知見', '--kind', 'fact', '--author', 'ai').out);
+  assert.ok(env.ok);
+  assert.ok(env.check.findings.some((x: { code: string }) => x.code === 'loose_insights'));
+  const basis = () => json('show', 'A001').basis ?? [];
+  const before = basis();
+  cli('action', 'set', 'A001', 'basis', 'conf/r1#1', '--add');
+  assert.deepEqual(basis(), [...before.filter((x: string) => x !== 'conf/r1#1'), 'conf/r1#1']);
+  cli('action', 'set', 'A001', 'basis', 'conf/r1#1', '--remove');
+  assert.deepEqual(basis(), before.filter((x: string) => x !== 'conf/r1#1'));
+  assert.equal(exec('action', 'set', 'A001', 'status', 'doing', '--add').status, 1);
+  const shown = cli('show', 'P01', '--insights').out;
+  assert.match(shown, /conf\/r1#1 {2}fact\/ai/);
+  assert.ok(json('show', 'P01', '--insights').insightList.length > 0);
+  assert.match(json('--version').commit ?? '', /^[0-9a-f]{7,}$/);
+});
+
 await step('同じノートに同時に知見を足しても、どれも消えない', async () => {
   const run = (t: string) => new Promise<void>((ok, ng) => {
     const p = spawn('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'insight', 'add', 'conf/talk2', '--text', t, '--kind', 'fact', '--author', 'external'], { cwd: REPO, stdio: 'ignore' });

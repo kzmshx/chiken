@@ -270,7 +270,7 @@ exports:
 | `problem add --name … --area … --now … --origin self\|ai [--why …]` | 課題を足す。`--now` はカンマ区切りで複数 |
 | `action add --name … --problem … --kind … --origin self\|ai [--basis …] [--also …] [--check …] [--done …] [--why …]` | アクションを足す |
 | `problem ls [--area …] [--status …]`・`action ls [--problem …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--problem …] [--source …]`・`collection ls`・`area ls` | 一覧 |
-| `problem set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。課題は `area`・`origin`・`status`・`groups`・`found`、アクションは `kind`・`origin`・`status`・`problem`・`also`・`basis`・`groups`、インプットは `groups`・`at`・`taken_at`・`taken`・`title`・`org`・`who`・`url`・`action`・`sum`・`take`。`also`・`basis`・`groups` はカンマ区切りで、値を空にすると外す |
+| `problem set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。課題は `area`・`origin`・`status`・`groups`・`found`、アクションは `kind`・`origin`・`status`・`problem`・`also`・`basis`・`groups`、インプットは `groups`・`at`・`taken_at`・`taken`・`title`・`org`・`who`・`url`・`action`・`sum`・`take`。`also`・`basis`・`groups` はカンマ区切りで、値で置き換える。`--add` は今の値に足し、`--remove` は今の値から外す。値を空にすると外す |
 | `problem rename`・`action rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
 | `problem rm`・`action rm <ID>`・`insight rm <インプット>#<n>` | 消し、指しているところも外す |
 | `source add <媒体> --id <短い名前> --title … --taken … [--collection …] [--at …] [--taken-at …] [--type …] [--action …] [--url …] [--org …] [--who …] [--file …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。試した結果は `note --type record --action <アクション>`。概要・持ち帰ったこと・要点は frontmatter を直接書く |
@@ -279,8 +279,8 @@ exports:
 | `insight add <インプット> --text … --kind … --author … [--problems …] [--who …] [--verify …]`・`insight set <インプット>#<n> <項目> <値>`・`insight merge <残す> <消す>` | 知見を足す・直す・まとめる。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`groups` |
 | `link --from <前> --to <後> --kind … [--reason …]`・`unlink --from … --to …` | 課題どうし（`pre`・`ease`・`same`）・アクションどうし（`pre`・`alt`）・インプットどうし（`refer`・`same`）のつながり。前 → 後の向きで渡し、インプットは参照している側を `--from` にする。課題とアクションは `--reason` が要る |
 | `tag <インプット>#<n> <課題…>`・`untag …` | 知見を、手がかりになる課題に結ぶ |
-| `show <ID>`・`search <語>` | 1 件の中身と逆向きを含むつながり、名前と文章からの検索 |
-| `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
+| `show <ID> [--insights]`・`search <語>` | 1 件の中身と逆向きを含むつながり、名前と文章からの検索。`--insights` は、課題とインプットの知見を 1 行ずつ（本文は冒頭 60 字）出し、JSON では `insightList` に本文ごと入れる |
+| `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。結果には命令ごとの結果（足した命令なら作った ID）を並べる。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
 | `check` | 点検 |
 | `init [<フォルダ>] [--title …]`・`migrate [--offset +09:00]` | 雛形を作る、形式を移す（下の「形式の版」） |
 | `build [<エクスポート>]`・`release [<エクスポート>]`・`serve [--edit] [--port 5178] [--export …]` | エクスポート、zip（書き出した HTML と同じフォルダに置く）、編集モード |
@@ -302,6 +302,8 @@ exports:
 ```
 
 - `data` は命令ごとの中身。書き換える命令は結果と `changed` を持ち、`--dry-run` では `planned`（変わるファイルの前後の中身）を持つ
+- 書き換えが通ったとき、その書き換えで増えた警告があれば `check.findings` に入れる（`ok` は `true` のまま。もとからある警告は `chiken check` で見る）。件数を含む警告は、件数が変わると増えたものとして数える
+- `--version` は、clone から動いているときは `commit`（短いコミット）と `dirty`（手元に変更があるか）も返す
 - `error.code` と `findings[].code` は英語の安定した名前で、判断に使う。`message` は人が読む文で、変わりうる
 - 誤りの `code`: `usage`・`invalid`・`exists`・`not_found`・`rolled_back`・`check_failed`・`conflict`・`error`
 - 終了コード: 0 成功、1 使い方や値の誤り、2 見つからない、3 点検で止めた（書き換えなら戻した）、4 ほかの書き換えと競合した
