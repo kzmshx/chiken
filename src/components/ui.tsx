@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight, CircleCheck, CircleDot, CirclePause, CircleSlash, Search, Sparkles, X } from 'lucide-react';
 import { col } from '../model/color';
-import { ACTION_STATUS, PROBLEM_STATUS } from '../model/source';
+import { ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../model/source';
 
 export const ICON = { size: 15, strokeWidth: 2 } as const;
 
@@ -112,7 +112,7 @@ export function Badge({ children, strong, dashed }: { children: ReactNode; stron
 
 // AI の提案の目印。一覧では文字の代わりにこのアイコンだけを出し、名前はツールチップで読ませる。
 // withLabel は詳細の欄のように場所があるところで、文字も並べる
-export const AI_LABEL = 'AI の提案';
+export const AI_LABEL = ORIGIN.ai;
 export function AiMark({ withLabel, className }: { withLabel?: boolean; className?: string }) {
   if (withLabel) {
     return (

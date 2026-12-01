@@ -2,7 +2,7 @@
 
 import type { z } from 'zod';
 import * as S from '../../schema/model';
-import type { MapData } from '../../src/types';
+import type { MapData } from '../../schema/types';
 
 // 地図の一覧の名前 → その中身の定義
 const LISTS: Record<string, z.ZodObject> = {

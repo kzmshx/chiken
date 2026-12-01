@@ -2,10 +2,9 @@
 
 import { FileText, Lightbulb, Link2 } from 'lucide-react';
 import { useStore } from '../state';
-import { ACTION_KIND } from '../model/map';
-import type { Action } from '../types';
+import type { Action } from '../../schema/types';
 import { AiMark, Badge, cx, StatusBadge } from './ui';
-import { closed } from '../model/source';
+import { ACTION_KIND, closed } from '../model/source';
 
 export function ActionRow({ a }: { a: Action }) {
   const { m, sel, select } = useStore();

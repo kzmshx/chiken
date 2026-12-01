@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildModel, type Model } from './model/map';
 import { ACTION_STATUS, PROBLEM_STATUS } from './model/source';
-import type { Action, ActionKind, Origin, Payload, Side } from './types';
+import type { Action, ActionKind, Origin, Payload, Side } from '../schema/types';
 
 // ページ > 表示 の 2 階層（ADR-0007）。ページはホーム・インプット・知見・課題・アクションの 5 つを 1 行に並べる。
 // インプットと知見がインプットの側、課題とアクションが課題の側（ADR-0007）。Mode は表示の単位で、ページと側はそこから決まる。

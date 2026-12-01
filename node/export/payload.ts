@@ -1,8 +1,8 @@
 // データフォルダから画面に渡すデータ（Payload）を組み立てる。エクスポート（build.ts）と編集モード（node/serve.ts）が使う。
 // エクスポートの範囲で絞り、グループと規則（scope.ts）を当て、写真（photos.ts）を割り当て、図の座標（flow.ts）を決める。
 
-import type { MapData, Payload } from '../../src/types';
-import { collectionLabel } from '../../src/model/source';
+import type { MapData, Payload } from '../../schema/types';
+import { collectionLabel } from '../../schema/vocab';
 import type { ExportConf, Root } from '../root/read';
 import { flowLayouts } from './flow';
 import { redact, toSummary } from './scope';

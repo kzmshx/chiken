@@ -5,8 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ExternalLink, Pencil, Plus, X } from 'lucide-react';
 import { useEdit } from '../edit';
 import { useStore } from '../state';
-import { ACTION_KIND, ACTION_LINK, LINK_KIND } from '../model/map';
-import { ACTION_STATUS, PROBLEM_STATUS } from '../model/source';
+import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, LINK_KIND, ORIGIN, PROBLEM_STATUS } from '../model/source';
 import { cx } from './ui';
 
 const SELECT = 'h-7 min-w-0 max-w-full rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50';
@@ -93,7 +92,7 @@ export function ProblemEditBar({ id }: { id: string }) {
   return (
     <EditBar id={id} name={r.p.name}>
       <Select label="領域" value={r.area.id} options={m.d.problemAreas.map((a) => [a.id, a.name])} onChange={(v) => void e.run('set', id, 'area', v)} />
-      <Select label="出どころ" value={r.p.origin} options={[['self', '自分'], ['ai', 'AI の提案']]} onChange={(v) => void e.run('set', id, 'origin', v)} />
+      <Select label="出どころ" value={r.p.origin} options={Object.entries(ORIGIN) as [string, string][]} onChange={(v) => void e.run('set', id, 'origin', v)} />
       <Select label="状態" value={r.p.status} options={Object.entries(PROBLEM_STATUS) as [string, string][]} onChange={(v) => void e.run('set', id, 'status', v === 'open' ? '' : v)} />
     </EditBar>
   );
@@ -141,7 +140,7 @@ export function ActionLinkAdder({ id }: { id: string }) {
   const { m } = useStore();
   if (!e) return null;
   const options: [string, string][] = m.d.actions.filter((x) => x.id !== id).map((x) => [x.id, `${x.id} ${x.name}`]);
-  return <LinkAdder label="前に要るアクションを足す" options={options} kinds={Object.entries(ACTION_LINK)} onAdd={(other, kind, reason) => e.run('link', id, other, { kind, reason })} />;
+  return <LinkAdder label="前に要るアクションを足す" options={options} kinds={Object.entries(ACTION_LINK_KIND)} onAdd={(other, kind, reason) => e.run('link', id, other, { kind, reason })} />;
 }
 
 // 知見を課題に結ぶ・外す

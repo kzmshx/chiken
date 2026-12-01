@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { writeReport } from './report';
-import type { Payload } from '../../src/types';
+import type { Payload } from '../../schema/types';
 import { readRoot } from '../root/read';
 import { check } from '../root/check';
 import { ChikenError } from '../root/errors';

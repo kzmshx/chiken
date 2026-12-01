@@ -2,15 +2,14 @@
 // どの課題にも結ばれていない知見の数を 1 枚に置く。
 
 import { useStore } from '../state';
-import { ORIGIN_LABEL } from '../model/map';
-import { dayOf, mediumOf } from '../model/source';
+import { ORIGIN, dayOf, mediumOf } from '../model/source';
 import { VocabTag } from '../components/VocabIcon';
 import { Bullets } from '../components/blocks';
 import { CodePill, Dot } from '../components/ui';
 
 export function ProblemHomeView() {
   const { p, m, setMode, select, setLooseOnly } = useStore();
-  const ol = ORIGIN_LABEL;
+  const ol = ORIGIN;
   const acts = m.d.actions;
   const loose = m.d.insights.filter((i) => !i.problems.length).length;
   const recent = [...m.sources].filter((s) => dayOf(s)).sort((a, b) => (b.takenAt ?? b.at ?? '').localeCompare(a.takenAt ?? a.at ?? '')).slice(0, 5);

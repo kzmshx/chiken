@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Payload } from '../../src/types';
+import type { Payload } from '../../schema/types';
 import { CACHE, FROM_SOURCE, REPO } from '../lib/paths';
 
 export type Variant = 'view' | 'view-mermaid' | 'edit';

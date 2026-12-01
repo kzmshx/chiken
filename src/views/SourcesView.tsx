@@ -8,8 +8,7 @@ import { CodePill, Count, cx, FilterSelect, PageToolbar, SearchBox } from '../co
 import { GROUP_ORDER, SOURCE_GROUP, type Model } from '../model/map';
 import { TAKEN, collectionsWord, dayOf, mediumMatch, mediumOf, mediumOptions, type Taken } from '../model/source';
 import { VocabTag } from '../components/VocabIcon';
-
-import type { InsightSource, Payload, Session } from '../types';
+import type { InsightSource, Payload, Session } from '../../schema/types';
 
 export function SourcesView() {
   const { p, m, sel, select } = useStore();
