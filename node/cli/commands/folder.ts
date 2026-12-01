@@ -1,0 +1,154 @@
+// データフォルダ全体を扱う命令（点検・移し替え・雛形・書き出し・配布・画面・まとめて流す）と、AI 向けの手順と入口のスキル。
+
+import fs from 'node:fs';
+import path from 'node:path';
+import * as agents from '../../agents';
+import { buildExports } from '../../export/build';
+import { releaseZip } from '../../export/release';
+import { runCheck } from '../../root/check';
+import { initRoot } from '../../root/init';
+import { migrate } from '../../root/migrate';
+import { serve } from '../../serve';
+import { usage } from '../args';
+import { writeCmd, type Cmd } from '../command';
+
+// apply のファイルを読む。JSON の配列か、1 行 1 つ（空行と # で始まる行は飛ばす）。1 つは引数の並びか {cmd, args, flags}
+type Entry = string[] | { cmd: string; args?: string[]; flags?: Record<string, string | boolean> };
+function readEntries(file: string): string[][] {
+  const t = fs.readFileSync(path.resolve(file), 'utf8').trim();
+  let raw: Entry[];
+  try {
+    // ファイル全体が 1 つの JSON（命令の配列か、1 件だけ）か、1 行 1 つか
+    const whole = JSON.parse(t) as unknown;
+    raw = Array.isArray(whole) && whole.length && typeof whole[0] === 'string' ? [whole as string[]] : Array.isArray(whole) ? (whole as Entry[]) : [whole as Entry];
+  } catch {
+    try { raw = t.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => JSON.parse(l) as Entry); } catch (e) { return usage(`cannot read ${file} (a JSON array, or one JSON per line): ${(e as Error).message}`); }
+  }
+  return raw.map((e, i) => {
+    if (Array.isArray(e)) return e.map(String);
+    if (!e || typeof e !== 'object' || typeof e.cmd !== 'string') return usage(`entry ${i + 1} of ${file} has the wrong shape (an array of words, or {cmd, args, flags})`);
+    return [...e.cmd.split(/\s+/), ...(e.args ?? []).map(String), ...Object.entries(e.flags ?? {}).flatMap(([k, val]) => (val === true ? [`--${k}`] : val === false ? [] : [`--${k}`, String(val)]))];
+  });
+}
+
+export const FOLDER: Record<string, Cmd> = {
+  check: { usage: '', about: 'Check the data folder (IDs, references, values, cycles). Exits with 3 when there are errors', run: (_a, c) => c.printCheck(runCheck(c.root())) },
+  migrate: writeCmd({
+    usage: '[--offset +09:00]',
+    about: 'Move the data folder to the format of this chiken. --offset is the UTC offset for times; it defaults to the local clock',
+    flags: ['offset'],
+    write: (a) => ({
+      op: (tx) => migrate(tx, tx.root, { offset: a.flag('offset') }),
+      human: (r) => (r.from === r.to ? `the format is current (${r.to}); nothing to move` : [`format ${r.from} → ${r.to}`, ...r.changes].join('\n')),
+    }),
+  }),
+  init: {
+    usage: '[<folder>] [--title …]',
+    about: 'Place the data folder scaffold (chiken.yaml, areas.md, empty folders, and AGENTS.md and CLAUDE.md for AI tools). In an existing data folder, place only what is missing',
+    flags: ['title'],
+    max: 1,
+    run: (a, c) => {
+      const dir = path.resolve(a.args[0] ?? '.');
+      const r = initRoot(dir, a.flag('title'));
+      const lines = [...r.made.map((f) => `  placed: ${f}`), ...r.appended.map((f) => `  appended the pointer to chiken: ${f}`)];
+      const data = { dir, created: r.created, files: r.made, appended: r.appended };
+      if (!r.created) return c.out(lines.length ? `existing data folder: ${dir}\n${lines.join('\n')}` : `existing data folder: ${dir}\nthe scaffold is complete; nothing to place`, data);
+      c.out(`created: ${dir}\n${lines.join('\n')}\nnext, edit the contexts and areas in areas.md and run chiken check`, data);
+    },
+  },
+  build: {
+    usage: '[<export name>]',
+    about: 'Write the HTML of the exports in chiken.yaml',
+    max: 1,
+    run: async (a, c) => {
+      const b = await buildExports(c.root(), a.args[0], c.log);
+      if (c.json) c.emit(true, { exports: b });
+    },
+  },
+  release: {
+    usage: '[<export name>]',
+    about: 'Make the zip of an export with release, next to its HTML (run build first)',
+    max: 1,
+    run: (a, c) => {
+      const zip = releaseZip(c.root(), a.args[0], undefined, c.log);
+      if (c.json) c.emit(true, { zip });
+    },
+  },
+  serve: {
+    usage: '[--edit] [--port 5178] [--export <export name>]',
+    about: 'Open the map on this machine (127.0.0.1). --edit turns on edit mode',
+    flags: ['edit', 'port', 'export'],
+    run: async (a, c) => {
+      const port = a.flag('port');
+      if (port && !/^\d+$/.test(port)) usage(`--port must be a number: ${port}`);
+      const root = c.root();
+      // 画面からの書き換えは、CLI と同じ命令の表で計画し、同じトランザクションで流す
+      await serve(root, { port: Number(port ?? 5178), edit: a.has('edit'), exportName: a.flag('export') }, (words) => c.execute(root, [c.plan(words)], {}));
+    },
+  },
+  apply: {
+    usage: '<file>',
+    about: 'Run the writing commands listed in a file (a JSON array, or NDJSON with one per line) in one transaction (one lock, one check). If one fails, everything is undone. With --dry-run, run them on a copy of the data folder and show what would change',
+    max: 1,
+    examples: [
+      'chiken apply plan.ndjson --dry-run',
+      'one line: ["problem", "add", "--name", "…", "--area", "db", "--now", "…", "--origin", "ai"]',
+      'or: {"cmd": "link", "flags": {"from": "P01", "to": "P02", "kind": "ease", "reason": "…"}}',
+    ],
+    run: (a, c) => {
+      const file = a.arg(0, 'file');
+      const entries = readEntries(file);
+      if (!entries.length) usage(`${file} has no commands`);
+      const plans = entries.map((words, i) => {
+        try { return c.plan(words); } catch (e) { (e as Error).message = `entry ${i + 1}: ${(e as Error).message}`; throw e; }
+      });
+      const root = c.root();
+      const x = c.execute(root, plans, { dryRun: a.has('dry-run'), force: a.has('force') });
+      const results = x.results.map((r, i) => ({ cmd: plans[i].key, result: r }));
+      const made = results.flatMap((r) => (r.result && typeof r.result === 'object' && 'id' in r.result ? [`  ${r.cmd} → ${String((r.result as { id: unknown }).id)}`] : []));
+      c.report(root, x, [`ran ${entries.length} commands${x.changed ? '' : ' (nothing changed)'}`, ...made].join('\n'), { results, changed: x.changed });
+    },
+  },
+
+  agents: {
+    usage: '[<topic>]',
+    about: 'Print the guide for AI tools, for this version. Without a topic, print the overall rules and the list of topics. chiken skill install places the entry skills in AI tools',
+    max: 1,
+    examples: ['chiken agents', 'chiken agents ingest'],
+    run: (a, c) => {
+      const topic = a.args[0] ?? 'overview';
+      const text = agents.guide(topic);
+      const stale = agents.list().filter((t) => t.stale.length);
+      const note = stale.map((t) => `\n\n(the entry skills ${t.stale.join(', ')} in ${t.dir} differ from this version; reinstall with chiken skill install --to ${t.to})`).join('');
+      c.out(text.replace(/\s*$/, '') + note, { topic, text, topics: agents.topics(), stale: stale.map((t) => ({ to: t.to, names: t.stale })) });
+    },
+  },
+  'skill install': {
+    usage: '--to claude|agents',
+    about: 'Write the entry skills (chiken-init, chiken-ingest, chiken-cli) where AI tools read them: claude is ~/.claude/skills/ (Claude Code), agents is ~/.agents/skills/ (Codex, GitHub Copilot, Cursor, Gemini CLI and others). Comma-separate for both. The skills are the same for every target; the guide comes from chiken agents',
+    flags: ['to'],
+    examples: ['chiken skill install --to claude', 'chiken skill install --to claude,agents'],
+    run: (a, c) => {
+      const rs = agents.parseTargets(a.flag('to')).map((t) => agents.install(t));
+      c.out(rs.map((r) => [`${r.to}: ${r.dir}`, ...r.written.map((n) => `  wrote ${n}`), ...r.unchanged.map((n) => `  unchanged ${n}`), ...(r.alsoIn.length ? [`  (also installed in ${r.alsoIn.join(', ')}; a tool that reads both may show two entries)`] : [])].join('\n')).join('\n'), rs);
+    },
+  },
+  'skill uninstall': {
+    usage: '--to claude|agents',
+    about: 'Delete the entry skills that chiken skill install wrote. Skills without its mark are left alone',
+    flags: ['to'],
+    examples: ['chiken skill uninstall --to claude'],
+    run: (a, c) => {
+      const rs = agents.parseTargets(a.flag('to')).map((t) => agents.uninstall(t));
+      c.out(rs.map((r) => (r.removed.length ? [`${r.to}: deleted from ${r.dir}`, ...r.removed.map((n) => `  ${n}`)].join('\n') : `${r.to}: nothing to delete in ${r.dir}`)).join('\n'), rs);
+    },
+  },
+  'skill ls': {
+    usage: '',
+    about: 'For each target, show which entry skills are installed and which differ from this version',
+    run: (_a, c) => {
+      const ts = agents.list();
+      c.out(ts.map((t) => `${t.to.padEnd(7)} ${t.installed.length ? t.installed.join(' ') : 'not installed'}${t.stale.length ? ` (outdated: ${t.stale.join(' ')})` : ''}  ${t.dir}`).join('\n'), ts);
+    },
+  },
+};

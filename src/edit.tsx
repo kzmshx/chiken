@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Payload } from '../schema/types';
 
 export interface Edit {
-  run: (op: string, ...args: unknown[]) => Promise<boolean>;
+  run: (argv: string[]) => Promise<boolean>; // CLI と同じ引数の並び（chiken を除く）。サーバーが CLI の命令の表で流す
   busy: boolean;
   message: { ok: boolean; text: string } | null;
   clear: () => void;
@@ -35,10 +35,10 @@ export function EditRoot({ children }: { children: (p: Payload) => ReactNode }) 
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
-  const run = useCallback(async (op: string, ...args: unknown[]) => {
+  const run = useCallback(async (argv: string[]) => {
     setBusy(true);
     try {
-      const r = await fetch('/api/op', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ op, args }) });
+      const r = await fetch('/api/op', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ argv }) });
       const body = await r.json() as { ok?: boolean; error?: string; errors?: string[] };
       if (!r.ok || !body.ok) {
         setMessage({ ok: false, text: body.error ?? `点検で止まったので戻した: ${(body.errors ?? []).join(' / ')}` });
