@@ -37,6 +37,9 @@ export function redact(src: MapData, e: ExportConf, rules: Rules | undefined, ti
   const redactDoc = (md: string) => (!rules ? md : fix(md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, t: string, l?: string) => l ?? t.split('/').pop() ?? t))
     .split('\n').filter((line) => !dropWords.some((w) => hits(w, line))).join('\n'));
   const leaks = (t: string | undefined) => !!t && dropWords.some((w) => hits(w, t));
+  // インプットの本文: アクションの Markdown と同じに扱う。ただし、インプットへのリンク（[[src:…]]）は残し、範囲の外を指すものは画面で名前だけにする
+  const redactBody = (md: string) => (!rules ? md : redactDoc(md.replace(/\[\[src:([^\]|]+)\|([^\]]+)\]\]/g, (_m, id: string, l: string) => `\u0000${id}\u0001${l}\u0002`))
+    .replace(/\u0000([^\u0001]+)\u0001([^\u0002]+)\u0002/g, (_m, id: string, l: string) => `[[src:${id}|${l}]]`));
   const problems = src.problems.filter((p) => keepGroups(p.groups)).map((p) => ({
     ...p, name: fix(p.name), now: p.now.map(fix), concern: p.concern?.map(fix), own: p.own?.map(fix), why: p.why && fix(p.why),
   }));
@@ -69,7 +72,7 @@ export function redact(src: MapData, e: ExportConf, rules: Rules | undefined, ti
   const usedSrc = new Set(insights.map((i) => i.source));
   const problemLinks = src.problemLinks.filter((e) => keep.has(e.up) && keep.has(e.down)).map((e) => ({ ...e, reason: fix(e.reason) }));
   const f = (ids: string[]) => ids.filter((id) => keep.has(id));
-  const insightSources = src.insightSources.filter((x) => !hiddenSrc.has(x.id) && (x.session || !unseenSrc.has(x.id) || usedSrc.has(x.id))).map((x) => ({ ...x, label: fix(x.label), title: x.title && fix(x.title), sum: x.sum && !leaks(fix(x.sum)) ? fix(x.sum) : undefined, points: x.points?.map(fix).filter((t) => !leaks(t)), links: x.links?.map((l) => ({ ...l, label: fix(l.label) })) }));
+  const insightSources = src.insightSources.filter((x) => !hiddenSrc.has(x.id) && (x.session || !unseenSrc.has(x.id) || usedSrc.has(x.id))).map((x) => ({ ...x, label: fix(x.label), title: x.title && fix(x.title), sum: x.sum && !leaks(fix(x.sum)) ? fix(x.sum) : undefined, points: x.points?.map(fix).filter((t) => !leaks(t)), links: x.links?.map((l) => ({ ...l, label: fix(l.label) })), body: e.body === false || !x.body ? undefined : redactBody(x.body) }));
   // 気づいたインプットが範囲の外なら、指さない
   const shown = new Set(insightSources.map((x) => x.id));
   for (const p of problems) if (p.found && !shown.has(p.found)) delete p.found;

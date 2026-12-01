@@ -22,6 +22,14 @@ exports:
     problems: all
     exclude: [private]
     firsthand: true
+    body: true
     rules: team
     out: exports/conf-team.html
     release: {name: example-conf, title: Example Conf の知見まとめ, version: 2026.01.10}
+  - name: conf-nobody
+    title: 本文を出さないエクスポート
+    sources: [conf]
+    problems: all
+    exclude: [private]
+    body: false
+    out: exports/conf-nobody.html

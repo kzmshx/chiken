@@ -21,8 +21,8 @@ export type Sel =
   | { k: 'problem'; id: string; insight?: string }
   | { k: 'cell'; src: string; p: string }
   | { k: 'action'; id: string; insight?: string }
-  | { k: 'session'; id: string }
-  | { k: 'source'; id: string }; // セッションでないインプット（調べたこと・記事など）
+  | { k: 'session'; id: string; insight?: string }
+  | { k: 'source'; id: string; insight?: string }; // セッションでないインプット（調べたこと・記事など）。insight は、知見から開いたときのその知見
 
 const MODES: Mode[] = ['home', 'sources', 'insights', 'plist', 'pboard', 'pmap', 'alist', 'aboard', 'amap'];
 const W_KEY = 'chiken.panelWidths';
