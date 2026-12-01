@@ -3,12 +3,11 @@
 // 根拠の知見とほかのアクションとのつながりを添える。詳細のあるアクションはノートの本文を使い、なければ見出しの項目から組み立てる。
 
 import { useStore } from '../../state';
-import { ACTION_KIND, ACTION_LINK, ORIGIN_LABEL } from '../../model/map';
-import type { Action, Insight } from '../../types';
+import type { Action, Insight } from '../../../schema/types';
 import { Markdown } from '../Markdown';
 import { InsightList, PLink } from '../blocks';
 import { AiMark, Badge, SectionTitle, StatusBadge } from '../ui';
-import { dayOf } from '../../model/source';
+import { ACTION_KIND, ACTION_LINK_KIND, ORIGIN, dayOf } from '../../model/source';
 import { ActionEditBar, ActionLinkAdder, AlsoAdder, RemoveButton } from '../EditControls';
 import { useEdit } from '../../edit';
 
@@ -33,7 +32,7 @@ function wikiLinks(md: string): string {
 export function ActionPanel({ a }: { a: Action }) {
   const { m, select, setMode } = useStore();
   const edit = useEdit();
-  const ol = ORIGIN_LABEL;
+  const ol = ORIGIN;
   const basis = (a.basis ?? []).map((id) => m.insightById.get(id)).filter((x): x is Insight => !!x);
   const links = m.actionLinksOf(a.id);
   const results = m.resultsOf(a.id);
@@ -76,7 +75,7 @@ export function ActionPanel({ a }: { a: Action }) {
                     <Badge dashed={l.kind === 'alt'}>{linkText(l)}</Badge> <span className="font-semibold">{other.name}</span>
                   </button>
                   <RemoveButton label="このつながりを外す" onClick={() => void edit?.run('link', l.to, l.from, null)} />
-                  <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{ACTION_LINK[l.kind]}: {l.reason}</p>
+                  <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{ACTION_LINK_KIND[l.kind]}: {l.reason}</p>
                 </li>
               );
             })}

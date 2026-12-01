@@ -9,8 +9,8 @@ import { Lightbox } from '../Lightbox';
 import { AiMark, CodePill, cx, SectionTitle } from '../ui';
 import { VocabTag } from '../VocabIcon';
 import { InsightTags } from '../EditControls';
-import { dayOf, mediumOf, TAKEN } from '../../model/source';
-import type { Insight } from '../../types';
+import { AUTHOR, INSIGHT_KIND, dayOf, mediumOf, TAKEN } from '../../model/source';
+import type { Insight } from '../../../schema/types';
 import { PointList, Section, Title } from './parts';
 import { Markdown } from '../Markdown';
 import type { Model } from '../../model/map';
@@ -86,12 +86,12 @@ export function CellPanel({ src, pid }: { src: string; pid: string }) {
 function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean }) {
   const { m, select } = useStore();
   const [open, setOpen] = useState(false);
-  const by = i.author === 'self' ? '自分' : i.who ?? '';
+  const by = i.author === 'self' ? AUTHOR.self : i.who ?? '';
   return (
     <li id={`in-${i.id}`} className={cx('border-b border-hair py-3.5 last:border-b-0', on && '-mx-3 rounded-lg border-transparent bg-sunken px-3')}>
       <p className="m-0 text-[15px] leading-[1.8]">{i.text}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
-        <span>{i.kind === 'impression' ? '所感' : '事実'}{by ? `・${by}` : ''}</span>
+        <span>{INSIGHT_KIND[i.kind]}{by ? `・${by}` : ''}</span>
         {i.author === 'ai' && <AiMark />}
         {i.problems.filter((p) => p !== hide).map((p) => {
           const r = m.problems.get(p);

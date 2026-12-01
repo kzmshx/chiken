@@ -5,7 +5,7 @@ import {
   Mail, MessagesSquare, Mic, MonitorPlay, Newspaper, NotebookPen, Podcast, Presentation, ScrollText, Users, Video, Wrench, type LucideIcon,
 } from 'lucide-react';
 import type { Icon } from '../model/source';
-import type { VocabEntry } from '../types';
+import type { VocabEntry } from '../../schema/types';
 
 const ICON: Record<Icon, LucideIcon> = {
   presentation: Presentation, 'file-text': FileText, video: Video, podcast: Podcast, book: Book, 'graduation-cap': GraduationCap,

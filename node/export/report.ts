@@ -12,13 +12,9 @@ import fs from 'node:fs';
 import { z } from 'zod';
 import { MapData as MapSchema } from '../../schema/model';
 import path from 'node:path';
-import type { Action, Insight, MapData, Summary } from '../../src/types';
+import type { Action, Insight, MapData, Summary } from '../../schema/types';
+import { ACTION_KIND, ACTION_LINK_KIND, AUTHOR, INSIGHT_KIND, LINK_KIND, ORIGIN } from '../../schema/vocab';
 
-const KIND = { study: '調べる', try: '試す', change: '変える' } as const;
-const LINK = { pre: '前提になる', ease: '進めると楽になる', same: '似た構造' } as const;
-const ALINK = { pre: '前に要る', alt: 'どちらか' } as const;
-const ORIGIN = { self: '自分が感じている', ai: 'AI の提案' } as const;
-const AUTHOR = { self: '参加者', external: '登壇・資料・記事', ai: 'AI の提案' } as const;
 
 export function writeReport(out: string, d: MapData, summaries: Summary[]) {
   fs.rmSync(out, { recursive: true, force: true });
@@ -32,7 +28,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
   const pref = (id: string) => `${id} ${P.get(id)?.name ?? ''}`;
   const srcName = (i: Insight) => { const s = src.get(i.source); return s ? (s.session ? S.get(s.session)?.name ?? s.label : s.label) : ''; };
   const insightLine = (i: Insight, withProblems: boolean) => {
-    const meta = [srcName(i), i.who && i.who !== srcName(i) ? i.who : null, i.kind === 'impression' ? '所感' : null, AUTHOR[i.author]].filter(Boolean).join('・');
+    const meta = [srcName(i), i.who && i.who !== srcName(i) ? i.who : null, i.kind === 'impression' ? INSIGHT_KIND.impression : null, AUTHOR[i.author]].filter(Boolean).join('・');
     const probs = withProblems && i.problems.length ? `（手がかりになる課題: ${i.problems.join('、')}）` : '';
     return `- ${i.text}　[${meta}]${probs}`;
   };
@@ -67,9 +63,9 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
       `${h}# 今の状態`, '', ...p.now.map((t) => `- ${t}`), '',
       ...(p.concern?.length ? [`${h}# 気にしていること`, '', ...p.concern.map((t) => `- ${t}`), ''] : []),
       ...(p.own?.length ? [`${h}# 見立て`, '', ...p.own.map((t) => `- ${t}`), ''] : []),
-      ...(ups.length ? [`${h}# 前にある課題`, '', ...ups.map((e) => `- ${pref(e.up)}（${LINK[e.kind]}）: ${e.reason}`), ''] : []),
-      ...(downs.length ? [`${h}# 後にある課題`, '', ...downs.map((e) => `- ${pref(e.down)}（${LINK[e.kind]}）: ${e.reason}`), ''] : []),
-      ...(acts.length ? [`${h}# アクション`, '', ...acts.map((a) => `- ${a.id} ${a.name}（${KIND[a.kind]}${a.problem !== pid ? '、主な課題は ' + a.problem : ''}）`), ''] : []),
+      ...(ups.length ? [`${h}# 前にある課題`, '', ...ups.map((e) => `- ${pref(e.up)}（${LINK_KIND[e.kind]}）: ${e.reason}`), ''] : []),
+      ...(downs.length ? [`${h}# 後にある課題`, '', ...downs.map((e) => `- ${pref(e.down)}（${LINK_KIND[e.kind]}）: ${e.reason}`), ''] : []),
+      ...(acts.length ? [`${h}# アクション`, '', ...acts.map((a) => `- ${a.id} ${a.name}（${ACTION_KIND[a.kind]}${a.problem !== pid ? '、主な課題は ' + a.problem : ''}）`), ''] : []),
       ...(ins.length ? [`${h}# 手がかりになる知見`, '', ...ins.map((i) => insightLine(i, false)), ''] : []),
     ].join('\n');
   };
@@ -84,12 +80,12 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
     ].filter(Boolean).join('\n');
     return [
       `${h} ${a.id} ${a.name}`, '',
-      `- 種類: ${KIND[a.kind]}`,
+      `- 種類: ${ACTION_KIND[a.kind]}`,
       `- 出どころ: ${ORIGIN[a.origin]}`,
       `- 主な課題: ${pref(a.problem)}`,
       ...(a.also?.length ? [`- あわせて進む課題: ${a.also.map(pref).join('、')}`] : []), '',
       a.doc ? body.replace(/^## /gm, `${h}# `) : body, '',
-      ...(links.length ? [`${h}# ほかのアクションとのつながり`, '', ...links.map((l) => `- ${ALINK[l.kind]}: ${l.from === a.id ? l.to : l.from} ${A.get(l.from === a.id ? l.to : l.from)?.name ?? ''} — ${l.reason}`), ''] : []),
+      ...(links.length ? [`${h}# ほかのアクションとのつながり`, '', ...links.map((l) => `- ${ACTION_LINK_KIND[l.kind]}: ${l.from === a.id ? l.to : l.from} ${A.get(l.from === a.id ? l.to : l.from)?.name ?? ''} — ${l.reason}`), ''] : []),
       ...(basis.length ? [`${h}# 根拠の知見`, '', ...basis.map((i) => insightLine(i, false)), ''] : []),
     ].join('\n');
   };

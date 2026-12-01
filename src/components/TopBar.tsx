@@ -6,9 +6,8 @@ import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { House, LayoutGrid, Lightbulb, List, ListChecks, ListFilter, Network, Presentation, Sparkles, SquareKanban, X } from 'lucide-react';
 import { pageOf, useStore, viewOf, type DocState, type Page, type View } from '../state';
-import { ACTION_KIND, ORIGIN_LABEL } from '../model/map';
-import { ACTION_STATUS, PROBLEM_STATUS } from '../model/source';
-import type { ActionKind, Origin } from '../types';
+import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../model/source';
+import type { ActionKind, Origin } from '../../schema/types';
 import { cx, ICON, PageToolbar, Segmented, ToggleChip } from './ui';
 import { ThemeSwitch } from './ThemeSwitch';
 import { EditBadge } from './EditControls';
@@ -106,7 +105,7 @@ export function ProblemToolbar() {
 // 絞り込みの欄。課題の出どころはどのページでも、アクションの種類と詳細の有無はアクションのページだけで出す
 function FilterMenu() {
   const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, resetFilters } = useStore();
-  const ol = ORIGIN_LABEL;
+  const ol = ORIGIN;
   const actions = pageOf(mode) === 'actions';
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

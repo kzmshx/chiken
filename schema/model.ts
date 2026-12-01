@@ -1,10 +1,10 @@
 // ドメインモデル（ADR-0014）。データフォルダから組み立てる地図（MapData）の形を zod で書く。
-// ここから、点検（node/root/check.ts）の値と形の検査、TypeScript の型（src/types.ts）、JSON Schema、
+// ここから、点検（node/root/check.ts）の値と形の検査、TypeScript の型（schema/types.ts）、JSON Schema、
 // ドメインモデルの図と用語の表（tools/diagram.ts → docs/domain-model.md）を作る。
 // meta の title は図と表に出す日本語の名前、description は説明、ref はその項目が指すもの。
 
 import { z } from 'zod';
-import { ACTION_STATUS, COLLECTION, ICONS, MEDIUM, NOTE_TYPE, PROBLEM_STATUS, TAKEN, keys } from './vocab';
+import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, ICONS, INSIGHT_KIND, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN, keys } from './vocab';
 
 // ---- ID と値 ----
 export const ContextId = z.string().regex(/^[a-z][a-z0-9]*$/).meta({ description: '英小文字で始まる英小文字と数字' });
@@ -20,13 +20,13 @@ export const Group = z.string().regex(/^[a-z0-9][a-z0-9-]*$/).meta({ description
 const groups = z.array(Group).optional().meta({ title: 'グループ' });
 
 // 出どころ: 自分が感じたもの（self）か、AI の提案（ai）か
-export const Origin = z.enum(['self', 'ai']).meta({ description: '自分（self）か AI の提案（ai）か' });
-export const LinkKind = z.enum(['pre', 'ease', 'same']).meta({ description: '前提になる（pre）・進めると楽になる（ease）・似た構造（same）' });
-export const ActionKind = z.enum(['study', 'try', 'change']).meta({ description: '踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える）' });
-export const Author = z.enum(['self', 'external', 'ai']).meta({ description: '自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）' });
-export const InsightKind = z.enum(['fact', 'impression']).meta({ description: '事実（fact）か所感（impression）か' });
-export const SourceLinkKind = z.enum(['refer', 'same']).meta({ description: '参照している（refer、向きがある）・同じ話題（same、向きを持たない）' });
-export const ActionLinkKind = z.enum(['pre', 'alt']).meta({ description: '前に要る（pre）・どちらか（alt）。alt は向きを持たない' });
+export const Origin = z.enum(keys(ORIGIN)).meta({ description: '自分（self）か AI の提案（ai）か' });
+export const LinkKind = z.enum(keys(LINK_KIND)).meta({ description: '前提になる（pre）・進めると楽になる（ease）・似た構造（same）' });
+export const ActionKind = z.enum(keys(ACTION_KIND)).meta({ description: '踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える）' });
+export const Author = z.enum(keys(AUTHOR)).meta({ description: '自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）' });
+export const InsightKind = z.enum(keys(INSIGHT_KIND)).meta({ description: '事実（fact）か所感（impression）か' });
+export const SourceLinkKind = z.enum(keys(SOURCE_LINK_KIND)).meta({ description: '参照している（refer、向きがある）・同じ話題（same、向きを持たない）' });
+export const ActionLinkKind = z.enum(keys(ACTION_LINK_KIND)).meta({ description: '前に要る（pre）・どちらか（alt）。alt は向きを持たない' });
 // 媒体とまとまりの種類は、核の値（chiken が持つ）に、chiken.yaml の vocab で値を足せる（ADR-0016）
 export const ActionStatus = z.enum(keys(ACTION_STATUS)).meta({ description: Object.entries(ACTION_STATUS).map(([k, v]) => `${v}（${k}）`).join('・') });
 export const ProblemStatus = z.enum(keys(PROBLEM_STATUS)).meta({ description: Object.entries(PROBLEM_STATUS).map(([k, v]) => `${v}（${k}）`).join('・') });

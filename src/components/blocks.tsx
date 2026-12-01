@@ -3,8 +3,9 @@
 import type { ReactNode } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useStore } from '../state';
-import { AUTHOR_LABEL, SOURCE_GROUP, type SourceGroup } from '../model/map';
-import type { Insight } from '../types';
+import { SOURCE_GROUP, type SourceGroup } from '../model/map';
+import { AUTHOR, INSIGHT_KIND } from '../model/source';
+import type { Insight } from '../../schema/types';
 import { AiMark, CodePill, cx } from './ui';
 import { InsightTags, RemoveButton } from './EditControls';
 
@@ -53,7 +54,7 @@ function InsightItem({ i, on, withProblems, inSource, onRemove }: { i: Insight; 
   const href = s?.url;
   const label = s?.label ?? '';
   const who = i.who && i.who !== label ? (i.who.startsWith(label) ? i.who.slice(label.length).replace(/^\s*\/\s*/, '') : i.who) : '';
-  const meta = [i.kind === 'impression' ? '所感' : '事実', i.author === 'ai' ? null : AUTHOR_LABEL[i.author]].filter(Boolean).join('・');
+  const meta = [INSIGHT_KIND[i.kind], i.author === 'ai' ? null : AUTHOR[i.author]].filter(Boolean).join('・');
   const openSource = () => { if (!s) return; setMode('sources'); select(s.session ? { k: 'session', id: s.session, insight: i.id } : { k: 'source', id: s.id, insight: i.id }); };
   return (
     <li id={`in-${i.id}`} className={cx('min-w-0 rounded-xl border bg-surface px-5 py-4', on ? 'border-ink' : 'border-hair')}>

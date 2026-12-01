@@ -1,11 +1,7 @@
 // 課題の地図のデータ（schema/model.ts の形）を、画面が引きやすい形に組み直す。
 
-import type { Action, ActionKind, ActionLink, Author, Insight, InsightSource, LinkKind, MapData, Origin, Problem, ProblemArea, ProblemLink, Session, SourceLink } from '../types';
+import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, SourceLink } from '../../schema/types';
 
-// 踏み込みの浅い順。調べる（判断の材料を作る）→ 試す（1 か所で小さく動かす）→ 変える（チームや本番の仕組みを変える）
-export const ACTION_KIND: Record<ActionKind, string> = { study: '調べる', try: '試す', change: '変える' };
-export const LINK_KIND: Record<LinkKind, string> = { pre: '前提になる', ease: '進めると楽になる', same: '似た構造' };
-export const ACTION_LINK: Record<ActionLink['kind'], string> = { pre: '前に要る', alt: 'どちらか' };
 
 // インプットの並びの区分。イベントのセッションは聴いたものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
 // 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）
@@ -29,9 +25,6 @@ export const SOURCE_GROUP: Record<SourceGroup, string> = {
 };
 export const GROUP_ORDER: SourceGroup[] = ['attended', 'slides', 'talk', 'interview', 'meeting', 'research', 'plan', 'record', 'article', 'video', 'podcast', 'book', 'paper', 'doc', 'other'];
 
-// 出どころと書き手の表示。どのエクスポートでも同じ語にする（ADR-0011）
-export const ORIGIN_LABEL: Record<Origin, string> = { self: '自分が感じている', ai: 'AI の提案' };
-export const AUTHOR_LABEL: Record<Author, string> = { self: '自分', external: '登壇・資料・記事', ai: 'AI の提案' };
 
 export interface PRef {
   p: Problem;

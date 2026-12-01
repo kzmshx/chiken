@@ -12,7 +12,7 @@ import { SourcesView } from './views/SourcesView';
 import { HomeView } from './views/HomeView';
 import { InsightsView } from './views/InsightsView';
 import { EditToast } from './components/EditControls';
-import type { Payload } from './types';
+import type { Payload } from '../schema/types';
 
 export function App({ p }: { p: Payload }) {
   return (

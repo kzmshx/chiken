@@ -8,7 +8,7 @@ import { KEYS, type Config, type ExportConf, type Rules } from '../../schema/fil
 import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, SECTIONS, type Icon, type SectionKey } from '../../schema/vocab';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './md';
-import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../src/types';
+import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
 
 // 設定の型は、ファイルの定義（schema/files.ts）から作る
 export type RootConfig = Config;

@@ -1,10 +1,10 @@
-// マップの図の座標を ELK で決める（src/model/flow.ts の形）。
+// マップの図の座標を ELK で決める（schema/flow.ts の形）。
 // 枠の中は layered（左から右）で並べ、ほかとつながらないものは行に詰める。枠は rectpacking で詰める。
 // 枠をまたぐつながりは ELK に渡さず、画面で曲線を引く（枠をまたぐ線を ELK に引かせると、枠の並びが崩れるため）。
 
 import ELK from 'elkjs/lib/elk.bundled.js';
-import { FLOW, type FlowFrame, type FlowLayout, type Flows } from '../../src/model/flow';
-import type { MapData } from '../../src/types';
+import { FLOW, type FlowFrame, type FlowLayout, type Flows } from '../../schema/flow';
+import type { MapData } from '../../schema/types';
 
 type Pt = { x: number; y: number };
 type ElkEdge = { id: string; sources: string[]; targets: string[]; sections?: { startPoint: Pt; endPoint: Pt; bendPoints?: Pt[] }[] };

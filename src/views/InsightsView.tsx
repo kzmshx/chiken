@@ -3,17 +3,16 @@
 
 import { useMemo, useState } from 'react';
 import { useStore } from '../state';
-import { AUTHOR_LABEL } from '../model/map';
-import { mediumMatch, mediumOptions } from '../model/source';
+import { AUTHOR, mediumMatch, mediumOptions } from '../model/source';
 import { InsightList } from '../components/blocks';
 import { Count, FilterSelect, FilterToggle, PageToolbar, SearchBox } from '../components/ui';
-import type { Author } from '../types';
+import type { Author } from '../../schema/types';
 
 const LIMIT = 150;
 
 export function InsightsView() {
   const { m, looseOnly, setLooseOnly } = useStore();
-  const al = AUTHOR_LABEL;
+  const al = AUTHOR;
   const [q, setQ] = useState('');
   const [author, setAuthor] = useState<Author | ''>('');
   const [medium, setMedium] = useState('');

@@ -3,8 +3,9 @@
 import type { ReactNode } from 'react';
 import { ArrowRightFromLine, ArrowRightToLine, Repeat2 } from 'lucide-react';
 import { useStore } from '../../state';
-import { LINK_KIND, ORIGIN_LABEL, type PRef } from '../../model/map';
-import type { ProblemLink } from '../../types';
+import { type PRef } from '../../model/map';
+import { LINK_KIND, ORIGIN } from '../../model/source';
+import type { ProblemLink } from '../../../schema/types';
 import { useEdit } from '../../edit';
 import { ActionRow } from '../ActionRow';
 import { Bullets, InsightList, PLink } from '../blocks';
@@ -33,7 +34,7 @@ function Links({ title, icon, list, other, adder }: { title: string; icon: React
 
 export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
   const { m, tab, setMode } = useStore();
-  const ol = ORIGIN_LABEL;
+  const ol = ORIGIN;
   const pr = r.p;
   const own = m.actionsOf(pr.id);
   const also = m.actionsAlso(pr.id);

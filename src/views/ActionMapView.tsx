@@ -1,3 +1,4 @@
+import { ACTION_KIND, ACTION_LINK_KIND } from '../model/source';
 // アクションのマップ。「領域ごと」では領域の枠の中に課題の枠を置き、その中にアクションを並べる。
 // 「まとめない」では枠を外し、つながるアクションを左から右へ、つながらないものを行に詰めて並べる。
 // 座標はビルドのときに決めてある（map.flow）。絞り込みで外れたアクションは薄くするだけで、位置は動かさない。
@@ -6,13 +7,12 @@
 import { useCallback, type CSSProperties } from 'react';
 import { FileText } from 'lucide-react';
 import { useStore } from '../state';
-import { ACTION_KIND, ACTION_LINK } from '../model/map';
 import { col } from '../model/color';
-import type { FlowFrame } from '../model/flow';
+import type { FlowFrame } from '../../schema/flow';
 import { AiMark, Badge, CodePill, cx, Dot } from '../components/ui';
 import { FramedGraph, type GraphEdge } from '../components/graph/FramedGraph';
 import { GraphHelp, Line } from '../components/graph/GraphHelp';
-import type { Action } from '../types';
+import type { Action } from '../../schema/types';
 
 export function ActionMapView() {
   const { m, sel, select, hover, setHover, keepAction, visible, grouped, setGrouped } = useStore();
@@ -32,7 +32,7 @@ export function ActionMapView() {
     .filter((l) => keep(m.actionById.get(l.from)) && keep(m.actionById.get(l.to)))
     .map((l) => {
       const cross = m.actionById.get(l.from)!.problem !== m.actionById.get(l.to)!.problem;
-      return { from: l.from, to: l.to, kind: l.kind, title: `${l.from} → ${l.to}（${ACTION_LINK[l.kind]}${cross ? '、課題をまたぐ' : ''}）: ${l.reason}` };
+      return { from: l.from, to: l.to, kind: l.kind, title: `${l.from} → ${l.to}（${ACTION_LINK_KIND[l.kind]}${cross ? '、課題をまたぐ' : ''}）: ${l.reason}` };
     });
   const areaCi = new Map(m.d.problemAreas.map((a, i) => [a.id, i]));
 

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import exifr from 'exifr';
 import sharp from 'sharp';
-import type { Session } from '../../src/types';
+import type { Session } from '../../schema/types';
 import type { Collection, Root } from '../root/read';
 
 async function shotTime(file: string): Promise<Date | null> {

@@ -1,8 +1,8 @@
 // データの型。データフォルダから組み立てる地図（MapData）と、画面に渡すデータ（Payload）。
 
 import type { z } from 'zod';
-import type * as S from '../schema/model';
-import type { Flows } from './model/flow';
+import type * as S from './model';
+import type { Flows } from './flow';
 
 export interface Photo {
   t: string; // 一覧に出す縮小画像

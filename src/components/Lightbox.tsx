@@ -3,7 +3,7 @@
 
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import type { Photo } from '../types';
+import type { Photo } from '../../schema/types';
 import { cx } from './ui';
 
 export function Lightbox({ list, i, title, onClose, onStep }: { list: Photo[]; i: number; title: string; onClose: () => void; onStep: (d: number) => void }) {

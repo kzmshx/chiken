@@ -2,7 +2,7 @@
 // 書き出した HTML（__EDIT__ が false）では、ここは使われない。
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { Payload } from './types';
+import type { Payload } from '../schema/types';
 
 export interface Edit {
   run: (op: string, ...args: unknown[]) => Promise<boolean>;

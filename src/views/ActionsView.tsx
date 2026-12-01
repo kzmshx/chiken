@@ -6,10 +6,10 @@ import { Columns3, FileText, LayoutGrid } from 'lucide-react';
 import { useStore } from '../state';
 import { ActionRow } from '../components/ActionRow';
 import { ViewBar } from '../components/ViewBar';
-import { ACTION_KIND, type PRef } from '../model/map';
+import { type PRef } from '../model/map';
 import { AiMark, Badge, CodePill, cx, Dot, FoldButton, FoldHead, ICON, Segmented, StatusBadge } from '../components/ui';
-import { ACTION_STATUS, closed, type ActionStatus } from '../model/source';
-import type { Action } from '../types';
+import { ACTION_KIND, ACTION_STATUS, closed, type ActionStatus } from '../model/source';
+import type { Action } from '../../schema/types';
 
 // 表の列。見出しの行と各行で同じ幅にそろえる
 const COLS = 'grid grid-cols-[40px_64px_minmax(0,1fr)_32px_32px] items-start gap-x-3';

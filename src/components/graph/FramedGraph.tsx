@@ -1,10 +1,10 @@
-// 枠でまとめたマップの図を描く。座標はビルドのときに決めたもの（model/flow.ts）を使う。
+// 枠でまとめたマップの図を描く。座標はビルドのときに決めたもの（schema/flow.ts）を使う。
 // 同じ枠の中のつながりは ELK の折れ線を角を丸めて描き、枠をまたぐつながりは曲線で描く。どちらもふだんはカードの下に置く。
 // 押すかポインターを重ねて強調した経路の、枠をまたぐ線だけ、下地の色の縁取りを付けてカードの上に出す。同じ辺につく線は辺に沿ってずらす。
 // 図の中の操作（ドラッグ、拡大縮小、何もないところを押すか Esc で選択を外す）もここで持つ。
 
 import { useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
-import type { FlowFrame, FlowLayout } from '../../model/flow';
+import type { FlowFrame, FlowLayout } from '../../../schema/flow';
 import { cx } from '../ui';
 import { usePanZoom } from './usePanZoom';
 import { CanvasControls } from './CanvasControls';
