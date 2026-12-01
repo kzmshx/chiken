@@ -35,4 +35,6 @@ release-please と npm の trusted publishing で出す。手元での `npm publ
 
 ワークフローに `npm publish` を許していないので、ワークフローや依存が乗っ取られても、承認なしには版が出ない。置き直すときは `gh workflow run publish.yml`
 
+Claude Code のプラグイン（`plugin/`）も同じ版で出る。release-please が `plugin.json` とスキルの版（`x-release-please-start-version` で囲んだところ）を書き換え、スモークテストが、スキルの版と、スキルに書いた命令とオプションが CLI にあることを確かめる。マーケットプレイスは `kzmshx/claude-plugins` で、`git-subdir` でこのリポジトリの `plugin/` を指している。
+
 版を指定して切るときは、squash の本文に `Release-As: x.y.z` を書く。CI の `package` ジョブが、PR ごとにパッケージを入れて `init`・`check`・`build`・`release` まで通す。
