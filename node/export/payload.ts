@@ -43,11 +43,11 @@ export function scope(src: MapData, v: Root, e: ExportConf): MapData {
 
 
 // 1 つのエクスポートの Payload。photoUrl は写真のファイルの絶対パスを、画面から読む URL に直す
-export async function makePayload(v: Root, e: ExportConf, photoOf: Map<string, Photo[]>, photoUrl: (abs: string) => string): Promise<{ payload: Payload; map: MapData; used: Set<string> }> {
+export async function makePayload(v: Root, e: ExportConf, photoOf: Map<string, Photo[]>, photoUrl: (abs: string) => string, log: (s: string) => void = console.log): Promise<{ payload: Payload; map: MapData; used: Set<string> }> {
   const scoped = scope(v.map, v, e);
   const rules = e.rules ? v.config.rules?.[e.rules] : undefined;
   if (e.rules && !rules) throw new Error(`${e.name} の rules がない: ${e.rules}（chiken.yaml の rules）`);
-  const m: MapData = redact(scoped, e, rules, e.title);
+  const m: MapData = redact(scoped, e, rules, e.title, log);
   const photosUsed = new Set<string>();
   m.sessions = m.sessions.map((s) => {
     const ph = photoOf.get(s.id) ?? [];

@@ -6,7 +6,7 @@ chiken は、使う人のデータフォルダを読んで書き出す道具で�
 
 - 自分や勤め先の知見・課題・アクション、書き出した HTML、会場の写真、配る zip をコミットしない
 - 例やテストは架空の名前で書く（`test/fixtures/root` の Acme、Example Conf）
-- エクスポートの作業場所（`.cache/`）と、npm に出す前に作るもの（`templates/`・`dist/`）は `.gitignore` で外してある
+- 画面の雛形を組み立てる作業場所（`.cache/`）と、npm に出す前に作るもの（`templates/`・`dist/`）は `.gitignore` で外してある
 
 ## 漏洩の検査
 

@@ -20,7 +20,7 @@ export const REPO = packageRoot();
 // ソースの clone から動かしているか（画面の雛形をその場で Vite で組み立てる）
 // npm 向けにまとめた dist/cli.mjs では、tools/package.ts が CHIKEN_BUNDLED を埋め込む
 export const FROM_SOURCE = !process.env.CHIKEN_BUNDLED && fs.existsSync(path.join(REPO, 'src', 'main.tsx'));
-// 作業用の置き場（画面の雛形、検査に渡す地図、zip の中身）。CHIKEN_CACHE で変えられる。
+// 作業用の置き場（画面の雛形、検査に渡す地図）。zip の中身はデータフォルダの .chiken/release/ に置く。CHIKEN_CACHE で変えられる。
 // clone ではリポジトリの .cache/、npm のパッケージでは ~/.cache/chiken/
 export const CACHE = process.env.CHIKEN_CACHE
   ? path.resolve(process.env.CHIKEN_CACHE)

@@ -1,24 +1,27 @@
 // release を持つエクスポートを、配る zip にまとめる（ADR-0010）。先に chiken build を流しておく。
 //
-//   pnpm chiken --root <データフォルダ> release [<エクスポートの名前>]
+//   chiken --root <データフォルダ> release [<エクスポートの名前>]
 //
-// <作業場所>/report-<名前>/ の中身（index.html・レポート・写真）を、書き出した HTML と同じフォルダの <release.name>-site.zip にする。
+// <データフォルダ>/.chiken/release/<名前>/ の中身（index.html・レポート・写真）を、書き出した HTML と同じフォルダの <release.name>-site.zip にする。
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { zipSync } from 'fflate';
-import { CACHE } from '../lib/paths';
 import { readRoot } from '../root/read';
+import { ChikenError } from '../root/errors';
+
+// zip の中身を組み立てる場所。データフォルダごとに分け（.chiken/ の下）、別のデータフォルダの同じ名前のエクスポートと混ざらないようにする
+export const releaseDir = (root: string, name: string) => path.join(root, '.chiken', 'release', name);
 
 export function releaseZip(root: string, only?: string, dir?: string, log: (s: string) => void = console.log): string {
   const v = readRoot(root);
   const e = v.config.exports.find((x) => (only ? x.name === only : !!x.release));
-  if (!e?.release) throw new Error('release を持つエクスポートがない（chiken.yaml の exports）');
+  if (!e?.release) throw new ChikenError('not_found', only ? `エクスポートがないか、release を持たない: ${only}（chiken.yaml の exports）` : 'release を持つエクスポートがない（chiken.yaml の exports）', only);
   // zip は書き出した HTML と同じフォルダに置く
   const outDir = dir ?? path.dirname(path.resolve(root, e.out));
   const name = e.release.name;
-  const report = path.join(CACHE, `report-${e.name}`);
-  if (!fs.existsSync(path.join(report, 'index.html'))) throw new Error(`書き出したものがない。先に chiken build を流す: ${report}`);
+  const report = releaseDir(root, e.name);
+  if (!fs.existsSync(path.join(report, 'index.html'))) throw new ChikenError('not_found', `書き出したものがない。先に chiken build を流す: ${report}`);
   fs.mkdirSync(outDir, { recursive: true });
   const zip = path.join(outDir, `${name}-site.zip`);
   // zip の中は <名前>-site/ の下に置き、区切りは OS によらず / にする。zip のコマンドがない環境（Windows）でも作れるよう、Node の中で作る
