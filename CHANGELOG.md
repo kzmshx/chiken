@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/kzmshx/chiken/compare/v0.2.2...v0.2.3) (2026-12-01)
+
+
+### Features
+
+* report what a write made and warned, add to or remove from list fields, and show insights inline ([#40](https://github.com/kzmshx/chiken/issues/40)) ([cdf9d69](https://github.com/kzmshx/chiken/commit/cdf9d69b9a329ae74e79f4345f641c3f6eb57c7b))
+
 ## [0.2.2](https://github.com/kzmshx/chiken/compare/v0.2.1...v0.2.2) (2026-12-01)
 
 
