@@ -35,6 +35,6 @@ release-please と npm の trusted publishing で出す。手元での `npm publ
 
 ワークフローに `npm publish` を許していないので、ワークフローや依存が乗っ取られても、承認なしには版が出ない。置き直すときは `gh workflow run publish.yml`
 
-AI 向けの手順（`agents/<主題>.md`）と Claude Code の入口のスキル（`agents/skills/`）は npm のパッケージに入る。`chiken agents` が手順に版を埋めて出し、`chiken agents install` が入口を `~/.claude/skills/` に置く。スモークテストが、手順と入口に書いた命令とオプションが CLI にあることを確かめる（ADR-0023・ADR-0025）。
+AI 向けの手順（`agents/<主題>.md`）と入口のスキル（`agents/skills/`）は npm のパッケージに入る。`chiken agents` が手順に版を埋めて出し、`chiken skill install --to claude|agents` が入口を AI の道具の置き場所に置く。スモークテストが、手順と入口に書いた命令とオプションが CLI にあることを確かめる（ADR-0023・ADR-0025）。
 
 版を指定して切るときは、squash の本文に `Release-As: x.y.z` を書く。CI の `package` ジョブが、PR ごとにパッケージを入れて `init`・`check`・`build`・`release` まで通す。

@@ -9,7 +9,7 @@ components:
 
 # AI 向けの手順を CLI が出し、スキルは入口だけにする
 
-> 入口の置き方（Claude Code ではプラグイン、ほかの道具には `~/.agents/skills/`）は、[ADR-0025](0025-入口のスキルはCLIがClaude-Codeの置き場所に置きプラグインをやめる.md) で改めた。手順を `chiken agents` が出すことは、この ADR のままとする。
+> 入口の置き方（Claude Code ではプラグイン、ほかの道具には `~/.agents/skills/`）は、[ADR-0025](0025-入口のスキルはCLIが書く先を選んで置きプラグインをやめる.md) で改めた。手順を `chiken agents` が出すことは、この ADR のままとする。
 
 AI 向けの手順を CLI のパッケージに入れ、`chiken agents [<主題>]` で動いている版に合わせて出す。Claude Code のプラグインのスキルは、その手順への入口だけを持つ。Claude Code 以外の AI の道具には、`chiken agents install` が共通の置き場所に同じ入口を書く。[ADR-0022](0022-Claude-Codeのプラグインを同じリポジトリに置きCLIと同じ版で出す.md) のうち、スキルが手順の本体を持ち、同じ版の CLI を npx で呼ぶところを改める。プラグインをこのリポジトリに置き、CLI と同じ版で出すことは ADR-0022 のままとする。
 

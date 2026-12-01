@@ -9,7 +9,7 @@ components:
 
 # Claude Code のプラグインを同じリポジトリに置き、CLI と同じ版で出す
 
-> [ADR-0025](0025-入口のスキルはCLIがClaude-Codeの置き場所に置きプラグインをやめる.md) で置き換えた。プラグインとマーケットプレイスはやめ、入口のスキルは CLI が Claude Code の置き場所に置く。
+> [ADR-0025](0025-入口のスキルはCLIが書く先を選んで置きプラグインをやめる.md) で置き換えた。プラグインとマーケットプレイスはやめ、入口のスキルは CLI が書く先を選んで置く（chiken skill install）。
 
 Claude Code のプラグイン（`/chiken:init` と `/chiken:ingest`）を、マーケットプレイスのリポジトリ（`kzmshx/claude-plugins`）からこのリポジトリの `plugin/` に移す。プラグインは CLI と同じ版で出し、スキルは自分と同じ版の CLI と文書を使う。
 
