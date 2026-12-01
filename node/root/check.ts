@@ -70,9 +70,8 @@ export function check(v: Root): Finding[] {
   for (const i of m.insights) {
     for (const p of i.problems) if (!P.has(p)) err('missing_ref', `${i.id} の手がかりになる課題がない: ${p}`, i.id);
   }
-  // グループ（ADR-0011）。名前は英小文字・数字・ハイフン。今は使わない share は groups へ移す
+  // グループ（ADR-0011）。名前は英小文字・数字・ハイフン
   const groupsOf: [string, string[] | undefined][] = [...m.problems.map((p) => [p.id, p.groups] as [string, string[] | undefined]), ...m.actions.map((a) => [a.id, a.groups] as [string, string[] | undefined]), ...m.insightSources.map((x) => [x.id, x.groups] as [string, string[] | undefined]), ...m.insights.map((i) => [i.id, i.groups] as [string, string[] | undefined])];
-  for (const id of v.legacyShare) err('legacy_share', `${id} に share がある。今は groups で書く（share: self は groups: [private] にし、エクスポートで exclude: [private]）`, id);
   // エクスポートの設定。規則の名前とグループの綴りを確かめる（綴りを誤ると、外すつもりのものが出てしまう）
   const used = new Set(groupsOf.flatMap(([, gs]) => gs ?? []));
   for (const e of v.config.exports ?? []) {
@@ -80,9 +79,7 @@ export function check(v: Root): Finding[] {
     if ((e.include?.length || e.exclude?.length) && e.body === undefined) warn('export_body', `エクスポート ${e.name} はグループで絞っているが、本文を出すかを書いていない（本文には外した知見の中身が残りうる。出さないなら body: false、出すなら body: true）`);
     if (e.rules && !v.config.rules?.[e.rules]) err('missing_rules', `エクスポート ${e.name} の rules がない: ${e.rules}（chiken.yaml の rules）`);
     for (const g of [...(e.include ?? []), ...(e.exclude ?? [])]) if (!used.has(g)) warn('unused_group', `エクスポート ${e.name} のグループ ${g} を持つものがない（綴りを確かめる）`);
-    if ((e as { audience?: unknown }).audience !== undefined) err('legacy_audience', `エクスポート ${e.name} に audience がある。今は exclude と rules で書く（ADR-0011）`);
   }
-  if ((v.config as { org?: unknown }).org !== undefined) err('legacy_org', 'chiken.yaml に org がある。今は rules に名前を付けて書き、エクスポートの rules で指す（ADR-0011）');
   // 前後の輪
   const cyc = (edges: [string, string][], what: string) => {
     const g = new Map<string, string[]>();

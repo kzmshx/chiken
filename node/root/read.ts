@@ -66,7 +66,6 @@ export interface Root {
   config: RootConfig;
   collections: Collection[];
   map: MapData;
-  legacyShare: string[]; // 今は使わない share を書いている ID（点検で groups への移し替えを促す）
   issues: Issue[]; // 読むときに見つけた誤り（知らない項目名、id のないノートなど）。点検（check.ts）が出す
   sourceOf: Map<string, string>; // インプットの id → まとまりの id（まとまりのないインプットは自分の id）
   files: Map<string, string>; // 課題・アクション・インプット・まとまりの id → ファイルの絶対パス
@@ -188,7 +187,6 @@ export const baseOf = (entries: VocabEntry[], id: string | undefined) => entries
 export function readRoot(root: string): Root {
   const config = YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as RootConfig;
   if (formatOf(config) > CURRENT_FORMAT) throw new Error(`このデータフォルダの形式（${formatOf(config)}）は、この chiken（形式 ${CURRENT_FORMAT}）より新しい。chiken を上げる（npm install -g @kzmshx/chiken@latest）`);
-  const legacyShare: string[] = [];
   const issues: Issue[] = [];
   const rel = (f: string) => path.relative(root, f);
   unknownKeys(config, 'config', LAYOUT.config, issues);
@@ -214,8 +212,7 @@ export function readRoot(root: string): Root {
     const { fm, body } = readMd(f);
     const id = need(fm.id, f, 'id');
     files.set(id, f);
-    if (fm.share !== undefined) legacyShare.push(id);
-    unknownKeys(Object.fromEntries(Object.entries(fm).filter(([k]) => k !== 'share')), 'problem', rel(f), issues);
+    unknownKeys(fm, 'problem', rel(f), issues);
     const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bullets(section(body, H.now)) ?? [] };
     const pg = arr(fm.groups);
     if (pg?.length) p.groups = pg;
@@ -253,8 +250,7 @@ export function readRoot(root: string): Root {
     if (why) a.why = why;
     if (check) a.check = check;
     if (done) a.done = done;
-    if (fm.share !== undefined) legacyShare.push(id);
-    unknownKeys(Object.fromEntries(Object.entries(fm).filter(([k]) => k !== 'share')), 'action', rel(f), issues);
+    unknownKeys(fm, 'action', rel(f), issues);
     const ag = arr(fm.groups);
     if (ag?.length) a.groups = ag;
     if (detailed) a.doc = body.replace(/<!--[\s\S]*?-->/g, '').trim().replace(/^#\s.*\n+/, '').trim();
@@ -291,8 +287,7 @@ export function readRoot(root: string): Root {
       continue;
     }
     const sid = String(fm.id);
-    if (fm.share !== undefined) legacyShare.push(sid);
-    unknownKeys(Object.fromEntries(Object.entries(fm).filter(([k]) => k !== 'share')), 'source', rel(f), issues);
+    unknownKeys(fm, 'source', rel(f), issues);
     files.set(sid, f);
     // イベントのまとまりの中で、時刻のある日時を持つインプット（メモを除く）を、セッションとして扱う（ADR-0016）。
     // セッションの ID はインプットの ID と同じ（まとまりをまたいでも重ならない）。何日目は、あとでまとまりの dates から数える
@@ -346,11 +341,10 @@ export function readRoot(root: string): Root {
     const list = (fm.insights as Fm[] | undefined) ?? [];
     for (const i of list) {
       if (i.n === undefined || i.n === null || !/^\d+$/.test(String(i.n))) { issues.push({ level: 'error', code: 'missing_n', msg: `${rel(f)}: 番号 n のない知見がある（${String(i.text ?? '').slice(0, 30)}…）` }); continue; }
-      unknownKeys(Object.fromEntries(Object.entries(i).filter(([k]) => k !== 'share')), 'insight', `${rel(f)} の知見 ${i.n}`, issues);
+      unknownKeys(i, 'insight', `${rel(f)} の知見 ${i.n}`, issues);
       const ins: Insight = { id: `${sid}#${i.n}`, source: sid, text: String(i.text), kind: i.kind as Insight['kind'], author: i.author as Insight['author'], problems: arr(i.problems) ?? [] };
       if (i.who) ins.who = String(i.who);
       if (i.verify) ins.verify = String(i.verify);
-      if (i.share !== undefined) legacyShare.push(ins.id);
       const ig = arr(i.groups);
       if (ig?.length) ins.groups = ig;
       insights.push(ins);
@@ -387,5 +381,5 @@ export function readRoot(root: string): Root {
     priorityNote: prio ? { up: arr(prio.up) ?? [], down: arr(prio.down) ?? [], text: arr(prio.text) ?? [] } : undefined,
     contexts, problemAreas, problems, problemLinks, sessions, insightSources, insights, actions, actionLinks, sourceLinks, vocab,
   };
-  return { root, config, collections, map, legacyShare, issues, sourceOf, files };
+  return { root, config, collections, map, issues, sourceOf, files };
 }

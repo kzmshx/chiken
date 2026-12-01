@@ -11,9 +11,8 @@ import { ChikenError } from './root/errors';
 
 const GUIDES = path.join(REPO, 'agents');
 const ENTRIES = path.join(GUIDES, 'skills');
-// install で書いた入口の印。印のないスキルは利用者か別の道具のもので、上書きも削除もしない。0.3.0 の chiken agents install が書いた印も、自分のものとして扱う
+// install で書いた入口の印。印のないスキルは利用者か別の道具のもので、上書きも削除もしない
 const MARK = '<!-- chiken skill install: この入口は chiken skill uninstall で消せる -->';
-const OLD_MARKS = ['<!-- chiken agents install: この入口は chiken agents uninstall で消せる -->'];
 // 書く先。ホームは os.homedir() で決まる（Windows では USERPROFILE）
 export const TARGETS = {
   claude: { about: 'Claude Code', dir: () => path.join(os.homedir(), '.claude', 'skills') },
@@ -64,7 +63,7 @@ export function entries(): { name: string; text: string }[] {
 }
 
 const file = (dir: string, name: string) => path.join(dir, name, 'SKILL.md');
-const ours = (f: string) => fs.existsSync(f) && [MARK, ...OLD_MARKS].some((m) => fs.readFileSync(f, 'utf8').includes(m));
+const ours = (f: string) => fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes(MARK);
 const installed = (dir: string) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((d) => d.startsWith('chiken-') && ours(file(dir, d))).sort() : []);
 
 export function install(to: Target): { to: Target; dir: string; written: string[]; unchanged: string[]; alsoIn: Target[] } {
