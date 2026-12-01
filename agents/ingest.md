@@ -1,80 +1,80 @@
 ---
-about: カンファレンス・記事・動画・文書・調べたことを、インプットとして取り込み、知見を書いて課題に結ぶ
+about: bring in a conference, article, video, document or research as sources, write insights and link them to problems
 ---
 
-# 取り込む（chiken {{version}}）
+# Ingest (chiken {{version}})
 
-全体の決まりは `chiken agents` にある。先に読んでいなければ読む。
+The general rules are in `chiken agents`. Read them first if you have not.
 
-## ステップ 0: 前提を確かめる
+## Step 0: Check the basics
 
-1. `date` で今日の日付を取る
-2. data-layout.md の「インプットのノート」を読む（リンクは `chiken agents` の冒頭）
-3. 課題の一覧を手元に置く: `chiken problem ls --json`
-4. データフォルダがまだなければ、`chiken agents init` の手順で作る
+1. Get today's date with `date`
+2. Read the "インプットのノート" (source notes) section of data-layout.md (the link is at the top of `chiken agents`)
+3. Keep the list of problems at hand: `chiken problem ls --json`
+4. If there is no data folder yet, create one with the steps in `chiken agents init`
 
-## ステップ 1: インプットの形を決める
+## Step 1: Decide the shape of the source
 
-インプットは 1 つの読める単位（登壇 1 本、記事 1 本、メモ 1 枚）で、媒体・まとまり・受け取り方の 3 つの軸で表す。
+A source is one readable unit (one talk, one article, one memo). It is described on three axes: medium, collection, and how the user took it in.
 
-| 取り込むもの | まとまり | 媒体 | 置き場所 |
+| What you ingest | Collection | Medium | Location |
 | :- | :- | :- | :- |
-| カンファレンス・ミートアップ・勉強会 | `sources/events/<YYYY-MM> <名前>/`（`_index.md` に `kind: event`、`type: conference` など） | 登壇は `talk`、そのための調べものは `note` | 登壇はまとまりの直下、メモは `notes/` |
-| インタビュー・会議 | なし（続くものはまとまりにしてよい） | `interview`・`meeting` | `sources/items/<年>/` |
-| 連載・チャンネル・番組 | `sources/series/<名前>/` | `article`・`video`・`podcast` | まとまりの直下 |
-| 単発の記事・動画・文書 | なし | `article`・`video`・`doc` | `sources/items/<年>/` |
-| どのまとまりにも属さない調べもの | なし | `note`（`--type research`） | `sources/items/<年>/` |
+| Conference, meetup, study group | `sources/events/<YYYY-MM> <name>/` (`kind: event`, `type: conference` and so on in `_index.md`) | `talk` for talks, `note` for research done for them | Talks directly under the collection, memos in `notes/` |
+| Interview, meeting | None (a recurring one may become a collection) | `interview`, `meeting` | `sources/items/<year>/` |
+| Series, channel, show | `sources/series/<name>/` | `article`, `video`, `podcast` | Directly under the collection |
+| One-off article, video, document | None | `article`, `video`, `doc` | `sources/items/<year>/` |
+| Research that belongs to no collection | None | `note` (`--type research`) | `sources/items/<year>/` |
 
-- まとまりは `chiken collection add --id <短い名前> --name … --kind event|series|book [--type conference|meetup|study|webinar] [--dates YYYY-MM-DD,…] [--url …]` で作る
-- ノートの枠は `chiken source add <媒体> --id <短い名前> --title … --taken live|watched|read|skimmed [--collection <まとまり>] [--at <日時>] [--taken-at <受け取った日>] [--url …] [--org …] [--who …] [--file <ファイル名>]` で作る
-  - `--taken` は note 以外で必須
-  - `--at` はインプットそのものの日時（登壇なら開始、記事なら公開）。時刻を書くなら時差も書く（`2026-11-26T10:40+09:00`）。時刻が分からなければ日付だけにし、偽の時刻を書かない。イベントの中で時刻のある `--at` を付けた登壇が、セッションになる
-  - 録画を後で観た、記事を後で読んだときは、受け取った日を `--taken-at` に書く
-  - 媒体やまとまりの種類にない値（ワークショップなど）は、`chiken.yaml` の `vocab` に足してから使う（data-layout.md の「設定」）
-- 受け取り方は利用者に確かめる。その場で聴いた（`live`）、録画を観た（`watched`）、全文を読んだ（`read`）、資料や要約だけ（`skimmed`）。人に配るエクスポートは `firsthand` で `skimmed` の知見を外せるので、取り違えない
-- イベントは、公式のタイムテーブルから登壇の一覧（日・時刻・題・登壇者・会社）を取って枠を作る
+- Create a collection with `chiken collection add --id <short-name> --name … --kind event|series|book [--type conference|meetup|study|webinar] [--dates YYYY-MM-DD,…] [--url …]`
+- Create a note skeleton with `chiken source add <medium> --id <short-name> --title … --taken live|watched|read|skimmed [--collection <collection>] [--at <datetime>] [--taken-at <date>] [--url …] [--org …] [--who …] [--file <file-name>]`
+  - `--taken` is required for every medium except `note`
+  - `--at` is the date and time of the source itself (the start of a talk, the publication of an article). If you write a time, include the offset (`2026-11-26T10:40+09:00`). If the time is unknown, write only the date. Never write a made-up time. Inside an event, a talk whose `--at` has a time becomes a session
+  - If the user watched a recording or read an article later, write the day they did so in `--taken-at`
+  - For a value that is not among the media or collection kinds (a workshop, for example), add it to `vocab` in `chiken.yaml` first (the "設定" (settings) section of data-layout.md)
+- Confirm with the user how they took it in: heard it live (`live`), watched a recording (`watched`), read it in full (`read`), or saw only the slides or a summary (`skimmed`). Exports for others can drop `skimmed` insights with `firsthand`, so do not mix these up
+- For an event, take the list of talks (day, time, title, speakers, company) from the official timetable and create the skeletons from it
 
-## ステップ 2: 資料を読む
+## Step 2: Read the materials
 
-公開されている資料をできるだけ全部読む。多いときはサブエージェントに分け、1 体あたり 10 本前後にする。
+Read as much of the public material as you can. If there is a lot, split it across subagents, about 10 items each.
 
-- スライドの共有サービスは、ページの HTML に全スライドの文字が入っていることが多い（Speaker Deck はページを取って文字を抜けば全枚読める）。画像だけで文字が取れないときは、そう書く
-- ログインが要る資料は、リンクを `slides` に残すが、中身の根拠にしない
-- 動画は文字起こしを取れるなら取る。取れなければ、概要欄と資料だけで書いたと明記する
-- 同じ登壇者の別の発表の資料を、その発表の資料として扱わない（題・日付・イベント名で確かめる）
-- 何を読んだか、いつ取ったかを、ノートの本文に書く
+- Slide sharing services often put the text of every slide in the page HTML (on Speaker Deck, fetch the page and extract the text to read all slides). If the slides are images only and the text cannot be extracted, say so
+- For material behind a login, keep the link in `slides`, but do not use its content as evidence
+- For a video, get a transcript if you can. If you cannot, state that you wrote from the description and the materials only
+- Do not treat slides from another talk by the same speaker as the slides of this talk (check the title, date and event name)
+- In the note body, write what you read and when you fetched it
 
-## ステップ 3: ノートを書く
+## Step 3: Write the note
 
-frontmatter の項目は data-layout.md の「インプットのノート」に従う。
+For frontmatter fields, follow the "インプットのノート" (source notes) section of data-layout.md.
 
-- `points`（要点）: リンク先のあるインプットは必ず書く。4〜6 行、1 行 55 字前後、1 行に 1 つの事実。中心の主張、仕組み、数字の順にする。資料に書かれていることだけを書き、評価や当てはめを混ぜない。一覧とレポートで使い、本文のあるインプットの詳細には出ない
-- `sum`（概要）: 1〜2 文。何の話かを客観的に書く。メモ（調べたことなど）にも書く。一覧とレポートで使い、本文のないインプットの詳細では要点と合わせて「要約」として出る
-- 本文: インプットの詳細の「ノート」のタブに、そのまま出る（ADR-0021）。資料から分かったこと、調べたことを見出しを分けて書く。リンク先のないインプット（資料のない勉強会など）は、本文をメモそのものにする。題の行は画面に出ないので、冒頭の段落で題・日時・登壇者を繰り返さない。ほかのインプットのノートへの wiki リンクは、地図の中でそのインプットを開くリンクになる
-- `take`（持ち帰ったこと）は、利用者のメモがあるときだけ書く。知見をまたいで、そのインプットが利用者にとって何だったかの結論を 1〜2 文で書き、知見を並べ直さない。利用者の言葉を引くときは原文のまま引き、AI の記述と地の文で混ぜない
-- `notes`（所感）は書かない。利用者の所感は、ステップ 4 で所感の知見（`--kind impression --author self`）にする
+- `points` (key points): required for every source that has a link. 4 to 6 lines, one fact per line. Keep each line short (about 55 characters in Japanese, about 15 to 20 words in English). Order them as main claim, then mechanism, then numbers. Write only what the material says. Do not mix in evaluation or how it applies to the user. Used in lists and reports. Not shown in the detail of a source that has a body
+- `sum` (summary): 1 to 2 sentences that state objectively what the source is about. Write it for memos (research and so on) too. Used in lists and reports. In the detail of a source without a body, it is shown together with the key points as the summary
+- Body: shown as is in the notes tab of the source detail (ADR-0021). Write what you learned from the materials and what you researched, under separate headings. For a source without a link (a study group with no materials, for example), the body is the memo itself. The title line is not shown on screen, so do not repeat the title, date and speakers in the first paragraph. A wiki link to another source note becomes a link that opens that source in the map
+- Write `take` (takeaway) only when the user has their own notes. In 1 to 2 sentences, across the insights, state what this source meant to the user. Do not list the insights again. When you quote the user, quote their words verbatim, in the language they wrote them, and keep them apart from the AI's own sentences
+- Do not write `notes` (impressions). Turn the user's impressions into impression insights in step 4 (`--kind impression --author self`)
 
-## ステップ 4: 知見を抜き出して課題に結ぶ
+## Step 4: Extract insights and link them to problems
 
-1. 足す前に、結ぶ課題の知見を `chiken show <課題> --insights` で見て、ほかのノートに同じ事実がすでにないかを確かめる。課題の手がかりになる事実と所感を抜き出し、`chiken insight add <インプットの ID> --text … --kind fact|impression --author self|external|ai [--who …] [--problems P01,P02] [--verify …]` で足す。外から指すときは `<インプットの ID>#<n>`
-   - `author: self` は利用者のメモから取ったものだけにする
-   - `author: ai` は、資料をもとに AI が利用者の状況に当てはめて書いたもの
-2. 課題との結び付きは、課題の「今の状態」と照らして決める。後から結ぶときは `chiken tag <インプットの ID>#<n> <課題…>`。迷ったら結ばずに、候補として利用者に見せる
-3. **新しい課題とアクションは、勝手に足さない**。候補（`origin: ai`）として見せ、利用者が採ったものだけを `chiken problem add` / `chiken action add` で足す。`--origin` は省けない。利用者が出したものは `self`、利用者が「任せる」と言った範囲で AI が足すものは `ai` にし、足したものを報告に並べる。前後のつながりは `chiken link --from <前> --to <後> --kind … --reason …`
-4. 既存のアクションの根拠になる知見は、`chiken action set <アクション> basis <足す知見> --add` で足してよい。今の根拠を書き写さない（`--add` なしでは置き換えになる）
-5. 人に配りたくない知見やインプットには `chiken insight set <ID>#<n> groups private`（インプットは `chiken source set <ID> groups private`）を付ける
-6. 講演が記事を紹介した、記事が論文を引いている、といったインプットどうしの関係は `chiken link --from <参照している側> --to <参照されている側> --kind refer` でつなぐ。同じ話題は `--kind same`
-7. 書き換えが多いとき（イベント 1 つ分など）は、命令を 1 行 1 つの JSON に並べ、`chiken apply <ファイル> --dry-run` で変わるものを確かめてから `chiken apply <ファイル>` で流す。1 回のトランザクションで流れ、途中で失敗したらすべて戻る。作った ID は結果（`--json` なら `data.results`）に並ぶので、続く命令はそれを使い、番号を推測しない
+1. Before adding, look at the insights of the problem you will link with `chiken show <problem> --insights`, and check that no other note already has the same fact. Extract the facts and impressions that help with a problem, and add them with `chiken insight add <source-id> --text … --kind fact|impression --author self|external|ai [--who …] [--problems P01,P02] [--verify …]`. From elsewhere, refer to an insight as `<source-id>#<n>`
+   - Use `author: self` only for what comes from the user's own notes
+   - Use `author: ai` for what the AI wrote by applying the material to the user's situation
+2. Decide which problems to link by comparing the insight with each problem's current state (`now`). To link later: `chiken tag <source-id>#<n> <problem…>`. If unsure, do not link. Show it to the user as a candidate
+3. **Do not add new problems or actions on your own**. Show them as candidates (`origin: ai`) and add only the ones the user accepts, with `chiken problem add` / `chiken action add`. `--origin` is required. Use `self` for what the user raised and `ai` for what the AI adds within a scope the user left to it, and list those in the report. Link their order with `chiken link --from <earlier> --to <later> --kind … --reason …`
+4. You may add an insight to the basis of an existing action with `chiken action set <action> basis <insight> --add`. Do not copy the current basis into the command (without `--add`, the value is replaced)
+5. Mark insights and sources that should not be shared with `chiken insight set <ID>#<n> groups private` (for a source, `chiken source set <ID> groups private`)
+6. Link related sources (a talk introduced an article, an article cites a paper) with `chiken link --from <citing> --to <cited> --kind refer`. For sources on the same topic, use `--kind same`
+7. For many changes (a whole event, for example), write one command per line as JSON in a file. Check what changes with `chiken apply <file> --dry-run`, then run `chiken apply <file>`. It runs as one transaction. If any step fails, everything is rolled back. The created IDs are listed in the result (`data.results` with `--json`). Use them in later commands. Do not guess numbers
 
-## ステップ 5: 点検して書き出す
+## Step 5: Check and export
 
-1. `chiken check` を流す。エラーは直してから進む。警告（どの課題にも結ばれていない知見、chiken が読まない見出しなど）は報告に書く
-2. `chiken build` で書き出す。規則を当てたエクスポートで止まったときと、配る zip が要るときは、`chiken agents share` の手順に従う
+1. Run `chiken check`. Fix errors before going on. Put warnings (insights linked to no problem, headings chiken does not read, and so on) in the report
+2. Export with `chiken build`. If an export with rules stops, or if a zip to share is needed, follow `chiken agents share`
 
-## ステップ 6: 報告
+## Step 6: Report
 
-- 取り込んだインプット（まとまり、ノートの数）と、読んだ資料（全部読めた数、読めなかった数）
-- 足した知見の数と、結んだ課題（課題ごとの件数）
-- 候補として見せた新しい課題・アクション（足したものと、足していないもの）
-- 確かめられなかったこと
-- 点検の警告
+- The sources you ingested (collection, number of notes) and the materials you read (how many in full, how many not)
+- The number of insights added and the problems linked (count per problem)
+- New problems and actions shown as candidates (which were added and which were not)
+- What you could not confirm
+- Warnings from the check
