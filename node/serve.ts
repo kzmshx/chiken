@@ -13,16 +13,13 @@ import { randomBytes } from 'node:crypto';
 import { buildApp } from './export/app';
 import { makePayload } from './export/payload';
 import { preparePhotos, type Photo } from './export/photos';
-import { ops } from './root/ops';
 import { readRoot, type ExportConf } from './root/read';
-import { transact } from './root/tx';
 
-// 画面から呼べる書き換え。名前は root/ops.ts の ops と同じ
-const ALLOWED = ['link', 'tag', 'set', 'setInsight', 'rename', 'rm', 'merge'] as const;
-type OpName = (typeof ALLOWED)[number];
+// 画面から届いた書き換えの命令（CLI と同じ引数の並び）を流す。CLI が命令の表で計画し、トランザクションに流す
+export type RunWords = (words: string[]) => { results: unknown[]; rolledBack: boolean; introduced: { msg: string }[] };
 
-export async function serve(root: string, opts: { port: number; edit: boolean; exportName?: string }) {
-  console.log('画面をビルドしている…');
+export async function serve(root: string, opts: { port: number; edit: boolean; exportName?: string }, run: RunWords) {
+  console.log('building the screen…');
   // 起動ごとのトークン。画面の HTML に埋め、API を呼ぶときにヘッダーで送らせる。ほかのサイトのページからは読めないので、
   // そこから API を呼ばれても通らない（CSRF と DNS rebinding への備え）
   const token = randomBytes(24).toString('hex');
@@ -58,27 +55,26 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
       if (!hosts.has(req.headers.host ?? '')) return send(res, 403, 'forbidden', 'text/plain');
       // API はトークンが要る。書き換えは JSON だけを受け付ける
       if (url.pathname.startsWith('/api/')) {
-        if (req.headers['x-chiken-token'] !== token) return send(res, 403, { error: 'トークンが合わない（画面を開き直す）' });
-        if (req.method === 'POST' && !(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: 'JSON で送る' });
+        if (req.headers['x-chiken-token'] !== token) return send(res, 403, { error: 'wrong token (reload the page)' });
+        if (req.method === 'POST' && !(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: 'send JSON' });
       }
       if (req.method === 'GET' && url.pathname === '/') return send(res, 200, html, 'text/html');
       if (req.method === 'GET' && url.pathname === '/api/payload') return send(res, 200, await payload());
       if (req.method === 'POST' && url.pathname === '/api/op') {
-        if (!opts.edit) return send(res, 403, { error: '編集モードではない（--edit を付けて開く）' });
-        const { op, args } = JSON.parse(await readBody(req)) as { op: OpName; args: unknown[] };
-        if (!ALLOWED.includes(op)) return send(res, 400, { error: `使えない命令: ${op}` });
-        const fn = ops[op] as (...a: unknown[]) => unknown;
-        const r = transact(root, (tx, v) => fn(tx, v, ...args));
+        if (!opts.edit) return send(res, 403, { error: 'not in edit mode (start chiken serve with --edit)' });
+        const { argv } = JSON.parse(await readBody(req)) as { argv: unknown };
+        if (!Array.isArray(argv) || !argv.every((x) => typeof x === 'string')) return send(res, 400, { error: 'send argv as an array of strings (the same words as the CLI)' });
+        const r = run(argv);
         const errors = r.introduced.map((x) => x.msg);
-        console.log(`${op} ${JSON.stringify(args)} → ${r.rolledBack ? '戻した' : '書いた'}`);
-        return send(res, r.rolledBack ? 409 : 200, { ok: !r.rolledBack, result: r.result, errors });
+        console.log(`chiken ${argv.join(' ')} → ${r.rolledBack ? 'undone' : 'written'}`);
+        return send(res, r.rolledBack ? 409 : 200, { ok: !r.rolledBack, result: r.results[0], errors });
       }
       // データフォルダのファイルを、OS で .md に結び付いたアプリ（エディタ）で開く。特定のエディタには頼らない
       if (req.method === 'POST' && url.pathname === '/api/open') {
-        if (!opts.edit) return send(res, 403, { error: '編集モードではない' });
+        if (!opts.edit) return send(res, 403, { error: 'not in edit mode' });
         const { id } = JSON.parse(await readBody(req)) as { id: string };
         const f = readRoot(root).files.get(id);
-        if (!f) return send(res, 404, { error: `見つからない: ${id}` });
+        if (!f) return send(res, 404, { error: `not found: ${id}` });
         const [cmd, ...pre] = process.platform === 'darwin' ? ['open'] : process.platform === 'win32' ? ['cmd', '/c', 'start', ''] : ['xdg-open'];
         execFile(cmd, [...pre, f]);
         return send(res, 200, { ok: true });
@@ -94,5 +90,5 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
       send(res, 400, { error: (e as Error).message });
     }
   });
-  server.listen(opts.port, '127.0.0.1', () => console.log(`http://127.0.0.1:${opts.port}/ ${opts.edit ? '（編集モード）' : ''}`));
+  server.listen(opts.port, '127.0.0.1', () => console.log(`http://127.0.0.1:${opts.port}/ ${opts.edit ? '(edit mode)' : ''}`));
 }

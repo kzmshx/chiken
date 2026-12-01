@@ -22,7 +22,7 @@ function Links({ title, icon, list, other, adder }: { title: string; icon: React
       <ul className="m-0 grid list-none gap-3 p-0">
         {list.map((e, i) => (
           <li key={i}>
-            <span className="inline-flex max-w-full items-start"><PLink id={other(e)} /><RemoveButton label="このつながりを外す" onClick={() => void edit?.run('link', e.down, e.up, null)} /></span>
+            <span className="inline-flex max-w-full items-start"><PLink id={other(e)} /><RemoveButton label="このつながりを外す" onClick={() => void edit?.run(['unlink', '--from', e.up, '--to', e.down])} /></span>
             <div className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 text-[14px] leading-[1.75] text-ink2"><Badge dashed={e.kind !== 'pre'}>{LINK_KIND[e.kind]}</Badge><span>{e.reason}</span></div>
           </li>
         ))}

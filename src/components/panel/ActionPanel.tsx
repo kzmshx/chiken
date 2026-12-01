@@ -55,7 +55,7 @@ export function ActionPanel({ a }: { a: Action }) {
           <>
             <dt className="text-[12px] font-semibold text-ink2">あわせて進む課題</dt>
             <dd className="m-0 grid gap-1">
-              {(a.also ?? []).map((id) => <span key={id} className="inline-flex max-w-full items-start"><PLink id={id} /><RemoveButton label="あわせて進む課題から外す" onClick={() => void edit?.run('set', a.id, 'also', (a.also ?? []).filter((x) => x !== id))} /></span>)}
+              {(a.also ?? []).map((id) => <span key={id} className="inline-flex max-w-full items-start"><PLink id={id} /><RemoveButton label="あわせて進む課題から外す" onClick={() => void edit?.run(['action', 'set', a.id, 'also', id, '--remove'])} /></span>)}
               {__EDIT__ && <span><AlsoAdder id={a.id} /></span>}
             </dd>
           </>
@@ -74,7 +74,7 @@ export function ActionPanel({ a }: { a: Action }) {
                   <button type="button" onClick={() => select({ k: 'action', id: other.id })} className="text-left hover:underline hover:decoration-axis hover:underline-offset-4">
                     <Badge dashed={l.kind === 'alt'}>{linkText(l)}</Badge> <span className="font-semibold">{other.name}</span>
                   </button>
-                  <RemoveButton label="このつながりを外す" onClick={() => void edit?.run('link', l.to, l.from, null)} />
+                  <RemoveButton label="このつながりを外す" onClick={() => void edit?.run(['unlink', '--from', l.from, '--to', l.to])} />
                   <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{ACTION_LINK_KIND[l.kind]}: {l.reason}</p>
                 </li>
               );
@@ -100,7 +100,7 @@ export function ActionPanel({ a }: { a: Action }) {
         </>
       )}
       <SectionTitle>根拠の知見（{basis.length}）</SectionTitle>
-      <InsightList list={basis} onRemove={edit ? (id) => void edit.run('set', a.id, 'basis', (a.basis ?? []).filter((x) => x !== id)) : undefined} />
+      <InsightList list={basis} onRemove={edit ? (id) => void edit.run(['action', 'set', a.id, 'basis', id, '--remove']) : undefined} />
     </>
   );
 }

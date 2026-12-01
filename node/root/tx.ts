@@ -13,20 +13,10 @@ export class Tx {
   private created: string[] = []; // 新しく作ったファイル（戻すときは消す）
   private saved: { file: string; copy: string }[] = []; // 書き換える前のファイルのバックアップ（戻すときに写し戻す）
   touched = false;
-  // dry-run では書かずに、変わるファイルと前後の中身を集める
-  readonly planned: { file: string; before: string | null; after: string | null }[] = [];
-  constructor(readonly root: string, readonly dryRun = false) {}
-  private plan(file: string, after: string | null) {
-    const before = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-    const i = this.planned.findIndex((p) => p.file === file);
-    if (i >= 0) this.planned[i].after = after;
-    else this.planned.push({ file, before, after });
-    this.touched = true;
-  }
-  // このトランザクションで書いた後の中身を読む（dry-run でも、前の手順の書き換えを次の手順が見られるように）
+  // dry-run は、CLI がデータフォルダの写しで本当に流す（node/cli/main.ts）。ここでは書くか戻すかだけを扱う
+  constructor(readonly root: string) {}
+  // 書き換えはその場でファイルに出るので、前の手順の書き換えを次の手順がそのまま読める
   read(file: string): string {
-    const p = this.planned.find((x) => x.file === file);
-    if (p?.after != null) return p.after;
     return fs.readFileSync(file, 'utf8');
   }
   get historyDir() { return path.join(this.root, '.chiken', 'history', this.stamp); }
@@ -46,14 +36,12 @@ export class Tx {
     if (cur?.includes('\r\n')) text = text.replace(/\r?\n/g, '\r\n');
     // 中身が変わらない書き換えは書かない（同じ命令を繰り返しても changed: false になる）
     if (cur === text) return;
-    if (this.dryRun) return this.plan(file, text);
     this.backup(file);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, text);
     this.touched = true;
   }
   remove(file: string) {
-    if (this.dryRun) return this.plan(file, null);
     this.backup(file);
     fs.rmSync(file);
     this.touched = true;
@@ -88,20 +76,16 @@ const key = (f: CheckResult['findings'][number]) => f.msg;
 
 // 書き換えを 1 回のトランザクションとして流す。書き換えで増えたエラーがあれば戻す（force なら残す）。
 // 書き換える前からあったエラー（手で直したファイルの誤りなど）では、関係のない書き換えを止めない
-export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { force?: boolean; dryRun?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; changed: boolean; history: string; introduced: CheckResult['findings']; warned: CheckResult['findings']; planned: Tx['planned'] } {
+export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { force?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; changed: boolean; history: string; introduced: CheckResult['findings']; warned: CheckResult['findings'] } {
   const release = lock(root);
   try {
-    const tx = new Tx(root, !!opts.dryRun);
-    if (opts.dryRun) {
-      const result = fn(tx, readRoot(root));
-      return { result, check: null, rolledBack: false, changed: tx.planned.length > 0, history: '', introduced: [], warned: [], planned: tx.planned };
-    }
+    const tx = new Tx(root);
     const before = runCheck(root);
     const had = new Set(before.findings.filter((f) => f.level === 'error').map(key));
     const hadWarn = new Set(before.findings.filter((f) => f.level === 'warn').map(key));
     let result: R;
     try { result = fn(tx, readRoot(root)); } catch (e) { tx.rollback(); throw e; }
-    if (!tx.touched) return { result, check: null, rolledBack: false, changed: false, history: tx.historyDir, introduced: [], warned: [], planned: [] };
+    if (!tx.touched) return { result, check: null, rolledBack: false, changed: false, history: tx.historyDir, introduced: [], warned: [] };
     let c: CheckResult;
     // 点検そのものが投げたとき（書き換えでデータフォルダが読めなくなったときなど）も戻す
     try { c = runCheck(root); } catch (e) { tx.rollback(); throw e; }
@@ -111,7 +95,7 @@ export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { fo
     const bad = introduced.length > 0;
     const rolledBack = bad && !opts.force;
     if (rolledBack) tx.rollback();
-    return { result, check: bad ? c : null, rolledBack, changed: !rolledBack, history: tx.historyDir, introduced, warned: rolledBack ? [] : warned, planned: [] };
+    return { result, check: bad ? c : null, rolledBack, changed: !rolledBack, history: tx.historyDir, introduced, warned: rolledBack ? [] : warned };
   } finally {
     release();
   }
