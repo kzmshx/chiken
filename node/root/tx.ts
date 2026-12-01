@@ -53,8 +53,11 @@ export class Tx {
   }
   // 中身をそのまま書く（名前を変えたときの wiki リンクの張り替え、chiken.yaml の書き換え、writeMd の下）
   writeRaw(file: string, text: string) {
+    const cur = fs.existsSync(file) ? this.read(file) : null;
+    // 今のファイルの改行が CRLF なら CRLF で書く。Windows で git が改行を CRLF にして取り出したファイルの、全行の改行を変えないため
+    if (cur?.includes('\r\n')) text = text.replace(/\r?\n/g, '\r\n');
     // 中身が変わらない書き換えは書かない（同じ命令を繰り返しても changed: false になる）
-    if (fs.existsSync(file) && this.read(file) === text) return;
+    if (cur === text) return;
     if (this.dryRun) return this.plan(file, text);
     this.backup(file);
     fs.mkdirSync(path.dirname(file), { recursive: true });

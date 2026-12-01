@@ -384,6 +384,17 @@ await step('プラグインのスキルは同じ版の CLI と文書を指し、
   }
 });
 
+await step('改行が CRLF のファイルは、書き換えても CRLF のまま残す', () => {
+  const f = path.join(root, 'areas.md');
+  const lf = fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
+  fs.writeFileSync(f, lf.replace(/\n/g, '\r\n'));
+  assert.ok(cli('area', 'add', '--id', 'crlf', '--name', '改行', '--sum', 'CRLF のまま', '--context', 'acme').ok);
+  const after = fs.readFileSync(f, 'utf8');
+  assert.ok(after.includes('crlf') && !/[^\r]\n/.test(after));
+  assert.ok(cli('check').ok);
+  fs.writeFileSync(f, lf);
+});
+
 await step('release は配る zip を作り、中身を <名前>-site/ の下に置く', () => {
   assert.ok(cli('build').ok);
   const r = cli('release');
