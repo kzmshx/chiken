@@ -97,27 +97,30 @@ const key = (f: CheckResult['findings'][number]) => f.msg;
 
 // 書き換えを 1 回のトランザクションとして流す。書き換えで増えたエラーがあれば戻す（force なら残す）。
 // 書き換える前からあったエラー（手で直したファイルの誤りなど）では、関係のない書き換えを止めない
-export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { force?: boolean; dryRun?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; changed: boolean; history: string; introduced: CheckResult['findings']; planned: Tx['planned'] } {
+export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { force?: boolean; dryRun?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; changed: boolean; history: string; introduced: CheckResult['findings']; warned: CheckResult['findings']; planned: Tx['planned'] } {
   const release = lock(root);
   try {
     const tx = new Tx(root, !!opts.dryRun);
     if (opts.dryRun) {
       const result = fn(tx, readRoot(root));
-      return { result, check: null, rolledBack: false, changed: tx.planned.length > 0, history: '', introduced: [], planned: tx.planned };
+      return { result, check: null, rolledBack: false, changed: tx.planned.length > 0, history: '', introduced: [], warned: [], planned: tx.planned };
     }
     const before = runCheck(root);
     const had = new Set(before.findings.filter((f) => f.level === 'error').map(key));
+    const hadWarn = new Set(before.findings.filter((f) => f.level === 'warn').map(key));
     let result: R;
     try { result = fn(tx, readRoot(root)); } catch (e) { tx.rollback(); throw e; }
-    if (!tx.touched) return { result, check: null, rolledBack: false, changed: false, history: tx.historyDir, introduced: [], planned: [] };
+    if (!tx.touched) return { result, check: null, rolledBack: false, changed: false, history: tx.historyDir, introduced: [], warned: [], planned: [] };
     let c: CheckResult;
     // 点検そのものが投げたとき（書き換えでデータフォルダが読めなくなったときなど）も戻す
     try { c = runCheck(root); } catch (e) { tx.rollback(); throw e; }
     const introduced = c.findings.filter((f) => f.level === 'error' && !had.has(key(f)));
+    // この書き換えで増えた警告（件数を含む警告は、件数が変わると新しい警告として数える）。戻す理由にはしないが、命令の結果で知らせる
+    const warned = c.findings.filter((f) => f.level === 'warn' && !hadWarn.has(key(f)));
     const bad = introduced.length > 0;
     const rolledBack = bad && !opts.force;
     if (rolledBack) tx.rollback();
-    return { result, check: bad ? c : null, rolledBack, changed: !rolledBack, history: tx.historyDir, introduced, planned: [] };
+    return { result, check: bad ? c : null, rolledBack, changed: !rolledBack, history: tx.historyDir, introduced, warned: rolledBack ? [] : warned, planned: [] };
   } finally {
     release();
   }

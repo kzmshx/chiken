@@ -22,6 +22,7 @@ import { transact, type Tx } from './root/tx';
 import { initRoot } from './root/init';
 import { migrate } from './root/migrate';
 import { REPO } from './lib/paths';
+import { execFileSync } from 'node:child_process';
 
 // JSON の封筒の版。形を壊すときだけ上げる
 const VERSION = 1;
@@ -30,7 +31,7 @@ const VERSION = 1;
 
 const argv = process.argv.slice(2);
 // 値を取らないフラグ。後ろの引数を値として扱わない
-const BOOL = new Set(['json', 'force', 'edit', 'help', 'version', 'dry-run']);
+const BOOL = new Set(['json', 'force', 'edit', 'help', 'version', 'dry-run', 'add', 'remove', 'insights']);
 // どの命令でも受け付けるオプション
 const GLOBAL = ['root', 'json', 'force', 'dry-run', 'help', 'version'];
 const flags = new Map<string, string | true>();
@@ -138,7 +139,23 @@ function write<R>(fn: (tx: Tx, v: Root) => R, human: (r: R) => string) {
     return;
   }
   const data = r.result && typeof r.result === 'object' && !Array.isArray(r.result) ? { ...r.result, changed: r.changed } : { result: r.result, changed: r.changed };
-  out(r.changed ? human(r.result) : `${human(r.result)}（変わったものはない）`, data);
+  done(r.changed ? human(r.result) : `${human(r.result)}（変わったものはない）`, data, r.warned);
+}
+
+// 書き換えが通ったときの出力。この書き換えで増えた警告があれば添える（もとからある警告は chiken check で見る）
+function done(human: string, data: unknown, warned: Finding[]) {
+  if (json) return emit(true, data, warned.length ? { check: { rolledBack: false, findings: warned.map(finding) } } : {});
+  console.log([human, ...warned.map((x) => `警告   ${x.msg}（この書き換えで増えた）`)].join('\n'));
+}
+
+function cloneCommit(): { commit: string; dirty: boolean } | null {
+  if (!fs.existsSync(path.join(REPO, '.git'))) return null;
+  try {
+    const git = (...a: string[]) => execFileSync('git', ['-C', REPO, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return { commit: git('rev-parse', '--short', 'HEAD'), dirty: git('status', '--porcelain').length > 0 };
+  } catch {
+    return null;
+  }
 }
 
 // ---- 命令 ----
@@ -172,17 +189,34 @@ const ofKind = (id: string, k: keyof typeof KIND_WORD) => {
   if (got !== k) usage(`${id} は${KIND_WORD[got]}（chiken ${got} …）`);
   return id;
 };
+// カンマ区切りで持つ項目と、今の値
+const LISTS: Record<'problem' | 'action' | 'source', string[]> = { problem: ['groups'], action: ['also', 'basis', 'groups'], source: ['groups'] };
+function currentList(vv: Root, k: 'problem' | 'action' | 'source', id: string, field: string): string[] {
+  const m = vv.map;
+  const o = (k === 'problem' ? m.problems.find((x) => x.id === id) : k === 'action' ? m.actions.find((x) => x.id === id) : m.insightSources.find((x) => x.id === id)) as Record<string, unknown> | undefined;
+  return Array.isArray(o?.[field]) ? (o[field] as string[]) : [];
+}
 const setCmd = (k: 'problem' | 'action' | 'source', fields: string, examples: string[]): Cmd => ({
   write: true,
-  usage: '<ID> <項目> <値>',
-  about: `frontmatter の項目を 1 つ変える。項目: ${fields}。カンマ区切りの項目は値を空にすると外す`,
+  usage: '<ID> <項目> <値> [--add | --remove]',
+  about: `frontmatter の項目を 1 つ変える。項目: ${fields}。カンマ区切りの項目（${LISTS[k].join('・')}）は、値で置き換える。--add は今の値に足し、--remove は今の値から外す。値を空にすると外す`,
+  flags: ['add', 'remove'],
   max: Infinity,
   examples,
   run: () => {
     const id = ofKind(arg(0, 'ID '), k);
     const field = arg(1, '項目');
     const value = args.slice(2).join(' ');
-    return write((tx, vv) => ops.set(tx, vv, id, field, ['also', 'basis', 'groups'].includes(field) ? list(value) : value), () => `${id}.${field} = ${value || '（外した）'}`);
+    const isList = LISTS[k].includes(field);
+    const mode = flags.has('add') ? 'add' : flags.has('remove') ? 'remove' : null;
+    if (mode && flags.has('add') && flags.has('remove')) usage('--add と --remove は一緒に使えない');
+    if (mode && !isList) usage(`--${mode} はカンマ区切りの項目（${LISTS[k].join('・')}）にだけ使える`);
+    if (mode && !list(value).length) usage(`--${mode} には値が要る`);
+    return write((tx, vv) => {
+      const cur = isList ? currentList(vv, k, id, field) : [];
+      const next = mode === 'add' ? [...cur, ...list(value).filter((x) => !cur.includes(x))] : mode === 'remove' ? cur.filter((x) => !list(value).includes(x)) : isList ? list(value) : value;
+      return ops.set(tx, vv, id, field, next);
+    }, (r) => `${id}.${field} = ${(Array.isArray(r.value) ? r.value.join(',') : r.value) || '（外した）'}`);
   },
 });
 const renameCmd = (k: 'problem' | 'action'): Cmd => ({
@@ -391,18 +425,26 @@ const CMDS: Record<string, Cmd> = {
     },
   },
   show: {
-    usage: '<ID>',
-    about: '1 件の中身と、逆向きを含むつながり',
+    usage: '<ID> [--insights]',
+    about: '1 件の中身と、逆向きを含むつながり。--insights は、課題とインプットの知見の本文の冒頭も出す',
+    flags: ['insights'],
+    examples: ['chiken show P01 --insights'],
     max: 1,
     run: () => {
       const id = arg(0, 'ID ');
       const vv = v();
       const m = vv.map;
       const link = (l: { up: string; down: string; kind: string; reason: string }) => ({ from: l.up, to: l.down, kind: l.kind, reason: l.reason });
+      // --insights: 知見を 1 行ずつ（本文は冒頭 60 字）。JSON では insightList に本文ごと入れる
+      const withIns = flags.has('insights');
+      const head = (t: string) => (t.length > 60 ? `${t.slice(0, 60)}…` : t);
+      const insLines = (is: typeof m.insights) => (withIns ? is.map((x) => `  ${x.id}  ${x.kind}/${x.author}  [${x.problems.join(',')}]  ${head(x.text)}`) : []);
+      const insList = (is: typeof m.insights) => (withIns ? { insightList: is.map((x) => ({ id: x.id, kind: x.kind, author: x.author, problems: x.problems, text: x.text })) } : {});
       const p = m.problems.find((x) => x.id === id);
       if (p) {
-        const data = { type: 'problem', ...p, before: m.problemLinks.filter((l) => l.down === id).map(link), after: m.problemLinks.filter((l) => l.up === id).map(link), actions: m.actions.filter((a) => a.problem === id || a.also?.includes(id)).map((a) => a.id), insights: m.insights.filter((i) => i.problems.includes(id)).map((i) => i.id), file: rel(vv, id) };
-        return out(`${p.id} ${p.name}\n領域 ${p.area}  出どころ ${p.origin}  状態 ${p.status}\n前にある課題 ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\n後に続く課題 ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\nアクション ${data.actions.join(' ') || '-'}\n知見 ${data.insights.length} 件\n${data.file}`, data);
+        const pis = m.insights.filter((i) => i.problems.includes(id));
+        const data = { type: 'problem', ...p, before: m.problemLinks.filter((l) => l.down === id).map(link), after: m.problemLinks.filter((l) => l.up === id).map(link), actions: m.actions.filter((a) => a.problem === id || a.also?.includes(id)).map((a) => a.id), insights: pis.map((i) => i.id), ...insList(pis), file: rel(vv, id) };
+        return out([`${p.id} ${p.name}\n領域 ${p.area}  出どころ ${p.origin}  状態 ${p.status}\n前にある課題 ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\n後に続く課題 ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\nアクション ${data.actions.join(' ') || '-'}\n知見 ${data.insights.length} 件`, ...insLines(pis), data.file].join('\n'), data);
       }
       const a = m.actions.find((x) => x.id === id);
       if (a) {
@@ -415,7 +457,7 @@ const CMDS: Record<string, Cmd> = {
       const s = m.insightSources.find((x) => x.id === id);
       if (s) {
         const ins = m.insights.filter((x) => x.source === id);
-        return out(`${id}  ${rel(vv, id)}\n${[s.medium, s.at, s.session ? 'セッション' : null].filter(Boolean).join('  ')}\n知見 ${ins.length} 件`, { type: 'source', ...s, file: rel(vv, id), insights: ins });
+        return out([`${id}  ${rel(vv, id)}\n${[s.medium, s.at, s.session ? 'セッション' : null].filter(Boolean).join('  ')}\n知見 ${ins.length} 件`, ...insLines(ins)].join('\n'), { type: 'source', ...s, file: rel(vv, id), insights: ins });
       }
       throw new ChikenError('not_found', `見つからない: ${id}${!id.includes('/') && [...vv.sourceOf.keys()].some((k) => k.endsWith(`/${id}`)) ? `（まとまりの中のインプットは ${[...vv.sourceOf.keys()].filter((k) => k.endsWith(`/${id}`)).join(', ')}）` : ''}`, id);
     },
@@ -631,7 +673,8 @@ function runApply(file: string) {
     }
     const results = r.result.map((x, i) => ({ cmd: keys[i], result: x }));
     if (dry) return showPlan(real, diffData(real, work), `${entries.length} 件を流す`, results);
-    out(`${entries.length} 件を流した${r.changed ? '' : '（変わったものはない）'}`, { results, changed: r.changed });
+    const made = results.flatMap((x) => (x.result && typeof x.result === 'object' && 'id' in x.result ? [`  ${x.cmd} → ${String((x.result as { id: unknown }).id)}`] : []));
+    done([`${entries.length} 件を流した${r.changed ? '' : '（変わったものはない）'}`, ...made].join('\n'), { results, changed: r.changed }, r.warned);
   } finally {
     applying = null;
     rootOverride = null;
@@ -713,7 +756,9 @@ function resolve(p: string[]): { key: string; args: string[] } {
 function main() {
   if (flags.has('version')) {
     const pkg = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')) as { version: string };
-    return out(pkg.version, { version: pkg.version });
+    // clone から動いているときは、コミットと、手元の変更があるかも出す（どの版で動かしたかを記録に残せるように）
+    const c = cloneCommit();
+    return out(c ? `${pkg.version}（clone ${c.commit}${c.dirty ? '、手元に変更あり' : ''}）` : pkg.version, { version: pkg.version, ...(c ?? {}) });
   }
   if (!pos.length || pos[0] === 'help') return console.log(HELP);
   if (NOUNS.includes(pos[0]) && !pos[1]) return console.log(verbsOf(pos[0]).map(helpOf).join('\n\n'));
