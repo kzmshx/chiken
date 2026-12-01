@@ -352,6 +352,34 @@ await step('本文の見出しの言葉を chiken.yaml の sections で変えら
   fs.rmSync(d, { recursive: true, force: true });
 });
 
+await step('プラグインのスキルは同じ版の CLI と文書を指し、書いた命令とオプションは CLI にある', () => {
+  const version = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version as string;
+  const plugin = path.join(REPO, 'plugin');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).version, version);
+  const skills = fs.readdirSync(path.join(plugin, 'skills')).map((d) => path.join(plugin, 'skills', d, 'SKILL.md'));
+  assert.ok(skills.length >= 2);
+  const global = new Set(['--json', '--root', '--help', '--version', '--dry-run', '--force']); // chiken help の先頭の行にある、どの命令にも使えるもの
+  for (const file of skills) {
+    const md = fs.readFileSync(file, 'utf8');
+    const name = path.relative(REPO, file);
+    const pins = [...md.matchAll(/@kzmshx\/chiken@([^\s`]+)|\/blob\/v([^/]+)\//g)].map((m) => m[1] ?? m[2]);
+    assert.ok(pins.length >= 3, `${name}: CLI と文書の版が書かれていない`);
+    for (const p of pins) assert.equal(p, version, `${name}: 版 ${p} が package.json の ${version} と違う`);
+    for (const [, span] of md.matchAll(/`chiken ([^`]+)`/g)) {
+      const tokens = span.replace(/^--root \S+ /, '').split(/\s+/);
+      const words: string[] = [];
+      for (const t of tokens) { if (!/^[a-z]+$/.test(t) || words.length === 2) break; words.push(t); }
+      if (!words.length) continue;
+      let help = cli(...words, '--help');
+      if (!help.ok && words.length === 2) help = cli(words[0], '--help');
+      assert.ok(help.ok, `${name}: \`chiken ${span}\` の命令が CLI にない`);
+      for (const f of tokens.map((t) => t.replace(/^\[+|\]+$/g, '')).filter((t) => /^--[a-z-]+$/.test(t) && !global.has(t))) {
+        assert.ok(help.out.includes(f), `${name}: \`chiken ${span}\` の ${f} が ${words.join(' ')} のヘルプにない`);
+      }
+    }
+  }
+});
+
 await step('README の例（examples/acme）は点検を通る', () => {
   execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', path.join(REPO, 'examples', 'acme'), 'check'], { cwd: REPO, stdio: 'pipe' });
 });

@@ -25,6 +25,8 @@ jobs:
         run: pnpm diagram && git diff --exit-code docs/domain-model.md docs/architecture.md docs/adr/README.md schema/json
       - name: Smoke test on the fixture root
         run: pnpm test
+      - name: Validate the Claude Code plugin
+        run: npx -y @anthropic-ai/claude-code plugin validate plugin
 
   leaks:
     runs-on: ubuntu-latest

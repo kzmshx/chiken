@@ -43,6 +43,15 @@
           "section": "CI",
           "hidden": true
         }
+      ],
+      "extra-files": [
+        {
+          "type": "json",
+          "path": "plugin/.claude-plugin/plugin.json",
+          "jsonpath": "$.version"
+        },
+        "plugin/skills/init/SKILL.md",
+        "plugin/skills/ingest/SKILL.md"
       ]
     }
   }
