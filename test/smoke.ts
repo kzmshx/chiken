@@ -16,7 +16,15 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // CLI は node に tsx を読み込ませて動かす（npx は Windows でシェルを通さないと起動できないため）
 const TSX = ['--import', 'tsx'];
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-smoke-'));
-fs.cpSync(path.join(REPO, 'test', 'fixtures', 'root'), root, { recursive: true });
+// 例のデータフォルダを写す。Windows で git が改行を CRLF にして取り出しても、テストは LF の中身で確かめる（CRLF のままの扱いは別の手順で確かめる）
+const copyFixture = (name: string, to: string) => {
+  fs.cpSync(path.join(REPO, 'test', 'fixtures', name), to, { recursive: true });
+  for (const f of fs.readdirSync(to, { recursive: true }).map(String)) {
+    const abs = path.join(to, f);
+    if (/\.(md|ya?ml|json)$/.test(f) && fs.statSync(abs).isFile()) fs.writeFileSync(abs, fs.readFileSync(abs, 'utf8').replace(/\r\n/g, '\n'));
+  }
+};
+copyFixture('root', root);
 
 const cli = (...args: string[]) => {
   try {
@@ -291,7 +299,7 @@ await step('見せる範囲の綴りの誤りは、点検で止め、書き出�
 
 await step('古い形式（版なし、share、org、audience、day・time・date、session）を migrate で移せ、dry-run は書かない', () => {
   const old = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-old-'));
-  fs.cpSync(path.join(REPO, 'test', 'fixtures', 'legacy'), old, { recursive: true });
+  copyFixture('legacy', old);
   const y = path.join(old, 'chiken.yaml');
   fs.writeFileSync(y, [
     'name: chiken', 'title: 古い形式', 'lead: 古い形式の設定。',
@@ -340,7 +348,7 @@ await step('古い形式（版なし、share、org、audience、day・time・dat
 
 await step('本文の見出しの言葉を chiken.yaml の sections で変えられ、読まない見出しは知らせる', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-sections-'));
-  fs.cpSync(path.join(REPO, 'test', 'fixtures', 'root'), d, { recursive: true });
+  copyFixture('root', d);
   fs.appendFileSync(path.join(d, 'chiken.yaml'), 'sections:\n  now: Now\n  why: Why\n');
   for (const f of fs.readdirSync(path.join(d, 'problems'))) {
     const p = path.join(d, 'problems', f);
