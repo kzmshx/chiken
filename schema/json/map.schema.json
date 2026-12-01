@@ -17,7 +17,8 @@
           "items": {
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
-            "description": "P と 2 桁以上の数"
+            "description": "P と 2 桁以上の数",
+            "hint": "P and 2 or more digits, e.g. P03"
           }
         },
         "down": {
@@ -25,7 +26,8 @@
           "items": {
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
-            "description": "P と 2 桁以上の数"
+            "description": "P と 2 桁以上の数",
+            "hint": "P and 2 or more digits, e.g. P03"
           }
         },
         "text": {
@@ -50,7 +52,8 @@
           "id": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9]*$",
-            "description": "英小文字で始まる英小文字と数字"
+            "description": "英小文字で始まる英小文字と数字",
+            "hint": "a lowercase letter, then lowercase letters and digits"
           },
           "name": {
             "type": "string",
@@ -78,7 +81,8 @@
           "id": {
             "type": "string",
             "pattern": "^[a-z]+$",
-            "description": "英小文字だけ"
+            "description": "英小文字だけ",
+            "hint": "lowercase letters only"
           },
           "name": {
             "type": "string",
@@ -93,7 +97,8 @@
             "ref": "Context",
             "type": "string",
             "pattern": "^[a-z][a-z0-9]*$",
-            "description": "英小文字で始まる英小文字と数字"
+            "description": "英小文字で始まる英小文字と数字",
+            "hint": "a lowercase letter, then lowercase letters and digits"
           }
         },
         "required": [
@@ -114,12 +119,14 @@
           "id": {
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
-            "description": "P と 2 桁以上の数"
+            "description": "P と 2 桁以上の数",
+            "hint": "P and 2 or more digits, e.g. P03"
           },
           "area": {
             "type": "string",
             "pattern": "^[a-z]+$",
             "description": "英小文字だけ",
+            "hint": "lowercase letters only",
             "title": "領域",
             "ref": "ProblemArea"
           },
@@ -183,7 +190,8 @@
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン"
+              "description": "英小文字・数字・ハイフン",
+              "hint": "lowercase letters, digits and hyphens"
             }
           }
         },
@@ -209,6 +217,7 @@
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
             "description": "P と 2 桁以上の数",
+            "hint": "P and 2 or more digits, e.g. P03",
             "title": "前にある課題",
             "ref": "Problem"
           },
@@ -216,6 +225,7 @@
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
             "description": "P と 2 桁以上の数",
+            "hint": "P and 2 or more digits, e.g. P03",
             "title": "後にある課題",
             "ref": "Problem"
           },
@@ -252,12 +262,14 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]*(\\/[a-z0-9][a-z0-9-]*)*$"
+            "pattern": "^[a-z0-9][a-z0-9-]*(\\/[a-z0-9][a-z0-9-]*)*$",
+            "hint": "<collection>/<short name> in lowercase letters, digits and hyphens"
           },
           "at": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2}))?$",
             "description": "YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00",
+            "hint": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00",
             "title": "日時"
           },
           "day": {
@@ -271,7 +283,8 @@
             "type": "string",
             "pattern": "^[0-9]{2}:[0-9]{2}$",
             "title": "時刻",
-            "description": "日時の時刻（保存しない）"
+            "description": "日時の時刻（保存しない）",
+            "hint": "HH:MM"
           },
           "name": {
             "type": "string",
@@ -366,7 +379,8 @@
             "title": "セッション",
             "ref": "Session",
             "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9-]*(\\/[a-z0-9][a-z0-9-]*)*$"
+            "pattern": "^[a-z0-9][a-z0-9-]*(\\/[a-z0-9][a-z0-9-]*)*$",
+            "hint": "<collection>/<short name> in lowercase letters, digits and hyphens"
           },
           "label": {
             "type": "string",
@@ -384,7 +398,8 @@
             "title": "媒体",
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$",
-            "description": "核の媒体（登壇 talk・記事 article・動画 video・ポッドキャスト podcast・本 book・論文 paper・組織の文書 doc・メモ note・インタビュー interview・会議 meeting）か、chiken.yaml の vocab で足した値"
+            "description": "核の媒体（登壇 talk・記事 article・動画 video・ポッドキャスト podcast・本 book・論文 paper・組織の文書 doc・メモ note・インタビュー interview・会議 meeting）か、chiken.yaml の vocab で足した値",
+            "hint": "lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml"
           },
           "taken": {
             "title": "受け取り方",
@@ -411,13 +426,15 @@
             "title": "日時",
             "description": "インプットそのものの日時（登壇なら開始、記事なら公開）",
             "type": "string",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2}))?$"
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2}))?$",
+            "hint": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00"
           },
           "takenAt": {
             "title": "受け取った日",
             "description": "書かなければ日時と同じ",
             "type": "string",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2}))?$"
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2}))?$",
+            "hint": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00"
           },
           "sum": {
             "title": "概要",
@@ -473,7 +490,8 @@
             "description": "メモ（記録）に書く。試した結果の知見を、アクションの結果として出す",
             "ref": "Action",
             "type": "string",
-            "pattern": "^A[0-9]{3,}$"
+            "pattern": "^A[0-9]{3,}$",
+            "hint": "A and 3 or more digits, e.g. A012"
           },
           "groups": {
             "title": "グループ",
@@ -481,7 +499,8 @@
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン"
+              "description": "英小文字・数字・ハイフン",
+              "hint": "lowercase letters, digits and hyphens"
             }
           }
         },
@@ -539,7 +558,8 @@
             "items": {
               "type": "string",
               "pattern": "^P[0-9]{2,}$",
-              "description": "P と 2 桁以上の数"
+              "description": "P と 2 桁以上の数",
+              "hint": "P and 2 or more digits, e.g. P03"
             },
             "title": "手がかりになる課題",
             "ref": "Problem"
@@ -554,7 +574,8 @@
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン"
+              "description": "英小文字・数字・ハイフン",
+              "hint": "lowercase letters, digits and hyphens"
             }
           }
         },
@@ -579,7 +600,8 @@
           "id": {
             "type": "string",
             "pattern": "^A[0-9]{3,}$",
-            "description": "A と 3 桁以上の数"
+            "description": "A と 3 桁以上の数",
+            "hint": "A and 3 or more digits, e.g. A012"
           },
           "kind": {
             "type": "string",
@@ -623,6 +645,7 @@
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
             "description": "P と 2 桁以上の数",
+            "hint": "P and 2 or more digits, e.g. P03",
             "title": "主な課題",
             "ref": "Problem"
           },
@@ -633,7 +656,8 @@
             "items": {
               "type": "string",
               "pattern": "^P[0-9]{2,}$",
-              "description": "P と 2 桁以上の数"
+              "description": "P と 2 桁以上の数",
+              "hint": "P and 2 or more digits, e.g. P03"
             }
           },
           "basis": {
@@ -658,7 +682,8 @@
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン"
+              "description": "英小文字・数字・ハイフン",
+              "hint": "lowercase letters, digits and hyphens"
             }
           },
           "doc": {
@@ -688,6 +713,7 @@
             "type": "string",
             "pattern": "^A[0-9]{3,}$",
             "description": "A と 3 桁以上の数",
+            "hint": "A and 3 or more digits, e.g. A012",
             "title": "前のアクション",
             "ref": "Action"
           },
@@ -695,6 +721,7 @@
             "type": "string",
             "pattern": "^A[0-9]{3,}$",
             "description": "A と 3 桁以上の数",
+            "hint": "A and 3 or more digits, e.g. A012",
             "title": "後のアクション",
             "ref": "Action"
           },

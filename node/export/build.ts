@@ -29,7 +29,7 @@ async function buildOne(payload: Payload, name: string, outFile: string, forbid:
     const leak = leaked(forbid, text);
     if (leak.length) {
       const where = leak.map((w) => { const i = text.toLowerCase().indexOf(w.toLowerCase()); return `${w}: …${text.slice(Math.max(0, i - 80), i + 40)}…`; });
-      throw new Error(`止める語が HTML に残っている（${name}）:\n${where.join('\n')}`);
+      throw new Error(`forbidden words remain in the HTML (${name}):\n${where.join('\n')}`);
     }
   }
   fs.writeFileSync(outFile, html);
@@ -41,15 +41,15 @@ export interface Built { name: string; out: string; bytes: number; report?: stri
 
 // chiken.yaml の exports を書き出す。only を渡したら、その名前のエクスポートだけ。log は進みを書く先（--json のときは標準エラー）
 export async function buildExports(root: string, only?: string, log: (s: string) => void = console.log): Promise<Built[]> {
-  if (!fs.existsSync(path.join(root, 'chiken.yaml'))) throw new Error(`chiken.yaml がない。chiken のデータフォルダを渡す: ${root}`);
+  if (!fs.existsSync(path.join(root, 'chiken.yaml'))) throw new Error(`no chiken.yaml; pass a chiken data folder: ${root}`);
   const v = readRoot(root);
   // 点検でエラーのあるデータフォルダは書き出さない（隠すつもりのものが出たり、壊れた地図になったりする）
   const errors = check(v).filter((f) => f.level === 'error');
-  if (errors.length) throw new ChikenError('check_failed', `点検でエラーがあるので書き出さない（chiken check で見る）:\n${errors.slice(0, 10).map((f) => `  ${f.msg}`).join('\n')}${errors.length > 10 ? `\n  ほか ${errors.length - 10} 件` : ''}`);
+  if (errors.length) throw new ChikenError('check_failed', `not building because the check found errors (see chiken check):\n${errors.slice(0, 10).map((f) => `  ${f.msg}`).join('\n')}${errors.length > 10 ? `\n  and ${errors.length - 10} more` : ''}`);
   const photoOf = await preparePhotos(v);
 
   const targets = v.config.exports.filter((x) => !only || x.name === only);
-  if (only && !targets.length) throw new ChikenError('not_found', `エクスポートがない: ${only}（chiken.yaml の exports: ${v.config.exports.map((x) => x.name).join(', ')}）`, only);
+  if (only && !targets.length) throw new ChikenError('not_found', `no such export: ${only} (exports in chiken.yaml: ${v.config.exports.map((x) => x.name).join(', ')})`, only);
   const built: Built[] = [];
   for (const e of targets) {
     const forbid = (e.rules && v.config.rules?.[e.rules]?.forbid) || [];
@@ -63,7 +63,7 @@ export async function buildExports(root: string, only?: string, log: (s: string)
       const leak = leaked(forbid, probe);
       if (leak.length) {
         const where = leak.map((w) => { const i = w.startsWith('(?i)') ? probe.search(new RegExp(w.slice(4), 'i')) : probe.toLowerCase().indexOf(w.toLowerCase()); return `${w}: …${probe.slice(Math.max(0, i - 60), i + 40)}…`; });
-        throw new Error(`止める語がデータに残っている（${e.name}）:\n${where.join('\n')}`);
+        throw new Error(`forbidden words remain in the data (${e.name}):\n${where.join('\n')}`);
       }
     }
     const html = await buildOne(payload, e.name, out, forbid, log);
@@ -77,7 +77,7 @@ export async function buildExports(root: string, only?: string, log: (s: string)
       // data/schema.json は chiken のデータの定義（どのデータフォルダでも同じ文）なので、止める語を探さない
       const text = fs.readdirSync(dir, { recursive: true }).filter((f) => (String(f).endsWith('.md') || String(f).endsWith('.json')) && String(f) !== path.join('data', 'schema.json')).map((f) => fs.readFileSync(path.join(dir, String(f)), 'utf8')).join('\n');
       const leak = leaked(forbid, text);
-      if (leak.length) throw new Error(`止める語がレポートに残っている（${e.name}）: ${leak.join(', ')}`);
+      if (leak.length) throw new Error(`forbidden words remain in the report (${e.name}): ${leak.join(', ')}`);
       let site = html;
       fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
       for (const f of used) {
@@ -86,7 +86,7 @@ export async function buildExports(root: string, only?: string, log: (s: string)
       }
       fs.writeFileSync(path.join(dir, 'index.html'), site);
       if (e.release) fs.writeFileSync(path.join(dir, 'release.json'), JSON.stringify(e.release, null, 2));
-      log(`zip の中身: ${dir}（写真 ${used.size / 2} 枚）`);
+      log(`zip contents: ${dir} (${used.size / 2} photos)`);
       b.report = dir;
     }
   }

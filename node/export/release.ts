@@ -16,12 +16,12 @@ export const releaseDir = (root: string, name: string) => path.join(root, '.chik
 export function releaseZip(root: string, only?: string, dir?: string, log: (s: string) => void = console.log): string {
   const v = readRoot(root);
   const e = v.config.exports.find((x) => (only ? x.name === only : !!x.release));
-  if (!e?.release) throw new ChikenError('not_found', only ? `エクスポートがないか、release を持たない: ${only}（chiken.yaml の exports）` : 'release を持つエクスポートがない（chiken.yaml の exports）', only);
+  if (!e?.release) throw new ChikenError('not_found', only ? `no such export, or it has no release: ${only} (exports in chiken.yaml)` : 'no export has a release (exports in chiken.yaml)', only);
   // zip は書き出した HTML と同じフォルダに置く
   const outDir = dir ?? path.dirname(path.resolve(root, e.out));
   const name = e.release.name;
   const report = releaseDir(root, e.name);
-  if (!fs.existsSync(path.join(report, 'index.html'))) throw new ChikenError('not_found', `書き出したものがない。先に chiken build を流す: ${report}`);
+  if (!fs.existsSync(path.join(report, 'index.html'))) throw new ChikenError('not_found', `nothing has been built; run chiken build first: ${report}`);
   fs.mkdirSync(outDir, { recursive: true });
   const zip = path.join(outDir, `${name}-site.zip`);
   // zip の中は <名前>-site/ の下に置き、区切りは OS によらず / にする。zip のコマンドがない環境（Windows）でも作れるよう、Node の中で作る

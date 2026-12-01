@@ -66,7 +66,7 @@ function lock(root: string): () => void {
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
       try { if (Date.now() - fs.statSync(file).mtimeMs > 60_000) { fs.rmSync(file, { force: true }); continue; } } catch { continue; }
-      if (Date.now() > until) throw new ChikenError('conflict', `ほかの書き換えが終わらない（${path.relative(root, file)}）。止まったプロセスの残りなら消す`);
+      if (Date.now() > until) throw new ChikenError('conflict', `another change has not finished (${path.relative(root, file)}); if it is left over from a stopped process, remove it`);
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
     }
   }

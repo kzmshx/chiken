@@ -10,7 +10,7 @@ function packageRoot(): string {
   let dir = path.dirname(fileURLToPath(import.meta.url));
   while (!fs.existsSync(path.join(dir, 'package.json'))) {
     const up = path.dirname(dir);
-    if (up === dir) throw new Error('chiken の package.json が見つからない');
+    if (up === dir) throw new Error('cannot find the package.json of chiken');
     dir = up;
   }
   return dir;

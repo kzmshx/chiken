@@ -8,14 +8,14 @@ import { LAYOUT } from './read';
 import { CURRENT_FORMAT } from './format';
 
 // AI の道具がデータフォルダを開いたときに、手順（chiken agents）へ辿れるように置く。Claude Code は CLAUDE.md を読むので、そこから AGENTS.md を読み込ませる
-const AGENTS_LEAD = 'このフォルダは chiken のデータフォルダ。読み書きする前に `chiken agents` を流し、出てきた手順に従う。';
+const AGENTS_LEAD = 'This folder is a chiken data folder. Before reading or writing it, run `chiken agents` and follow the guide it prints.';
 const AI_FILES: Record<string, { text: string; has: RegExp; add: string }> = {
   'AGENTS.md': {
     text: `# AGENTS.md
 
 ${AGENTS_LEAD}
 
-このデータフォルダに固有の決まり（CLI の呼び方、メモの引き方、見せたくないものの扱いなど）は、この下に書く。
+Write rules specific to this data folder below (how to call the CLI, how to quote notes, how to handle what should not be shown, and so on).
 `,
     has: /`chiken agents`/,
     add: AGENTS_LEAD,
