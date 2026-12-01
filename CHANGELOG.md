@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/kzmshx/chiken/compare/v0.3.0...v0.4.0) (2026-12-01)
+
+
+### Features
+
+* install entry skills with chiken skill install --to claude|agents and drop the plugin ([#49](https://github.com/kzmshx/chiken/issues/49)) ([c13f11f](https://github.com/kzmshx/chiken/commit/c13f11fd553b97cac4ae444a167bafa5e45d979c))
+
 ## [0.3.0](https://github.com/kzmshx/chiken/compare/v0.2.4...v0.3.0) (2026-12-01)
 
 
