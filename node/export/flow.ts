@@ -57,6 +57,26 @@ function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('are
 const elk = new ELK();
 const run = async (g: ElkNode) => (await elk.layout(g as never)) as unknown as ElkNode;
 
+// 課題: 枠なし。つながる課題は左から右へ層に並べ、ほかとつながらない課題（似た構造のつながりも持たない）は、その下に見出し（note の枠）を付けて行に詰める
+async function problemsFlat(d: MapData, links: Link[]): Promise<FlowLayout> {
+  const touched = new Set(d.problemLinks.flatMap((l) => [l.up, l.down]));
+  const ids = d.problems.map((p) => p.id);
+  const linked = flatten(await run(leaf('root', ids.filter((id) => touched.has(id)), links, FLOW.problem, layered(pad(FLOW.rootPad, FLOW.rootPad), '1.8'))), FLOW.problem, []);
+  const lone = ids.filter((id) => !touched.has(id));
+  if (!lone.length) return linked;
+  const width = Math.max(linked.width, FLOW.rootPad * 2 + FLOW.problem.w);
+  // 横の間は、つながる課題の層の間と同じにする
+  const gx = FLOW.group.layerGap;
+  const perRow = Math.max(1, Math.floor((width - FLOW.rootPad * 2 + gx) / (FLOW.problem.w + gx)));
+  const head = 32;
+  const top = (linked.cards && Object.keys(linked.cards).length ? linked.height : FLOW.rootPad) + head;
+  const cards = { ...linked.cards };
+  lone.forEach((id, i) => { cards[id] = { x: FLOW.rootPad + (i % perRow) * (FLOW.problem.w + gx), y: top + Math.floor(i / perRow) * (FLOW.problem.h + FLOW.group.gap) }; });
+  const rows = Math.ceil(lone.length / perRow);
+  const h = rows * (FLOW.problem.h + FLOW.group.gap) - FLOW.group.gap;
+  return { ...linked, width, height: top + h + FLOW.rootPad, cards, frames: [...linked.frames, { id: 'alone', kind: 'note', x: FLOW.rootPad, y: top - head, w: width - FLOW.rootPad * 2, h: head + h }] };
+}
+
 export async function flowLayouts(d: MapData): Promise<Flows> {
   const actionLinks: Link[] = d.actionLinks.map((l) => ({ from: l.from, to: l.to }));
   const problemLinks: Link[] = d.problemLinks.filter((l) => l.kind !== 'same').map((l) => ({ from: l.up, to: l.down }));
@@ -84,5 +104,6 @@ export async function flowLayouts(d: MapData): Promise<Flows> {
     actionsGrouped: flatten(actionsGrouped, FLOW.action, ['area', 'problem']),
     actionsFlat: flatten(actionsFlat, FLOW.action, []),
     problemsGrouped: flatten(problemsGrouped, FLOW.problem, ['area']),
+    problemsFlat: await problemsFlat(d, problemLinks),
   };
 }
