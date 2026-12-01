@@ -1,38 +1,38 @@
 ---
-about: 新しいデータフォルダを作り、コンテキストと領域を決め、点検と書き出しまで通す
+about: create a new data folder, decide its contexts and areas, then run check and build
 ---
 
-# データフォルダを作る（chiken {{version}}）
+# Create a data folder (chiken {{version}})
 
-全体の決まりは `chiken agents` にある。先に読んでいなければ読む。
+The general rules are in `chiken agents`. Read them first if you have not.
 
-## 置き場所と題を決める
+## Decide the location and title
 
-- 置き場所を聞く。git で管理するフォルダや、同期しているノートのフォルダの中でもよい
-- 題（地図の名前）を聞く。決まらなければ `chiken` のままでよい
-- `chiken init <フォルダ> --title <題>` で雛形を作る。すでに `chiken.yaml` があれば、雛形のうちないもの（`AGENTS.md` など）だけを置き、あるものは書き換えない。そのまま既存のフォルダを使う
-- 雛形には `AGENTS.md` が入る。データフォルダ固有の決まり（CLI の呼び方、利用者のメモの引き方、見せたくないものの扱い）は、そこに書けることを利用者に伝える
+- Ask the user where to put it. A folder under git or inside a synced notes folder is fine
+- Ask for the title (the name of the map). If the user has none, keep `chiken`
+- Create the scaffold with `chiken init <folder> --title <title>`. If `chiken.yaml` already exists, it adds only the scaffold files that are missing (such as `AGENTS.md`) and does not rewrite existing ones. Keep using the existing folder
+- The scaffold includes `AGENTS.md`. Tell the user they can write rules for this data folder there (how to call the CLI, how to quote their notes, how to handle what they do not want to show)
 
-## コンテキストと領域を決める
+## Decide contexts and areas
 
-`areas.md` の frontmatter に書く。雛形にはコンテキスト `main` と領域 `general` が 1 つずつ入っている。
+Write them in the frontmatter of `areas.md`. The scaffold has one context `main` and one area `general`.
 
-- **コンテキスト** : 課題が属する組織やプロジェクト（勤め先、チーム、個人の開発など）。1 つのデータフォルダに複数置ける。ID は英小文字の短い名前
-- **領域** : 課題の分類（アーキテクチャ、データベース、リリース、組織など）。どれかのコンテキストに属する。並びの順が、画面の並びと色の順になる
-- 利用者に、いま向き合っている課題をいくつか挙げてもらい、それを分ける軸として領域を 3〜6 個提案する。決めるのは利用者
-- 決まったら `areas.md` を書き直す。雛形の `main`・`general` は、使わなければ消す。後から領域を足すときは `chiken area add --id … --name … --sum … --context …`
-- 本文の見出しを英語など別の言葉で書きたいときは、`chiken.yaml` の `sections` に書く（data-layout.md の「設定」）
+- **Context** : the organization or project a problem belongs to (an employer, a team, a personal project, and so on). A data folder can have several. The ID is a short lowercase name
+- **Area** : a category of problems (architecture, database, release, organization, and so on). Each area belongs to one context. Their order sets the order and colors on screen
+- Ask the user to name a few problems they are facing now. Propose 3 to 6 areas as axes that sort them. The user decides
+- Then rewrite `areas.md`. Remove the scaffold's `main` and `general` if they are not used. To add an area later: `chiken area add --id … --name … --sum … --context …`
+- To use other words for the body headings (English headings, for example), set `sections` in `chiken.yaml` (the "設定" (settings) section of data-layout.md)
 
-## 最初の課題を足す（任意）
+## Add the first problems (optional)
 
-利用者が挙げた課題を、`chiken problem add --name <名前> --area <領域> --now <今の状態> --origin self` で足す。
+Add the problems the user named with `chiken problem add --name <name> --area <area> --now <current-state> --origin self`.
 
-- 名前は「〜したい」「〜で困っている」の形にする。「〜する方法」のような、やり方の形にしない
-- `--now` は今の状態をカンマ区切りで書く。利用者の言葉をそのまま使い、言い換えない
-- 利用者が出したものは `--origin self`、AI が補ったものは `--origin ai`
+- Phrase the name as a wish or a pain ("we want to …", "we struggle with …"). Do not phrase it as a method ("how to …")
+- Write the current state in `--now`, comma-separated. Use the user's own words as they are. Do not paraphrase them
+- Use `--origin self` for what the user raised and `--origin ai` for what the AI filled in
 
-## 点検して書き出す
+## Check and export
 
-1. `chiken --root <フォルダ> check` を流す。エラーがあれば直す
-2. `chiken --root <フォルダ> build` で `exports/all.html` に書き出し、開き方を伝える
-3. 次にやることを伝える。知見の取り込みは `chiken agents ingest`、人に配る地図は `chiken agents share`
+1. Run `chiken --root <folder> check`. Fix any errors
+2. Export to `exports/all.html` with `chiken --root <folder> build` and tell the user how to open it
+3. Tell the user what comes next: `chiken agents ingest` to bring in insights, `chiken agents share` to make a map for others
