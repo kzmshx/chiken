@@ -14,9 +14,9 @@ argument-hint: "[<フォルダ>]"
 このスキルは chiken の CLI と同じリポジトリで、同じ版として出している。CLI と文書は次の版を使う。
 
 <!-- x-release-please-start-version -->
-- CLI: `npx -y @kzmshx/chiken@0.2.3`
-- データフォルダの構造: [data-layout.md](https://github.com/kzmshx/chiken/blob/v0.2.3/docs/data-layout.md)
-- 語の意味: [glossary.md](https://github.com/kzmshx/chiken/blob/v0.2.3/docs/glossary.md)
+- CLI: `npx -y @kzmshx/chiken@0.2.4`
+- データフォルダの構造: [data-layout.md](https://github.com/kzmshx/chiken/blob/v0.2.4/docs/data-layout.md)
+- 語の意味: [glossary.md](https://github.com/kzmshx/chiken/blob/v0.2.4/docs/glossary.md)
 <!-- x-release-please-end -->
 
 - データフォルダの `AGENTS.md` か、開いているプロジェクトのルールが CLI の呼び方を決めていれば、それに従う
