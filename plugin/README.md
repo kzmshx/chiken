@@ -15,8 +15,8 @@ mise use -g npm:@kzmshx/chiken@latest
 そのうえでプラグインを入れます。
 
 ```sh
-/plugin marketplace add kzmshx/claude-plugins
-/plugin install chiken@kzmshx
+/plugin marketplace add kzmshx/chiken
+/plugin install chiken@chiken
 ```
 
 ## スキル

@@ -584,7 +584,7 @@ const CMDS: Record<string, Cmd> = {
       const dir = flag('dir') ? path.resolve(flag('dir')!) : agents.DEFAULT_SKILLS_DIR;
       if (args[0] === 'install') {
         const r = agents.install(dir);
-        return out([`入口のスキル: ${r.dir}`, ...r.written.map((n) => `  書いた ${n}`), ...r.unchanged.map((n) => `  同じ ${n}`), 'Claude Code では、プラグイン chiken@kzmshx が同じ入口になる'].join('\n'), r);
+        return out([`入口のスキル: ${r.dir}`, ...r.written.map((n) => `  書いた ${n}`), ...r.unchanged.map((n) => `  同じ ${n}`), 'Claude Code では、プラグイン chiken@chiken が同じ入口になる'].join('\n'), r);
       }
       if (args[0] === 'uninstall') {
         const r = agents.uninstall(dir);

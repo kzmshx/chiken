@@ -45,8 +45,8 @@ AI 向けの手順は、CLI 自身が出します（`chiken agents`）。手順�
 
 ```sh
 # Claude Code
-/plugin marketplace add kzmshx/claude-plugins
-/plugin install chiken@kzmshx
+/plugin marketplace add kzmshx/chiken
+/plugin install chiken@chiken
 
 # Codex・GitHub Copilot・Cursor など（~/.agents/skills/ に入口を書く）
 chiken agents install
