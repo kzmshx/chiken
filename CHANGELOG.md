@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/kzmshx/chiken/compare/v0.2.4...v0.3.0) (2026-12-01)
+
+
+### Features
+
+* print the AI guide from the CLI with chiken agents and keep the skills as thin entries ([#47](https://github.com/kzmshx/chiken/issues/47)) ([0773423](https://github.com/kzmshx/chiken/commit/0773423e6fe705b0c5fbf5684578efed237c25c0))
+
+
+### Bug Fixes
+
+* work on Windows (keep CRLF, build the release zip in Node) and test on macOS and Windows ([#45](https://github.com/kzmshx/chiken/issues/45)) ([b248841](https://github.com/kzmshx/chiken/commit/b2488412ffe7fb6153e7826eaa5bf1a7dc1bffa5))
+
 ## [0.2.4](https://github.com/kzmshx/chiken/compare/v0.2.3...v0.2.4) (2026-12-01)
 
 
