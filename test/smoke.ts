@@ -83,7 +83,7 @@ await step('CLI は名詞と動詞の形で、JSON の封筒と終了コード�
   assert.equal(ce.error.code, 'rolled_back');
   assert.ok(ce.check.findings.some((f: { code: string }) => f.code === 'cycle'));
   for (const old of [['ls', 'problems'], ['new', 'problem'], ['set', 'P01', 'status', 'parked'], ['merge', 'conf/talk1#1', 'conf/talk1#2']]) assert.equal(exec(...old).status, 1, old.join(' '));
-  assert.match(exec('problem', 'add', '--help').out, /例:/);
+  assert.match(exec('problem', 'add', '--help').out, /Examples:/);
   assert.equal(JSON.parse(exec('--json', 'problem', 'set', 'P02', 'groups', 'draft').out).data.changed, true);
   assert.equal(JSON.parse(exec('--json', 'problem', 'set', 'P02', 'groups', 'draft').out).data.changed, false);
   assert.ok(cli('problem', 'set', 'P02', 'groups', '').ok);
@@ -108,7 +108,7 @@ await step('apply は複数の書き換えを 1 回で流し、途中で失敗�
   fs.writeFileSync(plan, `${fs.readFileSync(plan, 'utf8')}\n["problem", "set", "P99", "status", "done"]\n`);
   const bad = exec('--json', 'apply', plan);
   assert.equal(bad.status, 2);
-  assert.match(JSON.parse(bad.out).error.message, /^3 番目/);
+  assert.match(JSON.parse(bad.out).error.message, /^entry 3/);
   assert.equal(fs.readdirSync(path.join(root, 'problems')).length, before);
   fs.writeFileSync(plan, fs.readFileSync(plan, 'utf8').replace(/\n\["problem", "set".*\n$/, '\n'));
   const ok = JSON.parse(exec('--json', 'apply', plan).out);
@@ -131,7 +131,7 @@ await step('まとまりと領域を足し、インプットを移し・消す�
   assert.match(mv.file, /2026-02 勉強会/);
   assert.deepEqual(json('show', 'A002').basis, ['meet/article1#1']);
   assert.ok(cli('source', 'mv', 'meet/article1', 'article1').ok);
-  assert.match(cli('check').out, /エラー 0/);
+  assert.match(cli('check').out, /^0 errors/m);
 });
 
 await step('インプットどうしをつなぎ、外し、移すと付け替わる', () => {
@@ -145,7 +145,7 @@ await step('インプットどうしをつなぎ、外し、移すと付け替�
   assert.ok(cli('unlink', '--from', 'conf/talk1', '--to', 'conf/talk2').ok); // same はどちらの側に書いてあっても外す
   assert.ok(cli('unlink', '--from', 'conf/talk1', '--to', 'article1').ok);
   assert.doesNotMatch(fs.readFileSync(path.join(root, 'sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md'), 'utf8'), /refs:/);
-  assert.match(cli('check').out, /エラー 0/);
+  assert.match(cli('check').out, /^0 errors/m);
 });
 
 await step('本人が付けた名前は --force なしでは変えない', () => {
@@ -206,7 +206,7 @@ await step('まとまりのないインプットを足すと items/<年>/ に置
 await step('受け取り方のないインプットと、知らないオプションは止める。イベントの中で時刻のある --at を付けるとセッションになる', () => {
   assert.equal(cli('source', 'add', 'article', '--id', 'a9', '--title', '題').ok, false);
   assert.equal(cli('source', 'add', 'article', '--id', 'a9', '--title', '題', '--taken', 'read', '--bogus', 'x').ok, false);
-  assert.match(cli('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--day', '2').out, /知らないオプション: --day/);
+  assert.match(cli('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--day', '2').out, /unknown option: --day/);
   assert.equal(cli('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-09T13:00').ok, false);
   const r = json('source', 'add', 'talk', '--id', 'talk3', '--title', '三本目', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-09T13:00+09:00');
   assert.equal(r.id, 'conf/talk3');
@@ -266,7 +266,7 @@ await step('apply は作った ID を並べ、書き換えで増えた警告を�
   fs.writeFileSync(f, '["insight","add","conf/r1","--text","どこにも結ばない知見","--kind","fact","--author","ai"]\n');
   const r = cli('apply', f);
   assert.match(r.out, /insight add → conf\/r1#\d+/);
-  assert.match(r.out, /どの課題にも結ばれていない知見.*この書き換えで増えた/);
+  assert.match(r.out, /どの課題にも結ばれていない知見.*added by this change/);
   const env = JSON.parse(cli('--json', 'insight', 'add', 'conf/r1', '--text', 'もう 1 つ結ばない知見', '--kind', 'fact', '--author', 'ai').out);
   assert.ok(env.ok);
   assert.ok(env.check.findings.some((x: { code: string }) => x.code === 'loose_insights'));
@@ -303,7 +303,7 @@ await step('アクションと課題の状態を変え、試した結果をメ�
   assert.ok(json('insight', 'add', r.id, '--text', '試すと速くなった。', '--kind', 'fact', '--author', 'self', '--problems', 'P01').id);
   const a = json('show', 'A001');
   assert.equal((a.item ?? a).status, 'done');
-  assert.match(cli('check').out, /エラー 0/);
+  assert.match(cli('check').out, /^0 errors/m);
 });
 
 await step('誤りを黙って受け流さない', () => {
@@ -364,7 +364,7 @@ await step('古い形式（版なし、share、org、audience、day・time・dat
   const p1 = path.join(old, 'problems', fs.readdirSync(path.join(old, 'problems')).find((f) => f.startsWith('P01'))!);
   assert.match(fs.readFileSync(p1, 'utf8'), /\nfound: conf\/talk1\n/);
   run('check');
-  assert.match(run('migrate'), /最新/);
+  assert.match(run('migrate'), /format is current/);
   // 値の一覧（vocab）: 足した媒体は核の値の振る舞いを継ぎ、値の一覧にない媒体は警告にとどめる
   fs.appendFileSync(y, 'vocab:\n  medium:\n    - {id: workshop, label: ワークショップ, icon: wrench, base: talk}\n');
   assert.equal(cli('--root', old, 'source', 'add', 'workshop', '--id', 'ws', '--title', '手を動かす', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-08T15:00+09:00').ok, true);
@@ -392,7 +392,7 @@ await step('本文の見出しの言葉を chiken.yaml の sections で変えら
   const run = (...a: string[]) => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', d, ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
   const out = run('check');
   assert.match(out, /見出し「Notes」は chiken が読まない/);
-  assert.match(out, /エラー 0/);
+  assert.match(out, /^0 errors/m);
   const made = JSON.parse(run('--json', 'problem', 'add', '--name', '英語の課題', '--area', 'arch', '--now', 'a', '--why', 'b', '--origin', 'self')).data;
   assert.match(fs.readFileSync(path.join(d, made.file), 'utf8'), /## Now\n\n- a\n\n## Why\n\nb/);
   fs.rmSync(d, { recursive: true, force: true });
@@ -549,7 +549,16 @@ await step('編集モードのサーバーは、トークンのない API と写
     assert.ok(token);
     assert.equal((await fetch(`${base}/api/payload`)).status, 403);
     assert.equal((await fetch(`${base}/api/payload`, { headers: { 'x-chiken-token': token } })).status, 200);
-    assert.equal((await fetch(`${base}/api/op`, { method: 'POST', headers: { 'x-chiken-token': token, 'content-type': 'text/plain' }, body: '{"op":"rm","args":["P01"]}' })).status, 415);
+    assert.equal((await fetch(`${base}/api/op`, { method: 'POST', headers: { 'x-chiken-token': token, 'content-type': 'text/plain' }, body: '{"argv":["problem","rm","P01"]}' })).status, 415);
+    // 画面からの書き換えは、CLI と同じ引数の並びで届き、同じ命令の表で流れる。読む命令は流さない
+    const op = (argv: unknown) => fetch(`${base}/api/op`, { method: 'POST', headers: { 'x-chiken-token': token, 'content-type': 'application/json' }, body: JSON.stringify({ argv }) });
+    const ok = await op(['problem', 'set', 'P02', 'groups', 'draft']);
+    assert.equal(ok.status, 200, await ok.clone().text());
+    assert.equal(((await ok.json()) as { ok: boolean }).ok, true);
+    assert.deepEqual(json('show', 'P02').groups, ['draft']);
+    assert.equal((await op(['problem', 'ls'])).status, 400);
+    assert.equal((await op('problem set P02 groups')).status, 400);
+    assert.equal((await op(['problem', 'set', 'P02', 'groups', ''])).status, 200);
     assert.equal((await fetch(`${base}/file/chiken.yaml`)).status, 404);
     assert.equal((await fetch(`${base}/file/..%2F..%2Fetc%2Fpasswd`)).status, 404);
   } finally {

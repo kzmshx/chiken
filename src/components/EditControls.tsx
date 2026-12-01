@@ -39,7 +39,7 @@ export function EditBar({ id, name, children }: { id: string; name: string; chil
   const file = e.file(id);
   const rename = () => {
     const next = window.prompt('新しい名前（本文の見出しとファイル名が変わる。ID は変わらない）', name);
-    if (next && next.trim() && next.trim() !== name) void e.run('rename', id, next.trim(), true);
+    if (next && next.trim() && next.trim() !== name) void e.run([id.startsWith('P') ? 'problem' : 'action', 'rename', id, next.trim(), '--force']);
   };
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-axis px-3 py-2">
@@ -91,9 +91,9 @@ export function ProblemEditBar({ id }: { id: string }) {
   if (!e || !r) return null;
   return (
     <EditBar id={id} name={r.p.name}>
-      <Select label="領域" value={r.area.id} options={m.d.problemAreas.map((a) => [a.id, a.name])} onChange={(v) => void e.run('set', id, 'area', v)} />
-      <Select label="出どころ" value={r.p.origin} options={Object.entries(ORIGIN) as [string, string][]} onChange={(v) => void e.run('set', id, 'origin', v)} />
-      <Select label="状態" value={r.p.status} options={Object.entries(PROBLEM_STATUS) as [string, string][]} onChange={(v) => void e.run('set', id, 'status', v === 'open' ? '' : v)} />
+      <Select label="領域" value={r.area.id} options={m.d.problemAreas.map((a) => [a.id, a.name])} onChange={(v) => void e.run(['problem', 'set', id, 'area', v])} />
+      <Select label="出どころ" value={r.p.origin} options={Object.entries(ORIGIN) as [string, string][]} onChange={(v) => void e.run(['problem', 'set', id, 'origin', v])} />
+      <Select label="状態" value={r.p.status} options={Object.entries(PROBLEM_STATUS) as [string, string][]} onChange={(v) => void e.run(['problem', 'set', id, 'status', v === 'open' ? '' : v])} />
     </EditBar>
   );
 }
@@ -104,7 +104,7 @@ export function ProblemLinkAdder({ id }: { id: string }) {
   const { m } = useStore();
   if (!e) return null;
   const options: [string, string][] = m.order.filter((r) => r.p.id !== id).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`]);
-  return <LinkAdder label="前にある課題を足す" options={options} kinds={Object.entries(LINK_KIND)} onAdd={(other, kind, reason) => e.run('link', id, other, { kind, reason })} />;
+  return <LinkAdder label="前にある課題を足す" options={options} kinds={Object.entries(LINK_KIND)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 
 // アクションの編集のバー
@@ -115,9 +115,9 @@ export function ActionEditBar({ id }: { id: string }) {
   if (!e || !a) return null;
   return (
     <EditBar id={id} name={a.name}>
-      <Select label="種類" value={a.kind} options={Object.entries(ACTION_KIND) as [string, string][]} onChange={(v) => void e.run('set', id, 'kind', v)} />
-      <Select label="状態" value={a.status} options={Object.entries(ACTION_STATUS) as [string, string][]} onChange={(v) => void e.run('set', id, 'status', v === 'idea' ? '' : v)} />
-      <Select label="主な課題" value={a.problem} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run('set', id, 'problem', v)} />
+      <Select label="種類" value={a.kind} options={Object.entries(ACTION_KIND) as [string, string][]} onChange={(v) => void e.run(['action', 'set', id, 'kind', v])} />
+      <Select label="状態" value={a.status} options={Object.entries(ACTION_STATUS) as [string, string][]} onChange={(v) => void e.run(['action', 'set', id, 'status', v === 'idea' ? '' : v])} />
+      <Select label="主な課題" value={a.problem} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'problem', v])} />
     </EditBar>
   );
 }
@@ -130,7 +130,7 @@ export function AlsoAdder({ id }: { id: string }) {
   if (!e || !a) return null;
   const has = new Set([a.problem, ...(a.also ?? [])]);
   return (
-    <Select label="あわせて進む課題を足す" value="" placeholder="＋ あわせて進む課題" options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run('set', id, 'also', [...(a.also ?? []), v])} />
+    <Select label="あわせて進む課題を足す" value="" placeholder="＋ あわせて進む課題" options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'also', v, '--add'])} />
   );
 }
 
@@ -140,7 +140,7 @@ export function ActionLinkAdder({ id }: { id: string }) {
   const { m } = useStore();
   if (!e) return null;
   const options: [string, string][] = m.d.actions.filter((x) => x.id !== id).map((x) => [x.id, `${x.id} ${x.name}`]);
-  return <LinkAdder label="前に要るアクションを足す" options={options} kinds={Object.entries(ACTION_LINK_KIND)} onAdd={(other, kind, reason) => e.run('link', id, other, { kind, reason })} />;
+  return <LinkAdder label="前に要るアクションを足す" options={options} kinds={Object.entries(ACTION_LINK_KIND)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 
 // 知見を課題に結ぶ・外す
@@ -154,10 +154,10 @@ export function InsightTags({ id, problems }: { id: string; problems: string[] }
       <span className="text-[12px] text-ink2">結ぶ課題</span>
       {problems.map((p) => (
         <span key={p} className="inline-flex h-6 items-center rounded-md border border-hair pl-1.5 text-[12px] tabular-nums">
-          {p}<RemoveButton label={`${p} から外す`} onClick={() => void e.run('tag', id, [], [p])} />
+          {p}<RemoveButton label={`${p} から外す`} onClick={() => void e.run(['untag', id, p])} />
         </span>
       ))}
-      <Select label="課題に結ぶ" value="" placeholder="＋ 課題" options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run('tag', id, [v], [])} />
+      <Select label="課題に結ぶ" value="" placeholder="＋ 課題" options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['tag', id, v])} />
     </div>
   );
 }
