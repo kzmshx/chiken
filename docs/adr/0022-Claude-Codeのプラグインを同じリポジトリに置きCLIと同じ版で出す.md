@@ -22,7 +22,7 @@ Claude Code のプラグイン（`/chiken:init` と `/chiken:ingest`）を、マ
 ## 決めたこと
 
 - プラグインを `plugin/` に置く。マーケットプレイスは `kzmshx/claude-plugins` のままにし、項目を `git-subdir`（`url: kzmshx/chiken`、`path: plugin`）にする。入れ方（`/plugin install chiken@kzmshx`）は変わらない
-- プラグインの版は `package.json` と同じにする。release-please が `plugin/.claude-plugin/plugin.json` の `version` と、スキルの中の `x-release-please-start-version` で囲んだ行（CLI の版と文書のタグ）を書き換える
+- プラグインの版は `package.json` と同じにする。release-please が `plugin/.claude-plugin/plugin.json` の `version` と、スキルの中の `x-release-please-start-version` で囲んだ行（CLI の版と文書のタグ）を書き換える。release-please は 1 行に 1 つの版しか書き換えないので、版は 1 行に 1 つ書く
 - スキルは、同じ版の CLI（`npx -y @kzmshx/chiken@<版>`）と、同じ版のタグの文書を使う。手元の `chiken` は、`--version` が同じ版のときだけ使う。データフォルダの `AGENTS.md` やプロジェクトのルールが呼び方を決めていれば、それに従う
 - npx が版を見つけられないときは、npm の公開を待っているところとして、ほかの版に落とさずに少し置く
 - スモークテストで、プラグインとスキルの版が `package.json` と同じであること、スキルに書いた `chiken …` の命令とオプションが CLI のヘルプにあることを確かめる

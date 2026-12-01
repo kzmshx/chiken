@@ -365,6 +365,7 @@ await step('プラグインのスキルは同じ版の CLI と文書を指し、
     const pins = [...md.matchAll(/@kzmshx\/chiken@([^\s`]+)|\/blob\/v([^/]+)\//g)].map((m) => m[1] ?? m[2]);
     assert.ok(pins.length >= 3, `${name}: CLI と文書の版が書かれていない`);
     for (const p of pins) assert.equal(p, version, `${name}: 版 ${p} が package.json の ${version} と違う`);
+    for (const line of md.split('\n')) assert.ok([...line.matchAll(/@kzmshx\/chiken@|\/blob\/v\d/g)].length <= 1, `${name}: release-please は 1 行に 1 つの版しか書き換えないので、版は 1 行に 1 つにする: ${line}`);
     for (const [, span] of md.matchAll(/`chiken ([^`]+)`/g)) {
       const tokens = span.replace(/^--root \S+ /, '').split(/\s+/);
       const words: string[] = [];

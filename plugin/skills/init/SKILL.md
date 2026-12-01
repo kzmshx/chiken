@@ -15,7 +15,8 @@ argument-hint: "[<フォルダ>]"
 
 <!-- x-release-please-start-version -->
 - CLI: `npx -y @kzmshx/chiken@0.2.3`
-- 文書: [data-layout.md](https://github.com/kzmshx/chiken/blob/v0.2.3/docs/data-layout.md)（データフォルダの構造）、[glossary.md](https://github.com/kzmshx/chiken/blob/v0.2.3/docs/glossary.md)（語の意味）
+- データフォルダの構造: [data-layout.md](https://github.com/kzmshx/chiken/blob/v0.2.3/docs/data-layout.md)
+- 語の意味: [glossary.md](https://github.com/kzmshx/chiken/blob/v0.2.3/docs/glossary.md)
 <!-- x-release-please-end -->
 
 - データフォルダの `AGENTS.md` か、開いているプロジェクトのルールが CLI の呼び方を決めていれば、それに従う

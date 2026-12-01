@@ -11,7 +11,8 @@ argument-hint: "<イベント|記事|動画|文書|メモ> <URL・ファイル�
 
 <!-- x-release-please-start-version -->
 - CLI: `npx -y @kzmshx/chiken@0.2.3`
-- 文書: [data-layout.md](https://github.com/kzmshx/chiken/blob/v0.2.3/docs/data-layout.md)（データフォルダの構造）、[glossary.md](https://github.com/kzmshx/chiken/blob/v0.2.3/docs/glossary.md)（語の意味）
+- データフォルダの構造: [data-layout.md](https://github.com/kzmshx/chiken/blob/v0.2.3/docs/data-layout.md)
+- 語の意味: [glossary.md](https://github.com/kzmshx/chiken/blob/v0.2.3/docs/glossary.md)
 <!-- x-release-please-end -->
 
 **取り込む前に data-layout.md を読む**。このスキルと食い違ったら data-layout.md に従う。データフォルダがまだなければ `/chiken:init` で作る。
