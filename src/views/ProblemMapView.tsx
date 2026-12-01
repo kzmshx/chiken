@@ -1,49 +1,21 @@
 // 課題のマップ。前にある課題ほど左に、後に続く課題ほど右に置き、つながりを線で引く。
 // 「領域ごと」では領域の枠の中に課題を置く（座標はビルドのときに決めたもの）。
-// 「まとめない」では枠を外し、課題を層に並べる（座標は画面で model/map.ts の layoutOf から決める）。ほかとつながらない課題は下にまとめる。
+// 「まとめない」では枠を外し、課題を層に並べる。ほかとつながらない課題は下にまとめる。座標はどちらもビルドのときに決めたもの（node/export/flow.ts）。
 // どちらも描くのは FramedGraph。絞り込みで外れた課題は薄くするだけで、位置は動かさない。
 
-import { useCallback, useMemo, type CSSProperties } from 'react';
+import { useCallback, type CSSProperties } from 'react';
 import { useStore } from '../state';
-import { type Model } from '../model/map';
 import { LINK_KIND, ORIGIN } from '../model/source';
-import { FLOW, type FlowFrame, type FlowLayout } from '../../schema/flow';
+import { type FlowFrame } from '../../schema/flow';
 import { col } from '../model/color';
 import { ProblemCard } from '../components/ProblemCard';
 import { cx, Dot } from '../components/ui';
 import { FramedGraph, type GraphEdge } from '../components/graph/FramedGraph';
 import { GraphHelp, Line } from '../components/graph/GraphHelp';
 
-const GX = 64;
-const GY = 20;
-const PAD = 32;
-
-// 層に並べた課題の座標。つながらない課題は、層の図の下に行で詰め、見出し（note の枠）を付ける
-function flatLayout(m: Model): FlowLayout {
-  const { w: W, h: H } = FLOW.problem;
-  const cards: FlowLayout['cards'] = {};
-  m.layout.cols.forEach((c, ci) => c.forEach((id, i) => { cards[id] = { x: PAD + ci * (W + GX), y: PAD + i * (H + GY) }; }));
-  const ncols = Math.max(1, m.layout.cols.length);
-  const width = PAD * 2 + ncols * W + (ncols - 1) * GX;
-  const graphH = PAD + Math.max(0, ...m.layout.cols.map((c) => c.length)) * (H + GY);
-  const frames: FlowFrame[] = [];
-  let height = graphH + PAD;
-  const alone = m.layout.alone;
-  if (alone.length) {
-    const perRow = Math.max(1, Math.floor((width - PAD * 2 + GX) / (W + GX)));
-    const top = graphH + 48;
-    alone.forEach((id, i) => { cards[id] = { x: PAD + (i % perRow) * (W + GX), y: top + Math.floor(i / perRow) * (H + GY) }; });
-    const rows = Math.ceil(alone.length / perRow);
-    frames.push({ id: 'alone', kind: 'note', x: PAD, y: top - 32, w: width - PAD * 2, h: 32 + rows * (H + GY) });
-    height = top + rows * (H + GY) + PAD;
-  }
-  return { width, height, card: { w: W, h: H }, frames, cards, routes: {} };
-}
-
 export function ProblemMapView() {
   const { m, sel, select, hover, visible, grouped, setGrouped } = useStore();
-  const flat = useMemo(() => flatLayout(m), [m]);
-  const layout = grouped.problems ? m.d.flow?.problemsGrouped : flat;
+  const layout = grouped.problems ? m.d.flow?.problemsGrouped : m.d.flow?.problemsFlat;
   const clear = useCallback(() => select({ k: 'root' }), [select]);
   if (!layout) return null;
 

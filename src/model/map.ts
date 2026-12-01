@@ -32,10 +32,6 @@ export interface PRef {
   area: ProblemArea;
 }
 
-export interface Layout {
-  cols: string[][];
-  alone: string[];
-}
 
 export interface Model {
   d: MapData;
@@ -62,7 +58,6 @@ export interface Model {
   below: (pid: string) => Set<string>;
   above: (pid: string) => Set<string>;
   actionLinksOf: (aid: string) => ActionLink[];
-  layout: Layout;
   // 前に要るアクションをたどった先（間接も含む）。つながりの図で、選んだアクションの経路を強調するのに使う
   actionAbove: (aid: string) => Set<string>;
   actionBelow: (aid: string) => Set<string>;
@@ -103,7 +98,7 @@ export function buildModel(d: MapData): Model {
     (bySrc.get(i.source) ?? bySrc.set(i.source, []).get(i.source)!).push(i);
   }
   // アクションのつながりを、課題のつながりと同じ形（前 → 後）にそろえる。どちらか（alt）は same として扱う
-  const aEdges: Edge[] = d.actionLinks.map((l) => ({ up: l.from, down: l.to, kind: l.kind === 'alt' ? 'same' : 'pre' }));
+  const aEdges: { up: string; down: string; kind: string }[] = d.actionLinks.map((l) => ({ up: l.from, down: l.to, kind: l.kind === 'alt' ? 'same' : 'pre' }));
   const dir = d.problemLinks.filter((e) => e.kind !== 'same' && problems.has(e.up) && problems.has(e.down));
   // 引く回数が多いものは、組み立てのときに索引にしておく（課題・アクション・知見が増えても、1 回の描画で全件をなめないように）
   const group = <T,>(xs: T[], keys: (x: T) => string[]) => {
@@ -159,57 +154,7 @@ export function buildModel(d: MapData): Model {
     below: memo((pid) => walk(pid, (id) => (downsOf.get(id) ?? []).map((e) => e.down))),
     above: memo((pid) => walk(pid, (id) => (upsOf.get(id) ?? []).map((e) => e.up))),
     actionLinksOf: (aid) => linksOfAction.get(aid) ?? [],
-    layout: layoutOf(order.map((r) => r.p.id), dir, d.problemLinks),
     actionAbove: memo((aid) => walk(aid, (id) => (preUp.get(id) ?? []).map((e) => e.up))),
     actionBelow: memo((aid) => walk(aid, (id) => (preDown.get(id) ?? []).map((e) => e.down))),
   };
-}
-
-// 前から後へ層を付ける（左からの列）。後の端までの最も長い経路の長さを数え、端から逆に層を付ける。
-// 前にしかつながらないものが左端に溜まらず、つながる先の近くに来る。層の中の並びは、隣の層との重心で数回並べ替える。
-type Edge = { up: string; down: string; kind: string };
-
-function layoutOf(ids: string[], dir: Edge[], all: Edge[]): Layout {
-  const touched = new Set(all.flatMap((e) => [e.up, e.down]));
-  const alone = ids.filter((id) => !touched.has(id));
-  const live = ids.filter((id) => touched.has(id));
-  const depth = new Map<string, number>();
-  const dp = (id: string, seen: Set<string>): number => {
-    if (depth.has(id)) return depth.get(id)!;
-    if (seen.has(id)) return 0;
-    seen.add(id);
-    const downs = dir.filter((e) => e.up === id).map((e) => e.down);
-    const v = downs.length ? Math.max(...downs.map((x) => dp(x, seen) + 1)) : 0;
-    depth.set(id, v);
-    return v;
-  };
-  live.forEach((id) => dp(id, new Set()));
-  const maxD = Math.max(0, ...depth.values());
-  const rank = new Map<string, number>(live.map((id) => [id, maxD - depth.get(id)!]));
-  for (const id of live) {
-    const ups = dir.filter((e) => e.down === id).map((e) => rank.get(e.up)!);
-    if (depth.get(id) === 0 && ups.length) rank.set(id, Math.max(...ups) + 1);
-  }
-  for (const e of all.filter((x) => x.kind === 'same')) {
-    const ra = rank.get(e.up);
-    const rb = rank.get(e.down);
-    if (ra != null && !dir.some((x) => x.up === e.down || x.down === e.down)) rank.set(e.down, ra);
-    else if (rb != null && !dir.some((x) => x.up === e.up || x.down === e.up)) rank.set(e.up, rb);
-  }
-  const n = Math.max(0, ...rank.values()) + 1;
-  const cols: string[][] = Array.from({ length: n }, () => []);
-  for (const id of live) cols[rank.get(id) ?? 0].push(id);
-  const pos = () => new Map(cols.flatMap((c) => c.map((id, i) => [id, i] as const)));
-  const nb = (id: string) => all.filter((e) => e.up === id || e.down === id).map((e) => (e.up === id ? e.down : e.up));
-  for (let it = 0; it < 6; it++) {
-    const p = pos();
-    for (const c of cols) {
-      const score = (id: string) => {
-        const ns = nb(id).map((x) => p.get(x)).filter((v): v is number => v != null);
-        return ns.length ? ns.reduce((a, b) => a + b, 0) / ns.length : p.get(id)!;
-      };
-      c.sort((a, b) => score(a) - score(b));
-    }
-  }
-  return { cols, alone };
 }

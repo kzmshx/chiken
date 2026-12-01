@@ -11,7 +11,7 @@ components: [...#Component] & [
 	{id: "chiken", kind: "system", name: "chiken", sum: "データフォルダを読み書きし、地図とレポートを書き出す道具", paths: [], dependsOn: []},
 
 	// ---- Node の側（node/） ----
-	{id: "lib", kind: "container", parent: "chiken", name: "共通", sum: "リポジトリと作業場所の位置、cue の呼び出しと地図の検査", paths: ["node/lib/*.ts"], dependsOn: ["model"]},
+	{id: "lib", kind: "container", parent: "chiken", name: "共通", sum: "chiken のパッケージの位置と作業用の置き場（画面の雛形）", paths: ["node/lib/*.ts"], dependsOn: []},
 	{id: "data", kind: "container", parent: "chiken", name: "データフォルダの読み書き", sum: "データフォルダを読んで地図（MapData）を組み立て、書き換えをトランザクションにまとめ、点検し、エラーなら戻す", paths: ["node/root/*.ts"], dependsOn: ["lib", "schema"], flows: [{to: "root", label: "読む・frontmatter を書き換える", dir: "out"}]},
 	{id: "build", kind: "container", parent: "chiken", name: "エクスポート", sum: "エクスポートの範囲とグループで絞り、規則で書き換え、写真を割り当て、図の座標を ELK で決め、画面を 1 枚の HTML にし、レポートと zip を作る", paths: ["node/export/*.ts"], dependsOn: ["lib", "data", "schema"], flows: [{to: "map-html", label: "書き出す", dir: "out"}, {to: "zip", label: "release を持つものを zip にまとめる", dir: "out"}]},
 	{id: "server", kind: "container", parent: "chiken", name: "編集モードのサーバー", sum: "画面を手元（127.0.0.1）で開き、データを渡し、画面から頼まれた書き換えを CLI と同じトランザクションでデータフォルダに書き戻す", paths: ["node/serve.ts"], dependsOn: ["build", "data"]},
@@ -23,7 +23,7 @@ components: [...#Component] & [
 	{id: "app", kind: "container", parent: "chiken", name: "画面", sum: "1 枚の HTML の中で動く React の画面", paths: [], dependsOn: []},
 	{id: "shell", kind: "component", parent: "app", name: "骨組み", sum: "入口、上部のバー、ホーム、色の切り替え、全体のスタイル", paths: ["src/main.tsx", "src/App.tsx", "src/views/HomeView.tsx", "src/components/TopBar.tsx", "src/components/ThemeSwitch.tsx", "src/index.css", "src/virtual.d.ts"], dependsOn: ["state", "model", "panel", "parts", "issues", "sources", "edit", "schema"]},
 	{id: "state", kind: "component", parent: "app", name: "画面の状態", sum: "表示・選択・絞り込み・開閉・履歴を 1 か所で持つ", paths: ["src/state.tsx"], dependsOn: ["model", "schema"]},
-	{id: "model", kind: "component", parent: "app", name: "データの読み方", sum: "画面が引きやすい形への組み直し（マップの層の計算を含む）と、媒体の絞り込み・数え方。型と決まった値は schema から読む", paths: ["src/model/*.ts"], dependsOn: ["schema"]},
+	{id: "model", kind: "component", parent: "app", name: "データの読み方", sum: "画面が引きやすい形への組み直しと、媒体の絞り込み・数え方。型と決まった値は schema から読む。マップの図の座標はビルドのときに決まっている", paths: ["src/model/*.ts"], dependsOn: ["schema"]},
 	{id: "issues", kind: "component", parent: "app", name: "課題の側の表示", sum: "課題の側の概要と、課題とアクションのリスト・ボード・マップ", paths: ["src/views/ProblemHomeView.tsx", "src/views/ProblemListView.tsx", "src/views/ProblemBoardView.tsx", "src/views/ProblemMapView.tsx", "src/views/ActionsView.tsx", "src/views/ActionMapView.tsx", "src/components/ProblemCard.tsx", "src/components/ViewBar.tsx", "src/components/graph/*.ts", "src/components/graph/*.tsx"], dependsOn: ["blocks", "state", "model", "parts", "schema"]},
 	{id: "sources", kind: "component", parent: "app", name: "インプットの側の表示", sum: "インプットの側の概要（まとまりの表紙かライブラリ）、インプットの一覧（時の順）、知見の一覧", paths: ["src/views/SourceHomeView.tsx", "src/views/SourcesView.tsx", "src/views/InsightsView.tsx"], dependsOn: ["blocks", "state", "model", "parts", "schema"]},
 	{id: "panel", kind: "component", parent: "app", name: "詳細の欄", sum: "課題・インプット・アクション・セッションの詳細。アクションの詳細は Markdown と構成図を描く", paths: ["src/components/panel/*.tsx", "src/components/Markdown.tsx"], dependsOn: ["blocks", "state", "model", "parts", "edit", "schema"]},
