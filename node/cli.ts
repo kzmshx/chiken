@@ -576,15 +576,15 @@ const CMDS: Record<string, Cmd> = {
   },
   agents: {
     usage: '[<主題> | install | uninstall] [--dir <フォルダ>]',
-    about: 'AI 向けの手順を、この版に合わせて出す。主題を省くと全体の決まりと主題の一覧。install は、Claude Code 以外の AI の道具が読む置き場所（既定は ~/.agents/skills/）に入口のスキルを書き、uninstall は消す',
+    about: 'AI 向けの手順を、この版に合わせて出す。主題を省くと全体の決まりと主題の一覧。install は Claude Code の置き場所（既定は ~/.claude/skills/）に入口のスキルを書き、uninstall は消す',
     flags: ['dir'],
     max: 1,
-    examples: ['chiken agents', 'chiken agents ingest', 'chiken agents install', 'chiken agents uninstall --dir ~/.agents/skills'],
+    examples: ['chiken agents', 'chiken agents ingest', 'chiken agents install', 'chiken agents uninstall'],
     run: () => {
       const dir = flag('dir') ? path.resolve(flag('dir')!) : agents.DEFAULT_SKILLS_DIR;
       if (args[0] === 'install') {
         const r = agents.install(dir);
-        return out([`入口のスキル: ${r.dir}`, ...r.written.map((n) => `  書いた ${n}`), ...r.unchanged.map((n) => `  同じ ${n}`), 'Claude Code では、プラグイン chiken@chiken が同じ入口になる'].join('\n'), r);
+        return out([`入口のスキル: ${r.dir}`, ...r.written.map((n) => `  書いた ${n}`), ...r.unchanged.map((n) => `  同じ ${n}`)].join('\n'), r);
       }
       if (args[0] === 'uninstall') {
         const r = agents.uninstall(dir);

@@ -391,20 +391,18 @@ await step('AI 向けの手順は版を埋めて出し、手順と入口のス�
     checkCommands(`agents/${t}.md`, text);
   }
   assert.equal(exec('agents', 'nosuch').status, 1);
-  const plugin = path.join(REPO, 'plugin');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).version, version);
-  const skills = fs.readdirSync(path.join(plugin, 'skills'));
+  const skills = fs.readdirSync(path.join(REPO, 'agents', 'skills'));
   assert.deepEqual(skills.sort(), ['cli', 'ingest', 'init']);
   for (const d of skills) {
-    const md = fs.readFileSync(path.join(plugin, 'skills', d, 'SKILL.md'), 'utf8');
+    const md = fs.readFileSync(path.join(REPO, 'agents', 'skills', d, 'SKILL.md'), 'utf8');
     // 入口は版を持たない（手順は動いている CLI が出す）。npx でも動かさない
     assert.doesNotMatch(md, /@kzmshx\/chiken@\d|`npx /, d);
     for (const [, t] of md.matchAll(/`chiken agents ([a-z]+)`/g)) assert.ok(topics.includes(t), `${d}: 主題 ${t} がない`);
-    checkCommands(`plugin/skills/${d}`, md);
+    checkCommands(`agents/skills/${d}`, md);
   }
 });
 
-await step('agents install は入口を共通の置き場所に書き、自分で書いていない同じ名前のスキルは上書きしない。uninstall は自分で書いたものだけ消す', () => {
+await step('agents install は入口を Claude Code の置き場所に書き、自分で書いていない同じ名前のスキルは上書きしない。uninstall は自分で書いたものだけ消す', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-skills-'));
   const r = JSON.parse(cli('--json', 'agents', 'install', '--dir', dir).out).data;
   assert.deepEqual(r.written, ['chiken-cli', 'chiken-ingest', 'chiken-init']);

@@ -1,7 +1,6 @@
-// AI 向けの手順（chiken agents）と、AI の道具に置く入口のスキル（ADR-0023）。
+// AI 向けの手順（chiken agents）と、Claude Code に置く入口のスキル（ADR-0023・ADR-0025）。
 // 手順は agents/<主題>.md に置き、動いている CLI の版を埋めて出す。手順と CLI の版がずれないよう、手順は CLI のパッケージに入れて配る。
-// 入口のスキルは plugin/skills/<名前>/SKILL.md が正本で、Claude Code ではプラグインとして入る。
-// ほかの AI の道具には、chiken agents install が共通の置き場所（~/.agents/skills/）に chiken-<名前>/SKILL.md として書く。
+// 入口のスキルは agents/skills/<名前>/SKILL.md が正本で、chiken agents install が Claude Code の置き場所（~/.claude/skills/）に chiken-<名前>/SKILL.md として書く。
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,10 +9,10 @@ import { REPO } from './lib/paths';
 import { ChikenError } from './root/errors';
 
 const GUIDES = path.join(REPO, 'agents');
-const ENTRIES = path.join(REPO, 'plugin', 'skills');
+const ENTRIES = path.join(GUIDES, 'skills');
 // install で書いた入口の印。印のないスキルは利用者か別の道具のもので、上書きも削除もしない
 const MARK = '<!-- chiken agents install: この入口は chiken agents uninstall で消せる -->';
-export const DEFAULT_SKILLS_DIR = path.join(os.homedir(), '.agents', 'skills');
+export const DEFAULT_SKILLS_DIR = path.join(os.homedir(), '.claude', 'skills');
 
 const version = () => (JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')) as { version: string }).version;
 const split = (md: string) => {

@@ -41,18 +41,13 @@ npm install -g @kzmshx/chiken
 mise use -g npm:@kzmshx/chiken@latest
 ```
 
-AI 向けの手順は、CLI 自身が出します（`chiken agents`）。手順は動いている CLI の版に合わせてあるので、CLI を上げれば手順も上がります。AI の道具には、手順へ導く入口を置きます。
+AI 向けの手順は、CLI 自身が出します（`chiken agents`）。手順は動いている CLI の版に合わせてあるので、CLI を上げれば手順も上がります。Claude Code には、手順へ導く入口のスキルを CLI から置きます。
 
 ```sh
-# Claude Code
-/plugin marketplace add kzmshx/chiken
-/plugin install chiken@chiken
-
-# Codex・GitHub Copilot・Cursor など（~/.agents/skills/ に入口を書く）
-chiken agents install
+chiken agents install   # ~/.claude/skills/ に chiken-init・chiken-ingest・chiken-cli を置く
 ```
 
-`/chiken:init` でデータフォルダを作り、`/chiken:ingest` で登壇や記事を取り込みます。それ以外の操作（書き出し、状態の変更、つながり、配る地図）は `/chiken:cli` が受けます。新しい課題やアクションは候補として見せるだけで、勝手には足しません。`chiken init` で作ったデータフォルダには `AGENTS.md` が入るので、入口を入れていない AI でも手順に辿れます。
+`/chiken-init` でデータフォルダを作り、`/chiken-ingest` で登壇や記事を取り込みます。それ以外の操作（書き出し、状態の変更、つながり、配る地図）は `/chiken-cli` が受けます。入口が CLI の版と合わなくなると、`chiken agents` が入れ直しを知らせます。新しい課題やアクションは候補として見せるだけで、勝手には足しません。`chiken init` で作ったデータフォルダには `AGENTS.md` が入るので、入口を入れていない AI でも手順に辿れます。
 
 ## 詳しく
 

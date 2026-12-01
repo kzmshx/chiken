@@ -283,7 +283,7 @@ exports:
 | `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。結果には命令ごとの結果（足した命令なら作った ID）を並べる。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
 | `check` | 点検 |
 | `init [<フォルダ>] [--title …]`・`migrate [--offset +09:00]` | 雛形を作る、形式を移す（下の「形式の版」）。雛形には、AI の道具が手順へ辿れる `AGENTS.md`（`chiken agents` を読め、の 1 行）と、それを読み込む `CLAUDE.md` が入る |
-| `agents [<主題>]`・`agents install`・`agents uninstall [--dir …]` | AI 向けの手順を、この版に合わせて出す（ADR-0023）。主題を省くと全体の決まりと主題の一覧（`init`・`ingest`・`record`・`share`）。`install` は、Claude Code 以外の AI の道具が読む置き場所（既定は `~/.agents/skills/`）に入口のスキル（`chiken-init`・`chiken-ingest`・`chiken-cli`）を書く。印のない同じ名前のスキルがあれば何も書かずに止める（`exists`）。`uninstall` は `install` が書いたものだけを消す。書いた入口がこの版と違えば、手順を出すときに入れ直しを知らせる |
+| `agents [<主題>]`・`agents install`・`agents uninstall [--dir …]` | AI 向けの手順を、この版に合わせて出す（ADR-0023・ADR-0025）。主題を省くと全体の決まりと主題の一覧（`init`・`ingest`・`record`・`share`）。`install` は、Claude Code の置き場所（既定は `~/.claude/skills/`）に入口のスキル（`chiken-init`・`chiken-ingest`・`chiken-cli`）を書く。印のない同じ名前のスキルがあれば何も書かずに止める（`exists`）。`uninstall` は `install` が書いたものだけを消す。書いた入口がこの版と違えば、手順を出すときに入れ直しを知らせる |
 | `build [<エクスポート>]`・`release [<エクスポート>]`・`serve [--edit] [--port 5178] [--export …]` | エクスポート、zip（書き出した HTML と同じフォルダに置く）、編集モード |
 
 0.1 の書き方（`new problem`、`ls problems`、`set <ID> …`、`rename`、`rm`、`merge`）は 0.x の間は別名として動き、標準エラーに新しい書き方を出す。`new` は `--origin` を省くと `ai` にする。`link <後> <前>` の順は、取り違えないよう受け付けない。

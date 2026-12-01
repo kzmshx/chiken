@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded-by: ADR-0025
 date: 2026-12-01
 components:
   - cli
@@ -8,7 +9,7 @@ components:
 
 # Claude Code のプラグインを同じリポジトリに置き、CLI と同じ版で出す
 
-> スキルが手順の本体を持ち、同じ版の CLI を npx で呼ぶところは、[ADR-0023](0023-AI向けの手順をCLIが出しスキルは入口だけにする.md) で改めた。マーケットプレイスを `kzmshx/claude-plugins` に残すところは、[ADR-0024](0024-このリポジトリをプラグインのマーケットプレイスにする.md) で改めた。プラグインをこのリポジトリに置き、CLI と同じ版で出すことは、この ADR のままとする。
+> [ADR-0025](0025-入口のスキルはCLIがClaude-Codeの置き場所に置きプラグインをやめる.md) で置き換えた。プラグインとマーケットプレイスはやめ、入口のスキルは CLI が Claude Code の置き場所に置く。
 
 Claude Code のプラグイン（`/chiken:init` と `/chiken:ingest`）を、マーケットプレイスのリポジトリ（`kzmshx/claude-plugins`）からこのリポジトリの `plugin/` に移す。プラグインは CLI と同じ版で出し、スキルは自分と同じ版の CLI と文書を使う。
 
