@@ -31,14 +31,28 @@ my-map/
 
 どれも Markdown で、どのエディタで直してもかまいません。ID を振る、つながりを付けるといった操作は CLI に任せると、書き換えたあとに点検し、壊れていたら元に戻します。例は [examples/acme](examples/acme) にあります。
 
-## Claude Code と使う
+## AI と使う
+
+CLI を入れます（Node 22 以上）。
 
 ```sh
-/plugin marketplace add kzmshx/claude-plugins
-/plugin install chiken@kzmshx
+npm install -g @kzmshx/chiken
+# mise で管理するなら
+mise use -g npm:@kzmshx/chiken@latest
 ```
 
-`/chiken:init` でデータフォルダを作り、`/chiken:ingest` で登壇や記事を取り込みます。新しい課題やアクションは候補として見せるだけで、勝手には足しません。プラグインはこのリポジトリの [plugin/](plugin/) にあり、CLI と同じ版で出します。スキルは自分と同じ版の CLI を `npx` で呼び、同じ版の文書を読みます。
+AI 向けの手順は、CLI 自身が出します（`chiken agents`）。手順は動いている CLI の版に合わせてあるので、CLI を上げれば手順も上がります。AI の道具には、手順へ導く入口を置きます。
+
+```sh
+# Claude Code
+/plugin marketplace add kzmshx/claude-plugins
+/plugin install chiken@kzmshx
+
+# Codex・GitHub Copilot・Cursor など（~/.agents/skills/ に入口を書く）
+chiken agents install
+```
+
+`/chiken:init` でデータフォルダを作り、`/chiken:ingest` で登壇や記事を取り込みます。それ以外の操作（書き出し、状態の変更、つながり、配る地図）は `/chiken:cli` が受けます。新しい課題やアクションは候補として見せるだけで、勝手には足しません。`chiken init` で作ったデータフォルダには `AGENTS.md` が入るので、入口を入れていない AI でも手順に辿れます。
 
 ## 詳しく
 

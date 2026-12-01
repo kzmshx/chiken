@@ -1,4 +1,4 @@
-// 新しいデータフォルダの雛形を作る（chiken init）。中身は docs/data-layout.md の最小の形
+// 新しいデータフォルダの雛形を作る（chiken init）。中身は docs/data-layout.md の最小の形と、AI 向けの AGENTS.md・CLAUDE.md
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,6 +34,14 @@ areas:
 コンテキスト（課題が属する組織やプロジェクト）と、課題を分ける領域を frontmatter に書く。
 `,
     '.gitignore': 'exports/\n.chiken/\n',
+    // AI の道具がデータフォルダを開いたときに、手順（chiken agents）へ辿れるように（ADR-0023）。Claude Code は CLAUDE.md を読むので、そこから AGENTS.md を読み込ませる
+    'AGENTS.md': `# AGENTS.md
+
+このフォルダは chiken のデータフォルダ。読み書きする前に \`chiken agents\` を流し、出てきた手順に従う。
+
+このデータフォルダに固有の決まり（CLI の呼び方、メモの引き方、見せたくないものの扱いなど）は、この下に書く。
+`,
+    'CLAUDE.md': '@AGENTS.md\n',
   };
   const made: string[] = [];
   for (const d of [LAYOUT.problems, LAYOUT.actions, path.join(LAYOUT.sources, 'items')]) {

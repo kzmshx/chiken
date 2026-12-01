@@ -23,6 +23,8 @@
     "dist/cli.mjs",
     "templates/",
     "schema/json/",
+    "agents/",
+    "plugin/skills/",
     "README.md",
     "LICENSE"
   ],

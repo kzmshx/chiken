@@ -363,33 +363,72 @@ await step('本文の見出しの言葉を chiken.yaml の sections で変えら
   fs.rmSync(d, { recursive: true, force: true });
 });
 
-await step('プラグインのスキルは同じ版の CLI と文書を指し、書いた命令とオプションは CLI にある', () => {
-  const version = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version as string;
-  const plugin = path.join(REPO, 'plugin');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).version, version);
-  const skills = fs.readdirSync(path.join(plugin, 'skills')).map((d) => path.join(plugin, 'skills', d, 'SKILL.md'));
-  assert.ok(skills.length >= 2);
-  const global = new Set(['--json', '--root', '--help', '--version', '--dry-run', '--force']); // chiken help の先頭の行にある、どの命令にも使えるもの
-  for (const file of skills) {
-    const md = fs.readFileSync(file, 'utf8');
-    const name = path.relative(REPO, file);
-    const pins = [...md.matchAll(/@kzmshx\/chiken@([^\s`]+)|\/blob\/v([^/]+)\//g)].map((m) => m[1] ?? m[2]);
-    assert.ok(pins.length >= 3, `${name}: CLI と文書の版が書かれていない`);
-    for (const p of pins) assert.equal(p, version, `${name}: 版 ${p} が package.json の ${version} と違う`);
-    for (const line of md.split('\n')) assert.ok([...line.matchAll(/@kzmshx\/chiken@|\/blob\/v\d/g)].length <= 1, `${name}: release-please は 1 行に 1 つの版しか書き換えないので、版は 1 行に 1 つにする: ${line}`);
-    for (const [, span] of md.matchAll(/`chiken ([^`]+)`/g)) {
-      const tokens = span.replace(/^--root \S+ /, '').split(/\s+/);
-      const words: string[] = [];
-      for (const t of tokens) { if (!/^[a-z]+$/.test(t) || words.length === 2) break; words.push(t); }
-      if (!words.length) continue;
-      let help = cli(...words, '--help');
-      if (!help.ok && words.length === 2) help = cli(words[0], '--help');
-      assert.ok(help.ok, `${name}: \`chiken ${span}\` の命令が CLI にない`);
-      for (const f of tokens.map((t) => t.replace(/^\[+|\]+$/g, '')).filter((t) => /^--[a-z-]+$/.test(t) && !global.has(t))) {
-        assert.ok(help.out.includes(f), `${name}: \`chiken ${span}\` の ${f} が ${words.join(' ')} のヘルプにない`);
-      }
+// 手順と入口のスキルに書いた `chiken …` の命令とオプションが、CLI のヘルプにあるか
+const global = new Set(['--json', '--root', '--help', '--version', '--dry-run', '--force']); // chiken help の先頭の行にある、どの命令にも使えるもの
+const checkCommands = (name: string, md: string) => {
+  for (const [, span] of md.matchAll(/`chiken ([^`]+)`/g)) {
+    const tokens = span.replace(/^--root \S+ /, '').split(/\s+/);
+    const words: string[] = [];
+    for (const t of tokens) { if (!/^[a-z]+$/.test(t) || words.length === 2) break; words.push(t); }
+    if (!words.length) continue;
+    let help = cli(...words, '--help');
+    if (!help.ok && words.length === 2) help = cli(words[0], '--help');
+    assert.ok(help.ok, `${name}: \`chiken ${span}\` の命令が CLI にない`);
+    for (const f of tokens.map((t) => t.replace(/^\[+|\]+$/g, '')).filter((t) => /^--[a-z-]+$/.test(t) && !global.has(t))) {
+      assert.ok(help.out.includes(f), `${name}: \`chiken ${span}\` の ${f} が ${words.join(' ')} のヘルプにない`);
     }
   }
+};
+
+await step('AI 向けの手順は版を埋めて出し、手順と入口のスキルに書いた命令とオプションは CLI にある', () => {
+  const version = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version as string;
+  const env = JSON.parse(cli('--json', 'agents').out).data;
+  const topics = env.topics.map((t: { name: string }) => t.name) as string[];
+  assert.deepEqual(topics.slice(0, 5), ['overview', 'init', 'ingest', 'record', 'share']);
+  for (const t of topics) {
+    const text = JSON.parse(cli('--json', 'agents', t).out).data.text as string;
+    assert.ok(text.includes(`chiken ${version}`) && !text.includes('{{'), t);
+    checkCommands(`agents/${t}.md`, text);
+  }
+  assert.equal(exec('agents', 'nosuch').status, 1);
+  const plugin = path.join(REPO, 'plugin');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')).version, version);
+  const skills = fs.readdirSync(path.join(plugin, 'skills'));
+  assert.deepEqual(skills.sort(), ['cli', 'ingest', 'init']);
+  for (const d of skills) {
+    const md = fs.readFileSync(path.join(plugin, 'skills', d, 'SKILL.md'), 'utf8');
+    // 入口は版を持たない（手順は動いている CLI が出す）。npx でも動かさない
+    assert.doesNotMatch(md, /@kzmshx\/chiken@\d|`npx /, d);
+    for (const [, t] of md.matchAll(/`chiken agents ([a-z]+)`/g)) assert.ok(topics.includes(t), `${d}: 主題 ${t} がない`);
+    checkCommands(`plugin/skills/${d}`, md);
+  }
+});
+
+await step('agents install は入口を共通の置き場所に書き、自分で書いていない同じ名前のスキルは上書きしない。uninstall は自分で書いたものだけ消す', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-skills-'));
+  const r = JSON.parse(cli('--json', 'agents', 'install', '--dir', dir).out).data;
+  assert.deepEqual(r.written, ['chiken-cli', 'chiken-ingest', 'chiken-init']);
+  assert.match(fs.readFileSync(path.join(dir, 'chiken-ingest', 'SKILL.md'), 'utf8'), /^name: chiken-ingest$/m);
+  assert.deepEqual(JSON.parse(cli('--json', 'agents', 'install', '--dir', dir).out).data.unchanged.length, 3);
+  // 古い入口は、手順を出すときに入れ直しを知らせる
+  const f = path.join(dir, 'chiken-cli', 'SKILL.md');
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('# chiken', '# 古い chiken'));
+  assert.deepEqual(JSON.parse(cli('--json', 'agents', '--dir', dir).out).data.stale, ['chiken-cli']);
+  assert.match(cli('agents', '--dir', dir).out, /chiken agents install で入れ直す/);
+  // 印のない同じ名前のスキルがあれば、何も書かずに止める
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-skills-'));
+  fs.mkdirSync(path.join(other, 'chiken-ingest'));
+  fs.writeFileSync(path.join(other, 'chiken-ingest', 'SKILL.md'), '---\nname: chiken-ingest\n---\n自分で書いたもの\n');
+  const x = exec('--json', 'agents', 'install', '--dir', other);
+  assert.equal(x.status, 1);
+  assert.equal(JSON.parse(x.out).error.code, 'exists');
+  assert.ok(!fs.existsSync(path.join(other, 'chiken-cli')));
+  assert.deepEqual(JSON.parse(cli('--json', 'agents', 'uninstall', '--dir', other).out).data.removed, []);
+  assert.ok(fs.existsSync(path.join(other, 'chiken-ingest', 'SKILL.md')));
+  assert.deepEqual(JSON.parse(cli('--json', 'agents', 'uninstall', '--dir', dir).out).data.removed.sort(), ['chiken-cli', 'chiken-ingest', 'chiken-init']);
+  assert.deepEqual(fs.readdirSync(dir), []);
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.rmSync(other, { recursive: true, force: true });
 });
 
 await step('改行が CRLF のファイルは、書き換えても CRLF のまま残す', () => {
@@ -417,9 +456,11 @@ await step('README の例（examples/acme）は点検を通る', () => {
   execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', path.join(REPO, 'examples', 'acme'), 'check'], { cwd: REPO, stdio: 'pipe' });
 });
 
-await step('init で作った雛形は点検を通る', () => {
+await step('init で作った雛形は点検を通り、AI が手順へ辿れる AGENTS.md と CLAUDE.md を置く', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-init-'));
   execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' });
+  assert.match(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), /`chiken agents`/);
+  assert.equal(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8').trim(), '@AGENTS.md');
   execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', dir, 'check'], { cwd: REPO, stdio: 'pipe' });
   assert.throws(() => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' }));
   fs.rmSync(dir, { recursive: true, force: true });
