@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.2](https://github.com/kzmshx/chiken/compare/v0.2.1...v0.2.2) (2026-12-01)
+
+
+### Features
+
+* show the input's own note as the main content of its detail, with insights in a tab ([#38](https://github.com/kzmshx/chiken/issues/38)) ([032b3b1](https://github.com/kzmshx/chiken/commit/032b3b15e84d79557bfde73de3bcdf40762557ee))
+
 ## [0.2.1](https://github.com/kzmshx/chiken/compare/v0.2.0...v0.2.1) (2026-11-30)
 
 
