@@ -1,7 +1,7 @@
-// AI 向けの手順（chiken agents）と、AI の道具に置く入口のスキル（ADR-0023）。
+// AI 向けの手順（chiken agents）と、AI の道具に置く入口のスキル（chiken skill。ADR-0023・ADR-0025）。
 // 手順は agents/<主題>.md に置き、動いている CLI の版を埋めて出す。手順と CLI の版がずれないよう、手順は CLI のパッケージに入れて配る。
-// 入口のスキルは plugin/skills/<名前>/SKILL.md が正本で、Claude Code ではプラグインとして入る。
-// ほかの AI の道具には、chiken agents install が共通の置き場所（~/.agents/skills/）に chiken-<名前>/SKILL.md として書く。
+// 入口のスキルは agents/skills/<名前>/SKILL.md が正本で、chiken skill install --to <書く先> が、その道具の置き場所に chiken-<名前>/SKILL.md として書く。
+// SKILL.md は道具をまたぐ共通の形なので、書く先によって中身は変えない。
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -10,11 +10,26 @@ import { REPO } from './lib/paths';
 import { ChikenError } from './root/errors';
 
 const GUIDES = path.join(REPO, 'agents');
-const ENTRIES = path.join(REPO, 'plugin', 'skills');
-// install で書いた入口の印。印のないスキルは利用者か別の道具のもので、上書きも削除もしない
-const MARK = '<!-- chiken agents install: この入口は chiken agents uninstall で消せる -->';
-export const DEFAULT_SKILLS_DIR = path.join(os.homedir(), '.agents', 'skills');
+const ENTRIES = path.join(GUIDES, 'skills');
+// install で書いた入口の印。印のないスキルは利用者か別の道具のもので、上書きも削除もしない。0.3.0 の chiken agents install が書いた印も、自分のものとして扱う
+const MARK = '<!-- chiken skill install: この入口は chiken skill uninstall で消せる -->';
+const OLD_MARKS = ['<!-- chiken agents install: この入口は chiken agents uninstall で消せる -->'];
+// 書く先。ホームは os.homedir() で決まる（Windows では USERPROFILE）
+export const TARGETS = {
+  claude: { about: 'Claude Code', dir: () => path.join(os.homedir(), '.claude', 'skills') },
+  agents: { about: 'Codex・GitHub Copilot・Cursor・Gemini CLI など', dir: () => path.join(os.homedir(), '.agents', 'skills') },
+} as const;
+export type Target = keyof typeof TARGETS;
+const NAMES = Object.keys(TARGETS) as Target[];
 
+export function parseTargets(v: string | undefined): Target[] {
+  const list = NAMES.map((t) => `${t}（${TARGETS[t].about}）`).join('、');
+  if (!v) throw new ChikenError('usage', `--to で書く先を選ぶ: ${list}`);
+  const ts = v.split(',').map((x) => x.trim()).filter(Boolean);
+  const bad = ts.filter((t) => !NAMES.includes(t as Target));
+  if (bad.length) throw new ChikenError('usage', `知らない書く先: ${bad.join('、')}（${list}）`);
+  return [...new Set(ts)] as Target[];
+}
 const version = () => (JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')) as { version: string }).version;
 const split = (md: string) => {
   const m = /^---\n([\s\S]*?)\n---\n+/.exec(md.replace(/\r\n/g, '\n'));
@@ -48,34 +63,43 @@ export function entries(): { name: string; text: string }[] {
   });
 }
 
-const target = (dir: string, name: string) => path.join(dir, name, 'SKILL.md');
-const ours = (file: string) => fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(MARK);
+const file = (dir: string, name: string) => path.join(dir, name, 'SKILL.md');
+const ours = (f: string) => fs.existsSync(f) && [MARK, ...OLD_MARKS].some((m) => fs.readFileSync(f, 'utf8').includes(m));
+const installed = (dir: string) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((d) => d.startsWith('chiken-') && ours(file(dir, d))).sort() : []);
 
-export function install(dir = DEFAULT_SKILLS_DIR): { dir: string; written: string[]; unchanged: string[] } {
+export function install(to: Target): { to: Target; dir: string; written: string[]; unchanged: string[]; alsoIn: Target[] } {
+  const dir = TARGETS[to].dir();
   const all = entries();
-  // 1 つでも印のない同じ名前のスキルがあれば、何も書かずに止める（入口が 2 つ並ばないように）
-  const foreign = all.filter((e) => fs.existsSync(target(dir, e.name)) && !ours(target(dir, e.name)));
-  if (foreign.length) throw new ChikenError('exists', `同じ名前のスキルがすでにある（chiken agents install が書いたものではない）: ${foreign.map((e) => path.join(dir, e.name)).join('、')}。消すか移してから流し直す`);
+  // 1 つでも印のない同じ名前のスキルがあれば、何も書かずに止める
+  const foreign = all.filter((e) => fs.existsSync(file(dir, e.name)) && !ours(file(dir, e.name)));
+  if (foreign.length) throw new ChikenError('exists', `同じ名前のスキルがすでにある（chiken skill install が書いたものではない）: ${foreign.map((e) => path.join(dir, e.name)).join('、')}。消すか移してから流し直す`);
   const written: string[] = [];
   const unchanged: string[] = [];
   for (const e of all) {
-    const f = target(dir, e.name);
+    const f = file(dir, e.name);
     if (fs.existsSync(f) && fs.readFileSync(f, 'utf8') === e.text) { unchanged.push(e.name); continue; }
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, e.text);
     written.push(e.name);
   }
-  return { dir, written, unchanged };
+  // ほかの書く先にも入っていれば知らせる（両方を読む道具では、入口が 2 つ見えうる）
+  const alsoIn = NAMES.filter((t) => t !== to && installed(TARGETS[t].dir()).length);
+  return { to, dir, written, unchanged, alsoIn };
 }
 
-export function uninstall(dir = DEFAULT_SKILLS_DIR): { dir: string; removed: string[] } {
-  if (!fs.existsSync(dir)) return { dir, removed: [] };
-  const removed = fs.readdirSync(dir).filter((d) => d.startsWith('chiken-') && ours(target(dir, d)));
+export function uninstall(to: Target): { to: Target; dir: string; removed: string[] } {
+  const dir = TARGETS[to].dir();
+  const removed = installed(dir);
   for (const d of removed) fs.rmSync(path.join(dir, d), { recursive: true });
-  return { dir, removed };
+  return { to, dir, removed };
 }
 
-// install で書いた入口のうち、この版の入口と中身が違うもの（入れ直しを知らせる）
-export function stale(dir = DEFAULT_SKILLS_DIR): string[] {
-  return entries().filter((e) => ours(target(dir, e.name)) && fs.readFileSync(target(dir, e.name), 'utf8') !== e.text).map((e) => e.name);
+// 書く先ごとの、入っている入口と、この版の入口と中身が違うもの
+export function list(): { to: Target; about: string; dir: string; installed: string[]; stale: string[] }[] {
+  const text = new Map(entries().map((e) => [e.name, e.text]));
+  return NAMES.map((to) => {
+    const dir = TARGETS[to].dir();
+    const ins = installed(dir);
+    return { to, about: TARGETS[to].about, dir, installed: ins, stale: ins.filter((n) => fs.readFileSync(file(dir, n), 'utf8') !== text.get(n)) };
+  });
 }

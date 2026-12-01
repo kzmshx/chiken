@@ -25,8 +25,6 @@ jobs:
         run: pnpm diagram && git diff --exit-code docs/domain-model.md docs/architecture.md docs/adr/README.md schema/json
       - name: Smoke test on the fixture root
         run: pnpm test
-      - name: Validate the Claude Code marketplace and plugin
-        run: npx -y @anthropic-ai/claude-code plugin validate . && npx -y @anthropic-ai/claude-code plugin validate plugin
 
   # Linux は check で流すので、ここでは macOS と Windows で smoke テストを流す
   os:
@@ -97,8 +95,8 @@ jobs:
           npx chiken --root data release
           test -f data/exports/conf-team.html && test -f data/exports/example-conf-site.zip
           npx chiken agents ingest | grep -q "chiken agents"
-          npx chiken agents install --dir skills
-          test -f skills/chiken-ingest/SKILL.md && test -f fresh/AGENTS.md
+          HOME="$RUNNER_TEMP/user-dir" USERPROFILE="$RUNNER_TEMP/user-dir" npx chiken skill install --to claude
+          test -f "$RUNNER_TEMP/user-dir/.claude/skills/chiken-ingest/SKILL.md" && test -f fresh/AGENTS.md
 
   ci-ok:
     needs: [check, os, leaks, package]

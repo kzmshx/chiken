@@ -43,13 +43,6 @@
           "section": "CI",
           "hidden": true
         }
-      ],
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "plugin/.claude-plugin/plugin.json",
-          "jsonpath": "$.version"
-        }
       ]
     }
   }

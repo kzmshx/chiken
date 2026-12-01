@@ -575,26 +575,44 @@ const CMDS: Record<string, Cmd> = {
     },
   },
   agents: {
-    usage: '[<主題> | install | uninstall] [--dir <フォルダ>]',
-    about: 'AI 向けの手順を、この版に合わせて出す。主題を省くと全体の決まりと主題の一覧。install は、Claude Code 以外の AI の道具が読む置き場所（既定は ~/.agents/skills/）に入口のスキルを書き、uninstall は消す',
-    flags: ['dir'],
+    usage: '[<主題>]',
+    about: 'AI 向けの手順を、この版に合わせて出す。主題を省くと全体の決まりと主題の一覧。入口のスキルを AI の道具に置くのは chiken skill install',
     max: 1,
-    examples: ['chiken agents', 'chiken agents ingest', 'chiken agents install', 'chiken agents uninstall --dir ~/.agents/skills'],
+    examples: ['chiken agents', 'chiken agents ingest'],
     run: () => {
-      const dir = flag('dir') ? path.resolve(flag('dir')!) : agents.DEFAULT_SKILLS_DIR;
-      if (args[0] === 'install') {
-        const r = agents.install(dir);
-        return out([`入口のスキル: ${r.dir}`, ...r.written.map((n) => `  書いた ${n}`), ...r.unchanged.map((n) => `  同じ ${n}`), 'Claude Code では、プラグイン chiken@chiken が同じ入口になる'].join('\n'), r);
-      }
-      if (args[0] === 'uninstall') {
-        const r = agents.uninstall(dir);
-        return out(r.removed.length ? [`消した: ${r.dir}`, ...r.removed.map((n) => `  ${n}`)].join('\n') : `消すものはない: ${r.dir}`, r);
-      }
       const topic = args[0] ?? 'overview';
       const text = agents.guide(topic);
-      const old = agents.stale(dir);
-      const note = old.length ? `\n\n（${dir} の入口 ${old.join('、')} が、この版の入口と違う。chiken agents install で入れ直す）` : '';
-      return out(text.replace(/\s*$/, '') + note, { topic, text, topics: agents.topics(), stale: old });
+      const stale = agents.list().filter((t) => t.stale.length);
+      const note = stale.map((t) => `\n\n（${t.dir} の入口 ${t.stale.join('、')} が、この版の入口と違う。chiken skill install --to ${t.to} で入れ直す）`).join('');
+      return out(text.replace(/\s*$/, '') + note, { topic, text, topics: agents.topics(), stale: stale.map((t) => ({ to: t.to, names: t.stale })) });
+    },
+  },
+  'skill install': {
+    usage: '--to claude|agents',
+    about: '入口のスキル（chiken-init・chiken-ingest・chiken-cli）を、AI の道具の置き場所に書く。claude は ~/.claude/skills/（Claude Code）、agents は ~/.agents/skills/（Codex・GitHub Copilot・Cursor・Gemini CLI など）。カンマ区切りで両方。中身は書く先によらず同じで、手順は chiken agents が出す',
+    flags: ['to'],
+    examples: ['chiken skill install --to claude', 'chiken skill install --to claude,agents'],
+    run: () => {
+      const rs = agents.parseTargets(flag('to')).map((t) => agents.install(t));
+      return out(rs.map((r) => [`${r.to}: ${r.dir}`, ...r.written.map((n) => `  書いた ${n}`), ...r.unchanged.map((n) => `  同じ ${n}`), ...(r.alsoIn.length ? [`  （${r.alsoIn.join('、')} にも入っている。両方を読む道具では、入口が 2 つ見えうる）`] : [])].join('\n')).join('\n'), rs);
+    },
+  },
+  'skill uninstall': {
+    usage: '--to claude|agents',
+    about: 'chiken skill install が書いた入口のスキルを消す。印のないスキルは消さない',
+    flags: ['to'],
+    examples: ['chiken skill uninstall --to claude'],
+    run: () => {
+      const rs = agents.parseTargets(flag('to')).map((t) => agents.uninstall(t));
+      return out(rs.map((r) => (r.removed.length ? [`${r.to}: 消した ${r.dir}`, ...r.removed.map((n) => `  ${n}`)].join('\n') : `${r.to}: 消すものはない ${r.dir}`)).join('\n'), rs);
+    },
+  },
+  'skill ls': {
+    usage: '',
+    about: '書く先ごとに、入口のスキルが入っているかと、この版の入口と違うものを出す',
+    run: () => {
+      const ts = agents.list();
+      return out(ts.map((t) => `${t.to.padEnd(7)} ${t.installed.length ? t.installed.join(' ') : '入っていない'}${t.stale.length ? `（古い: ${t.stale.join(' ')}）` : ''}  ${t.dir}`).join('\n'), ts);
     },
   },
   init: {
@@ -610,7 +628,7 @@ const CMDS: Record<string, Cmd> = {
   },
 };
 
-const NOUNS = ['problem', 'action', 'source', 'insight', 'collection', 'area'];
+const NOUNS = ['problem', 'action', 'source', 'insight', 'collection', 'area', 'skill'];
 
 // apply のファイルを読む。JSON の配列か、1 行 1 つ（空行と # で始まる行は飛ばす）。1 つは引数の並びか {cmd, args, flags}
 type Entry = string[] | { cmd: string; args?: string[]; flags?: Record<string, string | boolean> };
