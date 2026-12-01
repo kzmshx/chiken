@@ -5,13 +5,15 @@ import path from 'node:path';
 import { TAKEN } from '../../src/model/source';
 import { ACTION_STATUS, PROBLEM_STATUS } from '../../schema/vocab';
 import { At } from '../../schema/model';
-import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, readMd, type Root } from './read';
+import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, parseMd, type Root } from './read';
 import type { Tx } from './tx';
 import YAML from 'yaml';
 import { editFm as editFmKeep } from './fm';
 
 import { fail, notFound } from './errors';
 const today = () => new Date().toISOString().slice(0, 10);
+// 同じ命令の中の前の書き換えが見えるよう、ディスクではなくトランザクションから読む（dry-run では書き換えがディスクに出ないため）
+const readMd = (tx: Tx, file: string) => parseMd(tx.read(file), file);
 
 type Fm = Record<string, unknown>;
 type Link = { id: string; kind: string; reason: string };
@@ -20,7 +22,7 @@ export const kindOf = (v: Root, id: string) => (v.map.problems.some((p) => p.id 
 
 function editFm(tx: Tx, v: Root, id: string, fn: (fm: Fm) => void) {
   const file = v.files.get(id) ?? notFound(`見つからない: ${id}`);
-  const { fm, body } = readMd(file);
+  const { fm, body } = readMd(tx, file);
   fn(fm);
   const k = kindOf(v, id);
   if (k === 'problem' || k === 'action') fm.updated = today();
@@ -32,7 +34,7 @@ function editInsight(tx: Tx, v: Root, ref: string, fn: (it: Fm, list: Fm[]) => v
   const [sid, n] = ref.split('#');
   if (!n) fail(`知見は <インプットの ID>#<n> で指す（例: conf/talk1#1）: ${ref}`);
   const file = v.files.get(sid) ?? notFound(`インプットがない: ${sid}（まとまりの中のインプットは <まとまり>/<短い名前>）`);
-  const { fm, body } = readMd(file);
+  const { fm, body } = readMd(tx, file);
   const list = (fm.insights as Fm[] | undefined) ?? [];
   const it = list.find((x) => String(x.n) === n) ?? notFound(`知見がない: ${ref}`);
   fn(it, list);
@@ -68,7 +70,7 @@ export const ops = {
     type Ref = { id: string; kind: string; reason?: string };
     const drop = (owner: string, other: string, kinds: string[]) => {
       const file = v.files.get(owner)!;
-      const { fm } = readMd(file);
+      const { fm } = readMd(tx, file);
       const refs = (fm.refs as Ref[] | undefined) ?? [];
       if (!refs.some((r) => r.id === other && kinds.includes(r.kind))) return;
       editFm(tx, v, owner, (f) => { f.refs = ((f.refs as Ref[] | undefined) ?? []).filter((r) => !(r.id === other && kinds.includes(r.kind))); });
@@ -177,7 +179,7 @@ export const ops = {
   },
   addInsight(tx: Tx, v: Root, sid: string, a: { text: string; kind: string; author: string; who?: string; problems?: string[]; verify?: string }) {
     const file = v.files.get(sid) ?? notFound(`インプットがない: ${sid}`);
-    const { fm, body } = readMd(file);
+    const { fm, body } = readMd(tx, file);
     const list = (fm.insights as Fm[] | undefined) ?? [];
     const n = Math.max(0, ...list.map((x) => Number(x.n) || 0)) + 1;
     list.push(Object.fromEntries(Object.entries({ n, ...a, problems: a.problems?.length ? a.problems : undefined }).filter(([, x]) => x !== undefined)));
@@ -193,7 +195,7 @@ export const ops = {
     const item = k === 'problem' ? v.map.problems.find((p) => p.id === id)! : v.map.actions.find((a) => a.id === id)!;
     if (item.origin === 'self' && !force) fail(`${id} は本人が付けた名前（origin: self）。変えるなら force を付ける`);
     const file = v.files.get(id)!;
-    const { fm, body } = readMd(file);
+    const { fm, body } = readMd(tx, file);
     if (!/^#\s+.+$/m.test(body)) fail(`${id} の本文に見出しがない`);
     const to = path.join(path.dirname(file), `${id} ${safeName(name)}.md`);
     fm.updated = today();
@@ -208,7 +210,7 @@ export const ops = {
     if (oldRef !== newRef) {
       for (const f of mdFiles(v.root)) {
         if (f === to || f.includes(`${path.sep}.chiken${path.sep}`)) continue;
-        const text = fs.readFileSync(f, 'utf8');
+        const text = tx.read(f);
         if (!text.includes(`[[${oldRef}`)) continue;
         tx.writeRaw(f, text.split(`[[${oldRef}`).join(`[[${newRef}`));
         relinked.push(path.relative(v.root, f));
@@ -327,7 +329,7 @@ export const ops = {
     if (!/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?$/.test(to)) fail(`新しい ID は <短い名前> か <まとまり>/<短い名前>（英小文字・数字・ハイフン）: ${to}`);
     if (to === id) return { id, to, file: path.relative(v.root, file), touched: [] as string[] };
     if (v.sourceOf.has(to)) fail(`インプットの ID が重なる: ${to}`, 'exists');
-    const { fm, body } = readMd(file);
+    const { fm, body } = readMd(tx, file);
     const note = baseOf(v.map.vocab.medium, String(fm.medium ?? 'article')) === 'note';
     const cid = to.includes('/') ? to.split('/')[0] : null;
     let dest: string;

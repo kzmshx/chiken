@@ -163,6 +163,19 @@ await step('知見を足し、同じインプットの知見をまとめられ�
   assert.equal(json('ls', 'insights', '--source', 'conf/talk1').length, 3);
 });
 
+await step('dry-run の差分は、同じファイルを何度書き換える命令でも、実際に書く中身と同じ', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-dry-'));
+  copyFixture('root', d);
+  const run = (...a: string[]) => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', d, '--json', ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
+  // merge は、同じインプットのノートに、知見を結び直す書き換え（#2 だけが結んでいる P02 を #1 にも）と、まとめた知見を消す書き換えを続けて当てる
+  run('tag', 'conf/talk1#2', 'P02');
+  const plan = JSON.parse(run('--dry-run', 'merge', 'conf/talk1#1', 'conf/talk1#2')).data.planned as { file: string; after: string | null }[];
+  run('merge', 'conf/talk1#1', 'conf/talk1#2');
+  assert.ok(plan.length > 0);
+  for (const p of plan) assert.equal(fs.readFileSync(path.join(d, p.file), 'utf8'), p.after, p.file);
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
 await step('まとまりのないインプットを足すと items/<年>/ に置く', () => {
   const r = json('source', 'add', 'video', '--id', 'video1', '--title', '動画の題', '--taken', 'watched', '--at', '2025-12-01', '--url', 'https://example.com/v');
   assert.equal(r.file, path.join('sources', 'items', '2025', '動画の題.md'));
@@ -454,8 +467,15 @@ await step('改行が CRLF のファイルは、書き換えても CRLF のま�
   fs.writeFileSync(f, lf);
 });
 
-await step('release は配る zip を作り、中身を <名前>-site/ の下に置く', () => {
-  assert.ok(cli('build').ok);
+await step('release は配る zip を作り、中身を <名前>-site/ の下に置く。build --json の標準出力は JSON だけ', () => {
+  // 書き出す前の release は、終了コード not_found で止まる
+  fs.rmSync(path.join(root, '.chiken', 'release'), { recursive: true, force: true });
+  assert.equal(exec('release').status, 2);
+  const b = exec('--json', 'build');
+  assert.equal(b.status, 0, b.err);
+  assert.ok(JSON.parse(b.out).data.exports.length > 0);
+  // zip の中身はデータフォルダの .chiken/ の下で組み立てる
+  assert.ok(fs.existsSync(path.join(root, '.chiken', 'release', 'conf-team', 'index.html')));
   const r = cli('release');
   assert.ok(r.ok, r.out);
   const zip = path.join(root, 'exports', 'example-conf-site.zip');

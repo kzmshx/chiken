@@ -13,7 +13,7 @@ import type { Payload } from '../../src/types';
 import { readRoot } from '../root/read';
 import { check } from '../root/check';
 import { ChikenError } from '../root/errors';
-import { CACHE } from '../lib/paths';
+import { releaseDir } from './release';
 import { leaked } from './scope';
 import { makePayload } from './payload';
 import { preparePhotos } from './photos';
@@ -57,7 +57,7 @@ export async function buildExports(root: string, only?: string, log: (s: string)
     const outDir = path.dirname(out);
     fs.mkdirSync(outDir, { recursive: true });
     // 写真は HTML からの相対パスで読む
-    const { payload, map: m, used } = await makePayload(v, e, photoOf, (abs) => path.relative(outDir, abs));
+    const { payload, map: m, used } = await makePayload(v, e, photoOf, (abs) => path.relative(outDir, abs), log);
     if (forbid.length) {
       const probe = JSON.stringify({ ...payload, map: { ...m, sessions: m.sessions.map((s) => ({ ...s, photos: [] })) } });
       const leak = leaked(forbid, probe);
@@ -71,7 +71,8 @@ export async function buildExports(root: string, only?: string, log: (s: string)
     built.push(b);
     if (e.release) {
       // zip の中身: レポートと index.html と写真。写真は assets/ の下に写し、HTML の中のパスをそこへ向ける
-      const dir = path.join(CACHE, `report-${e.name}`);
+      const dir = releaseDir(root, e.name);
+      fs.rmSync(dir, { recursive: true, force: true }); // 前の書き出しの写真やレポートを zip に残さない
       writeReport(dir, { ...m, flow: undefined, sessions: m.sessions.map(({ photos: _p, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])));
       // data/schema.json は chiken のデータの定義（どのデータフォルダでも同じ文）なので、止める語を探さない
       const text = fs.readdirSync(dir, { recursive: true }).filter((f) => (String(f).endsWith('.md') || String(f).endsWith('.json')) && String(f) !== path.join('data', 'schema.json')).map((f) => fs.readFileSync(path.join(dir, String(f)), 'utf8')).join('\n');

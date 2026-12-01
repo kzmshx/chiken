@@ -120,8 +120,10 @@ export function unknownKeys(o: unknown, kind: keyof typeof KEYS, where: string, 
   }
 }
 
-export function readMd(file: string): { fm: Fm; body: string } {
-  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+export const readMd = (file: string) => parseMd(fs.readFileSync(file, 'utf8'), file);
+// 中身から frontmatter と本文を分ける。書き換えの途中の中身（Tx.read）を読むときにも使う
+export function parseMd(raw: string, file: string): { fm: Fm; body: string } {
+  const text = raw.replace(/\r\n/g, '\n');
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(text);
   if (!m) return { fm: {}, body: text };
   try {

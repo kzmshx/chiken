@@ -27,7 +27,7 @@ export function groupFilter(e: Pick<ExportConf, 'include' | 'exclude'>) {
   };
 }
 
-export function redact(src: MapData, e: ExportConf, rules: Rules | undefined, title: string): MapData {
+export function redact(src: MapData, e: ExportConf, rules: Rules | undefined, title: string, log: (s: string) => void = console.log): MapData {
   const r: Rules = rules ?? {};
   const forbid = r.forbid ?? [];
   const dropWords = [...forbid, ...(r.drop ?? [])];
@@ -78,7 +78,7 @@ export function redact(src: MapData, e: ExportConf, rules: Rules | undefined, ti
   for (const p of problems) if (p.found && !shown.has(p.found)) delete p.found;
   // 結果を記録したアクションが範囲の外なら、指さない
   for (const x of insightSources) if (x.action && !ak.has(x.action)) delete x.action;
-  if (rules || e.firsthand) console.log(`${e.name}: 規則で外した知見 ${dropped}、資料や要約だけのインプットの知見 ${src.insights.filter((i) => unseenSrc.has(i.source)).length}、それだけを根拠にするアクション ${src.actions.filter((a) => onlyUnseen(a.basis)).length}`);
+  if (rules || e.firsthand) log(`${e.name}: 規則で外した知見 ${dropped}、資料や要約だけのインプットの知見 ${src.insights.filter((i) => unseenSrc.has(i.source)).length}、それだけを根拠にするアクション ${src.actions.filter((a) => onlyUnseen(a.basis)).length}`);
   return {
     title,
     lead: r.lead ?? src.lead,
