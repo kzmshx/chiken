@@ -2,21 +2,22 @@
 // ここから、点検（node/root/check.ts）の値と形の検査、TypeScript の型（schema/types.ts）、JSON Schema、
 // ドメインモデルの図と用語の表（tools/diagram.ts → docs/domain-model.md）を作る。
 // meta の title は図と表に出す日本語の名前、description は説明、ref はその項目が指すもの。
+// hint は CLI と点検の誤りの文に添える英語の形の説明（形の決まった値に付ける）
 
 import { z } from 'zod';
 import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, ICONS, INSIGHT_KIND, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN, keys } from './vocab';
 
 // ---- ID と値 ----
-export const ContextId = z.string().regex(/^[a-z][a-z0-9]*$/).meta({ description: '英小文字で始まる英小文字と数字' });
-export const ProblemAreaId = z.string().regex(/^[a-z]+$/).meta({ description: '英小文字だけ' });
-export const ProblemId = z.string().regex(/^P[0-9]{2,}$/).meta({ description: 'P と 2 桁以上の数' });
-export const ActionId = z.string().regex(/^A[0-9]{3,}$/).meta({ description: 'A と 3 桁以上の数' });
+export const ContextId = z.string().regex(/^[a-z][a-z0-9]*$/).meta({ description: '英小文字で始まる英小文字と数字', hint: 'a lowercase letter, then lowercase letters and digits' });
+export const ProblemAreaId = z.string().regex(/^[a-z]+$/).meta({ description: '英小文字だけ', hint: 'lowercase letters only' });
+export const ProblemId = z.string().regex(/^P[0-9]{2,}$/).meta({ description: 'P と 2 桁以上の数', hint: 'P and 2 or more digits, e.g. P03' });
+export const ActionId = z.string().regex(/^A[0-9]{3,}$/).meta({ description: 'A と 3 桁以上の数', hint: 'A and 3 or more digits, e.g. A012' });
 // セッションの ID はインプットの ID と同じ（まとまり/短い名前）
-export const SessionId = z.string().regex(/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)*$/);
+export const SessionId = z.string().regex(/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)*$/).meta({ hint: '<collection>/<short name> in lowercase letters, digits and hyphens' });
 export const InsightSourceId = z.string();
 export const InsightId = z.string();
 // グループ: 課題・アクション・インプット・知見に付ける自由な名前。エクスポートで含めるグループと外すグループを指定して絞る（ADR-0011）
-export const Group = z.string().regex(/^[a-z0-9][a-z0-9-]*$/).meta({ description: '英小文字・数字・ハイフン' });
+export const Group = z.string().regex(/^[a-z0-9][a-z0-9-]*$/).meta({ description: '英小文字・数字・ハイフン', hint: 'lowercase letters, digits and hyphens' });
 const groups = z.array(Group).optional().meta({ title: 'グループ' });
 
 // 出どころ: 自分が感じたもの（self）か、AI の提案（ai）か
@@ -31,17 +32,17 @@ export const ActionLinkKind = z.enum(keys(ACTION_LINK_KIND)).meta({ description:
 export const ActionStatus = z.enum(keys(ACTION_STATUS)).meta({ description: Object.entries(ACTION_STATUS).map(([k, v]) => `${v}（${k}）`).join('・') });
 export const ProblemStatus = z.enum(keys(PROBLEM_STATUS)).meta({ description: Object.entries(PROBLEM_STATUS).map(([k, v]) => `${v}（${k}）`).join('・') });
 export const CoreMedium = z.enum(keys(MEDIUM)).meta({ description: Object.entries(MEDIUM).map(([k, v]) => `${v}（${k}）`).join('・') });
-export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核の媒体（${Object.entries(MEDIUM).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値` });
+export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核の媒体（${Object.entries(MEDIUM).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値`, hint: 'lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml' });
 export const Taken = z.enum(keys(TAKEN)).meta({ description: Object.entries(TAKEN).map(([k, v]) => `${v}（${k}）`).join('・') });
 export const NoteType = z.enum(keys(NOTE_TYPE)).meta({ description: Object.entries(NOTE_TYPE).map(([k, v]) => `${v}（${k}）`).join('・') });
 export const CoreCollectionKind = z.enum(keys(COLLECTION)).meta({ description: Object.entries(COLLECTION).map(([k, v]) => `${v}（${k}）`).join('・') });
-export const CollectionKind = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核のまとまりの種類（${Object.entries(COLLECTION).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値` });
+export const CollectionKind = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核のまとまりの種類（${Object.entries(COLLECTION).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値`, hint: 'lowercase letters, digits and hyphens: a core collection kind or one added in vocab.collection of chiken.yaml' });
 export const Icon = z.enum(ICONS).meta({ description: '値の一覧のアイコン（Lucide の名前）' });
 // 日時（ADR-0016）。ISO 8601 の日付か、時差つきの日時。時刻が分からなければ日付だけにし、偽の時刻は書かない
 export const At = z.string()
   .regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2}))?$/)
   .refine((x) => !Number.isNaN(Date.parse(x)))
-  .meta({ description: 'YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00' });
+  .meta({ description: 'YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00', hint: 'YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00' });
 
 // ---- もの ----
 
@@ -89,7 +90,7 @@ export const Session = z.object({
   id: SessionId,
   at: At.meta({ title: '日時' }),
   day: z.number().int().min(1).meta({ title: '何日目', description: 'まとまりの dates と日時から数える（保存しない）' }),
-  time: z.string().regex(/^[0-9]{2}:[0-9]{2}$/).meta({ title: '時刻', description: '日時の時刻（保存しない）' }),
+  time: z.string().regex(/^[0-9]{2}:[0-9]{2}$/).meta({ title: '時刻', description: '日時の時刻（保存しない）', hint: 'HH:MM' }),
   name: z.string().meta({ title: '呼び名' }),
   title: z.string().optional().meta({ title: '題' }),
   who: z.string().optional().meta({ title: '登壇者' }),

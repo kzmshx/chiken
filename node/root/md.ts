@@ -28,7 +28,7 @@ export function parseMd(raw: string, file: string): { fm: Fm; body: string } {
   try {
     return { fm: (YAML.parse(fm) ?? {}) as Fm, body };
   } catch (e) {
-    throw new Error(`${file}: frontmatter の YAML が読めない（git の競合の印が残っていないか）\n${(e as Error).message}`);
+    throw new Error(`${file}: cannot read the frontmatter YAML (check for leftover git conflict markers)\n${(e as Error).message}`);
   }
 }
 
@@ -47,7 +47,7 @@ export const keyOf = (p: YAML.Pair) => (YAML.isScalar(p.key) ? p.key.value : p.k
 // frontmatter を YAML の文書として直す（並びの途中に足すなど、値ではなく形に触るとき）。fn が false を返したら書かない
 export function editFmDoc(tx: Tx, file: string, fn: (doc: YAML.Document) => boolean | void, opts: { body?: (b: string) => string; to?: string } = {}): boolean {
   const { fm, body } = splitMd(tx.read(file));
-  if (fm === null) throw new Error(`${file} に frontmatter がない`);
+  if (fm === null) throw new Error(`${file} has no frontmatter`);
   const doc = YAML.parseDocument(fm);
   if (fn(doc) === false && !opts.body && !opts.to) return false;
   const text = `---\n${yamlText(doc)}---\n${opts.body ? opts.body(body) : body}`;

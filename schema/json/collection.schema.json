@@ -8,7 +8,8 @@
     "kind": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$",
-      "description": "核のまとまりの種類（イベント event・連載 series・本 book）か、chiken.yaml の vocab で足した値"
+      "description": "核のまとまりの種類（イベント event・連載 series・本 book）か、chiken.yaml の vocab で足した値",
+      "hint": "lowercase letters, digits and hyphens: a core collection kind or one added in vocab.collection of chiken.yaml"
     },
     "type": {
       "type": "string"

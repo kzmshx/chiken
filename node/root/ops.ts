@@ -19,7 +19,7 @@ export const kindOf = (v: Root, id: string) => (v.map.problems.some((p) => p.id 
 
 // ID で指したノートの frontmatter を直す。課題とアクションは updated を今日にする
 function editFm(tx: Tx, v: Root, id: string, fn: (fm: Fm) => void) {
-  const file = v.files.get(id) ?? notFound(`見つからない: ${id}`);
+  const file = v.files.get(id) ?? notFound(`not found: ${id}`);
   const k = kindOf(v, id);
   editNote(tx, file, (fm) => { fn(fm); if (k === 'problem' || k === 'action') fm.updated = today(); });
   return file;
@@ -27,11 +27,11 @@ function editFm(tx: Tx, v: Root, id: string, fn: (fm: Fm) => void) {
 // 知見はインプットのノートの frontmatter の insights に並ぶ。ref は「インプットの ID#n」
 function editInsight(tx: Tx, v: Root, ref: string, fn: (it: Fm, list: Fm[]) => void) {
   const [sid, n] = ref.split('#');
-  if (!n) fail(`知見は <インプットの ID>#<n> で指す（例: conf/talk1#1）: ${ref}`);
-  const file = v.files.get(sid) ?? notFound(`インプットがない: ${sid}（まとまりの中のインプットは <まとまり>/<短い名前>）`);
+  if (!n) fail(`point to an insight as <source ID>#<n> (e.g. conf/talk1#1): ${ref}`);
+  const file = v.files.get(sid) ?? notFound(`no such source: ${sid} (a source inside a collection is <collection>/<short name>)`);
   editNote(tx, file, (fm) => {
     const list = (fm.insights as Fm[] | undefined) ?? [];
-    const it = list.find((x) => String(x.n) === n) ?? notFound(`知見がない: ${ref}`);
+    const it = list.find((x) => String(x.n) === n) ?? notFound(`no such insight: ${ref}`);
     fn(it, list);
     fm.insights = list;
   });
@@ -46,12 +46,12 @@ export const ops = {
   link(tx: Tx, v: Root, later: string, earlier: string, link: { kind?: string; reason?: string } | null) {
     if (v.sourceOf.has(later) && v.sourceOf.has(earlier)) return ops.linkSources(tx, v, earlier, later, link);
     const k = kindOf(v, later);
-    if (k !== kindOf(v, earlier) || (k !== 'problem' && k !== 'action')) fail(`課題どうし、アクションどうし、インプットどうしをつなぐ（渡された ID: ${earlier} と ${later}。ないものは chiken show で確かめる）`);
-    if (later === earlier) fail('同じものどうしはつなげない');
+    if (k !== kindOf(v, earlier) || (k !== 'problem' && k !== 'action')) fail(`link problems to problems, actions to actions, or sources to sources (got ${earlier} and ${later}; check that they exist with chiken show)`);
+    if (later === earlier) fail('cannot link an item to itself');
     const field = k === 'problem' ? 'before' : 'needs';
     editFm(tx, v, later, (fm) => {
       const xs = ((fm[field] as Link[] | undefined) ?? []).filter((x) => x.id !== earlier);
-      if (link) xs.push({ id: earlier, kind: link.kind ?? 'pre', reason: link.reason ?? fail('つなぐ理由（reason）が要る') });
+      if (link) xs.push({ id: earlier, kind: link.kind ?? 'pre', reason: link.reason ?? fail('a reason is required to link') });
       fm[field] = xs;
     });
     return { from: earlier, to: later, field };
@@ -59,9 +59,9 @@ export const ops = {
   // インプットどうしのつながり（ADR-0018）。refer は参照している側（from）の refs に書く。same は向きを持たず、from の側に書く。
   // 外すときは、どちらの側に書いてあっても外す
   linkSources(tx: Tx, v: Root, from: string, to: string, link: { kind?: string; reason?: string } | null) {
-    if (from === to) fail('同じものどうしはつなげない');
+    if (from === to) fail('cannot link an item to itself');
     const kind = link?.kind ?? 'refer';
-    if (link && kind !== 'refer' && kind !== 'same') fail(`インプットどうしのつながりの種類: refer（参照している）・same（同じ話題）: ${kind}`);
+    if (link && kind !== 'refer' && kind !== 'same') fail(`a link between sources is refer (one refers to the other) or same (same topic): ${kind}`);
     type Ref = { id: string; kind: string; reason?: string };
     const drop = (owner: string, other: string, kinds: string[]) => {
       const file = v.files.get(owner)!;
@@ -100,21 +100,21 @@ export const ops = {
   set(tx: Tx, v: Root, id: string, field: string, value: string | string[] | undefined) {
     // 変えられる項目は種類ごとに決める（課題に kind を書くような誤りを入れない）
     const k = v.collections.some((c) => c.id === id) ? 'collection' : kindOf(v, id);
-    if (!k) notFound(`見つからない: ${id}`);
-    if (k === 'insight') fail(`知見の項目は insight set で変える: ${id}`);
-    if (k === 'collection') fail(`${id}（まとまり）は set で変えられない。ファイルを直接直す`);
+    if (!k) notFound(`not found: ${id}`);
+    if (k === 'insight') fail(`change insight fields with insight set: ${id}`);
+    if (k === 'collection') fail(`${id} is a collection and set cannot change it; edit its file directly`);
     const kk = k as 'problem' | 'action' | 'source';
-    if (!settable(kk, field)) fail(`${id} で変えられる項目: ${SETTABLE[kk].join(', ')}（文章は本文で直す。知見と課題は tag）`);
+    if (!settable(kk, field)) fail(`fields you can set on ${id}: ${SETTABLE[kk].join(', ')} (edit text in the body; link insights to problems with tag)`);
     const bad = fieldError(kk, field, value);
     if (bad) fail(bad);
-    if (field === 'action' && value && !v.map.actions.some((x) => x.id === value)) notFound(`アクションがない: ${value}`, String(value));
+    if (field === 'action' && value && !v.map.actions.some((x) => x.id === value)) notFound(`no such action: ${value}`, String(value));
     editFm(tx, v, id, (fm) => { fm[field] = Array.isArray(value) ? (value.length ? value : undefined) : value || undefined; });
     return { id, field, value };
   },
   // 知見の項目を変える（kind・author・verify・groups・text・who）。groups はカンマ区切り
   setInsight(tx: Tx, v: Root, ref: string, field: string, value: string | undefined) {
-    if (!settable('insight', field)) fail(`知見で変えられる項目: ${SETTABLE.insight.join(', ')}`);
-    if (field === 'text' && !value) fail('知見の文は空にできない');
+    if (!settable('insight', field)) fail(`fields you can set on an insight: ${SETTABLE.insight.join(', ')}`);
+    if (field === 'text' && !value) fail('the insight text cannot be empty');
     const v2 = isList('insight', field) ? (value ?? '').split(',').map((x) => x.trim()).filter(Boolean) : value;
     const bad = fieldError('insight', field, v2);
     if (bad) fail(bad);
@@ -122,7 +122,7 @@ export const ops = {
     return { id: ref, field, value };
   },
   newProblem(tx: Tx, v: Root, a: { name: string; area: string; now: string[]; why?: string; origin?: string }) {
-    if (!a.now.length) fail('今の状態（now）が要る');
+    if (!a.now.length) fail('the current state (now) is required');
     const id = nextId(v, 'P');
     const file = path.join(v.root, LAYOUT.problems, `${id} ${safeName(a.name)}.md`);
     const H = headingsOf(v.config);
@@ -141,32 +141,32 @@ export const ops = {
   // 試した結果は、メモの記録（--type record）に --action を付けて残す（ADR-0015）
   addSource(tx: Tx, v: Root, a: { medium: string; title: string; id: string; collection?: string; type?: string; taken?: string; at?: string; takenAt?: string; file?: string; url?: string; org?: string; who?: string; action?: string }) {
     const media = v.map.vocab.medium.map((e) => e.id);
-    if (!media.includes(a.medium)) fail(`媒体の値: ${media.join(', ')}（足すなら chiken.yaml の vocab.medium）`);
+    if (!media.includes(a.medium)) fail(`medium must be one of: ${media.join(', ')} (to add one, use vocab.medium in chiken.yaml)`);
     const note = baseOf(v.map.vocab.medium, a.medium) === 'note';
-    if (!note && !a.taken) fail(`--taken が要る（${Object.keys(TAKEN).join(', ')}）`);
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id は英小文字と数字とハイフン: ${a.id}`);
-    if (a.action && (!note || a.type !== 'record')) fail('--action はメモの記録（source add note --type record）に付ける');
-    if (a.action && !v.map.actions.some((x) => x.id === a.action)) notFound(`アクションがない: ${a.action}`);
+    if (!note && !a.taken) fail(`--taken is required (${Object.keys(TAKEN).join(', ')})`);
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id takes lowercase letters, digits and hyphens: ${a.id}`);
+    if (a.action && (!note || a.type !== 'record')) fail('--action goes on a record note (source add note --type record)');
+    if (a.action && !v.map.actions.some((x) => x.id === a.action)) notFound(`no such action: ${a.action}`);
     for (const [f, x] of [['taken', a.taken], ['at', a.at], ['taken_at', a.takenAt]] as const) { const bad = fieldError('source', f, x); if (bad) fail(bad); }
     let file: string;
     let id: string;
     const name = `${safeName(a.file ?? a.title)}.md`;
     if (a.collection) {
-      const b = v.collections.find((x) => x.id === a.collection) ?? notFound(`まとまりがない: ${a.collection}（使えるまとまり: ${v.collections.map((x) => x.id).join(', ') || 'なし'}）`);
-      if (a.at?.includes('T') && b.dates?.length && !b.dates.includes(a.at.slice(0, 10))) fail(`${b.id} の dates に ${a.at.slice(0, 10)} がない（_index.md の dates: ${b.dates.join(', ')}）`);
+      const b = v.collections.find((x) => x.id === a.collection) ?? notFound(`no such collection: ${a.collection} (collections: ${v.collections.map((x) => x.id).join(', ') || 'none'})`);
+      if (a.at?.includes('T') && b.dates?.length && !b.dates.includes(a.at.slice(0, 10))) fail(`${a.at.slice(0, 10)} is not in the dates of ${b.id} (dates in _index.md: ${b.dates.join(', ')})`);
       id = `${b.id}/${a.id}`;
       file = path.join(v.root, b.dir, note ? 'notes' : '', name);
     } else {
       id = a.id;
       file = path.join(v.root, LAYOUT.sources, 'items', (a.at ?? today()).slice(0, 4), name);
     }
-    if (v.sourceOf.has(id)) fail(`インプットの ID が重なる: ${id}`, 'exists');
-    if (fs.existsSync(file)) fail(`ファイルがすでにある: ${file}`, 'exists');
+    if (v.sourceOf.has(id)) fail(`duplicate source ID: ${id}`, 'exists');
+    if (fs.existsSync(file)) fail(`file already exists: ${file}`, 'exists');
     tx.writeRaw(file, newMd({ id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, taken_at: a.takenAt, url: a.url, action: a.action }, `# ${a.title}\n`));
     return { id, file: path.relative(v.root, file) };
   },
   addInsight(tx: Tx, v: Root, sid: string, a: { text: string; kind: string; author: string; who?: string; problems?: string[]; verify?: string }) {
-    const file = v.files.get(sid) ?? notFound(`インプットがない: ${sid}`);
+    const file = v.files.get(sid) ?? notFound(`no such source: ${sid}`);
     let n = 0;
     editNote(tx, file, (fm) => {
       const list = (fm.insights as Fm[] | undefined) ?? [];
@@ -180,13 +180,13 @@ export const ops = {
   // origin: self の名前は本人の言葉なので、force を付けたときだけ変える
   rename(tx: Tx, v: Root, id: string, name: string, force = false) {
     const k = kindOf(v, id);
-    if (k !== 'problem' && k !== 'action') fail('名前を変えられるのは課題とアクション');
+    if (k !== 'problem' && k !== 'action') fail('only problems and actions can be renamed');
     const item = k === 'problem' ? v.map.problems.find((p) => p.id === id)! : v.map.actions.find((a) => a.id === id)!;
-    if (item.origin === 'self' && !force) fail(`${id} は本人が付けた名前（origin: self）。変えるなら force を付ける`);
+    if (item.origin === 'self' && !force) fail(`${id} was named by its owner (origin: self); add force to rename it`);
     const file = v.files.get(id)!;
-    if (!/^#\s+.+$/m.test(readMd(tx, file).body)) fail(`${id} の本文に見出しがない`);
+    if (!/^#\s+.+$/m.test(readMd(tx, file).body)) fail(`${id} has no heading in its body`);
     const to = path.join(path.dirname(file), `${id} ${safeName(name)}.md`);
-    if (to !== file && fs.existsSync(to)) fail(`ファイルがすでにある: ${to}`);
+    if (to !== file && fs.existsSync(to)) fail(`file already exists: ${to}`);
     editNote(tx, file, (fm) => { fm.updated = today(); }, { body: (b) => b.replace(/^#\s+.+$/m, `# ${name}`), to });
     // wiki リンクは linkBase からの相対パスで書いてある
     const base = linkRoot(v.root, v.config);
@@ -206,9 +206,9 @@ export const ops = {
   },
   // 同じインプットの中で重なる知見を 1 件にまとめる。drop の課題を keep に足し、drop を根拠にしていたアクションを keep に付け替えて、drop を消す
   merge(tx: Tx, v: Root, keep: string, drop: string) {
-    if (keep === drop) fail('残す知見と消す知見が同じ');
-    if (keep.split('#')[0] !== drop.split('#')[0]) fail('まとめられるのは同じインプットの知見だけ');
-    const d = v.map.insights.find((i) => i.id === drop) ?? notFound(`知見がない: ${drop}`);
+    if (keep === drop) fail('the insight to keep and the insight to drop are the same');
+    if (keep.split('#')[0] !== drop.split('#')[0]) fail('only insights of the same source can be merged');
+    const d = v.map.insights.find((i) => i.id === drop) ?? notFound(`no such insight: ${drop}`);
     ops.tag(tx, v, keep, d.problems);
     for (const a of v.map.actions.filter((x) => x.basis?.includes(drop))) {
       editFm(tx, v, a.id, (fm) => { fm.basis = [...new Set(((fm.basis as string[]) ?? []).map((x) => (x === drop ? keep : x)))]; });
@@ -223,7 +223,7 @@ export const ops = {
     const touchedIds: string[] = [];
     if (k === 'problem') {
       const owners = m.actions.filter((a) => a.problem === id).map((a) => a.id);
-      if (owners.length) fail(`${id} を主な課題にしているアクションがある: ${owners.join(' ')}（先に付け替えるか消す）`);
+      if (owners.length) fail(`${id} is the main problem of actions: ${owners.join(' ')} (move them to another problem or remove them first)`);
       for (const p of m.problemLinks.filter((l) => l.up === id)) { editFm(tx, v, p.down, (fm) => { fm.before = ((fm.before as Link[]) ?? []).filter((x) => x.id !== id); }); touchedIds.push(p.down); }
       for (const a of m.actions.filter((x) => x.also?.includes(id))) { editFm(tx, v, a.id, (fm) => { fm.also = ((fm.also as string[]) ?? []).filter((x) => x !== id); }); touchedIds.push(a.id); }
       for (const i of m.insights.filter((x) => x.problems.includes(id))) { ops.tag(tx, v, i.id, [], [id]); touchedIds.push(i.id); }
@@ -234,33 +234,33 @@ export const ops = {
     } else if (k === 'insight') {
       for (const a of m.actions.filter((x) => x.basis?.includes(id))) { editFm(tx, v, a.id, (fm) => { fm.basis = ((fm.basis as string[]) ?? []).filter((x) => x !== id); }); touchedIds.push(a.id); }
       editInsight(tx, v, id, (it, list) => { list.splice(list.indexOf(it), 1); });
-    } else fail(`消せるのは課題・アクション・知見: ${id}`);
+    } else fail(`only problems, actions and insights can be removed: ${id}`);
     return { id, kind: k, touched: touchedIds };
   },
   // まとまりを足す。sources/<種類のフォルダ>/<フォルダ>/_index.md を作る。イベントのフォルダは「YYYY-MM 名前」
   addCollection(tx: Tx, v: Root, a: { id: string; name: string; kind: string; type?: string; dates?: string[]; dir?: string; url?: string }) {
-    if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id は英小文字と数字とハイフン: ${a.id}`);
-    if (v.collections.some((c) => c.id === a.id)) fail(`まとまりの ID が重なる: ${a.id}`, 'exists');
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id takes lowercase letters, digits and hyphens: ${a.id}`);
+    if (v.collections.some((c) => c.id === a.id)) fail(`duplicate collection ID: ${a.id}`, 'exists');
     const kinds = v.map.vocab.collection.map((e) => e.id);
-    if (!kinds.includes(a.kind)) fail(`まとまりの種類: ${kinds.join(', ')}（足すなら chiken.yaml の vocab.collection）`);
-    for (const d of a.dates ?? []) if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) fail(`--dates は YYYY-MM-DD をカンマ区切り: ${d}`);
+    if (!kinds.includes(a.kind)) fail(`collection kind must be one of: ${kinds.join(', ')} (to add one, use vocab.collection in chiken.yaml)`);
+    for (const d of a.dates ?? []) if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(d))) fail(`--dates takes comma-separated YYYY-MM-DD: ${d}`);
     const base = baseOf(v.map.vocab.collection, a.kind);
     const folder = ({ event: 'events', series: 'series', book: 'books' } as Record<string, string>)[base ?? ''] ?? 'collections';
     const dates = a.dates?.length ? [...a.dates].sort() : undefined;
     const dir = safeName(a.dir ?? (base === 'event' && dates ? `${dates[0].slice(0, 7)} ${a.name}` : a.name));
     const file = path.join(v.root, LAYOUT.sources, folder, dir, '_index.md');
-    if (fs.existsSync(file)) fail(`ファイルがすでにある: ${file}`, 'exists');
+    if (fs.existsSync(file)) fail(`file already exists: ${file}`, 'exists');
     tx.writeRaw(file, newMd({ id: a.id, kind: a.kind, type: a.type, name: a.name, dates, url: a.url }, `# ${a.name}\n`));
     return { id: a.id, file: path.relative(v.root, file) };
   },
   // 領域を足す。areas.md の areas の最後に置く（並びの順が画面の並びと色の順になる）。コメントと書き方は残す
   addArea(tx: Tx, v: Root, a: { id: string; name: string; sum: string; context?: string }) {
-    if (!/^[a-z]+$/.test(a.id)) fail(`--id は英小文字だけ: ${a.id}`);
-    if (v.map.problemAreas.some((x) => x.id === a.id)) fail(`領域の ID が重なる: ${a.id}`, 'exists');
-    if (a.context && !v.map.contexts.some((c) => c.id === a.context)) notFound(`コンテキストがない: ${a.context}（areas.md の contexts: ${v.map.contexts.map((c) => c.id).join(', ') || 'なし'}）`, a.context);
+    if (!/^[a-z]+$/.test(a.id)) fail(`--id takes lowercase letters only: ${a.id}`);
+    if (v.map.problemAreas.some((x) => x.id === a.id)) fail(`duplicate area ID: ${a.id}`, 'exists');
+    if (a.context && !v.map.contexts.some((c) => c.id === a.context)) notFound(`no such context: ${a.context} (contexts in areas.md: ${v.map.contexts.map((c) => c.id).join(', ') || 'none'})`, a.context);
     const file = path.join(v.root, LAYOUT.areas);
     editFmDoc(tx, file, (doc) => {
-      const areas = doc.get('areas') as { add: (x: unknown) => void } | undefined ?? fail(`${LAYOUT.areas} に areas がない`);
+      const areas = doc.get('areas') as { add: (x: unknown) => void } | undefined ?? fail(`${LAYOUT.areas} has no areas`);
       areas.add(doc.createNode({ id: a.id, name: a.name, ...(a.context ? { context: a.context } : {}), sum: a.sum }));
     });
     return { id: a.id, file: LAYOUT.areas };
@@ -299,8 +299,8 @@ export const ops = {
   },
   // インプットを消す。そのノートの知見を指しているところも外す
   rmSource(tx: Tx, v: Root, id: string) {
-    const file = v.files.get(id) ?? notFound(`インプットがない: ${id}`, id);
-    if (!v.sourceOf.has(id)) fail(`${id} はインプットではない`);
+    const file = v.files.get(id) ?? notFound(`no such source: ${id}`, id);
+    if (!v.sourceOf.has(id)) fail(`${id} is not a source`);
     const touched = ops.retargetSource(tx, v, id, null);
     tx.remove(file);
     return { id, touched };
@@ -308,22 +308,22 @@ export const ops = {
   // インプットの ID を変える。<まとまり>/<短い名前> にするとそのまとまりのフォルダへ、短い名前だけにすると items/<年>/ へ移す。
   // 知見の番号はそのままで、指しているところ（<ID>#<n>）を付け替える
   mvSource(tx: Tx, v: Root, id: string, to: string) {
-    const file = v.files.get(id) ?? notFound(`インプットがない: ${id}`, id);
-    if (!v.sourceOf.has(id)) fail(`${id} はインプットではない`);
-    if (!/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?$/.test(to)) fail(`新しい ID は <短い名前> か <まとまり>/<短い名前>（英小文字・数字・ハイフン）: ${to}`);
+    const file = v.files.get(id) ?? notFound(`no such source: ${id}`, id);
+    if (!v.sourceOf.has(id)) fail(`${id} is not a source`);
+    if (!/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?$/.test(to)) fail(`the new ID is <short name> or <collection>/<short name> (lowercase letters, digits and hyphens): ${to}`);
     if (to === id) return { id, to, file: path.relative(v.root, file), touched: [] as string[] };
-    if (v.sourceOf.has(to)) fail(`インプットの ID が重なる: ${to}`, 'exists');
+    if (v.sourceOf.has(to)) fail(`duplicate source ID: ${to}`, 'exists');
     const { fm } = readMd(tx, file);
     const note = baseOf(v.map.vocab.medium, String(fm.medium ?? 'article')) === 'note';
     const cid = to.includes('/') ? to.split('/')[0] : null;
     let dest: string;
     if (cid) {
-      const c = v.collections.find((x) => x.id === cid) ?? notFound(`まとまりがない: ${cid}`, cid);
+      const c = v.collections.find((x) => x.id === cid) ?? notFound(`no such collection: ${cid}`, cid);
       dest = path.join(v.root, c.dir, note ? 'notes' : '', path.basename(file));
     } else {
       dest = path.join(v.root, LAYOUT.sources, 'items', String(fm.at ?? new Date().toISOString()).slice(0, 4), path.basename(file));
     }
-    if (dest !== file && fs.existsSync(dest)) fail(`ファイルがすでにある: ${dest}`, 'exists');
+    if (dest !== file && fs.existsSync(dest)) fail(`file already exists: ${dest}`, 'exists');
     editNote(tx, file, (f) => { f.id = to; }, { to: dest });
     const touched = ops.retargetSource(tx, v, id, to);
     return { id, to, file: path.relative(v.root, dest), touched };

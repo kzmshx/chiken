@@ -18,7 +18,7 @@ const STEPS: Step[] = [
   {
     from: 0,
     to: 1,
-    title: '版を書き、share: self を groups: [private] に、chiken.yaml の org と audience を rules と exclude に移す',
+    title: 'write the format, move share: self to groups: [private], and move org and audience in chiken.yaml to rules and exclude',
     run(tx, root) {
       const done: string[] = [];
       const rel = (f: string) => path.relative(root, f);
@@ -32,7 +32,7 @@ const STEPS: Step[] = [
         delete rules.subtitle;
         doc.setIn(['rules', 'team'], { ...rules, drop: ['自分', ...((rules.drop as string[]) ?? [])] });
         doc.delete('org');
-        done.push(`${LAYOUT.config}: org を rules.team に移した（以前の組織向けと同じく「自分」を含む文を外す drop を足した）`);
+        done.push(`${LAYOUT.config}: moved org to rules.team (added a drop for sentences with "自分", as the old org audience did)`);
       }
       const exps = doc.get('exports') as YAML.YAMLSeq | undefined;
       for (const e of exps?.items ?? []) {
@@ -41,14 +41,14 @@ const STEPS: Step[] = [
         if (aud === undefined) continue;
         em.delete('audience');
         if (aud === 'org') { em.set('exclude', ['private']); em.set('rules', 'team'); }
-        done.push(`${LAYOUT.config}: エクスポート ${em.get('name')} の audience: ${aud} を外した${aud === 'org' ? '（exclude: [private] と rules: team にした）' : ''}`);
+        done.push(`${LAYOUT.config}: removed audience: ${aud} from export ${em.get('name')}${aud === 'org' ? ' (set exclude: [private] and rules: team)' : ''}`);
       }
       doc.set('format', 1);
       const items = (doc.contents as YAML.YAMLMap).items;
       const fi = items.findIndex((p) => keyOf(p) === 'format');
       if (fi > 0) items.unshift(items.splice(fi, 1)[0]);
       tx.writeRaw(cfgFile, yamlText(doc));
-      done.push(`${LAYOUT.config}: format: 1 を書いた`);
+      done.push(`${LAYOUT.config}: wrote format: 1`);
       // share: self → groups: [private]
       const toGroups = (o: Record<string, unknown>) => {
         if (o.share === undefined) return false;
@@ -62,7 +62,7 @@ const STEPS: Step[] = [
           for (const i of (fm.insights as Record<string, unknown>[] | undefined) ?? []) c = toGroups(i) || c;
           return c;
         });
-        if (changed) done.push(`${rel(f)}: share を groups に移した`);
+        if (changed) done.push(`${rel(f)}: moved share to groups`);
       }
       return done;
     },
@@ -70,12 +70,12 @@ const STEPS: Step[] = [
   {
     from: 1,
     to: 2,
-    title: '日時を at にまとめ（インプットの day・time・date と、まとまりの days）、課題の session を found にする（ADR-0016）',
+    title: 'merge dates and times into at (day, time and date of sources, days of collections) and rename session of problems to found (ADR-0016)',
     run(tx, root, o) {
       const done: string[] = [];
       const rel = (f: string) => path.relative(root, f);
       const pad = (n: number) => String(n).padStart(2, '0');
-      if (o.offset && !/^([+-]\d{2}:\d{2}|Z)$/.test(o.offset)) throw new Error(`--offset は +09:00 の形: ${o.offset}`);
+      if (o.offset && !/^([+-]\d{2}:\d{2}|Z)$/.test(o.offset)) throw new Error(`--offset takes the form +09:00: ${o.offset}`);
       const offsets = new Set<string>();
       // 時差: --offset か、手元の時計のその日時の時差（夏時間でも合うように、日時ごとに求める）
       const offsetAt = (date: string, time: string) => {
@@ -87,7 +87,7 @@ const STEPS: Step[] = [
       const doc = YAML.parseDocument(tx.read(cfgFile));
       doc.set('format', 2);
       tx.writeRaw(cfgFile, yamlText(doc));
-      done.push(`${LAYOUT.config}: format: 2 を書いた`);
+      done.push(`${LAYOUT.config}: wrote format: 2`);
       // まとまり: days（何日目 → 日付）は dates にまとめる。インプットの移し替えに使うので、先に読んでおく
       const days = new Map<string, Record<string, string>>();
       const index = mdFiles(path.join(root, LAYOUT.sources)).filter((f) => path.basename(f) === '_index.md');
@@ -100,7 +100,7 @@ const STEPS: Step[] = [
           if (!d) return false;
           fm.dates = [...new Set([...(ds ?? []), ...Object.values(d).map(String)])].sort();
           delete fm.days;
-          done.push(`${rel(f)}: days を dates にまとめた`);
+          done.push(`${rel(f)}: merged days into dates`);
           return true;
         });
       }
@@ -113,7 +113,7 @@ const STEPS: Step[] = [
           const date = fm.day !== undefined && dir ? days.get(dir)![String(fm.day)] : fm.date !== undefined ? String(fm.date) : undefined;
           const tm = fm.time !== undefined ? /^(\d{1,2}):(\d{2})$/.exec(String(fm.time)) : null;
           if (!date || (fm.time !== undefined && !tm)) {
-            done.push(`${rel(f)}: 日時を移せなかった（day: ${fm.day ?? 'なし'}、time: ${fm.time ?? 'なし'}、date: ${fm.date ?? 'なし'}）。at を手で書く`);
+            done.push(`${rel(f)}: could not move the date (day: ${fm.day ?? 'none'}, time: ${fm.time ?? 'none'}, date: ${fm.date ?? 'none'}); write at by hand`);
             return false;
           }
           const hhmm = tm ? `${pad(Number(tm[1]))}:${tm[2]}` : undefined;
@@ -133,11 +133,11 @@ const STEPS: Step[] = [
           if (fm.session === undefined) return false;
           fm.found = fm.session;
           delete fm.session;
-          done.push(`${rel(f)}: session を found にした`);
+          done.push(`${rel(f)}: renamed session to found`);
           return true;
         });
       }
-      if (offsets.size) done.splice(1, 0, `時刻に付けた時差: ${[...offsets].join(', ')}（${o.offset ? '--offset' : '手元の時計。違うなら --offset +09:00 のように渡す'}）`);
+      if (offsets.size) done.splice(1, 0, `time zone offset added to times: ${[...offsets].join(', ')} (${o.offset ? 'from --offset' : 'from the local clock; if wrong, pass --offset +09:00 or similar'})`);
       return done;
     },
   },
@@ -145,7 +145,7 @@ const STEPS: Step[] = [
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {
   const from = formatOf(YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')));
-  if (from > CURRENT_FORMAT) throw new Error(`このデータフォルダの形式（${from}）は、この chiken（形式 ${CURRENT_FORMAT}）より新しい。chiken を上げる`);
+  if (from > CURRENT_FORMAT) throw new Error(`this data folder has format ${from}, newer than this chiken reads (format ${CURRENT_FORMAT}); upgrade chiken`);
   const changes: string[] = [];
   let v = from;
   for (const s of STEPS) if (s.from === v) { changes.push(`# ${s.from} → ${s.to}: ${s.title}`, ...s.run(tx, root, o)); v = s.to; }
