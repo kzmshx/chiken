@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/kzmshx/chiken/compare/v0.4.0...v0.5.0) (2026-12-01)
+
+
+### Features
+
+* let chiken init complete the scaffold of an existing data folder ([#52](https://github.com/kzmshx/chiken/issues/52)) ([745b5cc](https://github.com/kzmshx/chiken/commit/745b5cc473060be8fe0966df8ba808863e0fb532))
+
+
+### Bug Fixes
+
+* make dry-run, build --json and release behave as documented ([#53](https://github.com/kzmshx/chiken/issues/53)) ([25ece77](https://github.com/kzmshx/chiken/commit/25ece779c428e0679f274e1517c26b3e393f4e8f))
+
 ## [0.4.0](https://github.com/kzmshx/chiken/compare/v0.3.0...v0.4.0) (2026-12-01)
 
 
