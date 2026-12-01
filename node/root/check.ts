@@ -3,6 +3,7 @@
 import { headingsOf, readRoot, type Root } from './read';
 import { schemaFindings } from './validate';
 import { CURRENT_FORMAT, formatOf } from './format';
+import { hasAgentsLead } from './init';
 
 // code は英語の安定した名前（JSON の約束。ADR-0017）。msg は人が読む文で、変わりうる
 export interface Finding { level: 'error' | 'warn'; code: string; msg: string; id?: string }
@@ -19,6 +20,8 @@ export function check(v: Root): Finding[] {
   const fmt = formatOf(v.config);
   // 古い形式のまま読むと、日時やセッションを読み違える。移すまでは書き出さない
   if (fmt < CURRENT_FORMAT) err('format_outdated', `データフォルダの形式の版が古い（${fmt}、今は ${CURRENT_FORMAT}）。chiken migrate --dry-run で変わるものを見て、chiken migrate で移す`);
+  // AI の道具が手順（chiken agents）へ辿れるか。0.3.0 より前に作ったデータフォルダにはない
+  if (!hasAgentsLead(v.root)) warn('no_agents_md', 'AGENTS.md に chiken への導線がない（AI の道具が手順へ辿れない）。chiken init を流すと、ないものを置き、あるものには末尾に足す');
   // 読むときに見つけた誤り（知らない項目名、id のないノート、n のない知見など）
   for (const i of v.issues) (i.level === 'error' ? err : warn)(i.code, i.msg);
   // 値と形は、データの定義（schema/model.ts）で確かめる

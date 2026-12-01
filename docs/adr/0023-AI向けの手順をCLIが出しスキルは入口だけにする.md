@@ -30,7 +30,7 @@ ADR-0022 では、スキルが手順を持ち、`npx -y @kzmshx/chiken@<版>` �
     - Claude Code では、プラグインとして入る
     - ほかの AI の道具には、`chiken agents install` が `~/.agents/skills/chiken-<名前>/SKILL.md` に書く。Claude Code の置き場所には書かないので、プラグインの入口と並ばない。書いたものには印を付け、印のない同じ名前のスキルがあれば何も書かずに止める。`uninstall` は印のあるものだけを消す
     - CLI が見つからないときと、`chiken agents` のない古い CLI のときは、入れ方・上げ方を示して止まる。npx で代わりに動かさない
-- `chiken init` は、データフォルダに `AGENTS.md`（`chiken agents` を読め、の 1 行）と、それを読み込む `CLAUDE.md` を置く
+- `chiken init` は、データフォルダに `AGENTS.md`（`chiken agents` を読め、の 1 行）と、それを読み込む `CLAUDE.md` を置く。前からあるデータフォルダに流すと、雛形のうちないものだけを置き、あるものは書き換えない。`AGENTS.md`・`CLAUDE.md` がもとからあって導線がなければ、末尾に足す。導線がないと点検が知らせる。chiken はこの 2 つを読まないので、形式の版には入れない（版を上げると、どのデータフォルダも移し替えるまで書き出せなくなる）
 - スモークテストで、手順と入口に書いた命令とオプションが CLI のヘルプにあることを確かめる
 - CI で、スモークテストとパッケージを入れて試すジョブを、Linux・macOS・Windows で流す
 

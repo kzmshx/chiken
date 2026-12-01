@@ -617,13 +617,15 @@ const CMDS: Record<string, Cmd> = {
   },
   init: {
     usage: '[<フォルダ>] [--title …]',
-    about: '新しいデータフォルダの雛形を作る（chiken.yaml・areas.md・空のフォルダ・AI 向けの AGENTS.md と CLAUDE.md）',
+    about: 'データフォルダの雛形を置く（chiken.yaml・areas.md・空のフォルダ・AI 向けの AGENTS.md と CLAUDE.md）。前からあるデータフォルダでは、ないものだけを置く',
     flags: ['title'],
     max: 1,
     run: () => {
       const dir = path.resolve(args[0] ?? '.');
-      const made = initRoot(dir, flag('title'));
-      return out(`作った: ${dir}\n${made.map((f) => `  ${f}`).join('\n')}\n次は areas.md のコンテキストと領域を直し、chiken check を流す`, { dir, files: made });
+      const r = initRoot(dir, flag('title'));
+      const lines = [...r.made.map((f) => `  置いた: ${f}`), ...r.appended.map((f) => `  末尾に chiken への導線を足した: ${f}`)];
+      if (!r.created) return out(lines.length ? `前からあるデータフォルダ: ${dir}\n${lines.join('\n')}` : `前からあるデータフォルダ: ${dir}\n雛形はそろっている。置くものはない`, { dir, created: false, files: r.made, appended: r.appended });
+      return out(`作った: ${dir}\n${lines.join('\n')}\n次は areas.md のコンテキストと領域を直し、chiken check を流す`, { dir, created: true, files: r.made, appended: r.appended });
     },
   },
 };
