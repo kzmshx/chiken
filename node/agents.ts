@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { REPO } from './lib/paths';
 import { ChikenError } from './root/errors';
+import { splitMd } from './root/md';
 
 const GUIDES = path.join(REPO, 'agents');
 const ENTRIES = path.join(GUIDES, 'skills');
@@ -31,8 +32,8 @@ export function parseTargets(v: string | undefined): Target[] {
 }
 const version = () => (JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')) as { version: string }).version;
 const split = (md: string) => {
-  const m = /^---\n([\s\S]*?)\n---\n+/.exec(md.replace(/\r\n/g, '\n'));
-  return m ? { fm: m[1], body: md.replace(/\r\n/g, '\n').slice(m[0].length) } : { fm: '', body: md };
+  const { fm, body } = splitMd(md);
+  return { fm: fm ?? '', body: body.replace(/^\n+/, '') };
 };
 
 export function topics(): { name: string; about: string }[] {

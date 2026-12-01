@@ -7,6 +7,7 @@ import YAML from 'yaml';
 import { KEYS } from '../../schema/files';
 import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, SECTIONS, type Icon, type SectionKey } from '../../schema/vocab';
 import { CURRENT_FORMAT, formatOf } from './format';
+import { parseMd, type Fm } from './md';
 import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../src/types';
 
 export interface RootConfig {
@@ -89,7 +90,6 @@ export const LAYOUT = {
   exports: 'exports',
 } as const;
 
-type Fm = Record<string, unknown>;
 export interface Issue { level: 'error' | 'warn'; code: string; msg: string }
 
 // ファイルの種類ごとの項目名は schema/files.ts が持つ。ここにない項目は点検で知らせる。
@@ -120,17 +120,6 @@ export function unknownKeys(o: unknown, kind: keyof typeof KEYS, where: string, 
 }
 
 export const readMd = (file: string) => parseMd(fs.readFileSync(file, 'utf8'), file);
-// 中身から frontmatter と本文を分ける。書き換えの途中の中身（Tx.read）を読むときにも使う
-export function parseMd(raw: string, file: string): { fm: Fm; body: string } {
-  const text = raw.replace(/\r\n/g, '\n');
-  const m = /^---\n([\s\S]*?)\n---\n?/.exec(text);
-  if (!m) return { fm: {}, body: text };
-  try {
-    return { fm: (YAML.parse(m[1]) ?? {}) as Fm, body: text.slice(m[0].length) };
-  } catch (e) {
-    throw new Error(`${file}: frontmatter の YAML が読めない（git の競合の印が残っていないか）\n${(e as Error).message}`);
-  }
-}
 export const mdFiles = (dir: string): string[] => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.md')).map((f) => path.join(dir, f)) : []);
 const title = (body: string) => /^#\s+(.+)$/m.exec(body)?.[1].trim() ?? '';
 // 本文の「## 見出し」の下を取る。箇条なら行の配列、文章ならそのまま

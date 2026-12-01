@@ -5,28 +5,24 @@ import path from 'node:path';
 import { TAKEN } from '../../src/model/source';
 import { ACTION_STATUS, PROBLEM_STATUS } from '../../schema/vocab';
 import { At } from '../../schema/model';
-import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, parseMd, type Root } from './read';
+import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, type Root } from './read';
 import type { Tx } from './tx';
-import YAML from 'yaml';
-import { editFm as editFmKeep } from './fm';
+import { editFm as editNote, editFmDoc, newMd, parseMd, type Fm } from './md';
 
 import { fail, notFound } from './errors';
 const today = () => new Date().toISOString().slice(0, 10);
 // 同じ命令の中の前の書き換えが見えるよう、ディスクではなくトランザクションから読む（dry-run では書き換えがディスクに出ないため）
 const readMd = (tx: Tx, file: string) => parseMd(tx.read(file), file);
 
-type Fm = Record<string, unknown>;
 type Link = { id: string; kind: string; reason: string };
 export const safeName = (name: string) => name.replace(/[\\/:*?"<>|#^[\]]/g, '・').trim();
 export const kindOf = (v: Root, id: string) => (v.map.problems.some((p) => p.id === id) ? 'problem' : v.map.actions.some((a) => a.id === id) ? 'action' : v.map.insights.some((i) => i.id === id) ? 'insight' : v.sourceOf.has(id) ? 'source' : undefined);
 
+// ID で指したノートの frontmatter を直す。課題とアクションは updated を今日にする
 function editFm(tx: Tx, v: Root, id: string, fn: (fm: Fm) => void) {
   const file = v.files.get(id) ?? notFound(`見つからない: ${id}`);
-  const { fm, body } = readMd(tx, file);
-  fn(fm);
   const k = kindOf(v, id);
-  if (k === 'problem' || k === 'action') fm.updated = today();
-  tx.writeMd(file, fm, body);
+  editNote(tx, file, (fm) => { fn(fm); if (k === 'problem' || k === 'action') fm.updated = today(); });
   return file;
 }
 // 知見はインプットのノートの frontmatter の insights に並ぶ。ref は「インプットの ID#n」
@@ -34,12 +30,12 @@ function editInsight(tx: Tx, v: Root, ref: string, fn: (it: Fm, list: Fm[]) => v
   const [sid, n] = ref.split('#');
   if (!n) fail(`知見は <インプットの ID>#<n> で指す（例: conf/talk1#1）: ${ref}`);
   const file = v.files.get(sid) ?? notFound(`インプットがない: ${sid}（まとまりの中のインプットは <まとまり>/<短い名前>）`);
-  const { fm, body } = readMd(tx, file);
-  const list = (fm.insights as Fm[] | undefined) ?? [];
-  const it = list.find((x) => String(x.n) === n) ?? notFound(`知見がない: ${ref}`);
-  fn(it, list);
-  fm.insights = list;
-  tx.writeMd(file, fm, body);
+  editNote(tx, file, (fm) => {
+    const list = (fm.insights as Fm[] | undefined) ?? [];
+    const it = list.find((x) => String(x.n) === n) ?? notFound(`知見がない: ${ref}`);
+    fn(it, list);
+    fm.insights = list;
+  });
 }
 export function nextId(v: Root, prefix: 'P' | 'A'): string {
   const ids = (prefix === 'P' ? v.map.problems : v.map.actions).map((x) => Number(x.id.slice(1))).filter(Number.isFinite);
@@ -137,14 +133,14 @@ export const ops = {
     const id = nextId(v, 'P');
     const file = path.join(v.root, LAYOUT.problems, `${id} ${safeName(a.name)}.md`);
     const H = headingsOf(v.config);
-    tx.writeMd(file, { id, area: a.area, origin: a.origin ?? 'ai', updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`);
+    tx.writeRaw(file, newMd({ id, area: a.area, origin: a.origin ?? 'ai', updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`));
     return { id, file: path.relative(v.root, file) };
   },
   newAction(tx: Tx, v: Root, a: { name: string; problem: string; kind: string; also?: string[]; basis?: string[]; check?: string; done?: string; why?: string; origin?: string }) {
     const id = nextId(v, 'A');
     const file = path.join(v.root, LAYOUT.actions, `${id} ${safeName(a.name)}.md`);
     const H = headingsOf(v.config);
-    tx.writeMd(file, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, also: a.also, basis: a.basis, updated: today() }, `# ${a.name}\n\n## ${H.check}\n\n${a.check ?? ''}\n\n## ${H.done}\n\n${a.done ?? ''}\n\n## ${H.reason}\n\n${a.why ?? ''}\n`);
+    tx.writeRaw(file, newMd({ id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, also: a.also, basis: a.basis, updated: today() }, `# ${a.name}\n\n## ${H.check}\n\n${a.check ?? ''}\n\n## ${H.done}\n\n${a.done ?? ''}\n\n## ${H.reason}\n\n${a.why ?? ''}\n`));
     return { id, file: path.relative(v.root, file) };
   },
   // インプットのノートの枠を作る。まとまりの中なら <まとまり>/（メモは notes/）、まとまりのないインプットは items/<年>/ に置く
@@ -174,17 +170,18 @@ export const ops = {
     }
     if (v.sourceOf.has(id)) fail(`インプットの ID が重なる: ${id}`, 'exists');
     if (fs.existsSync(file)) fail(`ファイルがすでにある: ${file}`, 'exists');
-    tx.writeMd(file, { id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, taken_at: a.takenAt, url: a.url, action: a.action }, `# ${a.title}\n`);
+    tx.writeRaw(file, newMd({ id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, taken_at: a.takenAt, url: a.url, action: a.action }, `# ${a.title}\n`));
     return { id, file: path.relative(v.root, file) };
   },
   addInsight(tx: Tx, v: Root, sid: string, a: { text: string; kind: string; author: string; who?: string; problems?: string[]; verify?: string }) {
     const file = v.files.get(sid) ?? notFound(`インプットがない: ${sid}`);
-    const { fm, body } = readMd(tx, file);
-    const list = (fm.insights as Fm[] | undefined) ?? [];
-    const n = Math.max(0, ...list.map((x) => Number(x.n) || 0)) + 1;
-    list.push(Object.fromEntries(Object.entries({ n, ...a, problems: a.problems?.length ? a.problems : undefined }).filter(([, x]) => x !== undefined)));
-    fm.insights = list;
-    tx.writeMd(file, fm, body);
+    let n = 0;
+    editNote(tx, file, (fm) => {
+      const list = (fm.insights as Fm[] | undefined) ?? [];
+      n = Math.max(0, ...list.map((x) => Number(x.n) || 0)) + 1;
+      list.push(Object.fromEntries(Object.entries({ n, ...a, problems: a.problems?.length ? a.problems : undefined }).filter(([, x]) => x !== undefined)));
+      fm.insights = list;
+    });
     return { id: `${sid}#${n}` };
   },
   // 課題・アクションの名前を変える。本文の 1 行目の見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。ID は変えない。
@@ -195,13 +192,10 @@ export const ops = {
     const item = k === 'problem' ? v.map.problems.find((p) => p.id === id)! : v.map.actions.find((a) => a.id === id)!;
     if (item.origin === 'self' && !force) fail(`${id} は本人が付けた名前（origin: self）。変えるなら force を付ける`);
     const file = v.files.get(id)!;
-    const { fm, body } = readMd(tx, file);
-    if (!/^#\s+.+$/m.test(body)) fail(`${id} の本文に見出しがない`);
+    if (!/^#\s+.+$/m.test(readMd(tx, file).body)) fail(`${id} の本文に見出しがない`);
     const to = path.join(path.dirname(file), `${id} ${safeName(name)}.md`);
-    fm.updated = today();
-    const nextBody = body.replace(/^#\s+.+$/m, `# ${name}`);
-    if (to !== file) { if (fs.existsSync(to)) fail(`ファイルがすでにある: ${to}`); tx.remove(file); }
-    tx.writeMd(to, fm, nextBody);
+    if (to !== file && fs.existsSync(to)) fail(`ファイルがすでにある: ${to}`);
+    editNote(tx, file, (fm) => { fm.updated = today(); }, { body: (b) => b.replace(/^#\s+.+$/m, `# ${name}`), to });
     // wiki リンクは linkBase からの相対パスで書いてある
     const base = linkRoot(v.root, v.config);
     const oldRef = path.relative(base, file).replace(/\.md$/, '');
@@ -264,7 +258,7 @@ export const ops = {
     const dir = safeName(a.dir ?? (base === 'event' && dates ? `${dates[0].slice(0, 7)} ${a.name}` : a.name));
     const file = path.join(v.root, LAYOUT.sources, folder, dir, '_index.md');
     if (fs.existsSync(file)) fail(`ファイルがすでにある: ${file}`, 'exists');
-    tx.writeMd(file, { id: a.id, kind: a.kind, type: a.type, name: a.name, dates, url: a.url }, `# ${a.name}\n`);
+    tx.writeRaw(file, newMd({ id: a.id, kind: a.kind, type: a.type, name: a.name, dates, url: a.url }, `# ${a.name}\n`));
     return { id: a.id, file: path.relative(v.root, file) };
   },
   // 領域を足す。areas.md の areas の最後に置く（並びの順が画面の並びと色の順になる）。コメントと書き方は残す
@@ -273,12 +267,10 @@ export const ops = {
     if (v.map.problemAreas.some((x) => x.id === a.id)) fail(`領域の ID が重なる: ${a.id}`, 'exists');
     if (a.context && !v.map.contexts.some((c) => c.id === a.context)) notFound(`コンテキストがない: ${a.context}（areas.md の contexts: ${v.map.contexts.map((c) => c.id).join(', ') || 'なし'}）`, a.context);
     const file = path.join(v.root, LAYOUT.areas);
-    const text = tx.read(file).replace(/\r\n/g, '\n');
-    const m = /^---\n([\s\S]*?)\n---\n?/.exec(text) ?? fail(`${LAYOUT.areas} に frontmatter がない`);
-    const doc = YAML.parseDocument(m[1]);
-    const areas = doc.get('areas') as YAML.YAMLSeq;
-    areas.add(doc.createNode({ id: a.id, name: a.name, ...(a.context ? { context: a.context } : {}), sum: a.sum }));
-    tx.writeRaw(file, `---\n${doc.toString({ lineWidth: 0, flowCollectionPadding: false })}---\n${text.slice(m[0].length)}`);
+    editFmDoc(tx, file, (doc) => {
+      const areas = doc.get('areas') as { add: (x: unknown) => void } | undefined ?? fail(`${LAYOUT.areas} に areas がない`);
+      areas.add(doc.createNode({ id: a.id, name: a.name, ...(a.context ? { context: a.context } : {}), sum: a.sum }));
+    });
     return { id: a.id, file: LAYOUT.areas };
   },
   // インプットの ID を指しているところ（アクションの根拠、課題の気づいたインプット、まとまりのまとめ）を、to に付け替えるか外す
@@ -299,7 +291,7 @@ export const ops = {
     }
     for (const c of v.collections) {
       const file = v.files.get(c.id)!;
-      const hit = editFmKeep(tx, file, (fm) => {
+      const hit = editNote(tx, file, (fm) => {
         const themes = (fm.summary as { themes?: { items?: { sessions?: string[] }[] }[] } | undefined)?.themes ?? [];
         let changed = false;
         for (const t of themes) for (const it of t.items ?? []) {
@@ -329,7 +321,7 @@ export const ops = {
     if (!/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?$/.test(to)) fail(`新しい ID は <短い名前> か <まとまり>/<短い名前>（英小文字・数字・ハイフン）: ${to}`);
     if (to === id) return { id, to, file: path.relative(v.root, file), touched: [] as string[] };
     if (v.sourceOf.has(to)) fail(`インプットの ID が重なる: ${to}`, 'exists');
-    const { fm, body } = readMd(tx, file);
+    const { fm } = readMd(tx, file);
     const note = baseOf(v.map.vocab.medium, String(fm.medium ?? 'article')) === 'note';
     const cid = to.includes('/') ? to.split('/')[0] : null;
     let dest: string;
@@ -340,9 +332,7 @@ export const ops = {
       dest = path.join(v.root, LAYOUT.sources, 'items', String(fm.at ?? new Date().toISOString()).slice(0, 4), path.basename(file));
     }
     if (dest !== file && fs.existsSync(dest)) fail(`ファイルがすでにある: ${dest}`, 'exists');
-    fm.id = to;
-    if (dest !== file) tx.remove(file);
-    tx.writeMd(dest, fm, body);
+    editNote(tx, file, (f) => { f.id = to; }, { to: dest });
     const touched = ops.retargetSource(tx, v, id, to);
     return { id, to, file: path.relative(v.root, dest), touched };
   },

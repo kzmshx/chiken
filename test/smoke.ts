@@ -174,6 +174,24 @@ await step('dry-run の差分は、同じファイルを何度書き換える命
   fs.rmSync(d, { recursive: true, force: true });
 });
 
+await step('書き換えは、frontmatter のコメントと書き方を残し、変えた項目だけを書き直す', () => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-keep-'));
+  copyFixture('root', d);
+  const run = (...a: string[]) => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', d, ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
+  const pf = path.join(d, 'problems', fs.readdirSync(path.join(d, 'problems')).find((f) => f.startsWith('P01'))!);
+  fs.writeFileSync(pf, fs.readFileSync(pf, 'utf8').replace(/^id: P01$/m, 'id: P01 # 最初の課題'));
+  run('problem', 'set', 'P01', 'status', 'parked');
+  const after = fs.readFileSync(pf, 'utf8');
+  assert.match(after, /^id: P01 # 最初の課題$/m);
+  assert.match(after, /^status: parked$/m);
+  // 知見を足しても、ほかの知見の 1 行の書き方は変えない
+  const tf = path.join(d, 'sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md');
+  run('insight', 'add', 'conf/talk1', '--text', '足した知見', '--kind', 'fact', '--author', 'ai');
+  assert.match(fs.readFileSync(tf, 'utf8'), /^title: 画面を 1 つずつ移す$/m);
+  assert.match(fs.readFileSync(tf, 'utf8'), /^points: \[画面ごとに移す, 切り替えはルーティング 1 行\]$/m);
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
 await step('まとまりのないインプットを足すと items/<年>/ に置く', () => {
   const r = json('source', 'add', 'video', '--id', 'video1', '--title', '動画の題', '--taken', 'watched', '--at', '2025-12-01', '--url', 'https://example.com/v');
   assert.equal(r.file, path.join('sources', 'items', '2025', '動画の題.md'));

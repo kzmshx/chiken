@@ -8,7 +8,7 @@ import YAML from 'yaml';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { LAYOUT, mdFiles } from './read';
 import type { Tx } from './tx';
-import { editFm, keyOf } from './fm';
+import { editFm, keyOf, yamlText } from './md';
 
 
 export interface MigrateOptions { offset?: string } // 時刻に付ける時差（+09:00）。省くと手元の時計の時差
@@ -47,7 +47,7 @@ const STEPS: Step[] = [
       const items = (doc.contents as YAML.YAMLMap).items;
       const fi = items.findIndex((p) => keyOf(p) === 'format');
       if (fi > 0) items.unshift(items.splice(fi, 1)[0]);
-      tx.writeRaw(cfgFile, doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
+      tx.writeRaw(cfgFile, yamlText(doc));
       done.push(`${LAYOUT.config}: format: 1 を書いた`);
       // share: self → groups: [private]
       const toGroups = (o: Record<string, unknown>) => {
@@ -86,7 +86,7 @@ const STEPS: Step[] = [
       const cfgFile = path.join(root, LAYOUT.config);
       const doc = YAML.parseDocument(tx.read(cfgFile));
       doc.set('format', 2);
-      tx.writeRaw(cfgFile, doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
+      tx.writeRaw(cfgFile, yamlText(doc));
       done.push(`${LAYOUT.config}: format: 2 を書いた`);
       // まとまり: days（何日目 → 日付）は dates にまとめる。インプットの移し替えに使うので、先に読んでおく
       const days = new Map<string, Record<string, string>>();
