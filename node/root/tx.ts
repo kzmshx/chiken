@@ -4,17 +4,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import YAML from 'yaml';
 import { runCheck, type CheckResult } from './check';
 import { readRoot, type Root } from './read';
 import { ChikenError } from './errors';
-
-// 短い文字列や数だけの並びは 1 行に書く
-export function toYaml(o: unknown): string {
-  const doc = new YAML.Document(o);
-  YAML.visit(doc, { Seq(_, node) { if (node.items.every((x) => YAML.isScalar(x) && String(x.value).length <= 32)) node.flow = true; } });
-  return doc.toString({ lineWidth: 0, flowCollectionPadding: false });
-}
 
 export class Tx {
   readonly stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -47,11 +39,7 @@ export class Tx {
     fs.copyFileSync(file, to);
     this.saved.push({ file, copy: to });
   }
-  writeMd(file: string, fm: Record<string, unknown>, body: string) {
-    const clean = Object.fromEntries(Object.entries(fm).filter(([, v]) => v !== undefined && v !== null && !(Array.isArray(v) && !v.length)));
-    this.writeRaw(file, `---\n${toYaml(clean)}---\n\n${body.replace(/^\n+/, '').replace(/\s*$/, '\n')}`);
-  }
-  // 中身をそのまま書く（名前を変えたときの wiki リンクの張り替え、chiken.yaml の書き換え、writeMd の下）
+  // 中身をそのまま書く。ノートの frontmatter は md.ts が組み立てて、ここで書く
   writeRaw(file: string, text: string) {
     const cur = fs.existsSync(file) ? this.read(file) : null;
     // 今のファイルの改行が CRLF なら CRLF で書く。Windows で git が改行を CRLF にして取り出したファイルの、全行の改行を変えないため
