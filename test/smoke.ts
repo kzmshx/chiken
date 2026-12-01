@@ -91,9 +91,9 @@ await step('CLI は名詞と動詞の形で、JSON の封筒と終了コード�
   // 値はファイルの定義（schema/files.ts）で確かめ、書く前に止める
   const bo = exec('problem', 'set', 'P02', 'origin', 'someone');
   assert.equal(bo.status, 1);
-  assert.match(bo.err, /origin の値: self, ai/);
-  assert.match(exec('source', 'set', 'article1', 'at', '2026/01/01').err, /at の値が違う: 2026\/01\/01（YYYY-MM-DD/);
-  assert.match(exec('insight', 'set', 'article1#1', 'kind', 'rumor').err, /kind の値: fact, impression/);
+  assert.match(bo.err, /origin must be one of: self, ai/);
+  assert.match(exec('source', 'set', 'article1', 'at', '2026/01/01').err, /at has a wrong value: 2026\/01\/01 \(YYYY-MM-DD/);
+  assert.match(exec('insight', 'set', 'article1#1', 'kind', 'rumor').err, /kind must be one of: fact, impression/);
 });
 
 await step('apply は複数の書き換えを 1 回で流し、途中で失敗したらすべて戻す。dry-run は書かない', () => {
@@ -157,7 +157,7 @@ await step('輪になるつながりは止めて戻す', () => {
   const before = fs.readFileSync(file, 'utf8');
   const r = cli('link', '--from', 'P02', '--to', 'P01', '--kind', 'pre', '--reason', '輪');
   assert.equal(r.ok, false);
-  assert.match(r.out, /輪/);
+  assert.match(r.out, /cycle in/);
   assert.equal(fs.readFileSync(file, 'utf8'), before);
 });
 
@@ -266,7 +266,7 @@ await step('apply は作った ID を並べ、書き換えで増えた警告を�
   fs.writeFileSync(f, '["insight","add","conf/r1","--text","どこにも結ばない知見","--kind","fact","--author","ai"]\n');
   const r = cli('apply', f);
   assert.match(r.out, /insight add → conf\/r1#\d+/);
-  assert.match(r.out, /どの課題にも結ばれていない知見.*added by this change/);
+  assert.match(r.out, /insights not linked to any problem.*added by this change/);
   const env = JSON.parse(cli('--json', 'insight', 'add', 'conf/r1', '--text', 'もう 1 つ結ばない知見', '--kind', 'fact', '--author', 'ai').out);
   assert.ok(env.ok);
   assert.ok(env.check.findings.some((x: { code: string }) => x.code === 'loose_insights'));
@@ -373,7 +373,7 @@ await step('古い形式（版なし、share、org、audience、day・time・dat
   assert.ok(ws, 'show conf/ws');
   const n = path.join(conf, 'notes', '調べたこと.md');
   fs.writeFileSync(n, fs.readFileSync(n, 'utf8').replace('medium: note', 'medium: zine'));
-  assert.match(run('check'), /媒体 zine は値の一覧にない/);
+  assert.match(run('check'), /medium zine is not in the list of values/);
   run('build');
   const html = fs.readFileSync(path.join(old, 'exports', 'all-self.html'), 'utf8');
   assert.match(html, /ワークショップ/);
@@ -391,7 +391,7 @@ await step('本文の見出しの言葉を chiken.yaml の sections で変えら
   }
   const run = (...a: string[]) => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', d, ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
   const out = run('check');
-  assert.match(out, /見出し「Notes」は chiken が読まない/);
+  assert.match(out, /chiken does not read the heading "Notes"/);
   assert.match(out, /^0 errors/m);
   const made = JSON.parse(run('--json', 'problem', 'add', '--name', '英語の課題', '--area', 'arch', '--now', 'a', '--why', 'b', '--origin', 'self')).data;
   assert.match(fs.readFileSync(path.join(d, made.file), 'utf8'), /## Now\n\n- a\n\n## Why\n\nb/);
@@ -521,7 +521,7 @@ await step('init で作った雛形は点検を通り、AI が手順へ辿れる
   fs.rmSync(path.join(dir, 'CLAUDE.md'));
   fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# 自分の決まり\n\n- 引用は原文のまま\n');
   const checkOut = () => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', dir, 'check'], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
-  assert.match(checkOut(), /AGENTS\.md に chiken への導線がない/);
+  assert.match(checkOut(), /AGENTS\.md does not point to chiken/);
   const r = initJson();
   assert.equal(r.created, false);
   assert.deepEqual(r.files, ['CLAUDE.md']);

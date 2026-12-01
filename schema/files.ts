@@ -79,7 +79,7 @@ const SlideEntry = z.object({ label: z.string(), host: z.string().optional(), ur
 export const SourceFile = z.object({
   id: z.string(), medium: Medium.optional(), taken: Taken.optional(), type: z.union([NoteType, z.string()]).optional(), title: z.string().optional(),
   org: z.string().optional(), who: z.string().optional(), at: At.optional(), taken_at: At.optional(),
-  url: z.string().optional(), slides: z.array(SlideEntry).optional(), sum: z.string().optional().meta({ title: '概要' }), take: z.string().optional().meta({ title: '持ち帰ったこと' }), notes: strs, points: strs,
+  url: z.string().optional(), slides: z.array(SlideEntry).optional(), sum: z.string().optional().meta({ title: '概要', hint: 'summary' }), take: z.string().optional().meta({ title: '持ち帰ったこと', hint: 'takeaway' }), notes: strs, points: strs,
   action: z.string().optional().meta({ description: '結果を記録したアクション（メモの記録）' }),
   refs: z.array(z.object({ id: z.string(), kind: SourceLinkKind, reason: z.string().optional() })).optional().meta({ description: 'ほかのインプットへのつながり（ADR-0018）' }),
   insights: z.array(InsightEntry).optional(), groups,
@@ -112,8 +112,8 @@ type Def = { type: string; innerType?: z.ZodType; element?: z.ZodType; entries?:
 const def = (x: z.ZodType) => (x as unknown as { _zod: { def: Def } })._zod.def;
 const unwrap = (x: z.ZodType): z.ZodType => (def(x).type === 'optional' ? unwrap(def(x).innerType!) : x);
 const fieldOf = (k: SetKind, f: string) => unwrap((SHAPES[k] as Record<string, z.ZodType>)[f]);
-const metaOf = (x: z.ZodType | undefined) => (x?.meta() ?? {}) as { title?: string; description?: string };
-// 名前と説明は、任意の包みに付けたものを先に、中身に付けたものを後に見る
+const metaOf = (x: z.ZodType | undefined) => (x?.meta() ?? {}) as { title?: string; description?: string; hint?: string };
+// 名前と説明は、任意の包みに付けたものを先に、中身に付けたものを後に見る。CLI の文に添えるのは英語の hint（description は日本語の説明で、文書と JSON Schema に使う）
 const rawOf = (k: SetKind, f: string) => (SHAPES[k] as Record<string, z.ZodType>)[f];
 
 export const settable = (k: SetKind, f: string) => (SETTABLE[k] as readonly string[]).includes(f);
@@ -128,18 +128,18 @@ export function fieldError(k: SetKind, f: string, value: string | string[] | und
   if (s.safeParse(value).success) return undefined;
   const one = def(s).type === 'array' ? def(s).element! : s;
   const d = def(one);
-  if (d.type === 'enum') return `${f} の値: ${Object.keys(d.entries!).join(', ')}`;
-  const hint = metaOf(rawOf(k, f)).description ?? metaOf(one).description;
-  return `${f} の値が違う: ${Array.isArray(value) ? value.join(',') : value}${hint ? `（${hint}）` : ''}`;
+  if (d.type === 'enum') return `${f} must be one of: ${Object.keys(d.entries!).join(', ')}`;
+  const hint = metaOf(rawOf(k, f)).hint ?? metaOf(one).hint;
+  return `${f} has a wrong value: ${Array.isArray(value) ? value.join(',') : value}${hint ? ` (${hint})` : ''}`;
 }
 
-// ヘルプに出す項目の一覧。決まった値のある項目は値を、名前の分かりにくい項目は日本語の名前を添える
+// ヘルプに出す項目の一覧。決まった値のある項目は値を、名前の分かりにくい項目は英語の hint を添える
 export function fieldHelp(k: SetKind): string {
   return SETTABLE[k].map((f) => {
     const s = fieldOf(k, f);
     const d = def(s);
-    if (d.type === 'enum') return `${f}（${Object.keys(d.entries!).join('|')}）`;
-    const t = metaOf(rawOf(k, f)).title ?? metaOf(s).title;
-    return t ? `${f}（${t}）` : f;
-  }).join('・');
+    if (d.type === 'enum') return `${f} (${Object.keys(d.entries!).join('|')})`;
+    const t = metaOf(rawOf(k, f)).hint;
+    return t ? `${f} (${t})` : f;
+  }).join(', ');
 }

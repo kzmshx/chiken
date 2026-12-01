@@ -28,7 +28,7 @@ export async function buildApp(opts: { payload: Payload | null; edit?: boolean; 
   const { payload, edit = false } = opts;
   const v: Variant = edit ? 'edit' : payload?.map.actions.some((a) => a.doc?.includes('```mermaid')) ? 'view-mermaid' : 'view';
   const html = await template(v);
-  if (!html.includes(MARK)) throw new Error(`画面の雛形にデータの差し込み口がない（${v}）`);
+  if (!html.includes(MARK)) throw new Error(`the screen template has no slot for the data (${v})`);
   const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   // データに </script> が入っても script が途中で切れないよう、< をエスケープする（JSON としては同じ値）
   const data = payload ? `<script id="chiken-data" type="application/json">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` : '';

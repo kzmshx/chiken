@@ -17,17 +17,17 @@ const MARK = '<!-- chiken skill install: この入口は chiken skill uninstall 
 // 書く先。ホームは os.homedir() で決まる（Windows では USERPROFILE）
 export const TARGETS = {
   claude: { about: 'Claude Code', dir: () => path.join(os.homedir(), '.claude', 'skills') },
-  agents: { about: 'Codex・GitHub Copilot・Cursor・Gemini CLI など', dir: () => path.join(os.homedir(), '.agents', 'skills') },
+  agents: { about: 'Codex, GitHub Copilot, Cursor, Gemini CLI and others', dir: () => path.join(os.homedir(), '.agents', 'skills') },
 } as const;
 export type Target = keyof typeof TARGETS;
 const NAMES = Object.keys(TARGETS) as Target[];
 
 export function parseTargets(v: string | undefined): Target[] {
-  const list = NAMES.map((t) => `${t}（${TARGETS[t].about}）`).join('、');
-  if (!v) throw new ChikenError('usage', `--to で書く先を選ぶ: ${list}`);
+  const list = NAMES.map((t) => `${t} (${TARGETS[t].about})`).join(', ');
+  if (!v) throw new ChikenError('usage', `choose where to install with --to: ${list}`);
   const ts = v.split(',').map((x) => x.trim()).filter(Boolean);
   const bad = ts.filter((t) => !NAMES.includes(t as Target));
-  if (bad.length) throw new ChikenError('usage', `知らない書く先: ${bad.join('、')}（${list}）`);
+  if (bad.length) throw new ChikenError('usage', `unknown target: ${bad.join(', ')} (${list})`);
   return [...new Set(ts)] as Target[];
 }
 const version = () => (JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')) as { version: string }).version;
@@ -48,7 +48,7 @@ export function topics(): { name: string; about: string }[] {
 
 export function guide(topic = 'overview'): string {
   const all = topics();
-  if (!all.some((t) => t.name === topic)) throw new ChikenError('usage', `知らない主題: ${topic}（${all.map((t) => t.name).join('、')}）`);
+  if (!all.some((t) => t.name === topic)) throw new ChikenError('usage', `unknown topic: ${topic} (${all.map((t) => t.name).join(', ')})`);
   const list = all.filter((t) => t.name !== 'overview').map((t) => `- \`${t.name}\` : ${t.about}`).join('\n');
   const { body } = split(fs.readFileSync(path.join(GUIDES, `${topic}.md`), 'utf8'));
   return body.replaceAll('{{version}}', version()).replace('{{topics}}', list);
@@ -72,7 +72,7 @@ export function install(to: Target): { to: Target; dir: string; written: string[
   const all = entries();
   // 1 つでも印のない同じ名前のスキルがあれば、何も書かずに止める
   const foreign = all.filter((e) => fs.existsSync(file(dir, e.name)) && !ours(file(dir, e.name)));
-  if (foreign.length) throw new ChikenError('exists', `同じ名前のスキルがすでにある（chiken skill install が書いたものではない）: ${foreign.map((e) => path.join(dir, e.name)).join('、')}。消すか移してから流し直す`);
+  if (foreign.length) throw new ChikenError('exists', `skills with the same name already exist and were not written by chiken skill install: ${foreign.map((e) => path.join(dir, e.name)).join(', ')} (remove or move them, then run again)`);
   const written: string[] = [];
   const unchanged: string[] = [];
   for (const e of all) {
