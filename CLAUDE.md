@@ -53,7 +53,8 @@ architecture/         コードの構成要素と依存してよい向き。tool
 tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs・package.ts、hooks/）
 test/                 スモークテスト（smoke.ts）と、架空の例のデータフォルダ（fixtures/root）
 docs/                 文書（docs/README.md に一覧）
-plugin/               Claude Code のプラグイン（/chiken:init と /chiken:ingest）。CLI と同じ版で出す
+agents/               AI 向けの手順（chiken agents が版を埋めて出す。npm のパッケージに入る）
+plugin/               Claude Code のプラグイン（/chiken:init・/chiken:ingest・/chiken:cli）。手順への入口だけを持つ
 templates/ dist/      npm に出す前に pnpm package が作る（画面の雛形と、まとめた CLI。コミットしない）
 ```
 

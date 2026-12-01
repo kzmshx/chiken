@@ -96,6 +96,9 @@ jobs:
           npx chiken --root data build
           npx chiken --root data release
           test -f data/exports/conf-team.html && test -f data/exports/example-conf-site.zip
+          npx chiken agents ingest | grep -q "chiken agents"
+          npx chiken agents install --dir skills
+          test -f skills/chiken-ingest/SKILL.md && test -f fresh/AGENTS.md
 
   ci-ok:
     needs: [check, os, leaks, package]

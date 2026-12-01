@@ -16,6 +16,7 @@ import { releaseZip } from './export/release';
 import { serve } from './serve';
 import { runCheck, type CheckResult, type Finding } from './root/check';
 import { ChikenError, EXIT, type ErrorCode } from './root/errors';
+import * as agents from './agents';
 import { kindOf, ops } from './root/ops';
 import { LAYOUT, readRoot, type Root } from './root/read';
 import { transact, type Tx } from './root/tx';
@@ -573,9 +574,32 @@ const CMDS: Record<string, Cmd> = {
       void serve(root(), { port: Number(flag('port') ?? 5178), edit: flags.has('edit'), exportName: flag('export') });
     },
   },
+  agents: {
+    usage: '[<主題> | install | uninstall] [--dir <フォルダ>]',
+    about: 'AI 向けの手順を、この版に合わせて出す。主題を省くと全体の決まりと主題の一覧。install は、Claude Code 以外の AI の道具が読む置き場所（既定は ~/.agents/skills/）に入口のスキルを書き、uninstall は消す',
+    flags: ['dir'],
+    max: 1,
+    examples: ['chiken agents', 'chiken agents ingest', 'chiken agents install', 'chiken agents uninstall --dir ~/.agents/skills'],
+    run: () => {
+      const dir = flag('dir') ? path.resolve(flag('dir')!) : agents.DEFAULT_SKILLS_DIR;
+      if (args[0] === 'install') {
+        const r = agents.install(dir);
+        return out([`入口のスキル: ${r.dir}`, ...r.written.map((n) => `  書いた ${n}`), ...r.unchanged.map((n) => `  同じ ${n}`), 'Claude Code では、プラグイン chiken@kzmshx が同じ入口になる'].join('\n'), r);
+      }
+      if (args[0] === 'uninstall') {
+        const r = agents.uninstall(dir);
+        return out(r.removed.length ? [`消した: ${r.dir}`, ...r.removed.map((n) => `  ${n}`)].join('\n') : `消すものはない: ${r.dir}`, r);
+      }
+      const topic = args[0] ?? 'overview';
+      const text = agents.guide(topic);
+      const old = agents.stale(dir);
+      const note = old.length ? `\n\n（${dir} の入口 ${old.join('、')} が、この版の入口と違う。chiken agents install で入れ直す）` : '';
+      return out(text.replace(/\s*$/, '') + note, { topic, text, topics: agents.topics(), stale: old });
+    },
+  },
   init: {
     usage: '[<フォルダ>] [--title …]',
-    about: '新しいデータフォルダの雛形を作る（chiken.yaml・areas.md・空のフォルダ）',
+    about: '新しいデータフォルダの雛形を作る（chiken.yaml・areas.md・空のフォルダ・AI 向けの AGENTS.md と CLAUDE.md）',
     flags: ['title'],
     max: 1,
     run: () => {
@@ -724,6 +748,7 @@ ${Object.keys(CMDS).filter((k) => !k.includes(' ')).map((k) => `${k.padEnd(11)} 
 
 --json は、すべての命令で {version, ok, data, error: {code, message}, check: {rolledBack, findings}} を返す。
 終了コード: 0 成功、1 使い方や値の誤り、2 見つからない、3 点検で止めた（書き換えなら戻した）、4 ほかの書き換えと競合した。
+AI と使うときは、まず chiken agents（AI 向けの手順）を読む。
 詳しくは docs/data-layout.md の「CLI」。`;
 
 const helpOf = (key: string) => {
