@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.4](https://github.com/kzmshx/chiken/compare/v0.2.3...v0.2.4) (2026-12-01)
+
+
+### Features
+
+* ship the Claude Code plugin from this repository at the CLI's version ([#42](https://github.com/kzmshx/chiken/issues/42)) ([7667e27](https://github.com/kzmshx/chiken/commit/7667e2796caeffe5c3457e62837b6a0742c1b124))
+
+
+### Bug Fixes
+
+* put one version per line in the skills so release-please bumps every pin ([#44](https://github.com/kzmshx/chiken/issues/44)) ([6932d52](https://github.com/kzmshx/chiken/commit/6932d525dda0d1c1b34c374ab0695e5e19003e17))
+
 ## [0.2.3](https://github.com/kzmshx/chiken/compare/v0.2.2...v0.2.3) (2026-12-01)
 
 
