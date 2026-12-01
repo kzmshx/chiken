@@ -2,7 +2,7 @@
 //
 //   pnpm test
 //
-// CI でも流す。cue が要る（mise か PATH）。
+// CI でも、Linux・macOS・Windows で流す。
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -10,14 +10,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unzipSync } from 'fflate';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// CLI は node に tsx を読み込ませて動かす（npx は Windows でシェルを通さないと起動できないため）
+const TSX = ['--import', 'tsx'];
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-smoke-'));
 fs.cpSync(path.join(REPO, 'test', 'fixtures', 'root'), root, { recursive: true });
 
 const cli = (...args: string[]) => {
   try {
-    return { ok: true, out: execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, ...args], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' }) };
+    return { ok: true, out: execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', root, ...args], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' }) };
   } catch (e) {
     const er = e as { stdout?: string; stderr?: string };
     return { ok: false, out: `${er.stdout ?? ''}${er.stderr ?? ''}` };
@@ -27,7 +30,7 @@ const cli = (...args: string[]) => {
 const json = (...args: string[]) => JSON.parse(cli('--json', ...args).out).data;
 // 終了コードと標準出力・標準エラーを返す
 const exec = (...args: string[]) => {
-  const r = spawnSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, ...args], { cwd: REPO, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', root, ...args], { cwd: REPO, encoding: 'utf8' });
   return { status: r.status, out: r.stdout, err: r.stderr };
 };
 let n = 0;
@@ -239,7 +242,7 @@ await step('apply は作った ID を並べ、書き換えで増えた警告を�
 
 await step('同じノートに同時に知見を足しても、どれも消えない', async () => {
   const run = (t: string) => new Promise<void>((ok, ng) => {
-    const p = spawn('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'insight', 'add', 'conf/talk2', '--text', t, '--kind', 'fact', '--author', 'external'], { cwd: REPO, stdio: 'ignore' });
+    const p = spawn(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', root, 'insight', 'add', 'conf/talk2', '--text', t, '--kind', 'fact', '--author', 'external'], { cwd: REPO, stdio: 'ignore' });
     p.on('exit', (c) => (c === 0 ? ok() : ng(new Error(`exit ${c}`))));
   });
   await Promise.all(['並行1', '並行2', '並行3'].map(run));
@@ -299,7 +302,7 @@ await step('古い形式（版なし、share、org、audience、day・time・dat
   ].join('\n'));
   const p = path.join(old, 'problems', fs.readdirSync(path.join(old, 'problems')).find((f) => f.startsWith('P03'))!);
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('groups: [private]', 'share: self'));
-  const run = (...a: string[]) => execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', old, ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
+  const run = (...a: string[]) => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', old, ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
   const before = fs.readFileSync(y, 'utf8');
   run('migrate', '--dry-run');
   assert.equal(fs.readFileSync(y, 'utf8'), before);
@@ -343,7 +346,7 @@ await step('本文の見出しの言葉を chiken.yaml の sections で変えら
     const p = path.join(d, 'problems', f);
     fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('## 今の状態', '## Now') + (f.startsWith('P01') ? '\n## Notes\n\n- 読まれない\n' : ''));
   }
-  const run = (...a: string[]) => execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', d, ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
+  const run = (...a: string[]) => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', d, ...a], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
   const out = run('check');
   assert.match(out, /見出し「Notes」は chiken が読まない/);
   assert.match(out, /エラー 0/);
@@ -381,21 +384,31 @@ await step('プラグインのスキルは同じ版の CLI と文書を指し、
   }
 });
 
+await step('release は配る zip を作り、中身を <名前>-site/ の下に置く', () => {
+  assert.ok(cli('build').ok);
+  const r = cli('release');
+  assert.ok(r.ok, r.out);
+  const zip = path.join(root, 'exports', 'example-conf-site.zip');
+  const names = Object.keys(unzipSync(fs.readFileSync(zip)));
+  assert.ok(names.includes('example-conf-site/index.html'), names.join(', '));
+  assert.ok(names.every((f) => f.startsWith('example-conf-site/') && !f.includes('\\') && !f.endsWith('release.json')));
+});
+
 await step('README の例（examples/acme）は点検を通る', () => {
-  execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', path.join(REPO, 'examples', 'acme'), 'check'], { cwd: REPO, stdio: 'pipe' });
+  execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', path.join(REPO, 'examples', 'acme'), 'check'], { cwd: REPO, stdio: 'pipe' });
 });
 
 await step('init で作った雛形は点検を通る', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-init-'));
-  execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' });
-  execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', dir, 'check'], { cwd: REPO, stdio: 'pipe' });
-  assert.throws(() => execFileSync('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' }));
+  execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' });
+  execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', dir, 'check'], { cwd: REPO, stdio: 'pipe' });
+  assert.throws(() => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' }));
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
 await step('編集モードのサーバーは、トークンのない API と写真でないファイルを断る', async () => {
   const port = 5290 + Math.floor(Math.random() * 100);
-  const proc = spawn('npx', ['tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'serve', '--edit', '--port', String(port)], { cwd: REPO, stdio: 'ignore', detached: true });
+  const proc = spawn(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', root, 'serve', '--edit', '--port', String(port)], { cwd: REPO, stdio: 'ignore', detached: true });
   const base = `http://127.0.0.1:${port}`;
   try {
     let html = '';
@@ -412,7 +425,7 @@ await step('編集モードのサーバーは、トークンのない API と写
     assert.equal((await fetch(`${base}/file/chiken.yaml`)).status, 404);
     assert.equal((await fetch(`${base}/file/..%2F..%2Fetc%2Fpasswd`)).status, 404);
   } finally {
-    // npx の子の node まで止めるため、プロセスのグループごと止める（CI で子が残ると終わらない）
+    // サーバーが子を持っても残らないよう、プロセスのグループごと止める。Windows ではグループを指せないので本体だけ止める
     try { process.kill(-proc.pid!, 'SIGTERM'); } catch { proc.kill(); }
   }
 });
