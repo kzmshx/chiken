@@ -458,7 +458,7 @@ await step('skill install は入口を --to の書く先に書き、自分で書
   assert.deepEqual(run('skill', 'install', '--to', 'agents').env.data[0].alsoIn, ['claude']);
   // 古い入口は、手順を出すときと skill ls で知らせる
   const f = path.join(claude, 'chiken-cli', 'SKILL.md');
-  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('# chiken', '# 古い chiken'));
+  fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('\n# ', '\n# Old '));
   assert.deepEqual(run('agents').env.data.stale, [{ to: 'claude', names: ['chiken-cli'] }]);
   assert.deepEqual(run('skill', 'ls').env.data.find((t: { to: string }) => t.to === 'claude').stale, ['chiken-cli']);
   // 古い入口は、install で書き直す

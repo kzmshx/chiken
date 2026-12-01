@@ -1,15 +1,15 @@
 ---
 name: ingest
-description: カンファレンス・ミートアップ・記事・動画・文書・調べたことを chiken のデータフォルダに取り込む - インプットのノートを作り、資料を読んで要点と知見を書き、課題に結び、点検して書き出すまで
+description: Ingest a conference or meetup talk, article, video, document or research into a chiken data folder (knowledge map) - create source notes, read the slides and materials, write key points and insights, link the insights to problems, then check and export the map
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch, Agent
-argument-hint: "<イベント|記事|動画|文書|メモ> <URL・ファイル・名前>"
+argument-hint: "<event|article|video|doc|memo> <URL, file or name>"
 ---
 
-# chiken への取り込み
+# Ingest into chiken
 
-手順の本体は、chiken の CLI が自分の版に合わせて出す。このスキルは、その手順への入口だけを持つ。
+The chiken CLI prints the full guide for its own version. This skill only points to that guide.
 
-1. データフォルダの `AGENTS.md` か、開いているプロジェクトのルールが CLI の呼び方を決めていれば、それに従う（以下の `chiken` を読み替える）
-2. `chiken agents` で全体の決まりを読み、続けて `chiken agents ingest` で取り込みの手順を読んで、それに従う
-3. `chiken` が見つからなければ、止まって利用者に入れ方を示す。`npm install -g @kzmshx/chiken`、または mise なら `mise use -g npm:@kzmshx/chiken@latest`（どちらも Node 22 以上）。npx で代わりに動かさない
-4. `chiken agents` が知らない命令として止まったら、CLI が `agents` より前の版で古い。止まって利用者に上げ方を示す（npm なら `npm install -g @kzmshx/chiken@latest`、mise なら固定している版を上げる）
+1. If the data folder's `AGENTS.md` or the rules of the open project say how to call the CLI, follow them (and read `chiken` below accordingly)
+2. Read the general rules with `chiken agents`, then read the ingest guide with `chiken agents ingest` and follow it
+3. If `chiken` is not found, stop and show the user how to install it: `npm install -g @kzmshx/chiken`, or with mise, `mise use -g npm:@kzmshx/chiken@latest` (both need Node 22 or later). Do not run it through npx instead
+4. If `chiken agents` fails as an unknown command, the CLI is older than the `agents` command. Stop and show the user how to upgrade (with npm, `npm install -g @kzmshx/chiken@latest`; with mise, raise the pinned version)
