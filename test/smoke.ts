@@ -488,13 +488,28 @@ await step('README の例（examples/acme）は点検を通る', () => {
   execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', path.join(REPO, 'examples', 'acme'), 'check'], { cwd: REPO, stdio: 'pipe' });
 });
 
-await step('init で作った雛形は点検を通り、AI が手順へ辿れる AGENTS.md と CLAUDE.md を置く', () => {
+await step('init で作った雛形は点検を通り、AI が手順へ辿れる AGENTS.md と CLAUDE.md を置く。前からあるデータフォルダには、ないものだけを置く', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-init-'));
   execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' });
   assert.match(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), /`chiken agents`/);
   assert.equal(fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8').trim(), '@AGENTS.md');
   execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', dir, 'check'], { cwd: REPO, stdio: 'pipe' });
-  assert.throws(() => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), 'init', dir], { cwd: REPO, stdio: 'pipe' }));
+  // 前からあるデータフォルダでは、ないものだけを置き、あるものは書き換えない。AGENTS.md に導線がなければ末尾に足す
+  const initJson = () => JSON.parse(execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--json', 'init', dir], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' })).data;
+  const y = fs.readFileSync(path.join(dir, 'chiken.yaml'), 'utf8');
+  fs.rmSync(path.join(dir, 'CLAUDE.md'));
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# 自分の決まり\n\n- 引用は原文のまま\n');
+  const checkOut = () => execFileSync(process.execPath, [...TSX, path.join(REPO, 'node', 'cli.ts'), '--root', dir, 'check'], { cwd: REPO, encoding: 'utf8', stdio: 'pipe' });
+  assert.match(checkOut(), /AGENTS\.md に chiken への導線がない/);
+  const r = initJson();
+  assert.equal(r.created, false);
+  assert.deepEqual(r.files, ['CLAUDE.md']);
+  assert.deepEqual(r.appended, ['AGENTS.md']);
+  assert.equal(fs.readFileSync(path.join(dir, 'chiken.yaml'), 'utf8'), y);
+  assert.match(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), /^# 自分の決まり\n\n- 引用は原文のまま\n\n.*`chiken agents`/);
+  assert.doesNotMatch(checkOut(), /AGENTS\.md/);
+  // もう一度流しても何も変えない
+  assert.deepEqual([initJson().files, initJson().appended], [[], []]);
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
