@@ -5,11 +5,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { unzipSync } from 'fflate';
-import { fixture, runner } from './helpers';
+import { fixture, inproc } from './helpers';
 
-test('エクスポートができ、規則とグループを当てたエクスポートは、資料だけのインプットの知見と private のものを外す', (t) => {
-  const { root, cli } = runner(fixture(t));
-  assert.ok(cli('build').ok);
+test('エクスポートができ、規則とグループを当てたエクスポートは、資料だけのインプットの知見と private のものを外す', async (t) => {
+  const { root, cli } = inproc(fixture(t));
+  assert.ok((await cli('build')).ok);
   const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
   const org = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');
   assert.match(self, /資料だけ読んだ知見/);
@@ -22,9 +22,9 @@ test('エクスポートができ、規則とグループを当てたエクス�
   }
 });
 
-test('インプットの本文を地図に入れ、ほかのインプットへのリンクを ID に解く。URL だけの本文は入れない。書き出しの body と規則で本文を絞る', (t) => {
-  const { root, cli } = runner(fixture(t));
-  assert.ok(cli('build').ok);
+test('インプットの本文を地図に入れ、ほかのインプットへのリンクを ID に解く。URL だけの本文は入れない。書き出しの body と規則で本文を絞る', async (t) => {
+  const { root, cli } = inproc(fixture(t));
+  assert.ok((await cli('build')).ok);
   const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
   const team = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');
   const nobody = fs.readFileSync(path.join(root, 'exports', 'conf-nobody.html'), 'utf8');
@@ -44,22 +44,22 @@ test('インプットの本文を地図に入れ、ほかのインプットへ�
   assert.doesNotMatch(nobody, /A 社/);
   // グループで絞るのに body を書いていない書き出しは知らせる
   const yml = path.join(root, 'chiken.yaml');
-  assert.doesNotMatch(cli('--json', 'check').out, /export_body/);
+  assert.doesNotMatch((await cli('--json', 'check')).out, /export_body/);
   fs.writeFileSync(yml, fs.readFileSync(yml, 'utf8').replace('    body: false\n', ''));
-  assert.match(cli('--json', 'check').out, /export_body/);
+  assert.match((await cli('--json', 'check')).out, /export_body/);
 });
 
-test('release は配る zip を作り、中身を <名前>-site/ の下に置く。build --json の標準出力は JSON だけ', (t) => {
-  const { root, cli, exec } = runner(fixture(t));
+test('release は配る zip を作り、中身を <名前>-site/ の下に置く。build --json の標準出力は JSON だけ', async (t) => {
+  const { root, cli, exec } = inproc(fixture(t));
   // 書き出す前の release は、終了コード not_found で止まる
   fs.rmSync(path.join(root, '.chiken', 'release'), { recursive: true, force: true });
-  assert.equal(exec('release').status, 2);
-  const b = exec('--json', 'build');
+  assert.equal((await exec('release')).status, 2);
+  const b = await exec('--json', 'build');
   assert.equal(b.status, 0, b.err);
   assert.ok(JSON.parse(b.out).data.exports.length > 0);
   // zip の中身はデータフォルダの .chiken/ の下で組み立てる
   assert.ok(fs.existsSync(path.join(root, '.chiken', 'release', 'conf-team', 'index.html')));
-  const r = cli('release');
+  const r = await cli('release');
   assert.ok(r.ok, r.out);
   const zip = path.join(root, 'exports', 'example-conf-site.zip');
   const names = Object.keys(unzipSync(fs.readFileSync(zip)));
@@ -67,11 +67,11 @@ test('release は配る zip を作り、中身を <名前>-site/ の下に置く
   assert.ok(names.every((f) => f.startsWith('example-conf-site/') && !f.includes('\\') && !f.endsWith('release.json')));
 });
 
-test('lang: en のエクスポートは、画面のデータとレポートを英語で書く。ほかのエクスポートは日本語のまま', (t) => {
-  const { root, cli } = runner(fixture(t));
+test('lang: en のエクスポートは、画面のデータとレポートを英語で書く。ほかのエクスポートは日本語のまま', async (t) => {
+  const { root, cli } = inproc(fixture(t));
   const yml = path.join(root, 'chiken.yaml');
   fs.appendFileSync(yml, '  - name: conf-en\n    title: Example Conf\n    sources: [conf]\n    problems: all\n    lang: en\n    out: exports/conf-en.html\n    release: {name: conf-en, title: Example Conf, version: 2026.01.10}\n');
-  const b = cli('build');
+  const b = await cli('build');
   assert.ok(b.ok, b.out);
   const payloadOf = (html: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(html)![1]);
   const en = fs.readFileSync(path.join(root, 'exports', 'conf-en.html'), 'utf8');
@@ -96,5 +96,5 @@ test('lang: en のエクスポートは、画面のデータとレポートを�
   assert.match(fs.readFileSync(path.join(root, '.chiken', 'release', 'conf-team', 'report.md'), 'utf8'), /^## このレポートの読み方$/m);
   // 知らない言葉は点検で止める
   fs.writeFileSync(yml, fs.readFileSync(yml, 'utf8').replace('    lang: en\n', '    lang: fr\n'));
-  assert.match(cli('check').out, /lang has a wrong value: fr/);
+  assert.match((await cli('check')).out, /lang has a wrong value: fr/);
 });

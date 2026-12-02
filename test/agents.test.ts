@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { helpFor } from '../node/cli/commands';
-import { fixture, REPO, runner, tempDir } from './helpers';
+import { fixture, REPO, inproc, tempDir } from './helpers';
 
 // 手順と入口のスキルに書いた `chiken …` の命令とオプションが、CLI のヘルプにあるか。
 // ヘルプは CLI と同じ関数で、プロセスを立ち上げずに引く（命令ごとに CLI を立ち上げると、このファイルだけで 30 秒かかっていた）
@@ -26,18 +26,18 @@ const checkCommands = (name: string, md: string) => {
   }
 };
 
-test('AI 向けの手順は版を埋めて出し、手順と入口のスキルに書いた命令とオプションは CLI にある', (t) => {
-  const { cli, exec } = runner(fixture(t));
+test('AI 向けの手順は版を埋めて出し、手順と入口のスキルに書いた命令とオプションは CLI にある', async (t) => {
+  const { cli, exec } = inproc(fixture(t));
   const version = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version as string;
-  const env = JSON.parse(cli('--json', 'agents').out).data;
+  const env = JSON.parse((await cli('--json', 'agents')).out).data;
   const topics = env.topics.map((x: { name: string }) => x.name) as string[];
   assert.deepEqual(topics.slice(0, 5), ['overview', 'init', 'ingest', 'record', 'share']);
   for (const topic of topics) {
-    const text = JSON.parse(cli('--json', 'agents', topic).out).data.text as string;
+    const text = JSON.parse((await cli('--json', 'agents', topic)).out).data.text as string;
     assert.ok(text.includes(`chiken ${version}`) && !text.includes('{{'), topic);
     checkCommands(`agents/${topic}.md`, text);
   }
-  assert.equal(exec('agents', 'nosuch').status, 1);
+  assert.equal((await exec('agents', 'nosuch')).status, 1);
   const skills = fs.readdirSync(path.join(REPO, 'agents', 'skills'));
   assert.deepEqual(skills.sort(), ['cli', 'ingest', 'init']);
   for (const d of skills) {
@@ -49,42 +49,42 @@ test('AI 向けの手順は版を埋めて出し、手順と入口のスキル�
   }
 });
 
-test('skill install は入口を --to の書く先に書き、自分で書いていない同じ名前のスキルは上書きしない。uninstall は自分で書いたものだけ消す', (t) => {
+test('skill install は入口を --to の書く先に書き、自分で書いていない同じ名前のスキルは上書きしない。uninstall は自分で書いたものだけ消す', async (t) => {
   // ホームを一時フォルダにして流す（Windows では USERPROFILE がホーム）
   const home = tempDir(t, 'home');
-  const { exec } = runner(fixture(t), { HOME: home, USERPROFILE: home });
-  const run = (...a: string[]) => {
-    const r = exec('--json', ...a);
+  const { exec } = inproc(fixture(t), { HOME: home, USERPROFILE: home });
+  const run = async (...a: string[]) => {
+    const r = await exec('--json', ...a);
     return { status: r.status, env: JSON.parse(r.out || '{}') };
   };
   const claude = path.join(home, '.claude', 'skills');
   const agentsDir = path.join(home, '.agents', 'skills');
-  assert.equal(run('skill', 'install').status, 1);
-  assert.equal(run('skill', 'install', '--to', 'codex').status, 1);
-  const r = run('skill', 'install', '--to', 'claude').env.data[0];
+  assert.equal((await run('skill', 'install')).status, 1);
+  assert.equal((await run('skill', 'install', '--to', 'codex')).status, 1);
+  const r = (await run('skill', 'install', '--to', 'claude')).env.data[0];
   assert.deepEqual(r.written, ['chiken-cli', 'chiken-ingest', 'chiken-init']);
   assert.deepEqual(r.alsoIn, []);
   assert.match(fs.readFileSync(path.join(claude, 'chiken-ingest', 'SKILL.md'), 'utf8'), /^name: chiken-ingest$/m);
   assert.ok(!fs.existsSync(agentsDir));
-  assert.equal(run('skill', 'install', '--to', 'claude').env.data[0].unchanged.length, 3);
+  assert.equal((await run('skill', 'install', '--to', 'claude')).env.data[0].unchanged.length, 3);
   // ほかの書く先にも入れると知らせる
-  assert.deepEqual(run('skill', 'install', '--to', 'agents').env.data[0].alsoIn, ['claude']);
+  assert.deepEqual((await run('skill', 'install', '--to', 'agents')).env.data[0].alsoIn, ['claude']);
   // 古い入口は、手順を出すときと skill ls で知らせる
   const f = path.join(claude, 'chiken-cli', 'SKILL.md');
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('\n# ', '\n# Old '));
-  assert.deepEqual(run('agents').env.data.stale, [{ to: 'claude', names: ['chiken-cli'] }]);
-  assert.deepEqual(run('skill', 'ls').env.data.find((x: { to: string }) => x.to === 'claude').stale, ['chiken-cli']);
+  assert.deepEqual((await run('agents')).env.data.stale, [{ to: 'claude', names: ['chiken-cli'] }]);
+  assert.deepEqual((await run('skill', 'ls')).env.data.find((x: { to: string }) => x.to === 'claude').stale, ['chiken-cli']);
   // 古い入口は、install で書き直す
-  assert.deepEqual(run('skill', 'install', '--to', 'claude').env.data[0].written, ['chiken-cli']);
+  assert.deepEqual((await run('skill', 'install', '--to', 'claude')).env.data[0].written, ['chiken-cli']);
   // 印のない同じ名前のスキルがあれば、何も書かずに止める
-  assert.deepEqual(run('skill', 'uninstall', '--to', 'agents').env.data[0].removed, ['chiken-cli', 'chiken-ingest', 'chiken-init']);
+  assert.deepEqual((await run('skill', 'uninstall', '--to', 'agents')).env.data[0].removed, ['chiken-cli', 'chiken-ingest', 'chiken-init']);
   fs.mkdirSync(path.join(agentsDir, 'chiken-ingest'), { recursive: true });
   fs.writeFileSync(path.join(agentsDir, 'chiken-ingest', 'SKILL.md'), '---\nname: chiken-ingest\n---\n自分で書いたもの\n');
-  const x = run('skill', 'install', '--to', 'agents');
+  const x = await run('skill', 'install', '--to', 'agents');
   assert.equal(x.status, 1);
   assert.equal(x.env.error.code, 'exists');
   assert.ok(!fs.existsSync(path.join(agentsDir, 'chiken-cli')));
-  assert.deepEqual(run('skill', 'uninstall', '--to', 'agents').env.data[0].removed, []);
+  assert.deepEqual((await run('skill', 'uninstall', '--to', 'agents')).env.data[0].removed, []);
   assert.ok(fs.existsSync(path.join(agentsDir, 'chiken-ingest', 'SKILL.md')));
-  assert.deepEqual(run('skill', 'uninstall', '--to', 'claude').env.data[0].removed, ['chiken-cli', 'chiken-ingest', 'chiken-init']);
+  assert.deepEqual((await run('skill', 'uninstall', '--to', 'claude')).env.data[0].removed, ['chiken-cli', 'chiken-ingest', 'chiken-init']);
 });
