@@ -12,13 +12,13 @@ const toOf = async (json: (...a: string[]) => Promise<{ to: To[] }>, ins: string
 
 test('材料: 理由のあるつながりを手がかりに、本人の理由を先に並べ、理由のないものは分ける', () => {
   const m: ReviewInput = {
-    problems: [{ id: 'P01', why: '  ' }, { id: 'P02', why: '待ちが長いと離れる' }],
-    goalLinks: [{ goal: 'G01', problem: 'P02', reason: '障壁になる', main: true }] as ReviewInput['goalLinks'],
+    problems: [{ id: 'P01', why: '  ' }, { id: 'P02', why: 'People leave when waits are long' }],
+    goalLinks: [{ goal: 'G01', problem: 'P02', reason: 'It stands in the way', main: true }] as ReviewInput['goalLinks'],
     insightLinks: [
-      { insight: 'a#1', to: 'P01', toEntity: 'Problem', reason: 'AI の見立て', by: 'ai' },
+      { insight: 'a#1', to: 'P01', toEntity: 'Problem', reason: 'The view of AI', by: 'ai' },
       { insight: 'a#2', to: 'P01', toEntity: 'Problem' },
-      { insight: 'a#3', to: 'P01', toEntity: 'Problem', reason: '本人の見立て' },
-      { insight: 'a#4', to: 'G01', toEntity: 'Goal', reason: '行き先が違う' },
+      { insight: 'a#3', to: 'P01', toEntity: 'Problem', reason: 'My own view' },
+      { insight: 'a#4', to: 'G01', toEntity: 'Goal', reason: 'A different target' },
     ],
   };
   const r = reviewProblems(m);
@@ -33,8 +33,8 @@ test('AI の理由の印: --by ai で付き、理由なしの結び直しでは�
   const d = fixture(t);
   const { cli, json } = inproc(d);
   const ins = 'conf/talk1#2';
-  assert.ok((await cli('tag', ins, 'P01', '--reason', '待ちの長さを測る手がかり', '--by', 'ai')).ok);
-  assert.deepEqual(await toOf(json, ins, 'P01'), { id: 'P01', reason: '待ちの長さを測る手がかり', by: 'ai' });
+  assert.ok((await cli('tag', ins, 'P01', '--reason', 'A clue for measuring how long waits are', '--by', 'ai')).ok);
+  assert.deepEqual(await toOf(json, ins, 'P01'), { id: 'P01', reason: 'A clue for measuring how long waits are', by: 'ai' });
   // ファイルにも by: ai と書く
   assert.match(fs.readFileSync(path.join(d, 'sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md'), 'utf8'), /by: ai/);
   // 理由を渡さずに結び直すと、理由も印も残る
@@ -43,8 +43,8 @@ test('AI の理由の印: --by ai で付き、理由なしの結び直しでは�
   // 行き先の側から引いても印が出る
   assert.equal(((await json('show', 'P01', '--insights')).insightList as { id: string; to: To[] }[]).find((x) => x.id === ins)?.to.find((x) => x.id === 'P01')?.by, 'ai');
   // 本人が理由を書くと、印は外れる
-  assert.ok((await cli('tag', ins, 'P01', '--reason', '自分で確かめた')).ok);
-  assert.deepEqual(await toOf(json, ins, 'P01'), { id: 'P01', reason: '自分で確かめた' });
+  assert.ok((await cli('tag', ins, 'P01', '--reason', 'I checked it myself')).ok);
+  assert.deepEqual(await toOf(json, ins, 'P01'), { id: 'P01', reason: 'I checked it myself' });
   // --by だけ、ai 以外の --by は止める
   assert.equal((await cli('tag', ins, 'P01', '--by', 'ai')).ok, false);
   assert.equal((await cli('tag', ins, 'P01', '--reason', 'x', '--by', 'me')).ok, false);
@@ -58,7 +58,7 @@ test('CLI: problem ls の grounds と --sort unreasoned、insight ls --unreasone
   const p1 = before.find((r) => r.id === 'P01')!;
   assert.deepEqual(p1.grounds, []);
   assert.ok(p1.unreasoned > 0);
-  await run('tag', 'conf/talk1#2', 'P01', '--reason', '手がかりになる', '--by', 'ai');
+  await run('tag', 'conf/talk1#2', 'P01', '--reason', 'A useful clue', '--by', 'ai');
   const after = (await json('problem', 'ls', '--sort', 'unreasoned')) as Row[];
   assert.deepEqual(after.find((r) => r.id === 'P01')!.grounds, ['conf/talk1#2']);
   assert.equal(after.find((r) => r.id === 'P01')!.unreasoned, p1.unreasoned - 1);
@@ -76,8 +76,8 @@ test('CLI: problem ls の grounds と --sort unreasoned、insight ls --unreasone
 test('配るエクスポート: 外す語を含む理由を外すとき、AI の印も外す', async (t) => {
   const d = fixture(t);
   const { root, cli, run } = inproc(d);
-  await run('tag', 'conf/talk1#2', 'P01', '--reason', '自分の手で確かめたい', '--by', 'ai');
-  await run('tag', 'conf/r1#1', 'P01', '--reason', '待ちを測る手がかり', '--by', 'ai');
+  await run('tag', 'conf/talk1#2', 'P01', '--reason', 'I want to check it with my own hands', '--by', 'ai');
+  await run('tag', 'conf/r1#1', 'P01', '--reason', 'A clue for measuring waits', '--by', 'ai');
   assert.ok((await cli('build')).ok);
   const linksOf = (name: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(root, 'exports', `${name}.html`), 'utf8'))![1]).map.insightLinks as { insight: string; to: string; reason?: string; by?: string }[];
   const self = linksOf('all-self');

@@ -4,13 +4,13 @@ contexts:
     name: Acme
 areas:
   - id: arch
-    name: アーキテクチャ
+    name: Architecture
     context: acme
-    sum: 画面と API の分け方。
+    sum: How screens and the API are split.
   - id: db
-    name: データベース
+    name: Database
     context: acme
-    sum: スキーマの変更。
+    sum: Schema changes.
 ---
 
-# 領域
+# Areas

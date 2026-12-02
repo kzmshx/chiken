@@ -9,9 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import * as F from '../schema/files';
 import { ENTITIES, MapData } from '../schema/model';
+import { TERMS, TERM_GROUPS, type Term } from '../schema/i18n/terms';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DOC = path.join(ROOT, 'docs', 'domain-model.md');
+const GLOSSARY = path.join(ROOT, 'docs', 'glossary.md');
 const START = '<!-- generated:start（pnpm diagram が書く。手で直さない） -->';
 const END = '<!-- generated:end -->';
 
@@ -76,4 +78,21 @@ function main() {
   console.log(`${path.relative(ROOT, DOC)} と schema/json/ を書き換えた（もの ${Object.keys(ENTITIES).length}、参照 ${rels.length}、JSON Schema ${Object.keys(schemas).length}）`);
 }
 
+// docs/glossary.md, written whole from the term table (schema/i18n/terms.ts, ADR-0041)
+function writeGlossary() {
+  const cell = (x?: string) => (x ?? '').replaceAll('|', '\\|');
+  const table = (terms: Record<string, Term>) => ['| Term | Japanese | Data and code | Meaning |', '| :- | :- | :- | :- |', ...Object.values(terms).map((t) => `| ${cell(t.en)} | ${cell(t.ja)} | ${cell(t.code)} | ${cell(t.means)} |`)];
+  const doc = [
+    '# Glossary',
+    '',
+    '<!-- Written by pnpm diagram from schema/i18n/terms.ts. Do not edit by hand -->',
+    '',
+    'The words chiken uses in its docs, on its screen and in its data, with their Japanese words and where they live. The source of the types is [schema/model.ts](../schema/model.ts) and [schema/files.ts](../schema/files.ts) (JSON Schema in [schema/json/](../schema/json)), and how to write the files is in [data-layout.md](data-layout.md). To change a word, change [schema/i18n/terms.ts](../schema/i18n/terms.ts) and run `pnpm diagram`.',
+    ...Object.entries(TERM_GROUPS).flatMap(([k, title]) => ['', `## ${title}`, '', ...table(TERMS[k as keyof typeof TERMS])]),
+    '',
+  ].join('\n');
+  fs.writeFileSync(GLOSSARY, doc);
+}
+
 main();
+writeGlossary();

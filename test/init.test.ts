@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { ja } from '../schema/i18n/ja';
 import { inproc, tempDir } from './helpers';
 
 test('init で作った雛形は点検を通り、AI が手順へ辿れる AGENTS.md と CLAUDE.md を置く。前からあるデータフォルダには、ないものだけを置く', async (t) => {
@@ -18,14 +19,14 @@ test('init で作った雛形は点検を通り、AI が手順へ辿れる AGENT
   const initJson = async () => JSON.parse(await run('--json', 'init', dir)).data;
   const y = fs.readFileSync(path.join(dir, 'chiken.yaml'), 'utf8');
   fs.rmSync(path.join(dir, 'CLAUDE.md'));
-  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# 自分の決まり\n\n- 引用は原文のまま\n');
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), '# My rules\n\n- Quote the original as is\n');
   assert.match(await inDir('check'), /AGENTS\.md does not point to chiken/);
   const r = (await initJson());
   assert.equal(r.created, false);
   assert.deepEqual(r.files, ['CLAUDE.md']);
   assert.deepEqual(r.appended, ['AGENTS.md']);
   assert.equal(fs.readFileSync(path.join(dir, 'chiken.yaml'), 'utf8'), y);
-  assert.match(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), /^# 自分の決まり\n\n- 引用は原文のまま\n\n.*`chiken agents`/);
+  assert.match(fs.readFileSync(path.join(dir, 'AGENTS.md'), 'utf8'), /^# My rules\n\n- Quote the original as is\n\n.*`chiken agents`/);
   assert.doesNotMatch(await inDir('check'), /AGENTS\.md/);
   // もう一度流しても何も変えない
   assert.deepEqual([(await initJson()).files, (await initJson()).appended], [[], []]);
@@ -57,7 +58,7 @@ test('init --lang en は chiken.yaml に lang: en を書き、雛形の文を英
   const jaDir = tempDir(t, 'init-ja');
   await run('init', jaDir);
   assert.match(fs.readFileSync(path.join(jaDir, 'chiken.yaml'), 'utf8'), /^lang: ja$/m);
-  assert.match(fs.readFileSync(path.join(jaDir, 'areas.md'), 'utf8'), /name: 全般/);
+  assert.match(fs.readFileSync(path.join(jaDir, 'areas.md'), 'utf8'), new RegExp(`name: ${ja.init.area}`));
   // 知らない言葉は止める
   const fr = await exec('init', tempDir(t, 'init-fr'), '--lang', 'fr');
   assert.equal(fr.status, 1);

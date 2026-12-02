@@ -1,26 +1,27 @@
 format: 7
+lang: en
 name: chiken
-title: 課題から見る知見（検査用）
-lead: CI で使う小さなデータフォルダ。
+title: Insights seen from problems (for tests)
+lead: A small data folder used in CI.
 milestones:
   - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}
   - {id: 2027Q2, start: 2027-04-01, end: 2027-06-30}
 rules:
   team:
-    lead: 検査用の、チームに配るエクスポート。
+    lead: The export handed to the team, for tests.
     replace:
-      - [(?i)(?<!日)本人, 参加者]
-    drop: [自分]
+      - [(?i)(?<!\w)me\b, an attendee]
+    drop: [my own]
     forbid: [private/, file://]
 exports:
   - name: all-self
     title: chiken
-    subtitle: すべてのインプット
+    subtitle: All sources
     problems: all
     out: exports/all-self.html
   - name: conf-team
-    title: Example Conf の知見まとめ
-    subtitle: 検査用
+    title: What we learned at Example Conf
+    subtitle: For tests
     sources: [conf]
     problems: all
     exclude: [private]
@@ -28,9 +29,9 @@ exports:
     body: true
     rules: team
     out: exports/conf-team.html
-    release: {name: example-conf, title: Example Conf の知見まとめ, version: 2026.01.10}
+    release: {name: example-conf, title: What we learned at Example Conf, version: 2026.01.10}
   - name: conf-nobody
-    title: 本文を出さないエクスポート
+    title: An export without bodies
     sources: [conf]
     problems: all
     exclude: [private]

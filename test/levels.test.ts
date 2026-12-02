@@ -81,12 +81,12 @@ test('着手: 今始められるもの・前に要るものが済んでいない
 
 test('Goal とアプローチを足して課題とアクションを束ね、主の親を付け替え、一覧と show で SP の和を見る', async (t) => {
   const { root, cli, json, run } = inproc(fixture(t));
-  const g = await json('goal', 'add', '--name', '画面と API を分けて出せる', '--kind', 'improve', '--origin', 'self', '--state', '画面と API を別々の日に出せる');
+  const g = await json('goal', 'add', '--name', 'Ship screens and the API separately', '--kind', 'improve', '--origin', 'self', '--state', 'Screens and the API can ship on different days');
   assert.equal(g.id, 'G03');
-  assert.match(fs.readFileSync(path.join(root, g.file), 'utf8'), /## 目指す姿\n\n画面と API を別々の日に出せる/);
+  assert.match(fs.readFileSync(path.join(root, g.file), 'utf8'), /## Target state\n\nScreens and the API can ship on different days/);
   // 課題を Goal に結ぶ。理由は要る。--main で主の Goal にする
   assert.equal((await cli('link', '--from', 'G03', '--to', 'P02')).ok, false);
-  await run('link', '--from', 'G03', '--to', 'P02', '--reason', 'テーブルの変更が画面の出し方を縛る', '--main');
+  await run('link', '--from', 'G03', '--to', 'P02', '--reason', 'Table changes limit how screens ship', '--main');
   const p2 = await json('show', 'P02');
   assert.deepEqual(p2.goals.map((x: { id: string; main: boolean }) => `${x.id}:${x.main}`), ['G03:true', 'G01:false']);
   await run('link', '--from', 'G01', '--to', 'P02', '--main');
@@ -94,7 +94,7 @@ test('Goal とアプローチを足して課題とアクションを束ね、主
   await run('unlink', '--from', 'G03', '--to', 'P02');
   assert.deepEqual((await json('show', 'P02')).goals.map((x: { id: string }) => x.id), ['G01']);
   // アプローチを足し、アクションをその下に移す。主の親は 1 つなので、problem は外れる
-  const ap = await json('approach', 'add', '--name', '1 画面ずつ切り出す', '--problem', 'P01', '--grounds', 'conf/talk1#1', '--origin', 'ai', '--why', '戻しやすい');
+  const ap = await json('approach', 'add', '--name', 'Split out one screen at a time', '--problem', 'P01', '--grounds', 'conf/talk1#1', '--origin', 'ai', '--why', 'Easy to roll back');
   assert.equal(ap.id, 'AP02');
   assert.deepEqual(((await json('show', 'AP02')).insights as { id: string }[]).map((x) => x.id), ['conf/talk1#1']);
   await run('action', 'set', 'A001', 'approach', 'AP02');
@@ -128,10 +128,10 @@ test('Goal とアプローチを足して課題とアクションを束ね、主
   await run('goal', 'rm', 'G01');
   assert.deepEqual((await json('show', 'P02')).goals, []);
   // 課題を挟まないアクションは、維持の Goal の直下にだけ置ける
-  assert.equal((await cli('action', 'add', '--name', '直に置く', '--goal', 'G03', '--kind', 'try', '--origin', 'ai')).ok, false);
-  assert.equal((await cli('action', 'add', '--name', '親が 2 つ', '--problem', 'P01', '--approach', 'AP01', '--kind', 'try', '--origin', 'ai')).ok, false);
-  const kept = await json('action', 'add', '--name', '踏み台を更新する', '--goal', 'G02', '--kind', 'change', '--sp', '1', '--origin', 'self');
-  assert.doesNotMatch(fs.readFileSync(path.join(root, kept.file), 'utf8'), /効きそうな理由/);
+  assert.equal((await cli('action', 'add', '--name', 'Placed directly', '--goal', 'G03', '--kind', 'try', '--origin', 'ai')).ok, false);
+  assert.equal((await cli('action', 'add', '--name', 'Two parents', '--problem', 'P01', '--approach', 'AP01', '--kind', 'try', '--origin', 'ai')).ok, false);
+  const kept = await json('action', 'add', '--name', 'Update the bastion host', '--goal', 'G02', '--kind', 'change', '--sp', '1', '--origin', 'self');
+  assert.doesNotMatch(fs.readFileSync(path.join(root, kept.file), 'utf8'), /Why it may work/);
 });
 
 test('点検: 主の親の数、維持の Goal、マイルストーンと工数と上限、アプローチの下の数、大きさ、閉じたものの下の進行中', (t) => {
@@ -167,14 +167,14 @@ test('組織向けのエクスポートは private の Goal とアプローチ�
   assert.ok((await cli('build')).ok);
   const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
   const org = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');
-  for (const s of ['契約を切らさずに使い続ける', 'DDL を短い待ちと再試行で流す', 'ライセンスを更新する', 'ロックの待ちの上限を決める']) {
+  for (const s of ['Keep using tools without a lapse in contract', 'Run DDL with short waits and retries', 'Renew the license', 'Decide the maximum lock wait']) {
     assert.match(self, new RegExp(s));
     assert.doesNotMatch(org, new RegExp(s));
   }
-  assert.match(org, /リリースで手作業の DDL をなくす/);
+  assert.match(org, /No manual DDL at release/);
   const report = fs.readFileSync(path.join(root, '.chiken', 'release', 'conf-team', 'report.md'), 'utf8');
-  assert.match(report, /## Goal\n\n### G01 リリースで手作業の DDL をなくす/);
-  assert.match(report, /- 主な Goal: G01 リリースで手作業の DDL をなくす: 変更のたびに/);
+  assert.match(report, /## Goals\n\n### G01 No manual DDL at release/);
+  assert.match(report, /- Main goal: G01 No manual DDL at release: Someone has to watch/);
   assert.doesNotMatch(report, /AP01/);
   // 画面の計画は、外したあとのデータで帳簿を作る。外した Goal の工数は割り当てに入らない（ADR-0031）
   const payloadOf = (html: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(html)![1]);
@@ -193,29 +193,29 @@ test('上げる: アクションをアプローチに上げると、理由・課
   const { root, cli, json, run } = inproc(fixture(t));
   const file = (dir: string, id: string) => path.join(root, dir, fs.readdirSync(path.join(root, dir)).find((f) => f.startsWith(`${id} `))!);
   await run('action', 'set', 'A002', 'status', 'doing');
-  const r = await json('action', 'promote', 'A002', '--name', 'ロックの起き方を数える');
+  const r = await json('action', 'promote', 'A002', '--name', 'Count how locks happen');
   assert.equal(r.approach, 'AP02');
   const ap = fs.readFileSync(file('approaches', 'AP02'), 'utf8');
   assert.match(ap, /^problem: P02$/m);
   assert.deepEqual(((await json('show', 'AP02')).insights as { id: string }[]).map((x) => x.id), ['article1#1']);
   assert.deepEqual(((await json('show', 'A002')).insights as { id: string }[]).map((x) => x.id), []);
-  assert.match(ap, /^# オンラインのスキーマ変更を試す$/m);
+  assert.match(ap, /^# Try online schema changes$/m);
   const a2 = fs.readFileSync(file('actions', 'A002'), 'utf8');
   assert.match(a2, /^approach: AP02$/m);
   assert.doesNotMatch(a2, /^problem:/m);
-  assert.doesNotMatch(a2, /## 効きそうな理由/);
-  assert.match(a2, /^# ロックの起き方を数える$/m);
+  assert.doesNotMatch(a2, /## Why it may work/);
+  assert.match(a2, /^# Count how locks happen$/m);
   assert.match(a2, /^status: doing$/m);
   assert.match(a2, /id: A001, kind: pre/);
   assert.equal((await json('show', 'AP02')).status, 'doing');
   // 課題の直下にないものは上げられない。本人の名前を変えるには force が要る
   assert.equal((await cli('action', 'promote', 'A003')).ok, false);
-  assert.equal((await cli('action', 'promote', 'A001', '--name', '別の名前')).ok, false);
+  assert.equal((await cli('action', 'promote', 'A001', '--name', 'Another name')).ok, false);
   // 上げると足すを apply で 1 回で流せる
   const plan = path.join(root, 'plan.json');
   fs.writeFileSync(plan, JSON.stringify([
-    ['action', 'promote', 'A001', '--name', '1 画面の API を決める', '--force'],
-    ['action', 'add', '--name', '1 画面を API 経由にする', '--approach', 'AP03', '--kind', 'try', '--sp', '2', '--origin', 'ai'],
+    ['action', 'promote', 'A001', '--name', 'Decide the API of one screen', '--force'],
+    ['action', 'add', '--name', 'Route one screen through the API', '--approach', 'AP03', '--kind', 'try', '--sp', '2', '--origin', 'ai'],
   ]));
   await run('apply', plan);
   assert.deepEqual((await json('approach', 'ls', '--problem', 'P01')).map((x: { id: string; actions: string[] }) => `${x.id}:${x.actions.join(',')}`), ['AP03:A001,A006']);
@@ -227,20 +227,20 @@ test('畳む: アクションを手順に畳むと、本文・根拠・つなが
   const file = (dir: string, id: string) => path.join(root, dir, fs.readdirSync(path.join(root, dir)).find((f) => f.startsWith(`${id} `))!);
   const a3 = file('actions', 'A003');
   // A001 が A003 を前に要るとし、記録と wiki リンクが A003 を指す
-  await run('link', '--from', 'A003', '--to', 'A001', '--kind', 'pre', '--reason', '待ちの上限を先に決める');
-  await run('source', 'add', 'note', '--id', 'wait1', '--title', '待ちを測った', '--type', 'record', '--action', 'A003', '--at', '2026-01-20');
-  const note = path.join(root, 'sources', 'items', '2026', '待ちを測った.md');
+  await run('link', '--from', 'A003', '--to', 'A001', '--kind', 'pre', '--reason', 'Decide the maximum wait first');
+  await run('source', 'add', 'note', '--id', 'wait1', '--title', 'Measured the waits', '--type', 'record', '--action', 'A003', '--at', '2026-01-20');
+  const note = path.join(root, 'sources', 'items', '2026', 'Measured the waits.md');
   const refOf = (f: string) => path.relative(path.dirname(root), f).replace(/\.md$/, '').split(path.sep).join('/');
   const ref = refOf(a3);
-  fs.appendFileSync(note, `\n[[${ref}|上限の話]]\n`);
+  fs.appendFileSync(note, `\n[[${ref}|the limit]]\n`);
   const r = await json('action', 'fold', 'A003', '--into', 'A004');
   assert.deepEqual(r.relinked, [path.relative(root, note)]);
   assert.ok(!fs.existsSync(a3));
   const a4 = fs.readFileSync(file('actions', 'A004'), 'utf8');
-  assert.match(a4, /## 手順\n\n### ロックの待ちの上限を決める（もとの A003）\n\n#### 確かめること\n\nどの長さの待ちなら/);
+  assert.match(a4, /## Steps\n\n### Decide the maximum lock wait \(was A003\)\n\n#### What to verify\n\nHow long a wait can be/);
   assert.equal((await json('show', 'A001')).before.map((l: { from: string }) => l.from).join(), 'A004');
   assert.equal((await json('show', 'wait1')).action, 'A004');
-  assert.ok(fs.readFileSync(note, 'utf8').includes(`[[${refOf(file('actions', 'A004'))}|上限の話]]`));
+  assert.ok(fs.readFileSync(note, 'utf8').includes(`[[${refOf(file('actions', 'A004'))}|the limit]]`));
   // 課題の違うアクションを畳むと、畳む先の also に足し、支える知見のつながりを移す。畳む先を前に要るとしていたつながりは、自分を指すので外す
   await run('action', 'fold', 'A002', '--into', 'A001');
   const a1 = await json('show', 'A001');
@@ -258,12 +258,12 @@ test('畳む: アクションを手順に畳むと、本文・根拠・つなが
 test('マイルストーン: 足す・直す・消すは chiken.yaml の書き方を残し、使われているものは消せない。一覧で SP と工数を見る', async (t) => {
   const { root, cli, json, run } = inproc(fixture(t));
   const y = path.join(root, 'chiken.yaml');
-  fs.writeFileSync(y, fs.readFileSync(y, 'utf8').replace(/^milestones:\n(  - .*\n)+/m, '').replace('name: chiken', 'name: chiken # 名前'));
+  fs.writeFileSync(y, fs.readFileSync(y, 'utf8').replace(/^milestones:\n(  - .*\n)+/m, '').replace('name: chiken', 'name: chiken # the name'));
   // 項目がなければ rules の前に作り、1 行で書く
   await run('milestone', 'add', '--id', '2027Q1', '--start', '2027-01-01', '--end', '2027-03-31');
   await run('milestone', 'add', '--id', '2027Q2', '--start', '2027-04-01', '--end', '2027-06-30');
   const text = fs.readFileSync(y, 'utf8');
-  assert.match(text, /^name: chiken # 名前$/m);
+  assert.match(text, /^name: chiken # the name$/m);
   assert.match(text, /milestones:\n  - \{id: 2027Q1, start: 2027-01-01, end: 2027-03-31\}\n  - \{id: 2027Q2, start: 2027-04-01, end: 2027-06-30\}\nrules:/);
   // 形・日付・順・重なりは書く前に止める
   for (const bad of [['--id', '2027 Q3', '--start', '2027-07-01', '--end', '2027-09-30'], ['--id', 'q3', '--start', '2027-07-01', '--end', '2027-06-30'], ['--id', 'q3', '--start', '2027/07/01', '--end', '2027-09-30'], ['--id', '2027Q1', '--start', '2027-01-01', '--end', '2027-03-31']]) assert.equal((await cli('milestone', 'add', ...bad)).ok, false, bad.join(' '));

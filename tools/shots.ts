@@ -6,6 +6,7 @@
 //   pnpm shots --root <データフォルダ> --view      見るだけの画面で撮る（データフォルダは書き換えない）
 //   pnpm shots --html <書き出した HTML>            書き出した 1 枚の HTML を撮る（ID は --root のデータフォルダから取る）
 //   pnpm shots --only plist:P01,alist:A001 --widths 1280 --schemes light
+//   pnpm shots --lang ja                         shoot the copy of the example data in another language (lang in its chiken.yaml)
 //
 // 画面のブラウザは、手元の Chrome を使う（なければ Playwright のブラウザ）。出力は --out（既定は .cache/shots）
 
@@ -17,6 +18,8 @@ import { pathToFileURL } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import sharp from 'sharp';
 import { CACHE, REPO } from '../node/lib/paths';
+import YAML from 'yaml';
+import { catalogOf, isLang, LANGS } from '../schema/i18n';
 
 const argv = process.argv.slice(2);
 const flag = (k: string) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : undefined; };
@@ -38,6 +41,26 @@ const root = !temp ? path.resolve(flag('root')!) : (() => {
   fs.cpSync(path.join(REPO, 'test', 'fixtures', 'root'), d, { recursive: true });
   return d;
 })();
+
+// The language of the screen. Only for the copy of the example data, so that a data folder passed with --root is never rewritten
+const lang = flag('lang');
+if (lang) {
+  if (!temp) {
+    console.error('shots: --lang works only on the copy of the example data. Set lang in chiken.yaml of the data folder instead');
+    process.exit(1);
+  }
+  if (!isLang(lang)) {
+    console.error(`shots: --lang takes one of ${LANGS.join(', ')}`);
+    process.exit(1);
+  }
+  // The body headings follow lang, so keep reading the headings the copy was written with (sections in chiken.yaml)
+  const y = path.join(root, 'chiken.yaml');
+  const doc = YAML.parseDocument(fs.readFileSync(y, 'utf8'));
+  const written = catalogOf(doc.get('lang'));
+  doc.set('lang', lang);
+  if (!doc.has('sections')) doc.set('sections', written.sections);
+  fs.writeFileSync(y, doc.toString());
+}
 
 const cli = (...a: string[]) => new Promise<string>((ok, ng) => {
   const p = spawn(process.execPath, ['--import', 'tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, ...a], { cwd: REPO });

@@ -1,5 +1,5 @@
 # AGENTS.md
 
-このフォルダは chiken のデータフォルダ。読み書きする前に `chiken agents` を流し、出てきた手順に従う。
+This folder is a chiken data folder. Before reading or writing it, run `chiken agents` and follow the steps it prints.
 
-このデータフォルダに固有の決まり（CLI の呼び方、メモの引き方、見せたくないものの扱いなど）は、この下に書く。
+Rules for this data folder only (how to call the CLI, how to quote notes, how to handle what should not be shown, and so on) go below.

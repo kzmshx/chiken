@@ -1,80 +1,82 @@
-# 用語集
+# Glossary
 
-chiken の文書・画面・データで使う語の対応。文書と画面の語は同じにし、画面とデータ・コードでの呼び名を並べる。型の正本は [schema/model.ts](../schema/model.ts) と [schema/files.ts](../schema/files.ts)（JSON Schema は [schema/json/](../schema/json)）、ファイルの書き方は [data-layout.md](data-layout.md)。
+<!-- Written by pnpm diagram from schema/i18n/terms.ts. Do not edit by hand -->
 
-## もの
+The words chiken uses in its docs, on its screen and in its data, with their Japanese words and where they live. The source of the types is [schema/model.ts](../schema/model.ts) and [schema/files.ts](../schema/files.ts) (JSON Schema in [schema/json/](../schema/json)), and how to write the files is in [data-layout.md](data-layout.md). To change a word, change [schema/i18n/terms.ts](../schema/i18n/terms.ts) and run `pnpm diagram`.
 
-| 語 | 画面 | データ・コード | 意味 |
+## Things
+
+| Term | Japanese | Data and code | Meaning |
 | :- | :- | :- | :- |
-| データフォルダ | （出さない） | `--root`、`Root` | chiken が読み書きする、決まった構造の Markdown のフォルダ。課題・アクション・インプットのノート・設定を置き、使う人ごとに持つ |
-| コンテキスト | ホームの題（「<コンテキスト> の課題」） | `contexts`、`Context` | 課題が属する組織やプロジェクト。1 つのデータフォルダに複数置ける |
-| 領域 | 領域 | `areas`、`Area` | 課題の分類。どれかのコンテキストに属する |
-| Goal | Goal | `goals/`、`Goal` | 着手を決めるときに、いくつかの課題を束ねて置く次の姿。究極の理想ではない。改善（`improve`）と維持（`keep`）がある（ADR-0029） |
-| 課題 | 課題 | `problems/`、`Problem` | 今見えている問題意識を、そのまま言葉にしたもの |
-| アプローチ | アプローチ | `approaches/`、`Approach` | 課題を前に進めるはずのやり方。仮説として持ち、下のアクションの結果で確かめる。2 つ以上のアクションが同じ仮説を共有するときに置く。3 SP を超えるアクションは `action promote` で上げて分ける |
-| アクション | アクション | `actions/`、`Action` | 着手可能な単位（PBI）。課題に対して次にやること。調べる・試す・変える の 3 種類 |
-| 手順 | 手順 | アクションの本文の「手順」（`sections.action.steps`） | アクションの中の小さな作業。進み具合は、仕事のタスクを持つ道具で追う。1 SP に満たないアクションは `action fold` で手順に畳む |
-| マイルストーン | マイルストーン（計画の場面で選ぶ） | `chiken.yaml` の `milestones`、アクションの `milestone`、`Milestone` | アクションが入る期間（四半期など） |
-| インプット | インプット | `sources/`、`Source` | 知見を拾ったもの 1 つ（登壇 1 本、記事 1 本、メモ 1 枚）。ノート 1 枚がインプット 1 つ |
-| まとまり | まとまり | `_index.md`、`collection`、CLI の `--collection` | インプットをまとめるフォルダ。核の種類はイベント・連載・本の 3 つで、`vocab` で足せる |
-| セッション | セッション | `sessions`、`Session` | イベントのまとまりの中で、時刻のある `at` を持つインプット（メモを除く）。ID はインプットと同じ。何日目は、まとまりの `dates` と `at` から数える |
-| ノート（インプットの本文） | ノート（インプットの詳細のタブ） | インプットのノートの本文、`Source` の `body` | インプットについて書いたもの。調べたことのメモではレポートそのもの、登壇では講演の流れや数字。題の行と、URL だけの本文は除く（ADR-0021） |
-| 知見 | 知見 | インプットのノートの `insights`、`Insight` | インプットから拾ったこと。事実（`fact`）と所感（`impression`）がある。ファイルにはせず、`<インプットの ID>#<n>` で指す |
-| エクスポート | 上部のバーにエクスポートの題 | `chiken.yaml` の `exports`、`chiken build` | データフォルダから作る 1 枚の HTML。`release` を持つエクスポートは zip にもできる（`chiken release`） |
-| ライブラリ | ライブラリ | `Front.library` | インプットと知見を読む場面。範囲を 1 つのまとまりに絞らないエクスポートでの、その場面の名前 |
+| Data folder | データフォルダ | `--root`, `Root` | The Markdown folder with a fixed structure that chiken reads and writes. It holds problems, actions, source notes and settings. Each user has their own |
+| Context | コンテキスト | `contexts`, `Context` | The organization or project a problem belongs to. One data folder can hold more than one. Shown in the home title ("Problems of <context>") |
+| Area | 領域 | `areas`, `Area` | A category of problems. Each area belongs to a context |
+| Goal | Goal | `goals/`, `Goal` | The next state to aim for, bundling some problems when deciding what to start. Not the ultimate ideal. Either improve (`improve`) or keep (`keep`) (ADR-0029) |
+| Problem | 課題 | `problems/`, `Problem` | A problem as it is felt now, put into words as is |
+| Approach | アプローチ | `approaches/`, `Approach` | A way that should move a problem forward. Held as a hypothesis and tested by the results of the actions under it. Used when two or more actions share the same hypothesis. An action over 3 SP is raised with `action promote` and split |
+| Action | アクション | `actions/`, `Action` | A unit that can be started (a PBI). The next thing to do for a problem. One of study, try and change |
+| Step | 手順 | The steps section of an action body (`sections.action.steps`) | A small task inside an action. Its progress is tracked in the tool that holds work tasks. An action under 1 SP is folded into steps with `action fold` |
+| Milestone | マイルストーン | `milestones` in `chiken.yaml`, `milestone` of an action, `Milestone` | The period an action goes into, such as a quarter. Picked on the plan scene |
+| Source | インプット | `sources/`, `Source` | One thing insights were picked up from (a talk, an article, a note). One note is one source |
+| Collection | まとまり | `_index.md`, `collection`, `--collection` of the CLI | A folder that groups sources. The core kinds are event, series and book, and `vocab` can add more |
+| Session | セッション | `sessions`, `Session` | A source in an event collection whose `at` has a time (not a note). Its ID is the source ID. The day number is counted from `dates` of the collection and `at` |
+| Note | ノート | The body of a source note, `body` of `Source` | What is written about a source, shown on a tab of the source detail. For research it is the report itself, for a talk the flow and the numbers. The title line and a body of only a URL are left out (ADR-0021) |
+| Insight | 知見 | `insights` of a source note, `Insight` | Something picked up from a source. Either a fact (`fact`) or an impression (`impression`). Not a file of its own, pointed to as `<source ID>#<n>` |
+| Export | エクスポート | `exports` in `chiken.yaml`, `chiken build` | One HTML file made from a data folder. Its title is on the top bar. An export with `release` can also be a zip (`chiken release`) |
+| Library | ライブラリ | `Front.library` | The scene for reading sources and insights. Its name in an export that does not narrow the range to one collection |
 
-## つながり
+## Links
 
-| 語 | 画面 | データ・コード | 意味 |
+| Term | Japanese | Data and code | Meaning |
 | :- | :- | :- | :- |
-| 前にある課題 | 前にある課題・後に続く課題 | 後の課題の `before`。`ProblemLink` の `up`（前）と `down`（後） | 課題どうしの前後。前提になる（`pre`）、進めると楽になる（`ease`）、似た構造（`same`） |
-| 前に要るアクション | この前に要る・この後に続く・どちらか | 後のアクションの `needs`。`ActionLink` の `from`（前）と `to`（後） | アクションどうしの段取り。前に要る（`pre`）、どちらか（`alt`） |
-| 優先を決める材料 | 構想・後の課題・前の課題・SP（課題のリスト）、優先を決める材料（課題の詳細） | `schema/priority.ts` の `weighProblems`、`ProblemWeight`。`chiken problem ls` | 課題の優先を決めるときに並べて見るもの。構想の知見の数、後ろに続く課題・前にある課題（前後を間接までたどる。似た構造はたどらない）、まだ済んでいないアクションの SP と見積もっていない数。保存せず、つながりから出す（ADR-0035） |
-| 知見のつながり | 行き先の側: 目指す理由になる知見（Goal）・手がかりになる知見（課題）・根拠の知見（アプローチ・アクション）。知見の側: 結ぶ先 | 知見の `to`（ID か `{id, reason}`）。`InsightLink` の `insight`・`to`・`toEntity`（行き先のモデル）・`reason`。CLI の `tag`・`untag` | 知見が何を支えるか。意味は行き先のモデルで決まる。理由は任意（ADR-0034） |
-| インプットのつながり | 参照しているインプット・参照されているインプット・同じ話題のインプット | 参照している側のノートの `refs`。`SourceLink` の `from`・`to`・`kind`（`refer` / `same`） | 講演が記事を紹介した、記事が論文を引いている、同じ話題を扱う |
-| 主の親・あわせて | 主な課題・アプローチ・Goal、あわせて進む課題 | アクションの `problem`・`approach`・`goal` と `also`、アプローチの `problem`・`also`、課題の `goals` の最初と 2 つ目から | 各段の上の段。主の親は 1 つで、たどると木になる。SP と使った時間はこの木で足し、「あわせて」は足さない |
-| 手がかり | 手がかり（課題のリストの列、課題の詳細のレビュー）、理由のない知見 | 理由のある `InsightLink`。`schema/review.ts` の `reviewProblems`、`ProblemReview` の `grounds`・`loose`。`chiken problem ls` の `grounds`、`insight ls --unreasoned` | 理由を書いて結んだ知見。確かめ済みの手がかりと読み、理由のないものはまだ確かめていない知見と読む。課題のレビューは、手がかりを選んで理由を書き、関係の薄い知見を外すこと（ADR-0038） |
-| 理由の書き手 | AI の印（理由の横） | 知見の `to` の `by: ai`。`InsightLink.by`。CLI の `tag … --reason … --by ai` | AI が書いた理由の印。本人が理由を書き直すと外れる（ADR-0038） |
-| 束ねる Goal | 主な Goal・あわせて束ねる Goal | 課題の `goals`（`id`・`reason`）。`GoalLink` | 課題を Goal に束ねる。理由は、その課題がその Goal の障壁である理由 |
-| 結果 | 結果（アクションの詳細） | メモの記録（`type: record`）の `action` | アクションを試して分かったこと。記録のノートの知見として持つ |
-| 気づいたインプット | 「<インプット> で気づいた課題」 | 課題の `found` | 課題に気づいたきっかけのインプット |
+| Earlier problem | 前にある課題・後に続く課題 | `before` of the later problem. `up` (earlier) and `down` (later) of `ProblemLink` | Order between problems: a prerequisite (`pre`), makes it easier (`ease`) or similar structure (`same`) |
+| Needed first | この前に要る・この後に続く・どちらか | `needs` of the later action. `from` (earlier) and `to` (later) of `ActionLink` | The order of actions: needed first (`pre`) or either one (`alt`) |
+| Priority inputs | 優先を決める材料 | `weighProblems` and `ProblemWeight` in `schema/priority.ts`. `chiken problem ls` | What to look at side by side when ranking problems: the number of strategy insights, the later and earlier problems (followed through indirect ones, not through similar structure), and the SP and unestimated count of actions not done yet. Not stored, worked out from the links (ADR-0035). Shown as columns of the problem list and in the problem detail |
+| Insight link | 目指す理由になる知見・手がかりになる知見・根拠の知見・結ぶ先 | `to` of an insight (an ID or `{id, reason}`). `insight`, `to`, `toEntity` (the model at the other end) and `reason` of `InsightLink`. `tag` and `untag` of the CLI | What an insight supports. The meaning depends on the model at the other end: a reason behind a goal, a help for a problem, a basis for an approach or an action. The reason is optional (ADR-0034) |
+| Source link | 参照しているインプット・参照されているインプット・同じ話題のインプット | `refs` of the referring note. `from`, `to` and `kind` (`refer` / `same`) of `SourceLink` | A talk introduced an article, an article cites a paper, or two sources share a topic |
+| Main parent, also | 主な課題・アプローチ・Goal、あわせて進む課題 | `problem`, `approach`, `goal` and `also` of an action, `problem` and `also` of an approach, the first and later `goals` of a problem | The level above each level. There is one main parent, and following it gives a tree. SP and hours add up along this tree, and also does not add |
+| Grounds | 手がかり | `InsightLink` with a reason. `reviewProblems` in `schema/review.ts`, `grounds` and `loose` of `ProblemReview`. `grounds` of `chiken problem ls`, `insight ls --unreasoned` | Insights linked with a written reason. Read as checked grounds, and insights without a reason as not checked yet. Reviewing a problem means picking grounds, writing reasons and removing loosely related insights (ADR-0038). Shown as a column of the problem list and in the review of the problem detail |
+| Reason author | AI の印 | `by: ai` in `to` of an insight. `InsightLink.by`. `tag … --reason … --by ai` of the CLI | The mark of a reason written by AI, next to the reason. It goes away when the user rewrites the reason (ADR-0038) |
+| Bundling goal | 主な Goal・あわせて束ねる Goal | `goals` of a problem (`id` and `reason`). `GoalLink` | Bundles a problem into a goal. The reason says why the problem stands in the way of the goal |
+| Result | 結果 | `action` of a record note (`type: record`) | What was learned by trying an action. Held as insights of the record note. Shown in the action detail |
+| Found in | 気づいたインプット | `found` of a problem | The source where the problem was noticed. Shown as "A problem noticed in <source>" |
 
-## 値
+## Values
 
-| 語 | 画面 | データ・コード | 意味 |
+| Term | Japanese | Data and code | Meaning |
 | :- | :- | :- | :- |
-| 媒体 | 媒体 | インプットの `medium` | 核の値は talk・article・video・podcast・book・paper・doc・note・interview・meeting。`chiken.yaml` の `vocab` で足せる |
-| Goal の候補 | 候補（破線の札） | 状態が `idea` の Goal。AI が出したものは `origin: ai`（Goal proposal） | 次に目指す姿の案。本人が決めたら進行中（`doing`）にする。出どころは書き換えない（ADR-0036） |
-| 状態 | 候補・進行中・済み・やめた、候補・進行中・達した・やめた、向き合っている・解消した・アーカイブした | アクションと Goal の `status`（`idea` / `doing` / `done` / `dropped`）、課題の `status`（`open` / `resolved` / `archived`） | 人が判断することだけを書く。アクションは始めたか終えたか、Goal は着手を決めたか達したか、課題は課題感が消えたか（解消した）、課題として追わないと決めたか（アーカイブした、ADR-0039）。書かなければ候補・向き合っている。アプローチは書かず、下のアクションから決める |
-| 見積もり・使った時間 | SP・時間 | アクションの `sp`（1 / 2 / 3）・`hours` | アクションの大きさ（約 4・8・16 時間）と、使った時間。上の段は主の親の木で足す |
-| 工数 | 工数 | Goal の `budget`（マイルストーン → SP） | その Goal へマイルストーンごとに振るつもりの SP（計画）。マイルストーンの上限から引く。達するのに要る量ではなく、書かなければ割り当てない |
-| 上限 | 上限 | マイルストーンの `capacity` | その期間に使える SP の上限（個人の四半期のポイントなど）。Goal の工数の割り当ての合計が超えると点検が知らせる |
-| 受け取り方 | 受け取り方 | インプットの `taken` | その場で聴いた・録画を観た・全文を読んだ・資料や要約だけ |
-| 日時 | 日付と時刻、何日目 | インプットの `at`（ISO 8601。時刻を書くなら時差つき） | インプットそのものの日時。登壇なら開始、記事なら公開 |
-| 受け取った日 | 受け取った日 | インプットの `takenAt` | 自分が聴いた・観た・読んだ日。書かなければ日時と同じ。最近のインプットの並びに使う |
-| 直接受け取った | 聴いた・読んだ（セッション）、資料だけ | `firsthand`（エクスポートの項目、セッションの `firsthand`） | 受け取り方が資料や要約だけ（`skimmed`）でないこと。その場で聴いた・録画を観た・全文を読んだがあたる |
-| 確かめること・終わりの条件・効きそうな理由 | 確かめること・終わりの条件・効きそうな理由 | アクションの `verify`・`until`・`why`、`sections.action` の同じ名前 | アクションの本文の 3 つの見出し。知見の `verify`（確かめられること）と同じ語を使う |
-| 値の一覧 | アイコンと表示名、「その他」 | `chiken.yaml` の `vocab`（`id`・`label`・`icon`・`base`）、`Vocab` | 媒体とまとまりの種類の値。核の値に、使う人が値を足せる。足した値は `base` の核の値の振る舞いを継ぐ |
-| 出どころ | 自分が感じている・AI の提案 | Goal・課題・アプローチ・アクションの `origin`（`self` / `ai`） | 自分が出したか AI が提案したか |
-| 書き手 | 自分・登壇・資料・記事・AI の提案 | 知見の `author`（`self` / `external` / `ai`） | 知見を書いたのが誰か |
-| 役割 | 構想 | インプットの `role`（`strategy`） | インプットが何のためのものか。構想（`strategy`）は、上の構想（組織の方針など）を書いたインプット。任意（ADR-0035） |
-| 前提・位置 | 前提・位置 | 知見の `scope`・`cite` | 前提は、その知見が成り立った状況（規模、組織の形、使っていたもの）。位置は、インプットの中のどこか（スライドの番号、動画の時刻、記事の節）。どちらも任意 |
-| グループ | バッジ（アクション） | `groups`（Goal・課題・アプローチ・アクション・インプット・知見）、エクスポートの `include`・`exclude` | 項目に付ける自由な名前。エクスポートごとに、含めるグループと外すグループを指定して絞る。インプットのグループは、その知見にも効く |
-| 規則 | （出さない） | `chiken.yaml` の `rules`、エクスポートの `rules` | 人に配るエクスポートに当てる、言い換え（`replace`）・含む文を外す語（`drop`）・残っていたら止める語（`forbid`）の組。名前を付けて置く |
-| 言語 | （出さない。画面とレポートの言葉が変わる） | `chiken.yaml` の `lang`、エクスポートの `lang`、`chiken init --lang`、`Payload` の `lang`（`ja` / `en`） | データフォルダを書く言葉と、画面とレポートの言葉。データフォルダの `lang` は本文の見出しの既定と、エクスポートの言葉の既定を決め、エクスポートの `lang` はそのエクスポートの言葉だけを変える。書かなければ日本語（ADR-0028）。題・名前・領域・規則・`vocab` の表示名など、使う人が書いたものは訳さない |
+| Medium | 媒体 | `medium` of a source | The core values are talk, article, video, podcast, book, paper, doc, note, interview and meeting. `vocab` in `chiken.yaml` can add more |
+| Goal proposal | Goal の候補 | A goal with status `idea`. One from AI has `origin: ai` | A draft of the next state to aim for, shown with a dashed tag. Set to doing (`doing`) once the user decides. The origin is not rewritten (ADR-0036) |
+| Status | 状態 | `status` of actions and goals (`idea` / `doing` / `done` / `dropped`), `status` of problems (`open` / `resolved` / `archived`) | Only what a person decides: whether an action has started or ended, whether a goal was chosen or reached, whether a problem no longer feels like one (resolved) or is no longer followed (archived, ADR-0039). Without it, idea or open. Approaches have none and take it from the actions under them |
+| Estimate, hours | SP・時間 | `sp` (1 / 2 / 3) and `hours` of an action | The size of an action (about 4, 8 and 16 hours) and the hours spent. Levels above add up along the tree of main parents |
+| Budget | 工数 | `budget` of a goal (milestone to SP) | The SP planned for a goal in each milestone. Taken from the capacity of the milestone. Not what reaching the goal needs. Without it, nothing is allocated |
+| Capacity | 上限 | `capacity` of a milestone | The SP that can be used in the period, such as personal points for a quarter. The check reports when the budgets of goals add up to more |
+| Taken | 受け取り方 | `taken` of a source | Heard live, watched a recording, read in full, or slides or summary only |
+| Date and time | 日付と時刻、何日目 | `at` of a source (ISO 8601, with an offset when it has a time) | The date and time of the source itself: the start of a talk, the publication of an article |
+| Taken at | 受け取った日 | `takenAt` of a source | The day the user heard, watched or read it. Without it, the same as the date and time. Used to order recent sources |
+| Firsthand | 聴いた・読んだ、資料だけ | `firsthand` (in the export and of a session) | Taken as something other than slides or summary only (`skimmed`): heard live, watched a recording or read in full |
+| Verify, until, why | 確かめること・終わりの条件・効きそうな理由 | `verify`, `until` and `why` of an action, the same names in `sections.action` | The three headings of an action body. Uses the same word as `verify` of an insight (what can be checked) |
+| Value list | 値の一覧 | `vocab` in `chiken.yaml` (`id`, `label`, `icon`, `base`), `Vocab` | The values of medium and collection kind, shown with an icon and a display name, or as other. Users can add values to the core ones. An added value inherits the behavior of the core value in `base` |
+| Origin | 自分が感じている・AI の提案 | `origin` of goals, problems, approaches and actions (`self` / `ai`) | Whether the user put it forward or AI proposed it |
+| Author | 書き手 | `author` of an insight (`self` / `external` / `ai`) | Who wrote the insight: the user, a talk, document or article, or AI |
+| Role | 構想 | `role` of a source (`strategy`) | What a source is for. A strategy (`strategy`) source writes down the strategy above, such as the policy of the organization. Optional (ADR-0035) |
+| Scope, cite | 前提・位置 | `scope` and `cite` of an insight | The scope is the situation the insight held in (scale, shape of the organization, what was used). The cite is where in the source it is (a slide number, a time in a video, a section of an article). Both optional |
+| Groups | グループ | `groups` (goals, problems, approaches, actions, sources and insights), `include` and `exclude` of an export | Free names put on items, shown as badges on actions. Each export says which groups to include and exclude. The groups of a source also apply to its insights |
+| Rules | 規則 | `rules` in `chiken.yaml`, `rules` of an export | A named set applied to exports handed to others: replacements (`replace`), words that drop the sentence they are in (`drop`), and words that stop the export if they remain (`forbid`). Not shown on the screen |
+| Language | 言語 | `lang` in `chiken.yaml`, `lang` of an export, `chiken init --lang`, `lang` of `Payload` (`ja` / `en`) | The language the data folder is written in, and the language of the screen and the report. The `lang` of the data folder sets the default section headings and the default language of exports. The `lang` of an export changes only that export. Japanese without it (ADR-0028). What users write (titles, names, areas, rules, display names in `vocab`) is not translated |
 
-## 道具
+## Tools
 
-| 語 | 意味 |
-| :- | :- |
-| 点検 | `chiken check`。データフォルダの ID・参照・値・前後の輪を確かめる。書き換えの命令の後の点検でエラーがあれば書き換えを戻し、警告は知らせるだけ |
-| 検査 | 開発の側の確かめ。`pnpm arch`（コードの構成要素・ADR・ストーリー）、`pnpm lint` |
-| ストーリー | 使う人が、いつ、何を決めるために、どの段とつながりを見るか。決める作業 1 つが 1 つのストーリー。語はドメインモデルから取る（`architecture/stories.ts`、[stories.md](stories.md)、ADR-0033） |
-| トランザクション | CLI と編集モードがデータフォルダを書き換えるときの一続きの手順。書き換える前のファイルを `.chiken/history/` にバックアップし、書き換え、点検し、この書き換えで増えたエラーがあれば戻す。同時には流さない（`.chiken/lock`） |
-| 編集モード | `chiken serve --edit`。画面を手元（127.0.0.1）で開き、つながりと種類を画面から付け外しする |
-| 詳細の欄 | 画面の右に出る、選んだものの詳細。何かを選んだときだけ出る |
-| 場面 | 上部のバーで切り替える、画面の一番上の分け方。計画・着手・地図・ライブラリの 4 つと、それらの要約のホーム（ADR-0031） |
-| 計画 | 次に目指す姿を決め、四半期をどう振るかを決める場面。Goal を立てるページ（構想 → Goal → 課題 の 3 列）と、マイルストーンのページ（上限・Goal への割り当て・残り、Goal ごとの入れたアクションと候補）。マイルストーンがなくても出る（ADR-0036） |
-| 着手 | 今日何をするかを見る場面。今始められるもの・進行中・済んだのに記録がないもの（`schema/tree.ts` の `nowOf`） |
-| 地図 | 全体の形を見る場面。課題とアクションのページ |
-| 表示 | 地図の場面の、課題とアクションのページのリスト・ボード・マップの 3 つの見方 |
+| Term | Japanese | Data and code | Meaning |
+| :- | :- | :- | :- |
+| Check | 点検 | `chiken check` | Checks IDs, references, values and cycles in a data folder. After a write command, an error rolls back the write and a warning is only reported |
+| Lint | 検査 | `pnpm arch`, `pnpm lint` | Checks on the development side: the code components, ADRs and stories, types, and the language of the source |
+| Story | ストーリー | `architecture/stories.ts`, [stories.md](stories.md) | When a user looks at which levels and links to decide what. One deciding task is one story. Words come from the domain model (ADR-0033) |
+| Transaction | トランザクション | `.chiken/history/`, `.chiken/lock` | The steps the CLI and edit mode follow to write a data folder: back up the files to `.chiken/history/`, write, check, and roll back if the write added an error. Never two at once (`.chiken/lock`) |
+| Edit mode | 編集モード | `chiken serve --edit` | Opens the screen locally (127.0.0.1) to add and remove links and change kinds on the screen |
+| Detail panel | 詳細の欄 |  | The details of the selected item, on the right of the screen. Shown only when something is selected |
+| Scene | 場面 |  | The top-level division of the screen, switched on the top bar: plan, now, map and library, and the home that sums them up (ADR-0031) |
+| Plan | 計画 |  | The scene for setting the next states to aim for and deciding how to spend the quarter. The goal page (strategy, goals and problems in three columns) and the milestone page (capacity, allocations to goals and what is left, the actions and candidates of each goal). Shown even without milestones (ADR-0036) |
+| Now | 着手 | `nowOf` in `schema/tree.ts` | The scene for what to do today: what can start now, what is in progress, and what is done but has no record |
+| Map | 地図 |  | The scene for the shape of the whole. The problem and action pages |
+| View | 表示 |  | The three ways to look at the problem and action pages of the map scene: list, board and map |

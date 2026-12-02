@@ -18,7 +18,7 @@ test('編集モードのサーバーは、トークンのない API と写真で
       await new Promise((ok) => setTimeout(ok, 500));
       html = await fetch(`${base}/`).then((r) => (r.ok ? r.text() : ''), () => '');
     }
-    assert.ok(html, 'サーバーが立ち上がらない');
+    assert.ok(html, 'the server does not start');
     const token = /name="chiken-token" content="([0-9a-f]+)"/.exec(html)?.[1];
     assert.ok(token);
     assert.equal((await fetch(`${base}/api/payload`)).status, 403);

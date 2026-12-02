@@ -44,7 +44,7 @@ test('構想のインプットの知見だけを数え、SP はまだ済んで�
     sources: [{ id: 'plan', role: 'strategy' }, { id: 'talk' }] as WeighInput['sources'],
     insights: [{ id: 'plan#1', source: 'plan' }, { id: 'talk#1', source: 'talk' }] as WeighInput['insights'],
     insightLinks: [
-      { insight: 'plan#1', to: 'P01', toEntity: 'Problem', reason: '方針のなりたい姿に効く' },
+      { insight: 'plan#1', to: 'P01', toEntity: 'Problem', reason: 'Helps the target state of the policy' },
       { insight: 'talk#1', to: 'P01', toEntity: 'Problem' },
       { insight: 'plan#1', to: 'G01', toEntity: 'Goal' },
     ],

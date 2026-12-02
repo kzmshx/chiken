@@ -36,7 +36,7 @@ jobs:
       - name: Type check and module boundaries
         run: pnpm lint
       - name: Generated docs are up to date
-        run: pnpm diagram && git diff --exit-code docs/domain-model.md docs/architecture.md docs/adr/README.md docs/stories.md schema/json
+        run: pnpm diagram && git diff --exit-code docs/domain-model.md docs/glossary.md docs/architecture.md docs/adr/README.md docs/stories.md schema/json
       - name: Tests on copies of the fixture roots
         run: pnpm test
 
