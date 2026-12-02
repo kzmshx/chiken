@@ -24,8 +24,10 @@ import { buildApp } from './app';
 
 async function buildOne(payload: Payload, name: string, outFile: string, forbid: string[], log: (s: string) => void): Promise<string> {
   const html = await buildApp({ payload, title: payload.title });
-  // 埋め込んだ画像（base64）の中は探さない
-  assertClean(forbid, html.replace(/data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]+/g, ''), `the HTML (${name})`);
+  // 止める語は、データとして入ったものだけで探す。画面のコードと style（どのエクスポートでも同じ、公開しているもの）と、埋め込んだ画像（base64）の中は探さない。
+  // 画面のコードには訳の表（「自分の見立て」など）が入るので、探すと、データに無い語でエクスポートが止まる
+  const appCode = /<script(?![^>]*id="chiken-data")[^>]*>[\s\S]*?<\/script>|<style[^>]*>[\s\S]*?<\/style>/g;
+  assertClean(forbid, html.replace(appCode, '').replace(/data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]+/g, ''), `the HTML (${name})`);
   fs.writeFileSync(outFile, html);
   log(`${path.basename(outFile)}  ${(html.length / 1024 / 1024).toFixed(1)} MB`);
   return html;
