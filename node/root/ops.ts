@@ -6,14 +6,14 @@ import { TAKEN } from '../../schema/vocab';
 import { SETTABLE, fieldError, fieldValue, isList, settable } from '../../schema/files';
 import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, section, type Root } from './read';
 import { catalogOf } from '../../schema/i18n';
-import { problemOfAction } from '../../schema/tree';
+import { localDate, problemOfAction } from '../../schema/tree';
 import type { Tx } from './tx';
 import { editFm as editNote, editFmDoc, keyOf, newMd, parseMd, yamlText, type Fm } from './md';
 import YAML from 'yaml';
 import { Milestone } from '../../schema/model';
 
 import { fail, notFound } from './errors';
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => localDate();
 // 同じ命令の中の前の書き換えが見えるよう、ディスクではなくトランザクションから読む（dry-run では書き換えがディスクに出ないため）
 const readMd = (tx: Tx, file: string) => parseMd(tx.read(file), file);
 
@@ -587,7 +587,7 @@ export const ops = {
       const c = v.collections.find((x) => x.id === cid) ?? notFound(`no such collection: ${cid}`, cid);
       dest = path.join(v.root, c.dir, note ? 'notes' : '', path.basename(file));
     } else {
-      dest = path.join(v.root, LAYOUT.sources, 'items', String(fm.at ?? new Date().toISOString()).slice(0, 4), path.basename(file));
+      dest = path.join(v.root, LAYOUT.sources, 'items', String(fm.at ?? localDate()).slice(0, 4), path.basename(file));
     }
     if (dest !== file && fs.existsSync(dest)) fail(`file already exists: ${dest}`, 'exists');
     editNote(tx, file, (f) => { f.id = to; }, { to: dest });

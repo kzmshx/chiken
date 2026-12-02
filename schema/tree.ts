@@ -31,6 +31,9 @@ export function derivedStatus(children: Pick<Action, 'status'>[]): ActionStatus 
   return 'idea';
 }
 
+// 手元の時刻での日付（YYYY-MM-DD）。toISOString は UTC なので、日本では 0〜9 時に前の日になる
+export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 // 今日を含むマイルストーン。なければ、まだ始まっていないうちで最も早いもの
 export function currentMilestone(ms: Milestone[], today: string): Milestone | undefined {
   return ms.find((m) => m.start <= today && today <= m.end) ?? [...ms].filter((m) => m.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];

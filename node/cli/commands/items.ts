@@ -4,7 +4,7 @@ import { fieldHelp, isList, listFields, SETTABLE } from '../../../schema/files';
 import { ops } from '../../root/ops';
 import { list, usage, type Args } from '../args';
 import { currentList, ofKind, originOf, relOf, writeCmd, type Cmd, type Kind } from '../command';
-import { buildTree, currentMilestone, ledgerOf, problemOfAction } from '../../../schema/tree';
+import { buildTree, currentMilestone, ledgerOf, localDate, problemOfAction } from '../../../schema/tree';
 import { indexInsightLinks } from '../../../schema/insights';
 import { weighProblems } from '../../../schema/priority';
 import { reviewProblems } from '../../../schema/review';
@@ -337,7 +337,7 @@ export const ITEMS: Record<string, Cmd> = {
     run: (_a, c) => {
       const m = c.v().map;
       const t = buildTree(m);
-      const cur = currentMilestone(m.milestones, new Date().toISOString().slice(0, 10));
+      const cur = currentMilestone(m.milestones, localDate());
       const xs = [...m.milestones].sort((a, b) => a.start.localeCompare(b.start)).map((ms) => ({ ...ms, current: ms.id === cur?.id, ...ledgerOf(m, ms.id, t) }));
       const line = (x: (typeof xs)[number]) => [
         `${x.id}${x.current ? '*' : ' '} ${x.start}..${x.end}`,
