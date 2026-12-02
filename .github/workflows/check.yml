@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# PR に push し直したら、前の push の実行を止める。main への push は止めずに最後まで流す
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
