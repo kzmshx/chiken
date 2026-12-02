@@ -12,6 +12,8 @@ import { migrate } from '../../root/migrate';
 import { serve } from '../../serve';
 import { usage } from '../args';
 import { writeCmd, type Cmd } from '../command';
+import { KINDS, draft, submit, type FeedbackKind } from '../feedback';
+import type { Root } from '../../root/read';
 
 // apply のファイルを読む。JSON の配列か、1 行 1 つ（空行と # で始まる行は飛ばす）。1 つは引数の並びか {cmd, args, flags}
 type Entry = string[] | { cmd: string; args?: string[]; flags?: Record<string, string | boolean> };
@@ -33,6 +35,27 @@ function readEntries(file: string): string[][] {
 }
 
 export const FOLDER: Record<string, Cmd> = {
+  feedback: {
+    usage: '--title … (--body … | --body-file <file>) [--kind bug|request|docs] [--submit]',
+    about: 'Draft feedback on chiken itself (a bug, a request or a docs problem) as an issue on its public repository (ADR-0030). Without --submit it only prints the draft and the words from your data folder or machine that it contains. With --submit, a draft with such words is refused; otherwise it is filed with gh if gh is installed and logged in, or a prefilled issue URL is printed to open in a browser. Describe the problem with made-up examples (Acme, the example data folder), never with the contents of your data folder, and submit only after the user has read the draft',
+    flags: ['title', 'body', 'body-file', 'kind', 'submit'],
+    examples: ['chiken feedback --kind bug --title "action fold drops the needs of the folded action" --body-file draft.md', 'chiken feedback --kind request --title "Set the capacity from milestone add" --body "…" --submit'],
+    run: (a, c) => {
+      const kind = (a.flag('kind') ?? 'bug') as FeedbackKind;
+      if (!(KINDS as readonly string[]).includes(kind)) return usage(`--kind must be one of: ${KINDS.join(', ')}`);
+      const file = a.flag('body-file');
+      const body = file ? fs.readFileSync(path.resolve(file), 'utf8') : a.flag('body');
+      if (!body?.trim()) return usage('--body or --body-file is required');
+      // データフォルダの外でも使える。あれば、その中身の語で確かめる
+      let v: Root | null = null;
+      try { v = c.v(); } catch { v = null; }
+      const d = draft({ title: a.need('title', 'title'), body, kind }, v);
+      const shown = [`# ${d.title}`, '', d.body, `labels: ${d.labels.join(', ')}  repository: ${d.repo}`, d.leaks.length ? `contains words from your data folder or machine: ${d.leaks.join(', ')}` : 'no words from your data folder or machine were found'];
+      if (!a.has('submit')) return c.out([...shown, 'not submitted: show this draft to the user, then run again with --submit'].join('\n'), { submitted: false, ...d });
+      const r = submit(d);
+      c.out(r.via === 'gh' ? `submitted: ${r.url}` : `gh could not file it; open this URL to submit it in a browser:\n${r.url}`, { submitted: r.via === 'gh', ...d, ...r });
+    },
+  },
   check: { usage: '', about: 'Check the data folder (IDs, references, values, cycles). Exits with 3 when there are errors', run: (_a, c) => c.printCheck(runCheck(c.root())) },
   migrate: writeCmd({
     usage: '[--offset +09:00]',
