@@ -378,8 +378,9 @@ exports:
 | `show <ID> [--insights]`・`search <語>` | 1 件の中身と逆向きを含むつながり、名前と文章からの検索。`--insights` は、課題とインプットの知見を 1 行ずつ（本文は冒頭 60 字）出し、JSON では `insightList` に本文ごと入れる |
 | `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。結果には命令ごとの結果（足した命令なら作った ID）を並べる。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
 | `check` | 点検 |
+| `feedback --title … (--body … \| --body-file …) [--kind bug\|request\|docs] [--submit]` | chiken 自体への不具合・要望・文書の誤りを、公開リポジトリの issue の下書きにする（ADR-0030）。版・データフォルダの形式・Node・OS を本文に足し、データフォルダの語（止める語、コンテキスト・Goal・課題・アプローチ・アクション・まとまりの名前、題）と、データフォルダとホームのパスが入っていないかを確かめる。`--submit` がなければ下書きを出すだけ。`--submit` では、そうした語を含む下書きは出さず、`gh` があればそれで出し、なければ中身を埋めた issue の URL を出す。データフォルダの外でも使える |
 | `init [<フォルダ>] [--title …] [--lang ja\|en]`・`migrate [--offset +09:00]` | 雛形を作る、形式を移す（下の「形式の版」）。`--lang`（既定は `ja`）は、`chiken.yaml` に `lang` を書き、雛形の文（説明・コンテキスト・領域）をその言葉で書く。雛形には、AI の道具が手順へ辿れる `AGENTS.md`（`chiken agents` を読め、の 1 行）と、それを読み込む `CLAUDE.md` が入る。前からあるデータフォルダに流すと、雛形のうちないものだけを置き、あるものは書き換えない（`AGENTS.md`・`CLAUDE.md` に導線がなければ末尾に足す） |
-| `agents [<主題>]` | AI 向けの手順を、この版に合わせて出す（ADR-0023）。主題を省くと全体の決まりと主題の一覧（`init`・`ingest`・`record`・`share`・`size`）。入口のスキルがこの版と違えば、入れ直しを知らせる |
+| `agents [<主題>]` | AI 向けの手順を、この版に合わせて出す（ADR-0023）。主題を省くと全体の決まりと主題の一覧（`init`・`ingest`・`record`・`share`・`size`・`feedback`）。入口のスキルがこの版と違えば、入れ直しを知らせる |
 | `skill install`・`skill uninstall --to claude\|agents`・`skill ls` | 入口のスキル（`chiken-init`・`chiken-ingest`・`chiken-cli`）を、AI の道具の置き場所に書く・消す・見る（ADR-0025）。`claude` は `~/.claude/skills/`、`agents` は `~/.agents/skills/`（Codex・GitHub Copilot・Cursor・Gemini CLI など）。`--to` は省けず、カンマ区切りで両方。中身は書く先によらず同じ。印のない同じ名前のスキルがあれば何も書かずに止める（`exists`）。`uninstall` は印のあるものだけを消す。ほかの書く先にも入っていれば知らせる |
 | `build [<エクスポート>]`・`release [<エクスポート>]`・`serve [--edit] [--port 5178] [--export …]` | エクスポート、zip（書き出した HTML と同じフォルダに置く）、編集モード |
 

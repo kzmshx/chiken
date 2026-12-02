@@ -36,7 +36,7 @@ AI tools work through the CLI and its versioned JSON. What an AI adds is marked 
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Documentation index: [docs](docs/README.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md). Found a bug or missing something? Open an [issue](https://github.com/kzmshx/chiken/issues), or let your AI tool draft one with `chiken feedback` (it checks that nothing from your data folder is in it). Documentation index: [docs](docs/README.md).
 
 ## License
 

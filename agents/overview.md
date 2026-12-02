@@ -52,6 +52,7 @@ A data folder holds up to five levels: goal → problem → approach → action 
 - For goals, problems, approaches and actions with `origin: self`, the name is the user's own words, and so are a problem's sections for the current state, concerns and own view (by default the headings 今の状態, 気にしていること and 自分の見立て; `sections` in `chiken.yaml` can rename them). Do not rewrite them, in whatever language the user wrote them
 - An insight with `author: self` must come only from the user's own notes
 - Do not remove the `private` group or delete forbidden words just to let an export for others pass. Do not send exports or zips anywhere unless the user asks
+- If chiken itself gets in the way (a bug, a missing feature, unclear docs), follow `chiken agents feedback`. Never file an issue without the user's explicit agreement, and never put the contents of the data folder in it
 
 ## Common commands
 
