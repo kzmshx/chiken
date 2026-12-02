@@ -9,7 +9,8 @@ import { L } from '../../model/i18n';
 import { ActionRow } from '../ActionRow';
 import { InsightsBehind, PLink } from '../blocks';
 import { Markdown } from '../Markdown';
-import { GoalEditBar } from '../EditControls';
+import { GoalEditBar, RemoveButton } from '../EditControls';
+import { useEdit } from '../../edit';
 import { AiMark, Badge, IdPill, SectionTitle, StatusBadge } from '../ui';
 import { Title } from './parts';
 
@@ -19,6 +20,7 @@ function Origin({ origin }: { origin: 'self' | 'ai' }) {
 
 export function GoalPanel({ g }: { g: Goal }) {
   const { m } = useStore();
+  const edit = useEdit();
   const links = m.goalLinksTo(g.id);
   const main = links.filter((l) => l.main);
   const also = links.filter((l) => !l.main);
@@ -44,7 +46,7 @@ export function GoalPanel({ g }: { g: Goal }) {
           <ul className="m-0 grid list-none gap-3 p-0">
             {main.map((l) => (
               <li key={l.problem}>
-                <PLink id={l.problem} />
+                <span className="inline-flex max-w-full items-start"><PLink id={l.problem} /><RemoveButton label={L.edit.unbind} onClick={() => void edit?.run(['unlink', '--from', g.id, '--to', l.problem])} /></span>
                 <p className="mt-1 text-[14px] leading-[1.75] text-ink2">{l.reason}</p>
               </li>
             ))}
@@ -55,7 +57,7 @@ export function GoalPanel({ g }: { g: Goal }) {
               <ul className="m-0 grid list-none gap-3 p-0">
                 {also.map((l) => (
                   <li key={l.problem}>
-                    <PLink id={l.problem} />
+                    <span className="inline-flex max-w-full items-start"><PLink id={l.problem} /><RemoveButton label={L.edit.unbind} onClick={() => void edit?.run(['unlink', '--from', g.id, '--to', l.problem])} /></span>
                     <p className="mt-1 text-[14px] leading-[1.75] text-ink2">{l.reason}</p>
                   </li>
                 ))}

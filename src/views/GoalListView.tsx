@@ -4,6 +4,7 @@
 // - 課題: Goal に束ねた課題（Goal の順）→ 構想とだけ結ばれた課題 → ほかの課題（畳む）。どの Goal にも束ねていない課題には印を付ける
 // 線は、構想 → Goal（知見のつながり）と Goal → 課題（Goal のつながり）をふだん引く。構想から課題へ直に結んだつながりは、構想のカードに寄せたか開いたときだけ破線で引く。
 // 寄せたカードにつながるものだけを濃くする。列は 240px より狭くせず、足りなければ横に送る。線の座標は描いたカードの位置から決める（列の高さが中身で変わるため、ビルドのときには決めない）
+// 編集モードでは、構想と Goal のカードの取っ手から線を伸ばして結ぶ（ADR-0037、src/components/GoalEdit.tsx）
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowRightFromLine, ChevronDown, ChevronRight, Compass } from 'lucide-react';
@@ -13,9 +14,19 @@ import { GOAL_STATUS } from '../../schema/vocab';
 import { L } from '../model/i18n';
 import { AiMark, Badge, CodePill, cx, IdPill, PageToolbar, StatusBadge } from '../components/ui';
 import { PageSwitch } from '../components/blocks';
+import { useEdit } from '../edit';
+import { dropProps, GoalDraft, Handle, isNew, NEW_GOAL, NEW_PROBLEM, NewDrop, ProblemDraft, ReasonForm, useReach } from '../components/GoalEdit';
 
-type Edge = { from: string; to: string; direct?: boolean };
+type Edge = { from: string; to: string; direct?: boolean; pending?: boolean };
 type Line = Edge & { d: string };
+type Box = { left: number; top: number; width: number };
+
+// カードの右の縁から左の縁へ、横に膨らむ線
+const curve = (x1: number, y1: number, x2: number, y2: number) => {
+  const dx = Math.max((x2 - x1) / 2, 24);
+  return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
+};
+const anchorY = (r: DOMRect) => r.top + Math.min(r.height / 2, 28);
 
 export function GoalListView() {
   const { m, sel, select } = useStore();
@@ -23,16 +34,31 @@ export function GoalListView() {
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [hover, setHover] = useState<string | null>(null);
   const [rest, setRest] = useState(false);
+  const edit = useEdit();
+  const { reaching, picked, start, startByKey, close } = useReach();
+  const draft = picked?.to === NEW_GOAL ? picked.from : null;
+  const pdraft = picked?.to === NEW_PROBLEM ? picked.from : null;
 
   // Goal は状態の順、同じ状態の中では、結ばれた構想の上のものから（線が交わりにくいように）
   const aimIx = new Map(aims.map((a, i) => [a.insight, i]));
   const firstAim = (gid: string) => Math.min(...m.d.insightLinks.filter((l) => l.to === gid && aimIx.has(l.insight)).map((l) => aimIx.get(l.insight)!), Infinity);
   const goals = [...m.d.goals].sort((a, b) => GOAL_STATUS.indexOf(a.status) - GOAL_STATUS.indexOf(b.status) || firstAim(a.id) - firstAim(b.id) || a.id.localeCompare(b.id));
+  // 新しい Goal の受け口と書きかけのカードは、立てたあとに入る位置に出す（候補の Goal のうち、その構想の順の位置。ID は最も大きいので同じ構想の Goal の後）
+  const newFrom = draft ?? (reaching?.kind === 'aim' ? reaching.from : null);
+  const slot = newFrom === null ? -1 : (() => {
+    const k = aimIx.get(newFrom) ?? Infinity;
+    const i = goals.findIndex((g) => g.status !== 'idea' || firstAim(g.id) > k);
+    return i < 0 ? goals.length : i;
+  })();
   // 課題は、Goal に束ねたもの（Goal の順）→ 構想とだけ結ばれたもの（構想の順）→ ほか
   const open_ = m.order.filter((r) => r.p.status === 'open').map((r) => r.p.id);
   const seen = new Set<string>();
   const bound: string[] = [];
-  for (const g of goals) for (const l of m.goalLinksTo(g.id)) if (!seen.has(l.problem) && m.problems.has(l.problem)) { seen.add(l.problem); bound.push(l.problem); }
+  const endOf = new Map<string, number>(); // Goal ごとの、束ねた課題の並びの終わり（新しい課題の入る位置）
+  for (const g of goals) {
+    for (const l of m.goalLinksTo(g.id)) if (!seen.has(l.problem) && m.problems.has(l.problem)) { seen.add(l.problem); bound.push(l.problem); }
+    endOf.set(g.id, bound.length);
+  }
   const aimed: string[] = [];
   for (const a of aims) for (const p of a.unbound) if (!seen.has(p)) { seen.add(p); aimed.push(p); }
   const others = open_.filter((p) => !seen.has(p));
@@ -45,8 +71,16 @@ export function GoalListView() {
   const focusAim = hover && aimIx.has(hover) ? hover : null;
   const direct: Edge[] = [...open].filter((x) => aimIx.has(x)).concat(focusAim ? [focusAim] : [])
     .flatMap((x) => aims[aimIx.get(x)!].problems.map((l) => ({ from: x, to: l.to, direct: true })));
-  const shown = new Set([...bound, ...aimed, ...(rest ? others : [])]);
-  const all = [...edges, ...direct].filter((e) => !m.problems.has(e.to) || shown.has(e.to));
+  // Goal から伸ばしている間（と理由を書いている間）は、ほかの課題も開く
+  const showRest = rest || reaching?.kind === 'goal' || picked?.kind === 'goal';
+  const shown = new Set([...bound, ...aimed, ...(showRest ? others : [])]);
+  const pending: Edge[] = picked ? [{ from: picked.from, to: picked.to, pending: true }] : [];
+  const all = [...edges, ...direct, ...pending].filter((e) => !m.problems.has(e.to) || shown.has(e.to));
+  // 伸ばしている間は、結べる行き先だけを濃くする
+  const targets = reaching ? new Set(reaching.kind === 'aim' ? [...goals.map((g) => g.id), NEW_GOAL] : [...shown, NEW_PROBLEM]) : null;
+  // 新しい課題の受け口と書きかけのカードは、その Goal に束ねた課題の後に出す
+  const newGoalOf = pdraft ?? (reaching?.kind === 'goal' ? reaching.from : null);
+  const pslot = newGoalOf === null ? -1 : endOf.get(newGoalOf) ?? bound.length;
   // 濃くするものは、引いていない直のつながりもたどる（課題を選んだとき、直に結ばれた構想も濃くする）
   const reach = [...edges, ...aims.flatMap((a) => a.problems.map((l) => ({ from: a.insight, to: l.to })))];
 
@@ -68,7 +102,10 @@ export function GoalListView() {
 
   const box = useRef<HTMLDivElement>(null);
   const [lines, setLines] = useState<Line[]>([]);
-  const key = all.map((e) => `${e.from}>${e.to}`).join('|');
+  const [formAt, setFormAt] = useState<Box | null>(null);
+  const zone = reaching?.kind === 'aim';
+  const pzone = reaching?.kind === 'goal';
+  const key = all.map((e) => `${e.from}>${e.to}`).join('|') + (zone ? '|zone' : '') + (pzone ? `|pzone:${pslot}` : '');
   const measure = useCallback(() => {
     const root = box.current;
     if (!root) return;
@@ -78,33 +115,52 @@ export function GoalListView() {
       const a = at(e.from);
       const b = at(e.to);
       if (!a || !b) return [];
-      const x1 = a.right - o.left, y1 = a.top + Math.min(a.height / 2, 28) - o.top;
-      const x2 = b.left - o.left, y2 = b.top + Math.min(b.height / 2, 28) - o.top;
-      const dx = Math.max((x2 - x1) / 2, 24);
-      return [{ ...e, d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}` }];
+      return [{ ...e, d: curve(a.right - o.left, anchorY(a) - o.top, b.left - o.left, anchorY(b) - o.top) }];
     }));
+    // 理由の欄は行き先のカードのすぐ下に重ねる。右の列では、はみ出さないように右の縁へ寄せる
+    const t = picked && !isNew(picked.to) ? at(picked.to) : undefined;
+    if (t) {
+      const width = Math.max(t.width, 280);
+      setFormAt({ left: Math.min(t.left - o.left, o.width - width), top: t.bottom - o.top + 6, width });
+    } else setFormAt(null);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     measure();
     const ro = new ResizeObserver(measure);
     if (box.current) ro.observe(box.current);
     return () => ro.disconnect();
-  }, [measure, open, rest]);
+  }, [measure, open, showRest]);
 
-  const dim = (id: string) => !!lit && !lit.has(id);
+  // 伸ばしている線は、取っ手のカードから指先まで。行き先に乗ったら、その左の縁（ふだんの線と同じ高さ）につける
+  let reachD: string | null = null;
+  if (reaching && box.current) {
+    const o = box.current.getBoundingClientRect();
+    const rect = (id: string) => box.current?.querySelector<HTMLElement>(`[data-node="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+    const a = rect(reaching.from);
+    const b = reaching.over ? rect(reaching.over) : undefined;
+    if (a) reachD = curve(a.right - o.left, anchorY(a) - o.top, (b ? b.left : reaching.x) - o.left, (b ? anchorY(b) : reaching.y) - o.top);
+  }
+
+  const dim = (id: string) => (targets ? !targets.has(id) && id !== reaching?.from : !!lit && !lit.has(id));
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
     <PageToolbar><PageSwitch /></PageToolbar>
-    <div className="relative min-h-0 overflow-auto px-6 pb-16 pt-5">
-      <p className="mb-4 max-w-[900px] text-[12px] leading-[1.6] text-ink2">{L.glist.lead}</p>
+    <div className={cx('relative min-h-0 overflow-auto px-6 pb-16 pt-5', reaching && 'select-none')}>
+      {/* 伸ばしている間は、説明と同じ場所に操作の案内を重ねる（高さが変わって行き先が動かないように） */}
+      <div className="mb-4 grid max-w-[900px] text-[12px] leading-[1.6]">
+        <p className={cx('[grid-area:1/1] text-ink2', reaching && 'invisible')}>{L.glist.lead}</p>
+        {reaching && <p className="[grid-area:1/1] font-semibold text-ink">{L.edit.reachHint}</p>}
+      </div>
       <div ref={box} className="relative grid min-w-[840px] grid-cols-[repeat(3,minmax(240px,1fr))] gap-x-[64px]">
         <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
           {lines.map((l) => {
-            const on = !!lit && lit.has(l.from) && lit.has(l.to);
-            return <path key={`${l.from}>${l.to}${l.direct ? ':d' : ''}`} d={l.d} fill="none" strokeWidth={on ? 2 : 1.25} strokeDasharray={l.direct ? '4 4' : undefined} className={cx('transition-[stroke,opacity]', on ? 'stroke-ink' : 'stroke-axis', lit && !on && 'opacity-30')} />;
+            if (l.pending) return <path key={`${l.from}>${l.to}:p`} d={l.d} fill="none" strokeWidth={2} strokeDasharray="6 4" className="stroke-ink" />;
+            const on = !reaching && !!lit && lit.has(l.from) && lit.has(l.to);
+            return <path key={`${l.from}>${l.to}${l.direct ? ':d' : ''}`} d={l.d} fill="none" strokeWidth={on ? 2 : 1.25} strokeDasharray={l.direct ? '4 4' : undefined} className={cx('transition-[stroke,opacity]', on ? 'stroke-ink' : 'stroke-axis', (reaching || (lit && !on)) && 'opacity-30')} />;
           })}
+          {reachD && <path d={reachD} fill="none" strokeWidth={2} strokeDasharray="6 4" className="stroke-ink" />}
         </svg>
         <Column title={L.glist.concepts} count={aims.length}>
           {aims.length ? aims.map((a) => {
@@ -112,8 +168,8 @@ export function GoalListView() {
             const src = i && m.sourceById.get(i.source);
             const full = open.has(a.insight);
             return (
+              <div key={a.insight} className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)]">
               <button
-                key={a.insight}
                 type="button"
                 data-node={a.insight}
                 aria-expanded={full}
@@ -129,17 +185,22 @@ export function GoalListView() {
                 </span>
                 <span className={cx('text-[13px] leading-[1.65]', !full && 'line-clamp-3')}>{i?.text ?? a.insight}</span>
               </button>
+              {edit && (!reaching || reaching.from === a.insight) && <Handle id={a.insight} kind="aim" on={reaching?.from === a.insight || draft === a.insight} start={start} startByKey={startByKey} />}
+              </div>
             );
           }) : <p className="text-[13px] leading-[1.7] text-ink2">{L.glist.aimsEmpty}</p>}
         </Column>
         <Column title={L.glist.goalList} count={goals.length}>
-          {goals.length ? goals.map((g) => {
+          {goals.length || slot >= 0 ? [...goals, null].map((g, i) => {
+            const at = i === slot && (draft ? <GoalDraft key={`draft:${draft}`} from={draft} onClose={close} /> : zone ? <NewDrop key="zone" kind="aim" /> : null);
+            if (!g) return at;
             const active = sel.k === 'goal' && sel.id === g.id;
-            return (
+            return [at,
+              <div key={g.id} className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)]">
               <button
-                key={g.id}
                 type="button"
                 data-node={g.id}
+                {...dropProps(g.id, 'aim')}
                 aria-pressed={active}
                 onClick={() => select({ k: 'goal', id: g.id })}
                 onMouseEnter={() => setHover(g.id)}
@@ -150,18 +211,28 @@ export function GoalListView() {
                 <span className="text-[14px] font-semibold leading-[1.5]">{g.name}</span>
                 {g.state && <span className="line-clamp-2 text-[12px] leading-[1.6] text-ink2">{g.state}</span>}
               </button>
-            );
+              {edit && (!reaching || reaching.from === g.id) && <Handle id={g.id} kind="goal" on={reaching?.from === g.id} start={start} startByKey={startByKey} />}
+              </div>,
+            ];
           }) : <p className="text-[13px] leading-[1.7] text-ink2">{L.glist.noGoals}</p>}
         </Column>
         <Column title={L.noun.problems} count={open_.length}>
-          {[...bound, ...aimed].map((id) => <ProblemNode key={id} id={id} unbound={unbound.has(id)} dim={dim(id)} onHover={setHover} />)}
+          {[...bound, ...aimed, null].map((id, i) => [
+            i === pslot && (pdraft ? <ProblemDraft key={`pdraft:${pdraft}`} goal={pdraft} onClose={close} /> : pzone ? <NewDrop key="pzone" kind="goal" /> : null),
+            id && <ProblemNode key={id} id={id} unbound={unbound.has(id)} dim={dim(id)} onHover={setHover} />,
+          ])}
           {others.length > 0 && (
-            <button type="button" aria-expanded={rest} onClick={() => setRest(!rest)} className="inline-flex items-center gap-1 justify-self-start rounded-md px-1 py-1 text-[12px] text-ink2 hover:text-ink">
-              {rest ? <ChevronDown size={14} /> : <ChevronRight size={14} />}{L.glist.others(others.length)}
+            <button type="button" aria-expanded={showRest} onClick={() => setRest(!rest)} className="inline-flex items-center gap-1 justify-self-start rounded-md px-1 py-1 text-[12px] text-ink2 hover:text-ink">
+              {showRest ? <ChevronDown size={14} /> : <ChevronRight size={14} />}{L.glist.others(others.length)}
             </button>
           )}
-          {rest && others.map((id) => <ProblemNode key={id} id={id} unbound dim={dim(id)} onHover={setHover} />)}
+          {showRest && others.map((id) => <ProblemNode key={id} id={id} unbound dim={dim(id)} onHover={setHover} />)}
         </Column>
+        {picked && formAt && (
+          <div className="absolute z-20" style={formAt}>
+            <ReasonForm key={`${picked.from}>${picked.to}`} picked={picked} onClose={close} />
+          </div>
+        )}
       </div>
     </div>
     </div>
@@ -187,6 +258,7 @@ function ProblemNode({ id, unbound, dim, onHover }: { id: string; unbound: boole
     <button
       type="button"
       data-node={id}
+      {...dropProps(id, 'goal')}
       aria-pressed={active}
       onClick={() => select({ k: 'problem', id })}
       onMouseEnter={() => onHover(id)}
