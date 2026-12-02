@@ -26,8 +26,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Type check and module boundaries
         run: pnpm lint
-      - name: Domain model diagram is up to date
-        run: pnpm diagram && git diff --exit-code docs/domain-model.md docs/architecture.md docs/adr/README.md schema/json
+      - name: Generated docs are up to date
+        run: pnpm diagram && git diff --exit-code docs/domain-model.md docs/architecture.md docs/adr/README.md docs/stories.md schema/json
       - name: Tests on copies of the fixture roots
         run: pnpm test
 

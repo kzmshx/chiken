@@ -61,6 +61,10 @@ export const ACTION_KIND = ['study', 'try', 'change'] as const;
 export const LINK_KIND = ['pre', 'ease', 'same'] as const;
 export const ACTION_LINK_KIND = ['pre', 'alt'] as const;
 export const SOURCE_LINK_KIND = ['refer', 'same'] as const;
+
+// 場面: 上部のバーで切り替える、画面の一番上の分け方（ADR-0031）。ストーリー（architecture/stories.ts）もこの値で今の画面を指す
+export const SCENES = ['home', 'plan', 'now', 'map', 'library'] as const;
+export type Scene = (typeof SCENES)[number];
 export type Origin = (typeof ORIGIN)[number];
 export type Author = (typeof AUTHOR)[number];
 export type InsightKind = (typeof INSIGHT_KIND)[number];
