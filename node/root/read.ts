@@ -9,7 +9,7 @@ import { COLLECTION_ICON, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headin
 import { LANGS, catalogOf, isLang } from '../../schema/i18n';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './md';
-import type { Action, ActionLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Milestone, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
 
 // 設定の型は、ファイルの定義（schema/files.ts）から作る
 export type RootConfig = Config;
@@ -50,7 +50,9 @@ export const LAYOUT = {
   config: 'chiken.yaml',
   areas: 'areas.md',
   priority: 'priority.md',
+  goals: 'goals',
   problems: 'problems',
+  approaches: 'approaches',
   actions: 'actions',
   sources: 'sources',
   exports: 'exports',
@@ -63,7 +65,7 @@ export interface Issue { level: 'error' | 'warn'; code: string; msg: string }
 const SENSITIVE = ['groups', 'include', 'exclude', 'rules'];
 // ノートを書くほかの道具（Obsidian など）がよく使う項目。chiken は読まずにそのまま残し、知らせもしない
 const PASSTHROUGH = ['tags', 'aliases', 'summary', 'date', 'created', 'cssclasses', 'publish'];
-const NOTE_KINDS = ['problem', 'action', 'collection', 'source'];
+const NOTE_KINDS = ['goal', 'problem', 'approach', 'action', 'collection', 'source'];
 // 見せる範囲に関わる項目に似た綴りか（1 文字の違い・抜け・入れ替え）
 function nearSensitive(k: string): string | undefined {
   const d = (a: string, b: string) => {
@@ -137,7 +139,8 @@ export function resolveVocab(conf: RootConfig['vocab'], issues: Issue[], lang?: 
 // 本文の見出しの言葉。書かなかった項目は、データフォルダの lang の既定（ADR-0028）
 export const headingsOf = (config: Pick<RootConfig, 'sections' | 'lang'>): Headings => {
   const d = catalogOf(config.lang).sections;
-  return { problem: { ...d.problem, ...config.sections?.problem }, action: { ...d.action, ...config.sections?.action } };
+  const s = config.sections;
+  return { goal: { ...d.goal, ...s?.goal }, problem: { ...d.problem, ...s?.problem }, approach: { ...d.approach, ...s?.approach }, action: { ...d.action, ...s?.action } };
 };
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map((x) => x[1]);
@@ -160,10 +163,19 @@ export function readRoot(root: string): Root {
   const vocab = resolveVocab(config.vocab, issues, config.lang);
   if (config.sections) {
     unknownKeys(config.sections, 'sections', `${LAYOUT.config} sections`, issues);
+    unknownKeys(config.sections.goal, 'goalSections', `${LAYOUT.config} sections.goal`, issues);
     unknownKeys(config.sections.problem, 'problemSections', `${LAYOUT.config} sections.problem`, issues);
+    unknownKeys(config.sections.approach, 'approachSections', `${LAYOUT.config} sections.approach`, issues);
     unknownKeys(config.sections.action, 'actionSections', `${LAYOUT.config} sections.action`, issues);
   }
-  const { problem: HP, action: HA } = headingsOf(config);
+  const { goal: HG, problem: HP, approach: HAp, action: HA } = headingsOf(config);
+  // chiken が読まない見出しの中身は画面に出ないので、黙って消えないように知らせる
+  const unread = (f: string, body: string, read: string[], more = '') => {
+    for (const h of headings(body)) if (!read.includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${read.join(', ')}${more})` });
+  };
+  // マイルストーン（ADR-0029）。形は点検がデータの定義で確かめる
+  if (Array.isArray(config.milestones)) for (const x of config.milestones) unknownKeys(x, 'milestone', `${LAYOUT.config} milestones ${x.id}`, issues);
+  const milestones: Milestone[] = (Array.isArray(config.milestones) ? config.milestones : []).map((x) => ({ id: String(x.id), start: String(x.start), end: String(x.end) }));
 
   const areasFm = readMd(path.join(root, LAYOUT.areas)).fm;
   // コンテキスト（課題が属する組織・プロジェクト）。領域はどれかのコンテキストに属する。コンテキストを書かなければ、コンテキストは 1 つとみなす
@@ -174,8 +186,28 @@ export function readRoot(root: string): Root {
   for (const a of areasFm.areas as Fm[]) unknownKeys(a, 'area', `${LAYOUT.areas} areas ${a.id}`, issues);
   const areas = (areasFm.areas as Area[]).map((a) => ({ id: a.id, name: a.name, sum: a.sum, ...(a.context ? { context: String(a.context) } : {}) }));
 
+  // Goal（ADR-0029）
+  const goals: Goal[] = [];
+  for (const f of mdFiles(path.join(root, LAYOUT.goals)).sort()) {
+    const { fm, body } = readMd(f);
+    const id = need(fm.id, f, 'id');
+    files.set(id, f);
+    unknownKeys(fm, 'goal', rel(f), issues);
+    const g: Goal = { id, kind: fm.kind as Goal['kind'], origin: fm.origin as Goal['origin'], status: (fm.status ?? 'idea') as Goal['status'], name: title(body) };
+    const state = section(body, HG.state);
+    const unknown = section(body, HG.unknown);
+    if (state) g.state = state;
+    if (unknown) g.unknown = unknown;
+    if (fm.budget && typeof fm.budget === 'object' && !Array.isArray(fm.budget)) g.budget = Object.fromEntries(Object.entries(fm.budget as Record<string, unknown>).map(([k, n]) => [k, Number(n)]));
+    const gg = arr(fm.groups);
+    if (gg?.length) g.groups = gg;
+    unread(f, body, Object.values(HG), '; to change their words, use sections.goal in chiken.yaml');
+    goals.push(g);
+  }
+
   const problems: Problem[] = [];
   const problemLinks: ProblemLink[] = [];
+  const goalLinks: GoalLink[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.problems)).sort()) {
     const { fm, body } = readMd(f);
     const id = need(fm.id, f, 'id');
@@ -187,14 +219,37 @@ export function readRoot(root: string): Root {
     const concern = bullets(section(body, HP.concern));
     const own = bullets(section(body, HP.own));
     const why = section(body, HP.why);
-    // chiken が読まない見出しの中身は画面に出ないので、黙って消えないように知らせる
-    for (const h of headings(body)) if (!Object.values(HP).includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${Object.values(HP).join(', ')}; to change their words, use sections.problem in chiken.yaml)` });
+    unread(f, body, Object.values(HP), '; to change their words, use sections.problem in chiken.yaml');
     if (concern) p.concern = concern;
     if (own) p.own = own;
     if (why) p.why = why;
     if (fm.found) p.found = String(fm.found);
     problems.push(p);
     for (const l of (fm.before as { id: string; kind: ProblemLink['kind']; reason: string }[] | undefined) ?? []) problemLinks.push({ up: l.id, down: id, kind: l.kind, reason: l.reason });
+    // Goal へのつながり。最初が主の Goal（ADR-0029）
+    ((fm.goals as { id: string; reason: string }[] | undefined) ?? []).forEach((l, i) => goalLinks.push({ goal: String(l.id), problem: id, reason: l.reason, main: i === 0 }));
+  }
+
+  // アプローチ（ADR-0029）
+  const approaches: Approach[] = [];
+  const approachLinks: ApproachLink[] = [];
+  for (const f of mdFiles(path.join(root, LAYOUT.approaches)).sort()) {
+    const { fm, body } = readMd(f);
+    const id = need(fm.id, f, 'id');
+    files.set(id, f);
+    unknownKeys(fm, 'approach', rel(f), issues);
+    const x: Approach = { id, origin: fm.origin as Approach['origin'], name: title(body), problem: String(fm.problem) };
+    const why = section(body, HAp.why);
+    if (why) x.why = why;
+    const also = arr(fm.also);
+    const basis = arr(fm.basis);
+    if (also) x.also = also;
+    if (basis) x.basis = basis;
+    const xg = arr(fm.groups);
+    if (xg?.length) x.groups = xg;
+    unread(f, body, Object.values(HAp), '; to change their words, use sections.approach in chiken.yaml');
+    approaches.push(x);
+    for (const l of (fm.needs as { id: string; kind: ApproachLink['kind']; reason: string }[] | undefined) ?? []) approachLinks.push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
   }
 
   const actions: Action[] = [];
@@ -205,7 +260,14 @@ export function readRoot(root: string): Root {
     files.set(id, f);
     // 詳細を書いたアクションかどうかは、「手順」の見出しがあるかで決める。ないものは見出し 3 つだけの短い形
     const detailed = new RegExp(`^## ${esc(HA.steps)}`, 'm').test(body);
-    const a: Action = { id, kind: fm.kind as Action['kind'], origin: fm.origin as Action['origin'], status: (fm.status ?? 'idea') as Action['status'], name: title(body), problem: String(fm.problem) };
+    const a: Action = { id, kind: fm.kind as Action['kind'], origin: fm.origin as Action['origin'], status: (fm.status ?? 'idea') as Action['status'], name: title(body) };
+    // 主の親（ADR-0029）。problem・approach・goal のどれか 1 つ。数は点検が確かめる
+    if (fm.problem !== undefined) a.problem = String(fm.problem);
+    if (fm.approach !== undefined) a.approach = String(fm.approach);
+    if (fm.goal !== undefined) a.goal = String(fm.goal);
+    if (fm.sp !== undefined) a.sp = fm.sp as Action['sp'];
+    if (fm.hours !== undefined) a.hours = fm.hours as number;
+    if (fm.milestone !== undefined) a.milestone = String(fm.milestone);
     const also = arr(fm.also);
     const basis = arr(fm.basis);
     if (also) a.also = also;
@@ -214,7 +276,7 @@ export function readRoot(root: string): Root {
     const until = section(body, HA.until);
     const why = section(body, HA.why);
     // 詳細のあるアクションは本文全体を出すので、見出しを問わない
-    if (!detailed) for (const h of headings(body)) if (![HA.verify, HA.until, HA.why].includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${[HA.verify, HA.until, HA.why].join(', ')}; with "${HA.steps}" the whole body is shown; write results of trials in a record note)` });
+    if (!detailed) unread(f, body, [HA.verify, HA.until, HA.why], `; with "${HA.steps}" the whole body is shown; write results of trials in a record note`);
     if (why) a.why = why;
     if (verify) a.verify = verify;
     if (until) a.until = until;
@@ -345,7 +407,7 @@ export function readRoot(root: string): Root {
     title: config.title,
     lead: config.lead,
     priorityNote: prio ? { up: arr(prio.up) ?? [], down: arr(prio.down) ?? [], text: arr(prio.text) ?? [] } : undefined,
-    contexts, areas, problems, problemLinks, sessions, sources, insights, actions, actionLinks, sourceLinks, vocab,
+    contexts, areas, milestones, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, actions, actionLinks, sourceLinks, vocab,
   };
   return { root, config, collections, map, issues, sourceOf, files };
 }

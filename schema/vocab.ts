@@ -34,11 +34,20 @@ export const MEDIUM_ICON: Record<Medium, Icon> = {
 export const COLLECTION_ICON: Record<CollectionKind, Icon> = { event: 'calendar', series: 'layers', book: 'library' };
 export const OTHER_ICON: Icon = 'circle-help';
 
-// 状態（ADR-0015）。アクションは書かなければ候補（idea）、課題は書かなければ向き合っている（open）
+// 状態（ADR-0015・ADR-0029）。状態を書くのは人が判断するものだけ。アクションと Goal は書かなければ候補（idea）、
+// 課題は問題意識が残っているかだけを表し、書かなければ向き合っている（open）。アプローチは状態を書かず、下のアクションから決める（schema/tree.ts）
 export const ACTION_STATUS = ['idea', 'doing', 'done', 'dropped'] as const;
-export const PROBLEM_STATUS = ['open', 'resolved', 'parked'] as const;
+export const GOAL_STATUS = ACTION_STATUS;
+export const PROBLEM_STATUS = ['open', 'resolved'] as const;
 export type ActionStatus = (typeof ACTION_STATUS)[number];
+export type GoalStatus = ActionStatus;
 export type ProblemStatus = (typeof PROBLEM_STATUS)[number];
+// Goal の種類（ADR-0029）。改善（今との差を埋める）か維持（今のよい状態を保つ）か。課題を挟まないアクションは、維持の Goal の直下にだけ置ける
+export const GOAL_KIND = ['improve', 'keep'] as const;
+export type GoalKind = (typeof GOAL_KIND)[number];
+// アクションの大きさ（SP、ADR-0029）。1 SP は約 4 時間、2 SP は約 8 時間、3 SP は約 16 時間。3 SP を超えるものは分ける
+export const SP = [1, 2, 3] as const;
+export type Sp = (typeof SP)[number];
 // 済み・やめたアクションと、片付いた課題は薄く出す（ADR-0015）
 export const closed = (status: string) => status === 'done' || status === 'dropped' || status === 'resolved';
 
@@ -72,7 +81,9 @@ export const collectionLabel = (c: { eventType: Record<string, string>; other: s
 
 // 本文の見出しの項目（ADR-0013）。見出しの言葉の既定はデータフォルダの lang のカタログ（sections）が持ち、chiken.yaml の sections で、種類と項目ごとに変えられる（ADR-0027）
 export const SECTION_KEYS = {
+  goal: ['state', 'unknown'],
   problem: ['now', 'concern', 'own', 'why'],
+  approach: ['why'],
   action: ['verify', 'until', 'why', 'steps'],
 } as const;
 export type SectionKey<K extends keyof typeof SECTION_KEYS> = (typeof SECTION_KEYS)[K][number];

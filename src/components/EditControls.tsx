@@ -117,7 +117,7 @@ export function ActionEditBar({ id }: { id: string }) {
     <EditBar id={id} name={a.name}>
       <Select label={L.edit.kind} value={a.kind} options={Object.entries(L.actionKind)} onChange={(v) => void e.run(['action', 'set', id, 'kind', v])} />
       <Select label={L.edit.status} value={a.status} options={Object.entries(L.actionStatus)} onChange={(v) => void e.run(['action', 'set', id, 'status', v === 'idea' ? '' : v])} />
-      <Select label={L.action.problem} value={a.problem} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'problem', v])} />
+      <Select label={L.action.problem} value={m.problemOf(a) ?? ''} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'problem', v])} />
     </EditBar>
   );
 }
@@ -128,7 +128,7 @@ export function AlsoAdder({ id }: { id: string }) {
   const { m } = useStore();
   const a = m.actionById.get(id);
   if (!e || !a) return null;
-  const has = new Set([a.problem, ...(a.also ?? [])]);
+  const has = new Set([m.problemOf(a), ...(a.also ?? [])]);
   return (
     <Select label={L.edit.addAlso} value="" placeholder={L.edit.addAlsoPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'also', v, '--add'])} />
   );

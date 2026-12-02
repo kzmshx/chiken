@@ -6,13 +6,13 @@ import type { MapData } from '../../schema/types';
 
 // 地図の一覧の名前 → その中身の定義
 const LISTS: Record<string, z.ZodObject> = {
-  contexts: S.Context, areas: S.Area, problems: S.Problem, problemLinks: S.ProblemLink, sessions: S.Session,
+  contexts: S.Context, areas: S.Area, milestones: S.Milestone, goals: S.Goal, goalLinks: S.GoalLink, approaches: S.Approach, approachLinks: S.ApproachLink, problems: S.Problem, problemLinks: S.ProblemLink, sessions: S.Session,
   sources: S.Source, insights: S.Insight, actions: S.Action, actionLinks: S.ActionLink, sourceLinks: S.SourceLink,
 };
 
 // 誤りの文に出す、一覧の中身の英語の名前（meta の title は図と表に出す日本語の名前なので使わない）
 const NAMES: Record<string, string> = {
-  contexts: 'context', areas: 'area', problems: 'problem', problemLinks: 'problem link', sessions: 'session',
+  contexts: 'context', areas: 'area', milestones: 'milestone', goals: 'goal', goalLinks: 'goal link', approaches: 'approach', approachLinks: 'approach link', problems: 'problem', problemLinks: 'problem link', sessions: 'session',
   sources: 'source', insights: 'insight', actions: 'action', actionLinks: 'action link', sourceLinks: 'source link',
 };
 
@@ -33,7 +33,7 @@ export function schemaFindings(m: MapData): string[] {
     const o = LISTS[String(list)];
     const item = typeof idx === 'number' ? (m as unknown as Record<string, Record<string, unknown>[]>)[String(list)]?.[idx] : undefined;
     // つながりは ID を持たないので、両端で指す
-    const ref = item && (item.id ?? (item.up && item.down ? `${item.up} → ${item.down}` : item.from && item.to ? `${item.from} → ${item.to}` : `[${idx}]`));
+    const ref = item && (item.id ?? (item.up && item.down ? `${item.up} → ${item.down}` : item.from && item.to ? `${item.from} → ${item.to}` : item.goal && item.problem ? `${item.problem} → ${item.goal}` : `[${idx}]`));
     const who = item ? `${NAMES[String(list)] ?? String(list)} ${String(ref)}` : String(list ?? 'map');
     const fs = typeof field === 'string' ? (o?.shape[field] as z.ZodType | undefined) : undefined;
     const got = typeof field === 'string' && item ? item[field] : undefined;

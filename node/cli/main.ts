@@ -14,8 +14,8 @@ import { Args, GLOBAL, parseWords, usage, type Flags } from './args';
 import { isWrite, type Change, type Cmd, type Ctx, type Executed, type Planned } from './command';
 import { CMDS, NOUNS, helpFor, resolve } from './commands';
 
-// JSON の封筒の版。形を壊すときだけ上げる（2: show のアクションのつながりを、課題と同じ before・after にした。ADR-0027）
-const VERSION = 2;
+// JSON の封筒の版。形を壊すときだけ上げる（2: show のアクションのつながりを、課題と同じ before・after にした。ADR-0027。3: アクションの problem を必須でなくした。ADR-0029）
+const VERSION = 3;
 
 // ---- データフォルダ ----
 

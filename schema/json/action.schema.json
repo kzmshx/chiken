@@ -35,6 +35,12 @@
     "problem": {
       "type": "string"
     },
+    "approach": {
+      "type": "string"
+    },
+    "goal": {
+      "type": "string"
+    },
     "also": {
       "type": "array",
       "items": {
@@ -75,6 +81,36 @@
         "type": "string"
       }
     },
+    "sp": {
+      "anyOf": [
+        {
+          "type": "number",
+          "const": 1
+        },
+        {
+          "type": "number",
+          "const": 2
+        },
+        {
+          "type": "number",
+          "const": 3
+        }
+      ],
+      "description": "1・2・3（約 4・8・16 時間）",
+      "hint": "1, 2 or 3 (about 4, 8 or 16 hours)"
+    },
+    "hours": {
+      "type": "number",
+      "minimum": 0,
+      "description": "0 以上の数",
+      "hint": "a number of hours, 0 or more"
+    },
+    "milestone": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$",
+      "description": "英数字とハイフン（2027Q1 など）",
+      "hint": "letters, digits and hyphens, e.g. 2027Q1"
+    },
     "groups": {
       "type": "array",
       "items": {
@@ -91,8 +127,7 @@
   "required": [
     "id",
     "kind",
-    "origin",
-    "problem"
+    "origin"
   ],
   "additionalProperties": false,
   "title": "アクションのノートの frontmatter"

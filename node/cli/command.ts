@@ -59,11 +59,11 @@ export interface Ctx {
 
 // ---- 命令が共通に使う確かめ ----
 
-export type Kind = 'problem' | 'action' | 'source' | 'insight';
+export type Kind = 'goal' | 'problem' | 'approach' | 'action' | 'source' | 'insight';
 export function ofKind(v: Root, id: string, k: Kind): string {
   const got = kindOf(v, id);
   if (!got) throw new ChikenError('not_found', `not found: ${id}`, id);
-  if (got !== k) usage(`${id} is ${got === 'insight' || got === 'action' ? 'an' : 'a'} ${got} (use chiken ${got} …)`);
+  if (got !== k) usage(`${id} is ${got === 'insight' || got === 'action' || got === 'approach' ? 'an' : 'a'} ${got} (use chiken ${got} …)`);
   return id;
 }
 // add は --origin を省けない（AI が足したものを自分のものと取り違えないため）
@@ -73,9 +73,10 @@ export function originOf(a: Args): 'self' | 'ai' {
   return x as 'self' | 'ai';
 }
 // 並びの項目の今の値
-export function currentList(v: Root, k: 'problem' | 'action' | 'source', id: string, field: string): string[] {
+export function currentList(v: Root, k: Exclude<Kind, 'insight'>, id: string, field: string): string[] {
   const m = v.map;
-  const o = (k === 'problem' ? m.problems.find((x) => x.id === id) : k === 'action' ? m.actions.find((x) => x.id === id) : m.sources.find((x) => x.id === id)) as Record<string, unknown> | undefined;
+  const list = { goal: m.goals, problem: m.problems, approach: m.approaches, action: m.actions, source: m.sources }[k] as { id: string }[];
+  const o = list.find((x) => x.id === id) as Record<string, unknown> | undefined;
   return Array.isArray(o?.[field]) ? (o[field] as string[]) : [];
 }
 export const relOf = (v: Root, id: string) => path.relative(v.root, v.files.get(id) ?? v.root);

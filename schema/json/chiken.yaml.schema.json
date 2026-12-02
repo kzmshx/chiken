@@ -206,6 +206,20 @@
     "sections": {
       "type": "object",
       "properties": {
+        "goal": {
+          "type": "object",
+          "properties": {
+            "state": {
+              "description": "既定は「目指す姿」（lang: en では「Target state」）",
+              "type": "string"
+            },
+            "unknown": {
+              "description": "既定は「まだ分からないこと」（lang: en では「Still unknown」）",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
         "problem": {
           "type": "object",
           "properties": {
@@ -223,6 +237,16 @@
             },
             "why": {
               "description": "既定は「なぜ課題と見たか」（lang: en では「Why it is a problem」）",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "approach": {
+          "type": "object",
+          "properties": {
+            "why": {
+              "description": "既定は「効きそうな理由」（lang: en では「Why it may work」）",
               "type": "string"
             }
           },
@@ -252,7 +276,42 @@
         }
       },
       "additionalProperties": false,
-      "description": "本文の見出しの言葉（ADR-0013・ADR-0027）。problem は now・concern・own・why、action は verify・until・why・steps（手順。あると本文全体を詳細として出す）"
+      "description": "本文の見出しの言葉（ADR-0013・ADR-0027・ADR-0029）。goal は state・unknown、problem は now・concern・own・why、approach は why、action は verify・until・why・steps（手順。あると本文全体を詳細として出す）"
+    },
+    "milestones": {
+      "description": "アクションが入る期間（ADR-0029）。id と start・end（YYYY-MM-DD）",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$",
+            "description": "英数字とハイフン（2027Q1 など）",
+            "hint": "letters, digits and hyphens, e.g. 2027Q1"
+          },
+          "start": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "hint": "YYYY-MM-DD",
+            "title": "始まり"
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "hint": "YYYY-MM-DD",
+            "title": "終わり"
+          }
+        },
+        "required": [
+          "id",
+          "start",
+          "end"
+        ],
+        "additionalProperties": false,
+        "title": "マイルストーン",
+        "description": "アクションが入る期間（四半期など）。chiken.yaml の milestones に並べる"
+      }
     },
     "exports": {
       "type": "array",

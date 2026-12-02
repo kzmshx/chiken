@@ -198,6 +198,29 @@ const STEPS: Step[] = [
       return done;
     },
   },
+  {
+    from: 3,
+    to: 4,
+    title: 'add the Goal and Approach levels, sizes and milestones (all optional), and make the problem status open or resolved: parked becomes open (ADR-0029)',
+    run(tx, root) {
+      const done: string[] = [];
+      const rel = (f: string) => path.relative(root, f);
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 4);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      done.push(`${LAYOUT.config}: wrote format: 4`);
+      // 寝かせている（parked）課題は、どの Goal にも束ねていない課題として、向き合っている（open、書かない）にする
+      for (const f of mdFiles(path.join(root, LAYOUT.problems))) {
+        if (editFm(tx, f, (fm) => {
+          if (fm.status !== 'parked') return false;
+          delete fm.status;
+          return true;
+        })) done.push(`${rel(f)}: status parked → open (a problem not bound to any goal is one you are not working on now)`);
+      }
+      return done;
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

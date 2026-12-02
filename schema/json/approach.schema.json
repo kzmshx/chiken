@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "self",
+        "ai"
+      ],
+      "description": "自分（self）か AI の提案（ai）か"
+    },
+    "problem": {
+      "type": "string"
+    },
+    "also": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "needs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "pre",
+              "alt"
+            ],
+            "description": "前に要る（pre）・どちらか（alt）。alt は向きを持たない"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "basis": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "description": "英小文字・数字・ハイフン",
+        "hint": "lowercase letters, digits and hyphens"
+      }
+    },
+    "updated": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "origin",
+    "problem"
+  ],
+  "additionalProperties": false,
+  "title": "アプローチのノートの frontmatter"
+}

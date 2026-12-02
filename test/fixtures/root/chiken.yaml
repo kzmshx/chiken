@@ -1,7 +1,10 @@
-format: 3
+format: 4
 name: chiken
 title: 課題から見る知見（検査用）
 lead: CI で使う小さなデータフォルダ。
+milestones:
+  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}
+  - {id: 2027Q2, start: 2027-04-01, end: 2027-06-30}
 rules:
   team:
     lead: 検査用の、チームに配るエクスポート。

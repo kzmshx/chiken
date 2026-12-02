@@ -1,7 +1,7 @@
 // 画面の部品。余白・文字の大きさ・アイコンと文字の間隔は、ここで決めたものだけを使う。
 
 import type { CSSProperties, ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, CircleCheck, CircleDot, CirclePause, CircleSlash, Search, Sparkles, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, CircleCheck, CircleDot, CircleSlash, Search, Sparkles, X } from 'lucide-react';
 import { col } from '../model/color';
 import { L } from '../model/i18n';
 
@@ -85,7 +85,7 @@ export function CodePill({ code, ci, className }: { code?: string; ci: number; c
 }
 
 // 状態のバッジ（ADR-0015）。書かなかったときの状態（候補・向き合っている）は出さない。アイコンと語を並べ、色だけで区別しない
-const STATUS_ICON: Record<string, typeof CircleCheck> = { doing: CircleDot, done: CircleCheck, dropped: CircleSlash, resolved: CircleCheck, parked: CirclePause };
+const STATUS_ICON: Record<string, typeof CircleCheck> = { doing: CircleDot, done: CircleCheck, dropped: CircleSlash, resolved: CircleCheck };
 export function StatusBadge({ status }: { status: string }) {
   const Icon = STATUS_ICON[status];
   const label = (L.actionStatus as Record<string, string>)[status] ?? (L.problemStatus as Record<string, string>)[status];

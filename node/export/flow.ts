@@ -5,6 +5,7 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { FLOW, type FlowFrame, type FlowLayout, type Flows } from '../../schema/flow';
 import type { MapData } from '../../schema/types';
+import { problemOfAction } from '../../schema/tree';
 
 type Pt = { x: number; y: number };
 type ElkEdge = { id: string; sources: string[]; targets: string[]; sections?: { startPoint: Pt; endPoint: Pt; bendPoints?: Pt[] }[] };
@@ -78,6 +79,8 @@ async function problemsFlat(d: MapData, links: Link[]): Promise<FlowLayout> {
 }
 
 export async function flowLayouts(d: MapData): Promise<Flows> {
+  // アプローチの下のアクションは、その課題の枠に入れる（ADR-0029）
+  const problemOf = (a: MapData['actions'][number]) => problemOfAction(d.approaches, a);
   const actionLinks: Link[] = d.actionLinks.map((l) => ({ from: l.from, to: l.to }));
   const problemLinks: Link[] = d.problemLinks.filter((l) => l.kind !== 'same').map((l) => ({ from: l.up, to: l.down }));
   const rootOpts = packed('1.6', FLOW.rootGap, pad(FLOW.rootPad, FLOW.rootPad));
@@ -88,8 +91,8 @@ export async function flowLayouts(d: MapData): Promise<Flows> {
     id: 'root', layoutOptions: rootOpts,
     children: d.areas.map((area) => ({
       id: area.id, layoutOptions: areaOpts,
-      children: d.problems.filter((p) => p.area === area.id && d.actions.some((a) => a.problem === p.id))
-        .map((p) => leaf(p.id, d.actions.filter((a) => a.problem === p.id).map((a) => a.id), actionLinks, FLOW.action, layered(pad(FLOW.group.padTop, FLOW.group.pad)))),
+      children: d.problems.filter((p) => p.area === area.id && d.actions.some((a) => problemOf(a) === p.id))
+        .map((p) => leaf(p.id, d.actions.filter((a) => problemOf(a) === p.id).map((a) => a.id), actionLinks, FLOW.action, layered(pad(FLOW.group.padTop, FLOW.group.pad)))),
     })).filter((a) => a.children.length),
   });
   // アクション: 枠なし。つながるものは左から右へ、つながらないものは行に詰める

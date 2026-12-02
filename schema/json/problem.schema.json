@@ -20,10 +20,29 @@
       "type": "string",
       "enum": [
         "open",
-        "resolved",
-        "parked"
+        "resolved"
       ],
-      "description": "向き合っている（open）・片付いた（resolved）・寝かせている（parked）"
+      "description": "向き合っている（open）・解消した（resolved）"
+    },
+    "goals": {
+      "description": "束ねる Goal と、それがその Goal の障壁である理由。最初が主の Goal",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
     },
     "before": {
       "type": "array",

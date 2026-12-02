@@ -4,6 +4,7 @@ import { ChikenError } from '../../root/errors';
 import { ops } from '../../root/ops';
 import { usage } from '../args';
 import { relOf, writeCmd, type Cmd } from '../command';
+import { buildTree } from '../../../schema/tree';
 
 export const LINKS: Record<string, Cmd> = {
   show: {
@@ -22,17 +23,32 @@ export const LINKS: Record<string, Cmd> = {
       const head = (t: string) => (t.length > 60 ? `${t.slice(0, 60)}…` : t);
       const insLines = (is: typeof m.insights) => (withIns ? is.map((x) => `  ${x.id}  ${x.kind}/${x.author}  [${x.problems.join(',')}]  ${head(x.text)}`) : []);
       const insList = (is: typeof m.insights) => (withIns ? { insightList: is.map((x) => ({ id: x.id, kind: x.kind, author: x.author, problems: x.problems, text: x.text })) } : {});
+      const t = buildTree(m);
+      const g = m.goals.find((x) => x.id === id);
+      if (g) {
+        const problems = m.goalLinks.filter((l) => l.goal === id).map(({ problem, reason, main }) => ({ id: problem, reason, main }));
+        const data = { type: 'goal', ...g, problems, actions: t.actionsUnder(id).map((a) => a.id), sp: t.spOf(id), hours: t.hoursOf(id), file: relOf(v, id) };
+        const budget = Object.entries(g.budget ?? {}).map(([ms, n]) => `${ms} ${t.spOf(id, ms)}/${n}`).join('  ');
+        return c.out(`${g.id} ${g.name}\nkind ${g.kind}  status ${g.status}  origin ${g.origin}\nbudget (SP/budget) ${budget || '-'}\nproblems ${problems.map((x) => `${x.id}${x.main ? '' : '(also)'}`).join(' ') || '-'}\nactions ${data.actions.length}  SP ${data.sp}  hours ${data.hours}\n${data.file}`, data);
+      }
       const p = m.problems.find((x) => x.id === id);
       if (p) {
         const pis = m.insights.filter((i) => i.problems.includes(id));
-        const data = { type: 'problem', ...p, before: m.problemLinks.filter((l) => l.down === id).map(link), after: m.problemLinks.filter((l) => l.up === id).map(link), actions: m.actions.filter((x) => x.problem === id || x.also?.includes(id)).map((x) => x.id), insights: pis.map((i) => i.id), ...insList(pis), file: relOf(v, id) };
-        return c.out([`${p.id} ${p.name}\narea ${p.area}  origin ${p.origin}  status ${p.status}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\nactions ${data.actions.join(' ') || '-'}\ninsights ${data.insights.length}`, ...insLines(pis), data.file].join('\n'), data);
+        const goals = m.goalLinks.filter((l) => l.problem === id).map(({ goal, reason, main }) => ({ id: goal, reason, main }));
+        const data = { type: 'problem', ...p, goals, before: m.problemLinks.filter((l) => l.down === id).map(link), after: m.problemLinks.filter((l) => l.up === id).map(link), approaches: m.approaches.filter((x) => x.problem === id || x.also?.includes(id)).map((x) => x.id), actions: m.actions.filter((x) => t.problemOf(x) === id || x.also?.includes(id)).map((x) => x.id), insights: pis.map((i) => i.id), ...insList(pis), file: relOf(v, id) };
+        return c.out([`${p.id} ${p.name}\narea ${p.area}  origin ${p.origin}  status ${p.status}\ngoals ${goals.map((x) => `${x.id}${x.main ? '' : '(also)'}`).join(' ') || '-'}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\napproaches ${data.approaches.join(' ') || '-'}\nactions ${data.actions.join(' ') || '-'}\ninsights ${data.insights.length}`, ...insLines(pis), data.file].join('\n'), data);
+      }
+      const ap = m.approaches.find((x) => x.id === id);
+      if (ap) {
+        const data = { type: 'approach', ...ap, status: t.approachStatus(id), actions: t.childrenOf(id), sp: t.spOf(id), hours: t.hoursOf(id), before: m.approachLinks.filter((l) => l.to === id), after: m.approachLinks.filter((l) => l.from === id), file: relOf(v, id) };
+        return c.out(`${ap.id} ${ap.name}\nproblem ${ap.problem}  also ${ap.also?.join(' ') || '-'}  status ${data.status} (from its actions)\nactions ${data.actions.join(' ') || '-'}  SP ${data.sp}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\nbasis ${ap.basis?.join(' ') || '-'}\n${data.file}`, data);
       }
       const x = m.actions.find((y) => y.id === id);
       if (x) {
         const { doc: _d, ...rest } = x;
         const data = { type: 'action', ...rest, before: m.actionLinks.filter((l) => l.to === id), after: m.actionLinks.filter((l) => l.from === id), results: m.sources.filter((s) => s.action === id).map((s) => s.id), detailed: !!x.doc, file: relOf(v, id) };
-        return c.out(`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  problem ${x.problem}  also ${x.also?.join(' ') || '-'}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\nbasis ${x.basis?.join(' ') || '-'}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, data);
+        const parent = x.approach ? `approach ${x.approach}` : x.goal ? `goal ${x.goal}` : `problem ${x.problem ?? '-'}`;
+        return c.out(`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  ${parent}  also ${x.also?.join(' ') || '-'}\nSP ${x.sp ?? '-'}  hours ${x.hours ?? '-'}  milestone ${x.milestone ?? '-'}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\nbasis ${x.basis?.join(' ') || '-'}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, data);
       }
       const i = m.insights.find((y) => y.id === id);
       if (i) {
@@ -50,13 +66,15 @@ export const LINKS: Record<string, Cmd> = {
   },
   search: {
     usage: '<words>',
-    about: 'Search the names and text of problems, actions and insights',
+    about: 'Search the names and text of goals, problems, approaches, actions and insights',
     max: Infinity,
     run: (a, c) => {
       const q = (a.rest(0) || usage('words to search for are required')).toLowerCase();
       const m = c.v().map;
       const hit = (t?: string) => !!t && t.toLowerCase().includes(q);
       const res = [
+        ...m.goals.filter((g) => hit(g.name) || hit(g.state) || hit(g.unknown)).map((g) => ({ type: 'goal', id: g.id, text: g.name })),
+        ...m.approaches.filter((x) => hit(x.name) || hit(x.why)).map((x) => ({ type: 'approach', id: x.id, text: x.name })),
         ...m.problems.filter((p) => hit(p.name) || p.now.some(hit) || hit(p.why)).map((p) => ({ type: 'problem', id: p.id, text: p.name })),
         ...m.actions.filter((x) => hit(x.name) || hit(x.verify) || hit(x.why)).map((x) => ({ type: 'action', id: x.id, text: x.name })),
         ...m.insights.filter((i) => hit(i.text)).map((i) => ({ type: 'insight', id: i.id, text: i.text })),
@@ -65,16 +83,16 @@ export const LINKS: Record<string, Cmd> = {
     },
   },
   link: writeCmd({
-    usage: '--from <earlier ID> --to <later ID> --kind … --reason …',
-    about: 'Link problems (pre|ease|same), actions (pre|alt) or sources (refer|same), from the earlier to the later one. For sources, --from is the one that refers. Problems and actions need --reason',
-    flags: ['from', 'to', 'kind', 'reason'],
-    examples: ['chiken link --from P01 --to P02 --kind ease --reason "Splitting the API makes table ownership easier to decide"', 'chiken link --from conf/keynote --to expert-generalist --kind refer'],
+    usage: '--from <earlier ID> --to <later ID> --kind … --reason … [--main]',
+    about: 'Link problems (pre|ease|same), approaches or actions (pre|alt) or sources (refer|same), from the earlier to the later one. For sources, --from is the one that refers. A goal binds a problem with --from <goal> --to <problem> --reason <why the problem stands in the way of the goal>; the first goal of a problem is its main goal, and --main makes this one the main goal. Problems, approaches, actions and goals need --reason',
+    flags: ['from', 'to', 'kind', 'reason', 'main'],
+    examples: ['chiken link --from P01 --to P02 --kind ease --reason "Splitting the API makes table ownership easier to decide"', 'chiken link --from G01 --to P02 --reason "Locks during DDL make releases need a person watching"', 'chiken link --from conf/keynote --to expert-generalist --kind refer'],
     max: Infinity,
     write: (a) => {
       if (a.args.length) usage('pass link as --from <earlier> --to <later>');
       const from = a.need('from', 'earlier ID');
       const to = a.need('to', 'later ID');
-      const x = { kind: a.flag('kind'), reason: a.flag('reason') };
+      const x = { kind: a.flag('kind'), reason: a.flag('reason'), main: a.has('main') };
       return { op: (tx, v) => ops.link(tx, v, to, from, x), human: () => `linked: ${from} → ${to}` };
     },
   }),

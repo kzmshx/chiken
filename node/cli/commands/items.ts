@@ -4,10 +4,11 @@ import { fieldHelp, isList, listFields, SETTABLE } from '../../../schema/files';
 import { ops } from '../../root/ops';
 import { list, usage, type Args } from '../args';
 import { currentList, ofKind, originOf, relOf, writeCmd, type Cmd, type Kind } from '../command';
+import { buildTree, problemOfAction } from '../../../schema/tree';
 
-const setCmd = (k: 'problem' | 'action' | 'source', examples: string[]): Cmd => writeCmd({
+const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
-  about: `Change one frontmatter field. Fields: ${fieldHelp(k)}. List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
+  about: `Change one frontmatter field. Fields: ${fieldHelp(k)}.${k === 'action' ? ' An action has one main parent: setting problem, approach or goal removes the other two.' : ''} List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
   flags: ['add', 'remove'],
   max: Infinity,
   examples,
@@ -31,7 +32,7 @@ const setCmd = (k: 'problem' | 'action' | 'source', examples: string[]): Cmd => 
     };
   },
 });
-const renameCmd = (k: 'problem' | 'action'): Cmd => writeCmd({
+const renameCmd = (k: 'goal' | 'problem' | 'approach' | 'action'): Cmd => writeCmd({
   usage: '<ID> <new name>',
   about: 'Change the heading and the file name, and rewrite wiki links inside the data folder. The ID stays. A name with origin: self needs --force',
   max: Infinity,
@@ -59,6 +60,35 @@ const rmCmd = (k: Kind): Cmd => writeCmd({
 const made = (r: { id: string; file: string }) => `created: ${r.id} ${r.file}`;
 
 export const ITEMS: Record<string, Cmd> = {
+  'goal add': writeCmd({
+    usage: '--name … --kind improve|keep --origin self|ai [--state …] [--unknown …]',
+    about: 'Add a goal: the next state that several problems are bound to, drawn when you decide what to start (ADR-0029). improve closes a gap with today; keep holds a good state (only a keep goal can hold actions without a problem). Assigns an ID and writes the "state" (and "unknown") sections of the body. Bind problems with link --from <goal> --to <problem> --reason …',
+    flags: ['name', 'kind', 'origin', 'state', 'unknown'],
+    examples: ['chiken goal add --name "Releases need no hand-run DDL" --kind improve --origin self --state "Anyone can release on any day"'],
+    write: (a) => {
+      const x = { name: a.need('name', 'name'), kind: a.need('kind', 'improve|keep'), state: a.flag('state'), unknown: a.flag('unknown'), origin: originOf(a) };
+      return { op: (tx, v) => ops.newGoal(tx, v, x), human: made };
+    },
+  }),
+  'goal ls': {
+    usage: '[--status idea|doing|done|dropped] [--milestone <milestone>]',
+    about: 'List goals with their problems and the SP of the actions under them (summed along the main parents). --milestone sums only the actions in that milestone and shows its budget',
+    flags: ['status', 'milestone'],
+    run: (a, c) => {
+      const m = c.v().map;
+      const t = buildTree(m);
+      const ms = a.flag('milestone');
+      const xs = m.goals.filter((g) => !a.flag('status') || g.status === a.flag('status')).map((g) => ({
+        id: g.id, kind: g.kind, status: g.status, origin: g.origin, name: g.name, budget: g.budget ?? {},
+        problems: m.goalLinks.filter((l) => l.goal === g.id).map((l) => l.problem), sp: t.spOf(g.id, ms), hours: t.hoursOf(g.id, ms),
+      }));
+      c.out(['# ID  kind  status  SP' + (ms ? `/budget(${ms})` : '') + '  problems  name', ...xs.map((g) => `${g.id}  ${g.kind.padEnd(7)} ${g.status.padEnd(7)} ${ms ? `${g.sp}/${g.budget[ms] ?? '-'}` : g.sp}  ${g.problems.join(',') || '-'}  ${g.name}`)].join('\n'), xs);
+    },
+  },
+  'goal set': setCmd('goal', ['chiken goal set G01 status doing', 'chiken goal set G01 budget 2027Q1:12,2027Q2:8']),
+  'goal rename': renameCmd('goal'),
+  'goal rm': rmCmd('goal'),
+
   'problem add': writeCmd({
     usage: '--name … --area <area> --now …(comma-separated) --origin self|ai [--why …]',
     about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body',
@@ -70,11 +100,12 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'problem ls': {
-    usage: '[--area <area>] [--status open|resolved|parked]',
+    usage: '[--area <area>] [--status open|resolved] [--goal <goal>]',
     about: 'List problems',
-    flags: ['area', 'status'],
+    flags: ['area', 'status', 'goal'],
     run: (a, c) => {
-      const xs = c.v().map.problems.filter((p) => (!a.flag('area') || p.area === a.flag('area')) && (!a.flag('status') || p.status === a.flag('status')));
+      const m = c.v().map;
+      const xs = m.problems.filter((p) => (!a.flag('area') || p.area === a.flag('area')) && (!a.flag('status') || p.status === a.flag('status')) && (!a.flag('goal') || m.goalLinks.some((l) => l.problem === p.id && l.goal === a.flag('goal'))));
       c.out(['# ID  area  status  origin (AI = AI suggestion)  name', ...xs.map((p) => `${p.id}  ${p.area.padEnd(8)} ${p.status.padEnd(8)} ${p.origin === 'ai' ? 'AI  ' : '    '}${p.name}`)].join('\n'), xs.map(({ id, area, origin, status, name }) => ({ id, area, origin, status, name })));
     },
   },
@@ -82,26 +113,54 @@ export const ITEMS: Record<string, Cmd> = {
   'problem rename': renameCmd('problem'),
   'problem rm': rmCmd('problem'),
 
-  'action add': writeCmd({
-    usage: '--name … --problem <problem> --kind study|try|change --origin self|ai [--basis <insight>,…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
-    about: 'Add an action. Assigns an ID and writes the "verify" (what to find out), "until" (when it is done) and "why" (why it may work) sections of the body',
-    flags: ['name', 'problem', 'kind', 'origin', 'also', 'basis', 'verify', 'until', 'why'],
-    examples: ['chiken action add --name "Move one screen to the API" --problem P01 --kind try --basis conf/talk1#1 --origin ai --why "We can start small"'],
+  'approach add': writeCmd({
+    usage: '--name … --problem <problem> --origin self|ai [--basis <insight>,…] [--also <problem>,…] [--why …]',
+    about: 'Add an approach: a way that should move a problem forward, held as a hypothesis and checked by the actions under it (ADR-0029). Use one when 2 or more actions share it. Assigns an ID and writes the "why" section of the body. Put actions under it with action add --approach or action set <action> approach <approach>',
+    flags: ['name', 'problem', 'origin', 'also', 'basis', 'why'],
+    examples: ['chiken approach add --name "Route DDL and run it with short waits and retries" --problem P02 --basis conf/talk1#2 --origin ai --why "Most locks come from long waits"'],
     write: (a) => {
-      const x = { name: a.need('name', 'name'), problem: a.need('problem', 'main problem'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), basis: list(a.flag('basis')), verify: a.flag('verify'), until: a.flag('until'), why: a.flag('why'), origin: originOf(a) };
+      const x = { name: a.need('name', 'name'), problem: a.need('problem', 'main problem'), also: list(a.flag('also')), basis: list(a.flag('basis')), why: a.flag('why'), origin: originOf(a) };
+      return { op: (tx, v) => ops.newApproach(tx, v, x), human: made };
+    },
+  }),
+  'approach ls': {
+    usage: '[--problem <problem>]',
+    about: 'List approaches with their status and SP, both taken from the actions under them',
+    flags: ['problem'],
+    run: (a, c) => {
+      const m = c.v().map;
+      const t = buildTree(m);
+      const xs = m.approaches.filter((x) => !a.flag('problem') || x.problem === a.flag('problem')).map((x) => ({ id: x.id, problem: x.problem, origin: x.origin, name: x.name, status: t.approachStatus(x.id), actions: t.childrenOf(x.id), sp: t.spOf(x.id) }));
+      c.out(['# ID  problem  status  SP  actions  name', ...xs.map((x) => `${x.id}  ${x.problem}  ${x.status.padEnd(7)} ${x.sp}  ${x.actions.join(',') || '-'}  ${x.name}`)].join('\n'), xs);
+    },
+  },
+  'approach set': setCmd('approach', ['chiken approach set AP01 basis conf/talk1#2', 'chiken approach set AP01 also P03 --add']),
+  'approach rename': renameCmd('approach'),
+  'approach rm': rmCmd('approach'),
+
+  'action add': writeCmd({
+    usage: '--name … (--problem <problem> | --approach <approach> | --goal <keep goal>) --kind study|try|change --origin self|ai [--sp 1|2|3] [--milestone <milestone>] [--basis <insight>,…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
+    about: 'Add an action: a unit you can start, one PBI of 1 to 3 SP (ADR-0029). Its main parent is one of a problem, an approach, or a keep goal (for work with no problem). Assigns an ID and writes the "verify" (what to find out), "until" (when it is done) and, under a problem, "why" (why it may work) sections of the body',
+    flags: ['name', 'problem', 'approach', 'goal', 'kind', 'origin', 'also', 'basis', 'sp', 'milestone', 'verify', 'until', 'why'],
+    examples: ['chiken action add --name "Move one screen to the API" --problem P01 --kind try --sp 2 --basis conf/talk1#1 --origin ai --why "We can start small"', 'chiken action add --name "Renew the license" --goal G02 --kind change --sp 1 --milestone 2027Q1 --origin self'],
+    write: (a) => {
+      if ([a.flag('problem'), a.flag('approach'), a.flag('goal')].filter(Boolean).length !== 1) usage('give exactly one of --problem, --approach and --goal');
+      const x = { name: a.need('name', 'name'), problem: a.flag('problem'), approach: a.flag('approach'), goal: a.flag('goal'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), basis: list(a.flag('basis')), sp: a.flag('sp'), milestone: a.flag('milestone'), verify: a.flag('verify'), until: a.flag('until'), why: a.flag('why'), origin: originOf(a) };
       return { op: (tx, v) => ops.newAction(tx, v, x), human: made };
     },
   }),
   'action ls': {
-    usage: '[--problem <problem>] [--kind study|try|change] [--status idea|doing|done|dropped]',
-    about: 'List actions',
-    flags: ['problem', 'kind', 'status'],
+    usage: '[--problem <problem>] [--approach <approach>] [--goal <goal>] [--milestone <milestone>] [--kind study|try|change] [--status idea|doing|done|dropped]',
+    about: 'List actions. --problem also matches actions under its approaches; --goal matches every action below the goal along the main parents',
+    flags: ['problem', 'approach', 'goal', 'milestone', 'kind', 'status'],
     run: (a, c) => {
-      const xs = c.v().map.actions.filter((x) => (!a.flag('problem') || x.problem === a.flag('problem')) && (!a.flag('kind') || x.kind === a.flag('kind')) && (!a.flag('status') || x.status === a.flag('status')));
-      c.out(['# ID  problem  kind  status  detailed  name', ...xs.map((x) => `${x.id}  ${x.problem}  ${x.kind.padEnd(6)} ${x.status.padEnd(8)} ${x.doc ? 'yes ' : '    '}${x.name}`)].join('\n'), xs.map(({ id, problem, kind, origin, status, name, also, basis, doc }) => ({ id, problem, kind, origin, status, name, also, basis, detailed: !!doc })));
+      const m = c.v().map;
+      const t = buildTree(m);
+      const xs = m.actions.filter((x) => (!a.flag('problem') || t.problemOf(x) === a.flag('problem')) && (!a.flag('approach') || x.approach === a.flag('approach')) && (!a.flag('goal') || t.goalOf(x.id) === a.flag('goal')) && (!a.flag('milestone') || x.milestone === a.flag('milestone')) && (!a.flag('kind') || x.kind === a.flag('kind')) && (!a.flag('status') || x.status === a.flag('status')));
+      c.out(['# ID  parent  kind  status  SP  milestone  detailed  name', ...xs.map((x) => `${x.id}  ${(x.approach ?? x.problem ?? x.goal ?? '-').padEnd(5)} ${x.kind.padEnd(6)} ${x.status.padEnd(8)} ${x.sp ?? '-'}  ${(x.milestone ?? '-').padEnd(7)} ${x.doc ? 'yes ' : '    '}${x.name}`)].join('\n'), xs.map(({ id, problem, approach, goal, kind, origin, status, name, also, basis, sp, hours, milestone, doc }) => ({ id, problem: problemOfAction(m.approaches, { problem, approach }), approach, goal, kind, origin, status, name, also, basis, sp, hours, milestone, detailed: !!doc })));
     },
   },
-  'action set': setCmd('action', ['chiken action set A012 status doing', 'chiken action set A012 basis conf/talk1#2,conf/talk2#1']),
+  'action set': setCmd('action', ['chiken action set A012 status doing', 'chiken action set A012 sp 2', 'chiken action set A012 approach AP01']),
   'action rename': renameCmd('action'),
   'action rm': rmCmd('action'),
 

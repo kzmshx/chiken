@@ -49,8 +49,12 @@ export function ActionPanel({ a }: { a: Action }) {
       <h2 className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]">{a.name}</h2>
       {__EDIT__ && <ActionEditBar id={a.id} />}
       <dl className="m-0 grid grid-cols-[minmax(0,1fr)] gap-y-1 rounded-xl bg-sunken px-4 py-3 [&>dd]:mb-2 [&>dd:last-child]:mb-0">
-        <dt className="text-[12px] font-semibold text-ink2">{L.action.problem}</dt>
-        <dd className="m-0"><PLink id={a.problem} /></dd>
+        {m.problemOf(a) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.problem}</dt>
+        <dd className="m-0"><PLink id={m.problemOf(a)!} /></dd></>)}
+        {a.approach && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.approach}</dt>
+        <dd className="m-0 text-[14px]">{a.approach} {m.d.approaches.find((x) => x.id === a.approach)?.name}</dd></>)}
+        {a.goal && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
+        <dd className="m-0 text-[14px]">{a.goal} {m.d.goals.find((x) => x.id === a.goal)?.name}</dd></>)}
         {a.also?.length || edit ? (
           <>
             <dt className="text-[12px] font-semibold text-ink2">{L.action.also}</dt>

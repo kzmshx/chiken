@@ -4,6 +4,7 @@
 
 import type { MapData, Summary } from '../../schema/types';
 import { firsthand } from '../../schema/vocab';
+import { problemOfAction } from '../../schema/tree';
 import type { ExportConf, Root, Rules } from '../root/read';
 
 // 禁止の語が入っているか。(?i) で始まる語は正規表現として扱う
@@ -66,9 +67,12 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
   const ctxAreas = e.contexts?.length ? new Set(src.areas.filter((a) => a.context && e.contexts!.includes(a.context)).map((a) => a.id)) : null;
   let problemList = src.problems.filter((p) => keepGroups(p.groups) && (!ctxAreas || ctxAreas.has(p.area)));
   const candidates = src.actions.filter((a) => keepGroups(a.groups) && !onlyUnseen(a.basis));
+  // アプローチの下のアクションは、理由と根拠をアプローチが持つ（ADR-0029）
+  const approachById = new Map(src.approaches.map((x) => [x.id, x]));
+  const basisOf = (a: { approach?: string; basis?: string[] }) => [...(a.basis ?? []), ...(a.approach ? approachById.get(a.approach)?.basis ?? [] : [])];
   if (e.problems === 'linked') {
     const sik = new Set(shownInsights.map((i) => i.id));
-    const pk = new Set([...shownInsights.flatMap((i) => i.problems), ...candidates.filter((a) => a.basis?.some((b) => sik.has(b))).flatMap((a) => [a.problem, ...(a.also ?? [])])]);
+    const pk = new Set([...shownInsights.flatMap((i) => i.problems), ...candidates.filter((a) => basisOf(a).some((b) => sik.has(b))).flatMap((a) => [problemOfAction(src.approaches, a), ...(a.also ?? [])].filter((x): x is string => !!x))]);
     problemList = problemList.filter((p) => pk.has(p.id));
   }
   const problems = problemList.map((p) => ({
@@ -86,14 +90,27 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
       return !bad;
     });
   const ik = new Set(insights.map((i) => i.id));
+  // アプローチ: 主な課題が残り、グループで外さないもの
+  const approaches = src.approaches.filter((x) => keep.has(x.problem) && keepGroups(x.groups)).map((x) => ({
+    ...x, name: fix(x.name), why: x.why && fix(x.why), also: x.also?.filter((y) => keep.has(y)), basis: x.basis?.filter((b) => ik.has(b)),
+  }));
+  const apk = new Set(approaches.map((x) => x.id));
+  // Goal: グループで外さないもの。下に残る課題かアクションがないものは、あとで外す
+  const goalCands = new Set(src.goals.filter((g) => keepGroups(g.groups)).map((g) => g.id));
+  const parentKept = (a: { problem?: string; approach?: string; goal?: string }) => (a.problem !== undefined ? keep.has(a.problem) : a.approach !== undefined ? apk.has(a.approach) : a.goal !== undefined && goalCands.has(a.goal));
   const actions = candidates
-    .filter((a) => keep.has(a.problem) && (e.problems !== 'linked' || !!a.basis?.some((b) => ik.has(b))))
+    .filter((a) => parentKept(a) && (e.problems !== 'linked' || basisOf(a).some((b) => ik.has(b))))
     .map((a) => ({
       ...a, name: fix(a.name), why: a.why && fix(a.why), verify: a.verify && fix(a.verify), until: a.until && fix(a.until),
       also: a.also?.filter((x) => keep.has(x)), basis: a.basis?.filter((x) => ik.has(x)),
       doc: a.doc && redactDoc(a.doc),
     }));
   const ak = new Set(actions.map((a) => a.id));
+  const goalLinks = src.goalLinks.filter((l) => keep.has(l.problem) && goalCands.has(l.goal)).map((l) => ({ ...l, reason: fix(l.reason) }));
+  const goals = src.goals.filter((g) => goalLinks.some((l) => l.goal === g.id) || actions.some((a) => a.goal === g.id))
+    .map((g) => ({ ...g, name: fix(g.name), state: g.state && redactDoc(g.state), unknown: g.unknown && redactDoc(g.unknown) }));
+  // 主の Goal が外れた課題は、残った Goal の最初を主にする
+  for (const pid of new Set(goalLinks.map((l) => l.problem))) goalLinks.filter((l) => l.problem === pid).forEach((l, i) => { l.main = i === 0; });
   const usedSrc = new Set(insights.map((i) => i.source));
   const problemLinks = src.problemLinks.filter((e) => keep.has(e.up) && keep.has(e.down)).map((e) => ({ ...e, reason: fix(e.reason) }));
   const f = (ids: string[]) => ids.filter((id) => keep.has(id));
@@ -110,8 +127,13 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
     priorityNote: src.priorityNote && { up: f(src.priorityNote.up), down: f(src.priorityNote.down), text: (r.priorityText ?? src.priorityNote.text).map(fix) },
     contexts: src.contexts.map((c) => ({ ...c, name: fix(c.name), sum: c.sum && fix(c.sum) })),
     areas: src.areas.filter((a) => problems.some((p) => p.area === a.id)).map((a) => ({ ...a, sum: fix(r.areaSum?.[a.id] ?? a.sum) })),
+    milestones: src.milestones,
+    goals,
+    goalLinks,
     problems,
     problemLinks,
+    approaches,
+    approachLinks: src.approachLinks.filter((l) => apk.has(l.from) && apk.has(l.to)).map((l) => ({ ...l, reason: fix(l.reason) })),
     // セッションの文章にも言い換えを当て、外す語を含む文章は外す。グループで外したインプットのセッションは出さない
     sessions: src.sessions.filter((s) => !hiddenSrc.has(s.id)).map((s) => {
       const clean = (t?: string) => (t && !leaks(fix(t)) ? fix(t) : undefined);

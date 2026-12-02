@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fixture, inproc } from './helpers';
 
-test('古い形式（版なし、share、org、audience、day・time・date、session、平らな sections、taken_at、notes）を migrate で移せ、dry-run は書かない', async (t) => {
+test('古い形式（版なし、share、org、audience、day・time・date、session、平らな sections、taken_at、notes、parked）を migrate で移せ、dry-run は書かない', async (t) => {
   const old = fixture(t, 'legacy');
   const y = path.join(old, 'chiken.yaml');
   fs.writeFileSync(y, [
@@ -20,7 +20,7 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   const t1 = path.join(old, 'sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md');
   fs.writeFileSync(t1, fs.readFileSync(t1, 'utf8').replace('take: ', 'taken_at: 2026-01-20\nnotes: [会場で聞いて腹落ちした]\ntake: '));
   const p = path.join(old, 'problems', fs.readdirSync(path.join(old, 'problems')).find((f) => f.startsWith('P03'))!);
-  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('groups: [private]', 'share: self'));
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('groups: [private]', 'share: self\nstatus: parked'));
   const { cli, run } = inproc(old);
   const before = fs.readFileSync(y, 'utf8');
   await run('migrate', '--dry-run');
@@ -28,7 +28,7 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   assert.equal((await cli('build')).ok, false); // 古い形式のままでは書き出さない
   await run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
-  assert.match(after, /^format: 3/);
+  assert.match(after, /^format: 4/);
   assert.match(after, /sections:\n  problem:\n    now: 今の状態\n  action:\n    verify: 確かめること\n    why: 効きそうな理由/);
   const t1After = fs.readFileSync(t1, 'utf8');
   assert.match(t1After, /\ntakenAt: 2026-01-20\n/);
@@ -38,6 +38,7 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   assert.match(after, /exclude:/);
   assert.doesNotMatch(after, /audience|^org:/m);
   assert.match(fs.readFileSync(p, 'utf8'), /groups: \[private\]/);
+  assert.doesNotMatch(fs.readFileSync(p, 'utf8'), /^status:/m); // 寝かせている課題は、向き合っている（書かない）にする
   const conf = path.join(old, 'sources', 'events', '2026-01 Example Conf');
   assert.match(fs.readFileSync(path.join(conf, 'D2-1100 Talk Two.md'), 'utf8'), /\nat: 2026-01-09T11:00\+09:00\n/);
   assert.doesNotMatch(fs.readFileSync(path.join(conf, 'D2-1100 Talk Two.md'), 'utf8'), /^(day|time|date):/m);

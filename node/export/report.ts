@@ -1,6 +1,6 @@
 // 地図の中身を、AI にも人にも読める Markdown のファイル群に書き出す。
 //
-//   report.md          1 本にまとめたレポート（まとめ・セッションと知見・課題・アクション）
+//   report.md          1 本にまとめたレポート（まとめ・Goal・課題とアプローチ・アクション・セッションと知見）
 //   sessions/<id>.md   セッションごと（知見と、それぞれが手がかりになる課題）
 //   problems/<id>.md   課題ごと（今の状態・つながり・アクション・手がかりになる知見）
 //   actions/<id>.md    アクションごと（確かめること・終わりの条件・根拠の知見）
@@ -14,6 +14,7 @@ import { MapData as MapSchema } from '../../schema/model';
 import path from 'node:path';
 import type { Action, Insight, MapData, Summary } from '../../schema/types';
 import { catalogOf, type Lang } from '../../schema/i18n';
+import { buildTree } from '../../schema/tree';
 
 
 export function writeReport(out: string, d: MapData, summaries: Summary[], lang?: Lang) {
@@ -27,7 +28,33 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
   const src = new Map(d.sources.map((s) => [s.id, s]));
   const I = new Map(d.insights.map((i) => [i.id, i]));
   const area = new Map(d.areas.map((a) => [a.id, a]));
-  const pref = (id: string) => `${id} ${P.get(id)?.name ?? ''}`;
+  const G = new Map(d.goals.map((g) => [g.id, g]));
+  const AP = new Map(d.approaches.map((x) => [x.id, x]));
+  const tree = buildTree(d);
+  const pref = (id: string) => `${id} ${P.get(id)?.name ?? G.get(id)?.name ?? AP.get(id)?.name ?? ''}`;
+  const actionLine = (a: Action, pid?: string) => {
+    const main = tree.problemOf(a);
+    const note = `${c.actionKind[a.kind]}${c.fmt.sep}${c.actionStatus[a.status]}${a.sp ? `${c.fmt.sep}${R.spSum(a.sp)}` : ''}${a.milestone ? `${c.fmt.sep}${a.milestone}` : ''}${pid && main && main !== pid ? R.mainIs(main) : ''}`;
+    return `- ${a.id} ${a.name}${c.fmt.paren(note)}`;
+  };
+
+  const goalMd = (gid: string, h = '#') => {
+    const g = G.get(gid)!;
+    const bound = d.goalLinks.filter((l) => l.goal === gid);
+    const direct = d.actions.filter((a) => a.goal === gid);
+    const budget = Object.entries(g.budget ?? {});
+    return [
+      `${h} ${g.id} ${g.name}`, '',
+      `- ${R.goalKind}: ${c.goalKind[g.kind]}`,
+      `- ${R.status}: ${c.goalStatus[g.status]}`,
+      `- ${R.origin}: ${c.origin[g.origin]}`,
+      ...(budget.length ? [`- ${R.budget}: ${budget.map(([ms, n]) => `${ms} ${R.spSum(n)}${c.fmt.paren(R.spSum(tree.spOf(gid, ms)))}`).join(c.fmt.comma)}`] : []), '',
+      ...(g.state ? [`${h}# ${c.sections.goal.state}`, '', g.state, ''] : []),
+      ...(g.unknown ? [`${h}# ${c.sections.goal.unknown}`, '', g.unknown, ''] : []),
+      ...(bound.length ? [`${h}# ${R.boundProblems}`, '', ...bound.map((l) => `- ${pref(l.problem)}${l.main ? '' : c.fmt.paren(R.alsoGoals)}: ${l.reason}`), ''] : []),
+      ...(direct.length ? [`${h}# ${R.actions}`, '', ...direct.map((a) => actionLine(a)), ''] : []),
+    ].join('\n');
+  };
   const srcName = (i: Insight) => { const s = src.get(i.source); return s ? (s.session ? S.get(s.session)?.name ?? s.label : s.label) : ''; };
   const insightLine = (i: Insight, withProblems: boolean) => {
     const meta = [srcName(i), i.who && i.who !== srcName(i) ? i.who : null, i.kind === 'impression' ? c.insightKind.impression : null, c.author[i.author]].filter(Boolean).join(c.fmt.sep);
@@ -55,18 +82,22 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
     const ups = d.problemLinks.filter((e) => e.down === pid);
     const downs = d.problemLinks.filter((e) => e.up === pid);
     const acts = d.actions.filter((a) => a.problem === pid || a.also?.includes(pid));
+    const goals = d.goalLinks.filter((l) => l.problem === pid);
+    const aps = d.approaches.filter((x) => x.problem === pid || x.also?.includes(pid));
     const ins = d.insights.filter((i) => i.problems.includes(pid));
     return [
       `${h} ${p.id} ${p.name}`, '',
       `- ${R.area}: ${area.get(p.area)?.name ?? p.area}`,
-      `- ${R.origin}: ${c.origin[p.origin]}`, '',
+      `- ${R.origin}: ${c.origin[p.origin]}`,
+      ...goals.map((l) => `- ${l.main ? R.goal : R.alsoGoals}: ${pref(l.goal)}: ${l.reason}`), '',
       ...(p.why ? [p.why, ''] : []),
       `${h}# ${R.now}`, '', ...p.now.map((t) => `- ${t}`), '',
       ...(p.concern?.length ? [`${h}# ${R.concern}`, '', ...p.concern.map((t) => `- ${t}`), ''] : []),
       ...(p.own?.length ? [`${h}# ${R.own}`, '', ...p.own.map((t) => `- ${t}`), ''] : []),
       ...(ups.length ? [`${h}# ${R.ups}`, '', ...ups.map((e) => `- ${pref(e.up)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
       ...(downs.length ? [`${h}# ${R.downs}`, '', ...downs.map((e) => `- ${pref(e.down)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
-      ...(acts.length ? [`${h}# ${R.actions}`, '', ...acts.map((a) => `- ${a.id} ${a.name}${c.fmt.paren(`${c.actionKind[a.kind]}${a.problem !== pid ? R.mainIs(a.problem) : ''}`)}`), ''] : []),
+      ...aps.flatMap((x) => [`${h}# ${R.approach}: ${x.id} ${x.name}${c.fmt.paren(`${c.actionStatus[tree.approachStatus(x.id)]}${x.problem !== pid ? R.mainIs(x.problem) : ''}`)}`, '', ...(x.why ? [x.why, ''] : []), ...d.actions.filter((a) => a.approach === x.id).map((a) => actionLine(a)), '']),
+      ...(acts.length ? [`${h}# ${R.actions}`, '', ...acts.map((a) => actionLine(a, pid)), ''] : []),
       ...(ins.length ? [`${h}# ${R.clues}`, '', ...ins.map((i) => insightLine(i, false)), ''] : []),
     ].join('\n');
   };
@@ -83,7 +114,13 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
       `${h} ${a.id} ${a.name}`, '',
       `- ${R.kind}: ${c.actionKind[a.kind]}`,
       `- ${R.origin}: ${c.origin[a.origin]}`,
-      `- ${R.problem}: ${pref(a.problem)}`,
+      ...(a.problem ? [`- ${R.problem}: ${pref(a.problem)}`] : []),
+      ...(a.approach ? [`- ${R.approach}: ${pref(a.approach)}`] : []),
+      ...(a.goal ? [`- ${R.goal}: ${pref(a.goal)}`] : []),
+      `- ${R.status}: ${c.actionStatus[a.status]}`,
+      ...(a.sp ? [`- ${R.sp}: ${a.sp}`] : []),
+      ...(a.hours !== undefined ? [`- ${R.hours}: ${a.hours}`] : []),
+      ...(a.milestone ? [`- ${R.milestone}: ${a.milestone}`] : []),
       ...(a.also?.length ? [`- ${R.also}: ${a.also.map(pref).join(c.fmt.comma)}`] : []), '',
       a.doc ? body.replace(/^## /gm, `${h}# `) : body, '',
       ...(links.length ? [`${h}# ${R.links}`, '', ...links.map((l) => `- ${c.actionLinkKind[l.kind]}: ${l.from === a.id ? l.to : l.from} ${A.get(l.from === a.id ? l.to : l.from)?.name ?? ''} — ${l.reason}`), ''] : []),
@@ -104,6 +141,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
     `## ${R.howToRead}`, '',
     ...R.howToReadLines.map((t) => `- ${t}`), '',
     ...summaryMd,
+    ...(d.goals.length ? [`## ${R.goals}`, '', ...d.goals.map((g) => goalMd(g.id, '###')), ''] : []),
     `## ${R.problems}`, '',
     ...d.areas.flatMap((ar) => [`### ${ar.name}`, '', ar.sum, '', ...d.problems.filter((p) => p.area === ar.id).map((p) => problemMd(p.id, '####')), '']),
     ...(d.priorityNote ? [`## ${R.priority}`, '', ...d.priorityNote.text.map((t) => `- ${t}`), ''] : []),

@@ -26,6 +26,17 @@ If this guide and data-layout.md disagree, follow data-layout.md.
 - A command that changes data returns in `check.findings` only the warnings that the change added
 - If the data folder's format is old, `chiken check` stops. Show the user `chiken migrate --dry-run` first, then run `chiken migrate`
 
+## Levels
+
+A data folder holds up to five levels: goal → problem → approach → action → step (ADR-0029). Goals and approaches are placed only when they are needed.
+
+- **Goal** (`G01`): the next state that several problems are bound to. It is drawn when the user decides what to start, not for every problem. `improve` closes a gap with today, `keep` holds a good state
+- **Problem** (`P01`): a concern as the user sees it now. Bind it to goals with `chiken link --from <goal> --to <problem> --reason <why it stands in the way of the goal>`. Its status is only `open` or `resolved` (the concern is gone, for whatever reason)
+- **Approach** (`AP01`): a way that should move a problem forward, held as a hypothesis. Use one only when 2 or more actions share it. Its status comes from its actions
+- **Action** (`A001`): a unit the user can start, one PBI of 1, 2 or 3 SP (about 4, 8 or 16 hours). Split anything larger. Steps are the "steps" section of its body
+- Every item has one main parent: an action has one of `problem`, `approach` or `goal` (a `keep` goal only, for work with no problem that comes from outside, such as a renewal), an approach has a `problem`, a problem's first goal is its main goal. Other parents are "also" links. SP and hours add up along the main parents only. If unsure which parent is main, ask where the user wants to count the SP of that milestone
+- Sizes and milestones: `chiken action set <action> sp 2`, `chiken action set <action> milestone 2027Q1` (milestones are listed in `chiken.yaml`), `chiken goal set <goal> budget 2027Q1:12`. `chiken goal ls --milestone 2027Q1` compares the SP with the budget
+
 ## Changing data
 
 - Use the CLI to assign IDs, create note skeletons, add insights and link things. Do not edit IDs or links in frontmatter by hand. If you edit by hand, run `chiken check`
@@ -35,9 +46,9 @@ If this guide and data-layout.md disagree, follow data-layout.md.
 
 ## Rules to keep
 
-- **Do not add new problems or actions on your own** : show them to the user as candidates and add only the ones they accept. If the user leaves a scope to you, list what you added in your report
-- `--origin` is required for `chiken problem add` and `chiken action add`. Use `self` for what the user raised and `ai` for what the AI raised
-- For problems and actions with `origin: self`, the name is the user's own words, and so are a problem's sections for the current state, concerns and own view (by default the headings 今の状態, 気にしていること and 自分の見立て; `sections` in `chiken.yaml` can rename them). Do not rewrite them, in whatever language the user wrote them
+- **Do not add new goals, problems, approaches or actions on your own** : show them to the user as candidates and add only the ones they accept. If the user leaves a scope to you, list what you added in your report. A goal is the user's own words; an AI draft has `origin: ai` until the user takes it
+- `--origin` is required for `chiken goal add`, `chiken problem add`, `chiken approach add` and `chiken action add`. Use `self` for what the user raised and `ai` for what the AI raised
+- For goals, problems, approaches and actions with `origin: self`, the name is the user's own words, and so are a problem's sections for the current state, concerns and own view (by default the headings 今の状態, 気にしていること and 自分の見立て; `sections` in `chiken.yaml` can rename them). Do not rewrite them, in whatever language the user wrote them
 - An insight with `author: self` must come only from the user's own notes
 - Do not remove the `private` group or delete forbidden words just to let an export for others pass. Do not send exports or zips anywhere unless the user asks
 
@@ -47,5 +58,5 @@ If this guide and data-layout.md disagree, follow data-layout.md.
 - List problems: `chiken problem ls --json`. Show one: `chiken show <ID> --json`. Show the insights linked to it: `chiken show <ID> --insights`
 - Export the map: `chiken build`. Open it in the browser: `chiken serve` (add `--edit` to edit from the screen)
 - Change an action's status: `chiken action set <action> status doing` (`idea`, `doing`, `done`, `dropped`)
-- Link problems to problems, actions to actions, or sources to sources: `chiken link --from <earlier> --to <later> --kind … --reason …`
+- Link problems to problems, approaches to approaches, actions to actions, or sources to sources: `chiken link --from <earlier> --to <later> --kind … --reason …`. Bind a problem to a goal: `chiken link --from <goal> --to <problem> --reason …`
 - Link an insight to problems: `chiken tag <source>#<n> <problem…>`

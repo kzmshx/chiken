@@ -17,9 +17,26 @@ classDiagram
     名前
     説明
   }
+  class Milestone["マイルストーン"] {
+    始まり
+    終わり
+  }
+  class Goal["Goal"] {
+    種類 : improve / keep
+    出どころ : self / ai
+    状態 : idea / doing / done / dropped
+    名前
+    目指す姿?
+    まだ分からないこと?
+    グループ? : 一覧
+  }
+  class GoalLink["Goal のつながり"] {
+    理由
+    主か : はい / いいえ
+  }
   class Problem["課題"] {
     出どころ : self / ai
-    状態 : open / resolved / parked
+    状態 : open / resolved
     名前
     今の状態 : 一覧
     気にしていること? : 一覧
@@ -29,6 +46,16 @@ classDiagram
   }
   class ProblemLink["課題のつながり"] {
     種類 : pre / ease / same
+    理由
+  }
+  class Approach["アプローチ"] {
+    出どころ : self / ai
+    名前
+    効きそうな理由?
+    グループ? : 一覧
+  }
+  class ApproachLink["アプローチのつながり"] {
+    種類 : pre / alt
     理由
   }
   class Session["セッション"] {
@@ -79,6 +106,8 @@ classDiagram
     状態 : idea / doing / done / dropped
     名前
     効きそうな理由?
+    見積もり（SP）?
+    使った時間?
     確かめること?
     終わりの条件?
     グループ? : 一覧
@@ -98,17 +127,28 @@ classDiagram
     継ぐ核の値?
   }
   Area "*" --> "0..1" Context : コンテキスト
+  Goal "*" --> "0..1" Milestone : 工数
+  GoalLink "*" --> "1" Goal : Goal
+  GoalLink "*" --> "1" Problem : 課題
   Problem "*" --> "1" Area : 領域
   Problem "*" --> "0..1" Source : 気づいたインプット
   ProblemLink "*" --> "1" Problem : 前にある課題
   ProblemLink "*" --> "1" Problem : 後にある課題
+  Approach "*" --> "1" Problem : 主な課題
+  Approach "*" --> "*" Problem : あわせて進む課題
+  Approach "*" --> "*" Insight : 根拠の知見
+  ApproachLink "*" --> "1" Approach : 前のアプローチ
+  ApproachLink "*" --> "1" Approach : 後のアプローチ
   Source "*" --> "0..1" Session : セッション
   Source "*" --> "0..1" Action : 結果を記録したアクション
   Insight "*" --> "1" Source : インプット
   Insight "*" --> "*" Problem : 手がかりになる課題
-  Action "*" --> "1" Problem : 主な課題
+  Action "*" --> "0..1" Problem : 主な課題
+  Action "*" --> "0..1" Approach : アプローチ
+  Action "*" --> "0..1" Goal : Goal
   Action "*" --> "*" Problem : あわせて進む課題
   Action "*" --> "*" Insight : 根拠の知見
+  Action "*" --> "0..1" Milestone : マイルストーン
   ActionLink "*" --> "1" Action : 前のアクション
   ActionLink "*" --> "1" Action : 後のアクション
   SourceLink "*" --> "1" Source : 参照している側
@@ -121,13 +161,18 @@ classDiagram
 | :- | :- |
 | コンテキスト | 課題が属する組織・プロジェクト（会社、個人の開発など）。1 つのデータフォルダに複数置け、領域はどれかのコンテキストに属する。知見はコンテキストをまたいで使える |
 | 領域 | 課題の分類。アーキテクチャと API、データベースなど |
+| マイルストーン | アクションが入る期間（四半期など）。chiken.yaml の milestones に並べる |
+| Goal | 着手を決めるときに、いくつかの課題を束ねて置く次の姿。究極の理想ではない（ADR-0029） |
+| Goal のつながり | 課題を Goal に束ねる。課題の側の goals に理由つきで書く |
 | 課題 | コンテキストの中で、自分が感じるもの、または AI が提案するもの |
 | 課題のつながり | 課題どうしの前後の関係。AI が推論したつながりも、採ったものとして扱う |
+| アプローチ | 課題を前に進めるはずのやり方。仮説として持ち、下のアクションの結果で確かめる。2 つ以上のアクションが同じ仮説を共有するときに置く。状態と SP は下のアクションから決める（ADR-0029） |
+| アプローチのつながり | アクションのつながりと同じ形。やり方の分岐は「どちらか」（alt）で表す |
 | セッション | イベントのまとまりの中で、時刻のある日時を持つインプット（メモを除く。聴いていないものも含む） |
 | 資料 | セッションの公開された資料（Speaker Deck など） |
 | インプット | 知見が書かれている場所 |
 | 知見 | インプットから受け取ったもの。事実・事例・数字（fact）と、自分の受け止め（impression、所感）がある |
-| アクション | 課題に対して次にやること。調べる・試す・変える |
+| アクション | 着手可能な単位（PBI）。課題に対して次にやること。調べる・試す・変える |
 | アクションのつながり | やることの段取り。課題のつながりとは独立に持つ |
 | インプットのつながり | 講演が記事を紹介した、記事が論文を引いている、同じ話題を扱う、など（ADR-0018）。参照している側のノートの refs に書く |
 | 値 | 媒体やまとまりの種類の値。核の値と、chiken.yaml の vocab で足した値 |
@@ -136,9 +181,14 @@ classDiagram
 
 | もの | 項目 | 値 | 意味 |
 | :- | :- | :- | :- |
+| Goal | 種類 | `improve` / `keep` | 改善（improve、今との差を埋める）か維持（keep、今のよい状態を保つ）か |
+| Goal | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
+| Goal | 状態 | `idea` / `doing` / `done` / `dropped` | 書かなければ候補（idea） |
 | 課題 | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
-| 課題 | 状態 | `open` / `resolved` / `parked` | 書かなければ向き合っている（open） |
+| 課題 | 状態 | `open` / `resolved` | 書かなければ向き合っている（open） |
 | 課題のつながり | 種類 | `pre` / `ease` / `same` | 前提になる（pre）・進めると楽になる（ease）・似た構造（same） |
+| アプローチ | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
+| アプローチのつながり | 種類 | `pre` / `alt` | 前に要る（pre）・どちらか（alt）。alt は向きを持たない |
 | インプット | 受け取り方 | `live` / `watched` / `read` / `skimmed` | その場で聴いた（live）・録画を観た（watched）・全文を読んだ（read）・資料や要約だけ（skimmed） |
 | インプット | メモの種別 | `research` / `plan` / `record` | 調べたこと（research）・構想のメモ（plan）・記録（record） |
 | 知見 | 種類 | `fact` / `impression` | 事実（fact）か所感（impression）か |

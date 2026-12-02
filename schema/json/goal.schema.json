@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "improve",
+        "keep"
+      ],
+      "description": "改善（improve、今との差を埋める）か維持（keep、今のよい状態を保つ）か"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "self",
+        "ai"
+      ],
+      "description": "自分（self）か AI の提案（ai）か"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "idea",
+        "doing",
+        "done",
+        "dropped"
+      ],
+      "description": "候補（idea）・進行中（doing）・達した（done）・やめた（dropped）"
+    },
+    "budget": {
+      "hint": "milestone:SP, comma-separated, e.g. 2027Q1:12",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$",
+        "description": "英数字とハイフン（2027Q1 など）",
+        "hint": "letters, digits and hyphens, e.g. 2027Q1"
+      },
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$",
+        "description": "英小文字・数字・ハイフン",
+        "hint": "lowercase letters, digits and hyphens"
+      }
+    },
+    "updated": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "kind",
+    "origin"
+  ],
+  "additionalProperties": false,
+  "title": "Goal のノートの frontmatter"
+}
