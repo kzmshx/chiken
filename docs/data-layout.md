@@ -76,7 +76,7 @@ areas:                    # 領域: 課題の分類。並びの順が画面の�
 
 ### priority.md（任意）
 
-`text` を、課題の側のホームに「どこから手を付けるか（AI の提案）」として出す。`up` と `down` は今は画面に出さない。
+`text` を、ホームの要約に「どこから手を付けるか（AI の提案）」として出す。`up` と `down` は今は画面に出さない。
 
 ```yaml
 ---
@@ -287,7 +287,7 @@ insights:
 format: 4                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
 lang: ja                         # データフォルダを書く言葉（ja / en。任意で、既定は ja。ADR-0028）。本文の見出しの既定と、エクスポートの画面とレポートの言葉の既定を決める
 name: chiken
-title: 課題から見る知見          # 課題の側のホームの題
+title: 課題から見る知見          # データフォルダの題
 lead: …
 linkBase: ..                     # wiki リンク（[[パス]]）のパスの起点。データフォルダからの相対で、既定はデータフォルダの 1 つ上
 rules:                           # 名前を付けた書き換えの規則（ADR-0011）。エクスポートの rules で指す
@@ -330,7 +330,7 @@ exports:
     firsthand: true              # 自分で聴いた・観た・読んだインプットの知見だけ（受け取り方が skimmed のものを外す）
     body: false                  # インプットの本文を出すか（既定は出す）。規則があれば言い換えを当て、外す語を含む行を外す（ADR-0021）
     rules: team                  # 当てる規則（任意）
-    start: sources               # 先に開く側（sources / problems）。既定は、sources を絞ったら sources
+    start: sources               # ホームの中身（sources はまとまりの表紙、problems は 4 つの場面の要約）。既定は、sources を絞ったら sources
     lang: en                     # このエクスポートの画面とレポートの言葉（ja / en。任意で、既定は chiken.yaml の lang）。本文の見出しの読み方は変えない
     out: exports/conf-team.html
     release: {name: example-conf, title: …, version: 2026.01.10}   # zip にするとき（レポートと写真を添える）

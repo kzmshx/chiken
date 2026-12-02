@@ -30,7 +30,7 @@ export async function makePayload(v: Root, e: ExportConf, photoOf: Map<string, P
     id: b.id, name: b.name, kind: b.kind, type: b.type, dates: b.dates, kindLabel: collectionLabel(c, m.vocab, b.kind, b.type),
     summary: toSummary(b.summary, rules),
   }));
-  // 課題の側の名前。エクスポートに入る領域が 1 つのコンテキストだけに属するなら、そのコンテキストの名前を付ける
+  // 地図の名前。エクスポートに入る領域が 1 つのコンテキストだけに属するなら、そのコンテキストの名前を付ける
   const ctxIds = [...new Set(m.areas.map((a) => a.context).filter(Boolean))];
   const ctx = ctxIds.length === 1 && m.areas.every((a) => a.context === ctxIds[0]) ? m.contexts.find((c) => c.id === ctxIds[0]) : undefined;
   const payload: Payload = {
@@ -38,10 +38,10 @@ export async function makePayload(v: Root, e: ExportConf, photoOf: Map<string, P
     title: e.title,
     map: m,
     collections,
-    sides: {
-      start: e.start ?? (e.sources?.length ? 'sources' : 'problems'),
-      sources: e.sources?.length === 1 && collections.length === 1 ? collections[0].name : c.side.library,
-      problems: ctx ? c.side.problemsOf(ctx.name) : c.side.problems,
+    front: {
+      home: (e.start ?? (e.sources?.length ? 'sources' : 'problems')) === 'sources' ? 'cover' : 'summary',
+      library: e.sources?.length === 1 && collections.length === 1 ? collections[0].name : c.side.library,
+      map: ctx ? c.side.problemsOf(ctx.name) : c.side.problems,
       context: ctx?.name,
     },
   };

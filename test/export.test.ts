@@ -91,7 +91,7 @@ test('lang: en のエクスポートは、画面のデータとレポートを�
   assert.match(en, /<html lang="en">/);
   assert.equal(p.lang, 'en');
   // 決まった言葉（側の名前・核の値の表示名・まとまりの種別）は英語、使う人が書いたもの（まとまりの名前・領域の名前）はそのまま
-  assert.equal(p.sides.problems, 'Problems in Acme');
+  assert.equal(p.front.map, 'Problems in Acme');
   assert.equal(p.collections[0].kindLabel, 'Conference');
   assert.equal(p.collections[0].name, 'Example Conf');
   assert.equal(p.map.vocab.medium.find((e: { id: string }) => e.id === 'talk').label, 'Talk');
@@ -104,7 +104,7 @@ test('lang: en のエクスポートは、画面のデータとレポートを�
   const ja = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
   assert.match(ja, /<html lang="ja">/);
   assert.equal(payloadOf(ja).lang, 'ja');
-  assert.equal(payloadOf(ja).sides.sources, 'ライブラリ');
+  assert.equal(payloadOf(ja).front.library, 'ライブラリ');
   assert.match(fs.readFileSync(path.join(root, '.chiken', 'release', 'conf-team', 'report.md'), 'utf8'), /^## このレポートの読み方$/m);
   // 知らない言葉は点検で止める
   fs.writeFileSync(yml, fs.readFileSync(yml, 'utf8').replace('    lang: en\n', '    lang: fr\n'));
