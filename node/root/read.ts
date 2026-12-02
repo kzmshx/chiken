@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { KEYS, type Config, type ExportConf, type Rules } from '../../schema/files';
-import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, SECTIONS, type Icon, type SectionKey } from '../../schema/vocab';
+import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, SECTIONS, firsthand, type Headings, type Icon } from '../../schema/vocab';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './md';
 import type { Action, ActionLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
@@ -132,7 +132,7 @@ function resolveVocab(conf: RootConfig['vocab'], issues: Issue[]): Vocab {
   return { medium: one('medium', MEDIUM, MEDIUM_ICON), collection: one('collection', COLLECTION, COLLECTION_ICON) };
 }
 // 本文の見出しの言葉。書かなかった項目は既定（日本語）
-export const headingsOf = (config: Pick<RootConfig, 'sections'>): Record<SectionKey, string> => ({ ...SECTIONS, ...(config.sections ?? {}) });
+export const headingsOf = (config: Pick<RootConfig, 'sections'>): Headings => ({ problem: { ...SECTIONS.problem, ...config.sections?.problem }, action: { ...SECTIONS.action, ...config.sections?.action } });
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map((x) => x[1]);
 
@@ -148,8 +148,12 @@ export function readRoot(root: string): Root {
   for (const [n, r] of Object.entries(config.rules ?? {})) unknownKeys(r, 'rules', `${LAYOUT.config} rules ${n}`, issues);
   const files = new Map<string, string>();
   const vocab = resolveVocab(config.vocab, issues);
-  if (config.sections) unknownKeys(config.sections, 'sections', `${LAYOUT.config} sections`, issues);
-  const H = headingsOf(config);
+  if (config.sections) {
+    unknownKeys(config.sections, 'sections', `${LAYOUT.config} sections`, issues);
+    unknownKeys(config.sections.problem, 'problemSections', `${LAYOUT.config} sections.problem`, issues);
+    unknownKeys(config.sections.action, 'actionSections', `${LAYOUT.config} sections.action`, issues);
+  }
+  const { problem: HP, action: HA } = headingsOf(config);
 
   const areasFm = readMd(path.join(root, LAYOUT.areas)).fm;
   // コンテキスト（課題が属する組織・プロジェクト）。領域はどれかのコンテキストに属する。コンテキストを書かなければ、コンテキストは 1 つとみなす
@@ -167,14 +171,14 @@ export function readRoot(root: string): Root {
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     unknownKeys(fm, 'problem', rel(f), issues);
-    const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bullets(section(body, H.now)) ?? [] };
+    const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bullets(section(body, HP.now)) ?? [] };
     const pg = arr(fm.groups);
     if (pg?.length) p.groups = pg;
-    const concern = bullets(section(body, H.concern));
-    const own = bullets(section(body, H.own));
-    const why = section(body, H.why);
+    const concern = bullets(section(body, HP.concern));
+    const own = bullets(section(body, HP.own));
+    const why = section(body, HP.why);
     // chiken が読まない見出しの中身は画面に出ないので、黙って消えないように知らせる
-    for (const h of headings(body)) if (![H.now, H.concern, H.own, H.why].includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${[H.now, H.concern, H.own, H.why].join(', ')}; to change their words, use sections in chiken.yaml)` });
+    for (const h of headings(body)) if (!Object.values(HP).includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${Object.values(HP).join(', ')}; to change their words, use sections.problem in chiken.yaml)` });
     if (concern) p.concern = concern;
     if (own) p.own = own;
     if (why) p.why = why;
@@ -190,20 +194,20 @@ export function readRoot(root: string): Root {
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     // 詳細を書いたアクションかどうかは、「手順」の見出しがあるかで決める。ないものは見出し 3 つだけの短い形
-    const detailed = new RegExp(`^## ${esc(H.steps)}`, 'm').test(body);
+    const detailed = new RegExp(`^## ${esc(HA.steps)}`, 'm').test(body);
     const a: Action = { id, kind: fm.kind as Action['kind'], origin: fm.origin as Action['origin'], status: (fm.status ?? 'idea') as Action['status'], name: title(body), problem: String(fm.problem) };
     const also = arr(fm.also);
     const basis = arr(fm.basis);
     if (also) a.also = also;
     if (basis) a.basis = basis;
-    const check = section(body, H.check);
-    const done = section(body, H.done);
-    const why = section(body, H.reason);
+    const verify = section(body, HA.verify);
+    const until = section(body, HA.until);
+    const why = section(body, HA.why);
     // 詳細のあるアクションは本文全体を出すので、見出しを問わない
-    if (!detailed) for (const h of headings(body)) if (![H.check, H.done, H.reason].includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${[H.check, H.done, H.reason].join(', ')}; with "${H.steps}" the whole body is shown; write results of trials in a record note)` });
+    if (!detailed) for (const h of headings(body)) if (![HA.verify, HA.until, HA.why].includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${[HA.verify, HA.until, HA.why].join(', ')}; with "${HA.steps}" the whole body is shown; write results of trials in a record note)` });
     if (why) a.why = why;
-    if (check) a.check = check;
-    if (done) a.done = done;
+    if (verify) a.verify = verify;
+    if (until) a.until = until;
     unknownKeys(fm, 'action', rel(f), issues);
     const ag = arr(fm.groups);
     if (ag?.length) a.groups = ag;
@@ -256,14 +260,12 @@ export function readRoot(root: string): Root {
     sourceOf.set(sid, b ? String(b[1].id) : sid);
     const short = sid.split('/').pop()!;
     if (isSession) {
-      const s: Session = { id: sid, at: at!, day: 0, time: at!.slice(11, 16), name: String(fm.org ?? short), attended: fm.taken === 'live' || fm.taken === 'watched' };
+      const s: Session = { id: sid, at: at!, day: 0, time: at!.slice(11, 16), name: String(fm.org ?? short), firsthand: firsthand(str(fm.taken)) };
       if (fm.title) s.title = String(fm.title);
       if (fm.who) s.who = String(fm.who);
       if (fm.sum) s.sum = String(fm.sum);
       if (fm.take) s.take = String(fm.take);
-      const notes = arr(fm.notes);
       const points = arr(fm.points);
-      if (notes) s.notes = notes;
       if (points) s.points = points;
       if (Array.isArray(fm.slides) && fm.slides.length) s.slides = fm.slides as Session['slides'];
       sessions.push(s);
@@ -274,7 +276,7 @@ export function readRoot(root: string): Root {
     if (mBase === 'note' && fm.type) src.noteType = String(fm.type) as Source['noteType'];
     if (fm.taken) src.taken = String(fm.taken) as Source['taken'];
     if (at) src.at = at;
-    if (fm.taken_at) src.takenAt = String(fm.taken_at);
+    if (fm.takenAt) src.takenAt = String(fm.takenAt);
     if (!isSession) {
       if (fm.title) src.title = String(fm.title);
       if (fm.sum) src.sum = String(fm.sum);

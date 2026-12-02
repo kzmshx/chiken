@@ -94,10 +94,9 @@ export const Session = z.object({
   name: z.string().meta({ title: '呼び名' }),
   title: z.string().optional().meta({ title: '題' }),
   who: z.string().optional().meta({ title: '登壇者' }),
-  attended: z.boolean().meta({ title: '聴いたか' }),
+  firsthand: z.boolean().meta({ title: '直接受け取ったか', description: '受け取り方が資料や要約だけ（skimmed）でないか' }),
   sum: z.string().optional().meta({ title: '概要' }),
   take: z.string().optional().meta({ title: '持ち帰ったこと' }),
-  notes: z.array(z.string()).optional().meta({ title: '所感' }),
   points: z.array(z.string()).optional().meta({ title: '資料の要点' }),
   slides: z.array(Slide).optional().meta({ title: '資料' }),
 }).meta({ title: 'セッション', description: 'イベントのまとまりの中で、時刻のある日時を持つインプット（メモを除く。聴いていないものも含む）' });
@@ -144,8 +143,8 @@ export const Action = z.object({
   problem: ProblemId.meta({ title: '主な課題', ref: 'Problem' }),
   also: z.array(ProblemId).optional().meta({ title: 'あわせて進む課題', ref: 'Problem' }),
   basis: z.array(InsightId).optional().meta({ title: '根拠の知見', ref: 'Insight' }),
-  check: z.string().optional().meta({ title: '確かめること' }),
-  done: z.string().optional().meta({ title: '終わりの条件' }),
+  verify: z.string().optional().meta({ title: '確かめること' }),
+  until: z.string().optional().meta({ title: '終わりの条件' }),
   groups,
   doc: z.string().optional().meta({ title: '詳細' }),
 }).meta({ title: 'アクション', description: '課題に対して次にやること。調べる・試す・変える' });

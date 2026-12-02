@@ -52,7 +52,7 @@ For frontmatter fields, follow the "インプットのノート" (source notes) 
 - `sum` (summary): 1 to 2 sentences that state objectively what the source is about. Write it for memos (research and so on) too. Used in lists and reports. In the detail of a source without a body, it is shown together with the key points as the summary
 - Body: shown as is in the notes tab of the source detail (ADR-0021). Write what you learned from the materials and what you researched, under separate headings. For a source without a link (a study group with no materials, for example), the body is the memo itself. The title line is not shown on screen, so do not repeat the title, date and speakers in the first paragraph. A wiki link to another source note becomes a link that opens that source in the map
 - Write `take` (takeaway) only when the user has their own notes. In 1 to 2 sentences, across the insights, state what this source meant to the user. Do not list the insights again. When you quote the user, quote their words verbatim, in the language they wrote them, and keep them apart from the AI's own sentences
-- Do not write `notes` (impressions). Turn the user's impressions into impression insights in step 4 (`--kind impression --author self`)
+- Write the user's impressions as impression insights in step 4 (`--kind impression --author self`), not as a frontmatter field
 
 ## Step 4: Extract insights and link them to problems
 

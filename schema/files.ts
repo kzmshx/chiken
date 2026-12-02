@@ -35,8 +35,11 @@ export const Export = z.object({
   start: z.enum(['sources', 'problems']).optional(),
 });
 
-const SectionsFile = z.object(Object.fromEntries(Object.entries(SECTIONS).map(([k, v]) => [k, z.string().optional().meta({ description: `既定は「${v}」` })])))
-  .meta({ description: '本文の見出しの言葉（ADR-0013）。課題は now・concern・own・why、アクションは check・done・reason・steps' });
+const sectionsOf = (o: Record<string, string>) => z.object(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, z.string().optional().meta({ description: `既定は「${v}」` })])));
+const ProblemSectionsFile = sectionsOf(SECTIONS.problem);
+const ActionSectionsFile = sectionsOf(SECTIONS.action);
+const SectionsFile = z.object({ problem: ProblemSectionsFile.optional(), action: ActionSectionsFile.optional() })
+  .meta({ description: '本文の見出しの言葉（ADR-0013・ADR-0027）。problem は now・concern・own・why、action は verify・until・why・steps（手順。あると本文全体を詳細として出す）' });
 const VocabEntryFile = z.object({ id: z.string(), label: z.string(), icon: Icon.optional(), base: z.string().optional() });
 const VocabFile = z.object({ medium: z.array(VocabEntryFile).optional(), collection: z.array(VocabEntryFile).optional() }).meta({ description: '媒体とまとまりの種類に足す値（ADR-0016）' });
 
@@ -78,8 +81,8 @@ export const InsightEntry = z.object({
 const SlideEntry = z.object({ label: z.string(), host: z.string().optional(), url: z.string() });
 export const SourceFile = z.object({
   id: z.string(), medium: Medium.optional(), taken: Taken.optional(), type: z.union([NoteType, z.string()]).optional(), title: z.string().optional(),
-  org: z.string().optional(), who: z.string().optional(), at: At.optional(), taken_at: At.optional(),
-  url: z.string().optional(), slides: z.array(SlideEntry).optional(), sum: z.string().optional().meta({ title: '概要', hint: 'summary' }), take: z.string().optional().meta({ title: '持ち帰ったこと', hint: 'takeaway' }), notes: strs, points: strs,
+  org: z.string().optional(), who: z.string().optional(), at: At.optional(), takenAt: At.optional(),
+  url: z.string().optional(), slides: z.array(SlideEntry).optional(), sum: z.string().optional().meta({ title: '概要', hint: 'summary' }), take: z.string().optional().meta({ title: '持ち帰ったこと', hint: 'takeaway' }), points: strs,
   action: z.string().optional().meta({ description: '結果を記録したアクション（メモの記録）' }),
   refs: z.array(z.object({ id: z.string(), kind: SourceLinkKind, reason: z.string().optional() })).optional().meta({ description: 'ほかのインプットへのつながり（ADR-0018）' }),
   insights: z.array(InsightEntry).optional(), groups,
@@ -88,7 +91,7 @@ export const SourceFile = z.object({
 // 点検が使う項目名の一覧
 const keysOf = (o: z.ZodObject) => Object.keys(o.shape);
 export const KEYS = {
-  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
+  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), problemSections: keysOf(ProblemSectionsFile), actionSections: keysOf(ActionSectionsFile), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
   problem: keysOf(ProblemFile), action: keysOf(ActionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
 };
 
@@ -104,7 +107,7 @@ export type SetKind = keyof typeof SHAPES;
 export const SETTABLE = {
   problem: ['area', 'origin', 'status', 'groups', 'found'],
   action: ['kind', 'origin', 'status', 'problem', 'also', 'basis', 'groups'],
-  source: ['groups', 'at', 'taken_at', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take'],
+  source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take'],
   insight: ['kind', 'author', 'text', 'who', 'verify', 'groups'],
 } as const satisfies { [K in SetKind]: readonly (keyof (typeof SHAPES)[K])[] };
 

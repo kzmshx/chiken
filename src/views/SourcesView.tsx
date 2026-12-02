@@ -1,5 +1,5 @@
 // インプットの表示。新しい月から順に、まとまり（カンファレンス・ミートアップなど）と、まとまりのないインプット（記事・動画・文書・メモ）を並べる。
-// まとまりの中のセッションは、聴いたものを日ごとに並べて概要・写真・持ち帰ったこと・知見が手がかりになる課題を出し、資料だけ読んだものはその後に短く並べる。
+// まとまりの中のセッションは、聴いた・読んだものを日ごとに並べて概要・写真・持ち帰ったこと・知見が手がかりになる課題を出し、資料だけのものはその後に短く並べる。
 // セッションでないインプット（調べたこと・構想のメモ・記録・記事）は 1 行ずつ並べ、押すと詳細の欄に知見が出る。
 
 import { useEffect, useRef, useState } from 'react';
@@ -74,8 +74,8 @@ export function SourcesView() {
     <div ref={box} className="min-h-0 overflow-y-auto px-8 pb-12 pt-6">
       {!groups.length && <p className="mx-auto max-w-[1100px] rounded-xl border border-dashed border-axis p-6 text-center text-ink2">当てはまるものはない。</p>}
       {groups.map((g) => {
-        const S = g.sessions.filter((s) => s.attended);
-        const slides = g.sessions.filter((s) => !s.attended);
+        const S = g.sessions.filter((s) => s.firsthand);
+        const slides = g.sessions.filter((s) => !s.firsthand);
         const days = [...new Set(S.map((s) => s.day))].sort();
         return (
           <div key={g.id} className="mx-auto mb-14 max-w-[1100px]">
@@ -142,7 +142,7 @@ export function SourcesView() {
       ))}
       {slides.length > 0 && (
         <section className="mx-auto mb-9 max-w-[1100px]">
-          <h3 className="mb-1 text-[16px] font-bold tracking-wide text-ink2">資料だけ読んだセッション</h3>
+          <h3 className="mb-1 text-[16px] font-bold tracking-wide text-ink2">資料だけのセッション</h3>
           <p className="mb-4 text-[14px] text-ink2">聴いていないセッション。公開された資料へのリンクと要点</p>
           <div className="grid gap-2">
             {slides.map((s) => {
@@ -200,7 +200,7 @@ function groupSources(m: Model, p: Payload): Group[] {
 function SourceRows({ list }: { list: Source[] }) {
   const { m, sel, select } = useStore();
   if (!list.length) return null;
-  const order = GROUP_ORDER.filter((g) => g !== 'attended' && g !== 'slides');
+  const order = GROUP_ORDER.filter((g) => g !== 'firsthand' && g !== 'slides');
   return (
     <>
       {order.filter((g) => list.some((x) => m.groupOf(x) === g)).map((g) => (

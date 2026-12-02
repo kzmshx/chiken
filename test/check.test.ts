@@ -33,7 +33,7 @@ test('見せる範囲の綴りの誤りは、点検で止め、書き出さな�
 
 test('本文の見出しの言葉を chiken.yaml の sections で変えられ、読まない見出しは知らせる', (t) => {
   const d = fixture(t);
-  fs.appendFileSync(path.join(d, 'chiken.yaml'), 'sections:\n  now: Now\n  why: Why\n');
+  fs.appendFileSync(path.join(d, 'chiken.yaml'), 'sections:\n  problem:\n    now: Now\n    why: Why\n  action:\n    verify: Verify\n    until: Until\n    why: Why it may work\n');
   for (const f of fs.readdirSync(path.join(d, 'problems'))) {
     const p = path.join(d, 'problems', f);
     fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('## 今の状態', '## Now') + (f.startsWith('P01') ? '\n## Notes\n\n- 読まれない\n' : ''));
@@ -44,4 +44,10 @@ test('本文の見出しの言葉を chiken.yaml の sections で変えられ、
   assert.match(out, /^0 errors/m);
   const made = JSON.parse(run('--json', 'problem', 'add', '--name', '英語の課題', '--area', 'arch', '--now', 'a', '--why', 'b', '--origin', 'self')).data;
   assert.match(fs.readFileSync(path.join(d, made.file), 'utf8'), /## Now\n\n- a\n\n## Why\n\nb/);
+  const act = JSON.parse(run('--json', 'action', 'add', '--name', '英語のアクション', '--problem', made.id, '--kind', 'try', '--verify', 'v', '--until', 'u', '--why', 'w', '--origin', 'self')).data;
+  assert.match(fs.readFileSync(path.join(d, act.file), 'utf8'), /## Verify\n\nv\n\n## Until\n\nu\n\n## Why it may work\n\nw/);
+  const shown = JSON.parse(run('--json', 'show', act.id));
+  assert.equal(shown.version, 2);
+  assert.equal(shown.data.verify, 'v');
+  assert.deepEqual(shown.data.before, []);
 });

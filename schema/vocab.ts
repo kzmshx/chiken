@@ -18,7 +18,7 @@ export const MEDIUM = {
   meeting: '会議',
 } as const;
 
-// 受け取り方: 自分がどう受け取ったか。エクスポートの firsthand で、skimmed（資料や要約だけ）を外せる
+// 受け取り方: 自分がどう受け取ったか。skimmed（資料や要約だけ）でなければ直接受け取ったもの（firsthand）。エクスポートの firsthand で、skimmed を外せる
 export const TAKEN = {
   live: 'その場で聴いた',
   watched: '録画を観た',
@@ -82,11 +82,11 @@ export const entryOf = (list: VocabEntry[], id?: string): VocabEntry => list.fin
 // まとまりの見出しに出す名前。イベントは種別、ほかはまとまりの種類の表示名
 export const collectionLabel = (v: Vocab, kind: string, type?: string) => (type && EVENT_TYPE[type]) || entryOf(v.collection, kind).label;
 
-// 本文の見出しの既定（ADR-0013）。chiken.yaml の sections で、項目ごとに見出しの言葉を変えられる
+// 本文の見出しの既定（ADR-0013）。chiken.yaml の sections で、種類と項目ごとに見出しの言葉を変えられる（形式 3 から種類ごとに分ける。ADR-0027）
 export const SECTIONS = {
-  now: '今の状態', concern: '気にしていること', own: '自分の見立て', why: 'なぜ課題と見たか',
-  check: '確かめること', done: '終わりの条件', reason: '効きそうな理由', steps: '手順',
+  problem: { now: '今の状態', concern: '気にしていること', own: '自分の見立て', why: 'なぜ課題と見たか' },
+  action: { verify: '確かめること', until: '終わりの条件', why: '効きそうな理由', steps: '手順' },
 } as const;
-export type SectionKey = keyof typeof SECTIONS;
+export type Headings = { [K in keyof typeof SECTIONS]: Record<keyof (typeof SECTIONS)[K], string> };
 
 export const keys = <T extends object>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];

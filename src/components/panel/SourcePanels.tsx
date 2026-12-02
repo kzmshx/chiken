@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useStore } from '../../state';
 import { SOURCE_GROUP } from '../../model/map';
-import { InsightList, PLink, Bullets } from '../blocks';
+import { InsightList, PLink } from '../blocks';
 import { Lightbox } from '../Lightbox';
 import { AiMark, CodePill, cx, SectionTitle } from '../ui';
 import { VocabTag } from '../VocabIcon';
@@ -224,7 +224,6 @@ export function InputPanel({ id }: { id: string }) {
           <Section id="input-insights" title="知見" count={pf ? shown.length : ins.length}>{insightsBody}</Section>
         </>
       )}
-      {s?.notes?.length ? <Section id="input-notes" title="所感" count={s.notes.length} open={false}><Bullets list={s.notes} /></Section> : null}
       {photos.length > 0 && (
         <Section id="input-photos" title="会場の写真" count={photos.length} open={false} extra={photos.slice(0, 4).map((ph, k) => <img key={k} src={ph.t} alt="" className="h-7 w-10 rounded object-cover" />)}>
           <div className="grid grid-cols-3 gap-2">

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fixture, runner } from './helpers';
 
-test('古い形式（版なし、share、org、audience、day・time・date、session）を migrate で移せ、dry-run は書かない', (t) => {
+test('古い形式（版なし、share、org、audience、day・time・date、session、平らな sections、taken_at、notes）を migrate で移せ、dry-run は書かない', (t) => {
   const old = fixture(t, 'legacy');
   const y = path.join(old, 'chiken.yaml');
   fs.writeFileSync(y, [
@@ -14,8 +14,11 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
     'org:', '  title: 古い', '  replace:', '    - [(?i)(?<!日)本人, 参加者]', '  forbid: [private/]',
     'exports:',
     '  - {name: all-self, audience: self, title: chiken, problems: all, out: exports/all-self.html}',
-    '  - {name: conf-team, audience: org, title: 組織向け, sources: [conf], problems: all, firsthand: true, out: exports/conf-team.html}', '',
+    '  - {name: conf-team, audience: org, title: 組織向け, sources: [conf], problems: all, firsthand: true, out: exports/conf-team.html}',
+    'sections:', '  now: 今の状態', '  check: 確かめること', '  reason: 効きそうな理由', '',
   ].join('\n'));
+  const t1 = path.join(old, 'sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md');
+  fs.writeFileSync(t1, fs.readFileSync(t1, 'utf8').replace('take: ', 'taken_at: 2026-01-20\nnotes: [会場で聞いて腹落ちした]\ntake: '));
   const p = path.join(old, 'problems', fs.readdirSync(path.join(old, 'problems')).find((f) => f.startsWith('P03'))!);
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('groups: [private]', 'share: self'));
   const { cli, run } = runner(old);
@@ -25,7 +28,12 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   assert.equal(cli('build').ok, false); // 古い形式のままでは書き出さない
   run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
-  assert.match(after, /^format: 2/);
+  assert.match(after, /^format: 3/);
+  assert.match(after, /sections:\n  problem:\n    now: 今の状態\n  action:\n    verify: 確かめること\n    why: 効きそうな理由/);
+  const t1After = fs.readFileSync(t1, 'utf8');
+  assert.match(t1After, /\ntakenAt: 2026-01-20\n/);
+  assert.doesNotMatch(t1After, /^(taken_at|notes):/m);
+  assert.match(t1After, /\{n: 4, text: 会場で聞いて腹落ちした, kind: impression, author: self\}/);
   assert.match(after, /rules:\n  team:/);
   assert.match(after, /exclude:/);
   assert.doesNotMatch(after, /audience|^org:/m);

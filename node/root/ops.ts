@@ -125,15 +125,15 @@ export const ops = {
     if (!a.now.length) fail('the current state (now) is required');
     const id = nextId(v, 'P');
     const file = path.join(v.root, LAYOUT.problems, `${id} ${safeName(a.name)}.md`);
-    const H = headingsOf(v.config);
+    const H = headingsOf(v.config).problem;
     tx.writeRaw(file, newMd({ id, area: a.area, origin: a.origin ?? 'ai', updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`));
     return { id, file: path.relative(v.root, file) };
   },
-  newAction(tx: Tx, v: Root, a: { name: string; problem: string; kind: string; also?: string[]; basis?: string[]; check?: string; done?: string; why?: string; origin?: string }) {
+  newAction(tx: Tx, v: Root, a: { name: string; problem: string; kind: string; also?: string[]; basis?: string[]; verify?: string; until?: string; why?: string; origin?: string }) {
     const id = nextId(v, 'A');
     const file = path.join(v.root, LAYOUT.actions, `${id} ${safeName(a.name)}.md`);
-    const H = headingsOf(v.config);
-    tx.writeRaw(file, newMd({ id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, also: a.also, basis: a.basis, updated: today() }, `# ${a.name}\n\n## ${H.check}\n\n${a.check ?? ''}\n\n## ${H.done}\n\n${a.done ?? ''}\n\n## ${H.reason}\n\n${a.why ?? ''}\n`));
+    const H = headingsOf(v.config).action;
+    tx.writeRaw(file, newMd({ id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, also: a.also, basis: a.basis, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n\n## ${H.why}\n\n${a.why ?? ''}\n`));
     return { id, file: path.relative(v.root, file) };
   },
   // インプットのノートの枠を作る。まとまりの中なら <まとまり>/（メモは notes/）、まとまりのないインプットは items/<年>/ に置く
@@ -147,7 +147,7 @@ export const ops = {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id takes lowercase letters, digits and hyphens: ${a.id}`);
     if (a.action && (!note || a.type !== 'record')) fail('--action goes on a record note (source add note --type record)');
     if (a.action && !v.map.actions.some((x) => x.id === a.action)) notFound(`no such action: ${a.action}`);
-    for (const [f, x] of [['taken', a.taken], ['at', a.at], ['taken_at', a.takenAt]] as const) { const bad = fieldError('source', f, x); if (bad) fail(bad); }
+    for (const [f, x] of [['taken', a.taken], ['at', a.at], ['takenAt', a.takenAt]] as const) { const bad = fieldError('source', f, x); if (bad) fail(bad); }
     let file: string;
     let id: string;
     const name = `${safeName(a.file ?? a.title)}.md`;
@@ -162,7 +162,7 @@ export const ops = {
     }
     if (v.sourceOf.has(id)) fail(`duplicate source ID: ${id}`, 'exists');
     if (fs.existsSync(file)) fail(`file already exists: ${file}`, 'exists');
-    tx.writeRaw(file, newMd({ id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, taken_at: a.takenAt, url: a.url, action: a.action }, `# ${a.title}\n`));
+    tx.writeRaw(file, newMd({ id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, takenAt: a.takenAt, url: a.url, action: a.action }, `# ${a.title}\n`));
     return { id, file: path.relative(v.root, file) };
   },
   addInsight(tx: Tx, v: Root, sid: string, a: { text: string; kind: string; author: string; who?: string; problems?: string[]; verify?: string }) {

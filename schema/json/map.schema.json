@@ -298,9 +298,10 @@
             "title": "登壇者",
             "type": "string"
           },
-          "attended": {
+          "firsthand": {
             "type": "boolean",
-            "title": "聴いたか"
+            "title": "直接受け取ったか",
+            "description": "受け取り方が資料や要約だけ（skimmed）でないか"
           },
           "sum": {
             "title": "概要",
@@ -309,13 +310,6 @@
           "take": {
             "title": "持ち帰ったこと",
             "type": "string"
-          },
-          "notes": {
-            "title": "所感",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           },
           "points": {
             "title": "資料の要点",
@@ -360,7 +354,7 @@
           "day",
           "time",
           "name",
-          "attended"
+          "firsthand"
         ],
         "additionalProperties": false,
         "title": "セッション",
@@ -668,11 +662,11 @@
               "type": "string"
             }
           },
-          "check": {
+          "verify": {
             "title": "確かめること",
             "type": "string"
           },
-          "done": {
+          "until": {
             "title": "終わりの条件",
             "type": "string"
           },

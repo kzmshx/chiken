@@ -79,8 +79,8 @@ function Cover({ b }: { b: CollectionInfo }) {
         {d && <p className="mt-3 text-[14px] leading-[1.85] text-ink2">{d.lead}</p>}
       </header>
       <Tiles cells={[
-        ['聴いたセッション', talks.filter((s) => s.attended).length],
-        ['資料だけ読んだセッション', talks.filter((s) => !s.attended).length],
+        ['聴いた・読んだセッション', talks.filter((s) => s.firsthand).length],
+        ['資料だけのセッション', talks.filter((s) => !s.firsthand).length],
         ['調べたことなどのメモ', srcs.filter((s) => s.medium === 'note').length],
         ['知見', nIns],
       ]} />

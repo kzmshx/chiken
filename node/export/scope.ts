@@ -89,7 +89,7 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
   const actions = candidates
     .filter((a) => keep.has(a.problem) && (e.problems !== 'linked' || !!a.basis?.some((b) => ik.has(b))))
     .map((a) => ({
-      ...a, name: fix(a.name), why: a.why && fix(a.why), check: a.check && fix(a.check), done: a.done && fix(a.done),
+      ...a, name: fix(a.name), why: a.why && fix(a.why), verify: a.verify && fix(a.verify), until: a.until && fix(a.until),
       also: a.also?.filter((x) => keep.has(x)), basis: a.basis?.filter((x) => ik.has(x)),
       doc: a.doc && redactDoc(a.doc),
     }));
@@ -117,7 +117,7 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
       const clean = (t?: string) => (t && !leaks(fix(t)) ? fix(t) : undefined);
       return {
         ...s, name: fix(s.name), title: s.title && fix(s.title), who: s.who && fix(s.who), sum: clean(s.sum), take: clean(s.take),
-        notes: s.notes?.map(fix).filter((t) => !leaks(t)), points: s.points?.map(fix).filter((t) => !leaks(t)), slides: s.slides?.map((x) => ({ ...x, label: fix(x.label) })),
+        points: s.points?.map(fix).filter((t) => !leaks(t)), slides: s.slides?.map((x) => ({ ...x, label: fix(x.label) })),
       };
     }),
     sources,
