@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.1](https://github.com/kzmshx/chiken/compare/v0.7.0...v0.7.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* check forbidden words only in the data of the exported HTML, not in the app code ([#75](https://github.com/kzmshx/chiken/issues/75)) ([44808b0](https://github.com/kzmshx/chiken/commit/44808b09f09ef53d39a2cd5f26c58b77a72f3225))
+
+
+### Documentation
+
+* decide the Goal, Problem, Approach, Action and Step levels (ADR-0029) ([#73](https://github.com/kzmshx/chiken/issues/73)) ([e7f6c29](https://github.com/kzmshx/chiken/commit/e7f6c29f0f92168780e9aa88592c9823bef14478))
+
 ## [0.7.0](https://github.com/kzmshx/chiken/compare/v0.6.0...v0.7.0) (2026-12-02)
 
 
