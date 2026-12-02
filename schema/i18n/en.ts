@@ -373,6 +373,12 @@ export const en: Catalog = {
   },
 
   glist: {
+    lead: 'Links run from the strategy to goals to problems. Press a strategy card to read it in full and to see, dashed, the problems it is linked to directly. A problem with a dashed border is bound to no goal',
+    concepts: 'Strategy',
+    expand: 'Press to read in full',
+    collapse: 'Press to fold',
+    others: (n) => `${n} other ${n === 1 ? 'problem' : 'problems'}`,
+    unboundTitle: 'Bound to no goal',
     aims: 'Strategy and goals',
     aimsNote: 'For each insight from a strategy source, the goals it is linked to as a reason to aim for them, and the problems it is linked to. An insight with no goal is a part of the strategy not yet turned into a next state',
     aimsEmpty: 'No strategy sources yet. Mark a source such as an organization\'s policy with chiken source set <ID> role strategy to list it here.',

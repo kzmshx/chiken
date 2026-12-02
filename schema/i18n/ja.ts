@@ -395,6 +395,12 @@ export const ja = {
 
   // ---- 画面: 課題とアクションのページ ----
   glist: {
+    lead: '構想 → Goal → 課題 の順につながりを引く。構想のカードを押すと全文を出し、Goal を飛ばして課題に結んだつながりを破線で出す。破線の枠の課題は、どの Goal にも束ねていない',
+    concepts: '構想',
+    expand: '押すと全文を出す',
+    collapse: '押すと畳む',
+    others: (n: number) => `ほかの課題 ${n} 件`,
+    unboundTitle: 'どの Goal にも束ねていない',
     aims: '構想と Goal',
     aimsNote: '構想のインプットの知見ごとに、目指す理由として結ばれた Goal と、手がかりとして結ばれた課題を並べる。Goal のない知見は、まだ次の姿に落とせていない構想にあたる',
     aimsEmpty: '構想のインプットがない。組織の方針などのインプットに chiken source set <ID> role strategy で印を付けると、ここに並ぶ。',
