@@ -1,16 +1,16 @@
 // 詳細の欄・アクションの詳細・セッションの一覧で共通に使う表示。知見の一覧と、課題へのリンク。
 
-import type { ReactNode } from 'react';
-import { CalendarRange, ExternalLink, Flag, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { CalendarRange, ChevronDown, ChevronRight, ExternalLink, Flag, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
 import { pageOf, sceneOf, useStore, viewOf, type Page } from '../state';
 import { type SourceGroup } from '../model/map';
 import { L } from '../model/i18n';
-import type { Insight } from '../../schema/types';
+import type { Insight, InsightLink } from '../../schema/types';
 import { INSIGHT_TO } from '../../schema/vocab';
-import { AiMark, CodePill, cx, ICON, IdPill, SectionTitle, Segmented } from './ui';
+import { AiMark, CodePill, cx, ICON, IdPill, ReasonLine, SectionTitle, Segmented } from './ui';
 import { useEdit } from '../edit';
 import type { InsightTo } from '../../schema/vocab';
-import { InsightTags, RemoveButton } from './EditControls';
+import { InsightReason, InsightTags, RemoveButton } from './EditControls';
 
 // 場面の中のページの切り替え（ADR-0031）。計画は Goal を立てるページとマイルストーン（ADR-0036）、地図は課題とアクション（表示を引き継ぐ）、ライブラリはインプットと知見。ページのツールバーの先頭に置く
 export function PageSwitch() {
@@ -82,35 +82,54 @@ export function ApLink({ id, children }: { id: string; children?: ReactNode }) {
 }
 
 // Goal・課題・アプローチ・アクションの詳細の、その項目を支える知見の節（ADR-0034）。見出しは行き先のモデルで決め、各カードに理由を添える。
-// 編集モードでは、つながりを外せる
+// 理由のある知見（手がかり、ADR-0038）を先に、本人の理由・AI の理由の順に平らに並べ、理由のない知見はその後にインプットの種類ごとに並べる。
+// 課題では、理由のない知見を「理由のない知見 N 件」として畳む。選んだ知見が畳んだ中にあれば開いておく。
+// 編集モードでは、つながりを外せ、理由を書ける
 export function InsightsBehind({ target, to, focus }: { target: string; to: InsightTo; focus?: string }) {
   const { m } = useStore();
   const edit = useEdit();
-  const list = m.insightsOf(target);
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const links = m.links.to(target);
+  const pick = (ls: InsightLink[]) => ls.map((l) => m.insightById.get(l.insight)).filter((i): i is Insight => !!i);
+  const grounds = pick(links.filter((l) => l.reason).sort((a, b) => Number(a.by === 'ai') - Number(b.by === 'ai')));
+  const loose = pick(links.filter((l) => !l.reason));
+  const fold = to === 'Problem' && loose.length > 0;
+  const open = !fold || openFor === target || loose.some((i) => i.id === focus);
+  const onRemove = edit ? (id: string) => void edit.run(['untag', id, target]) : undefined;
   return (
     <>
-      <SectionTitle>{L.fmt.withCount(L.insightTo[to], list.length)}</SectionTitle>
-      <InsightList list={list} focus={focus} target={target} onRemove={edit ? (id) => void edit.run(['untag', id, target]) : undefined} />
+      <div id={`ib-${target}`} className="scroll-mt-4" />
+      <SectionTitle>{L.fmt.withCount(L.insightTo[to], grounds.length + loose.length)}</SectionTitle>
+      {grounds.length > 0 && <InsightList list={grounds} focus={focus} target={target} onRemove={onRemove} keepOrder />}
+      {fold && (
+        <button type="button" aria-expanded={open} onClick={() => setOpenFor(open ? null : target)} title={L.insight.looseTitle} className={cx('inline-flex items-center gap-1 text-[13px] text-ink2 hover:text-ink', grounds.length > 0 && 'mt-4')}>
+          {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}{L.insight.loose(loose.length)}
+        </button>
+      )}
+      {open && (loose.length > 0 || !grounds.length) && <InsightList list={loose} focus={focus} target={target} onRemove={onRemove} className={grounds.length > 0 || fold ? 'mt-4' : undefined} />}
     </>
   );
 }
 
 // target は、その項目を支える知見の一覧（Goal・課題・アプローチ・アクションの詳細）。各カードに、つながりの理由を添える（ADR-0034）
 // withTargets は、知見が支えるもの（結ぶ先）を各カードに出す。onRemove は編集モードで、一覧から外すボタンを付ける
-// inSource は、1 つのインプットの中の一覧（インプットの名前を各カードに繰り返さない）
-export function InsightList({ list, focus, flat, withTargets, inSource, target, onRemove }: { list: Insight[]; focus?: string; flat?: boolean; withTargets?: boolean; inSource?: boolean; target?: string; onRemove?: (id: string) => void }) {
+// inSource は、1 つのインプットの中の一覧（インプットの名前を各カードに繰り返さない）。keepOrder は、渡した順のまま 1 列に並べる
+export function InsightList({ list, focus, flat, withTargets, inSource, target, onRemove, keepOrder, className }: { list: Insight[]; focus?: string; flat?: boolean; withTargets?: boolean; inSource?: boolean; target?: string; onRemove?: (id: string) => void; keepOrder?: boolean; className?: string }) {
   const { m } = useStore();
-  if (!list.length) return <p className="text-[14px] text-ink2">{L.insight.none}</p>;
+  if (!list.length) return <p className={cx('text-[14px] text-ink2', className)}>{L.insight.none}</p>;
   const gOf = (i: Insight): SourceGroup => { const s = m.sourceById.get(i.source); return s ? m.groupOf(s) : 'article'; };
   const order = (i: Insight) => m.sources.findIndex((s) => s.id === i.source);
+  const item = (i: Insight) => <InsightItem key={i.id} i={i} on={focus === i.id} withTargets={withTargets} inSource={inSource} target={target} link={target ? m.links.from(i.id).find((l) => l.to === target) : undefined} onRemove={onRemove} />;
+  const ul = (is: Insight[]) => <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-3 p-0">{is.map(item)}</ul>;
+  if (keepOrder) return <div className={cx('min-w-0', className)}>{ul(list)}</div>;
   return (
-    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5">
+    <div className={cx('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5', className)}>
       {m.groups.filter((g) => list.some((i) => gOf(i) === g)).map((g) => {
         const is = list.filter((i) => gOf(i) === g).sort((a, b) => order(a) - order(b));
         return (
           <div key={g}>
             {!flat && <div className="mb-2 text-[12px] font-semibold tracking-wide text-ink2">{L.fmt.withCount(L.sourceGroup[g], is.length)}</div>}
-            <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-3 p-0">{is.map((i) => <InsightItem key={i.id} i={i} on={focus === i.id} withTargets={withTargets} inSource={inSource} reason={target ? m.links.from(i.id).find((l) => l.to === target)?.reason : undefined} onRemove={onRemove} />)}</ul>
+            {ul(is)}
           </div>
         );
       })}
@@ -120,7 +139,7 @@ export function InsightList({ list, focus, flat, withTargets, inSource, target, 
 
 // 知見のカード。主役は本文なので先頭に大きく置き、誰の言葉か・どこで拾ったか・種類は本文の下に小さく添える。
 // 理由・結ぶ先・前提・確かめられることは、本文より目立たない書き方にする
-function InsightItem({ i, on, withTargets, inSource, reason, onRemove }: { i: Insight; on?: boolean; withTargets?: boolean; inSource?: boolean; reason?: string; onRemove?: (id: string) => void }) {
+function InsightItem({ i, on, withTargets, inSource, target, link, onRemove }: { i: Insight; on?: boolean; withTargets?: boolean; inSource?: boolean; target?: string; link?: InsightLink; onRemove?: (id: string) => void }) {
   const { m, mode, setMode, select } = useStore();
   const s = m.sourceById.get(i.source);
   const href = s?.url;
@@ -146,7 +165,7 @@ function InsightItem({ i, on, withTargets, inSource, reason, onRemove }: { i: In
         {i.cite && <span className="whitespace-nowrap">{i.cite}</span>}
         {onRemove && <span className="ml-auto"><RemoveButton label={L.edit.removeLink} onClick={() => onRemove(i.id)} /></span>}
       </div>
-      {reason && <p className="mt-2 border-l-2 border-axis pl-3 text-[13px] leading-[1.7] text-ink">{L.insight.reasonLine(reason)}</p>}
+      {__EDIT__ && target ? <InsightReason insight={i.id} target={target} now={link?.reason} ai={link?.by === 'ai'} /> : link?.reason && <ReasonLine reason={link.reason} ai={link.by === 'ai'} />}
       {i.scope && <p className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">{L.insight.scopeLine(i.scope)}</p>}
       {i.verify && (
         <p className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">{L.insight.verifyLine(i.verify)}</p>

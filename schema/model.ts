@@ -223,6 +223,7 @@ export const InsightLink = z.object({
   to: z.string().meta({ title: '行き先', description: 'Goal・課題・アプローチ・アクションの ID' }),
   toEntity: InsightTo.meta({ title: '行き先のモデル', description: '読み込むときに、行き先の ID がどのモデルのものかで決める。画面とレポートは ID の形から読まず、これを読む' }),
   reason: z.string().optional().meta({ title: '理由', description: 'なぜこの知見が行き先を支えるのか' }),
+  by: z.literal('ai').optional().meta({ title: '理由の書き手', description: 'AI が書いた理由なら ai。本人が書き換えると外れる（ADR-0038）' }),
 }).meta({ title: '知見のつながり', description: '知見が Goal・課題・アプローチ・アクションを支える。意味は行き先のモデルで決まる（Goal: 目指す理由、課題: 手がかり、アプローチ: 効きそうな理由の根拠、アクション: 根拠）。インプットのノートの知見の to に書く（ADR-0034）' });
 
 export const ActionLink = z.object({

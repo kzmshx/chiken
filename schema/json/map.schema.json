@@ -891,6 +891,12 @@
             "title": "理由",
             "description": "なぜこの知見が行き先を支えるのか",
             "type": "string"
+          },
+          "by": {
+            "title": "理由の書き手",
+            "description": "AI が書いた理由なら ai。本人が書き換えると外れる（ADR-0038）",
+            "type": "string",
+            "const": "ai"
           }
         },
         "required": [

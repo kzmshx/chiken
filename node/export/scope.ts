@@ -122,7 +122,7 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
   // 両端が残るつながりだけ。外す語を含む理由は外す
   const insightLinks = src.insightLinks.filter((l) => ik.has(l.insight) && keptTarget(l.to)).map((l) => {
     const reason = l.reason && !leaks(fix(l.reason)) ? fix(l.reason) : undefined;
-    return { insight: l.insight, to: l.to, toEntity: l.toEntity, ...(reason ? { reason } : {}) };
+    return { insight: l.insight, to: l.to, toEntity: l.toEntity, ...(reason ? { reason } : {}), ...(reason && l.by ? { by: l.by } : {}) };
   });
   const usedSrc = new Set(insights.map((i) => i.source));
   const problemLinks = src.problemLinks.filter((e) => keep.has(e.up) && keep.has(e.down)).map((e) => ({ ...e, reason: fix(e.reason) }));

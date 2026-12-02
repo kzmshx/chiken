@@ -172,7 +172,7 @@
             "type": "string"
           },
           "to": {
-            "description": "支える Goal・課題・アプローチ・アクション。ID か {id, reason}",
+            "description": "支える Goal・課題・アプローチ・アクション。ID か {id, reason}。AI が書いた理由には by: ai",
             "type": "array",
             "items": {
               "anyOf": [
@@ -187,6 +187,10 @@
                     },
                     "reason": {
                       "type": "string"
+                    },
+                    "by": {
+                      "type": "string",
+                      "const": "ai"
                     }
                   },
                   "required": [

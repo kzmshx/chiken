@@ -14,7 +14,7 @@ test('フィードバックは --submit がなければ下書きを出すだけ�
   assert.deepEqual(d.labels, ['feedback', 'enhancement']);
   assert.equal(d.repo, 'kzmshx/chiken');
   assert.match(d.body, /^- chiken: \d+\.\d+\.\d+$/m);
-  assert.match(d.body, /^- data folder format: 6 \(this chiken reads 6\)$/m);
+  assert.match(d.body, /^- data folder format: 7 \(this chiken reads 7\)$/m);
   assert.deepEqual(d.leaks, []);
 });
 

@@ -5,6 +5,7 @@ import type { SourceGroup } from '../../schema/vocab';
 import { buildTree, problemOfAction, type Tree } from '../../schema/tree';
 import { indexInsightLinks, type InsightLinks } from '../../schema/insights';
 import { weighProblems, type ProblemWeight } from '../../schema/priority';
+import { reviewProblems, type ProblemReview } from '../../schema/review';
 
 // インプットの並びの区分。イベントのセッションは聴いた・読んだものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
 // 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）。表示名はカタログの sourceGroup
@@ -47,6 +48,7 @@ export interface Model {
   below: (pid: string) => Set<string>;
   above: (pid: string) => Set<string>;
   weight: (pid: string) => ProblemWeight; // 優先を決める材料（ADR-0035）
+  review: (pid: string) => ProblemReview; // レビューの材料（ADR-0038）
   actionLinksOf: (aid: string) => ActionLink[];
   // 前に要るアクションをたどった先（間接も含む）。つながりの図で、選んだアクションの経路を強調するのに使う
   actionAbove: (aid: string) => Set<string>;
@@ -122,6 +124,8 @@ export function buildModel(d: MapData): Model {
   const weights = weighProblems(d, tree);
   const none: ProblemWeight = { id: '', downstream: [], upstream: [], strategy: [], goals: [], sp: 0, unsized: 0 };
   const weight = (pid: string) => weights.get(pid) ?? none;
+  const reviews = reviewProblems(d);
+  const review = (pid: string) => reviews.get(pid) ?? { id: pid, goals: [], why: false, grounds: [], loose: [] };
   const memo = <T,>(f: (k: string) => T) => { const c = new Map<string, T>(); return (k: string) => (c.has(k) ? c.get(k)! : (c.set(k, f(k)), c.get(k)!)); };
   const walk = (start: string, next: (id: string) => string[]) => {
     const seen = new Set<string>();
@@ -161,6 +165,7 @@ export function buildModel(d: MapData): Model {
     below: memo((pid) => new Set(weight(pid).downstream)),
     above: memo((pid) => new Set(weight(pid).upstream)),
     weight,
+    review,
     actionLinksOf: (aid) => linksOfAction.get(aid) ?? [],
     actionAbove: memo((aid) => walk(aid, (id) => (preUp.get(id) ?? []).map((e) => e.up))),
     actionBelow: memo((aid) => walk(aid, (id) => (preDown.get(id) ?? []).map((e) => e.down))),

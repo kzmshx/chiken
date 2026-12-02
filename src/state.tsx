@@ -47,7 +47,7 @@ function readGrouped(): Grouped {
 
 export type DocState = 'yes' | 'no';
 // 課題のリストの並べ替え（優先を決める材料の列。ADR-0035）。null は領域ごとの並び
-export type PSort = 'strategy' | 'downstream' | 'upstream' | 'sp';
+export type PSort = 'strategy' | 'downstream' | 'upstream' | 'sp' | 'unreasoned';
 
 interface Store {
   p: Payload;

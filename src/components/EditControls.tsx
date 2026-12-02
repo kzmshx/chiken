@@ -1,12 +1,12 @@
 // 編集モードの部品。詳細の欄の中に置き、つながりと種類を付け外しする。編集モードでないときは何も描かない。
 // 文章は画面では直さず、「ファイルを開く」でデータフォルダのファイルを OS の既定のエディタで開く。
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ExternalLink, Pencil, Plus, X } from 'lucide-react';
 import { useEdit } from '../edit';
 import { useStore } from '../state';
 import { L } from '../model/i18n';
-import { cx } from './ui';
+import { AiMark, cx, REASON_LINE, ReasonLine } from './ui';
 import { levelOf } from '../../schema/tree';
 
 const SELECT = 'h-7 min-w-0 max-w-full rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50';
@@ -180,6 +180,60 @@ export function InsightTags({ id, targets }: { id: string; targets: string[] }) 
       ))}
       <Select label={L.edit.tag} value="" placeholder={L.edit.tagPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['tag', id, v])} />
     </div>
+  );
+}
+
+// 知見のつながりの理由を書く・直す欄（ADR-0038）。理由を書くと、その知見はその項目の手がかりになる。
+// 書いてある理由は、行そのものを押すと同じ位置・同じ文字の大きさのまま書き直せる。Enter で書き、Esc でやめ、欄の外へ移ると書く。
+// 理由がなければ「理由を書く」を出す。--by を付けずに書くので、AI が書いた理由も、ここで書けば（そのままでも）本人の理由になる
+export function InsightReason({ insight, target, now, ai }: { insight: string; target: string; now?: string; ai?: boolean }) {
+  const e = useEdit();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState(now ?? '');
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const done = useRef(false); // Enter・Esc で済ませたあとの blur で、もう一度書かない
+  // 中身に合わせて高さを変え、行のときと同じ高さで書き始める
+  useLayoutEffect(() => { const t = ref.current; if (t) { t.style.height = '0'; t.style.height = `${t.scrollHeight}px`; } }, [open, reason]);
+  if (!e) return now ? <ReasonLine reason={now} ai={ai} /> : null;
+  const begin = () => { done.current = false; setReason(now ?? ''); setOpen(true); };
+  if (!open) {
+    if (now) return <ReasonLine reason={now} ai={ai} onEdit={begin} />;
+    return (
+      <button type="button" onClick={begin} className="mt-1 inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] text-ink2 hover:bg-sunken hover:text-ink">
+        <Pencil size={12} aria-hidden />{L.edit.writeReason}
+      </button>
+    );
+  }
+  const finish = async (write: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    const r = reason.trim();
+    // 空のときと、本人の理由を変えなかったときは書かない
+    if (!write || !r || (r === now && !ai)) { setOpen(false); return; }
+    if (await e.run(['tag', insight, target, `--reason=${r}`])) setOpen(false);
+    else { done.current = false; ref.current?.focus(); }
+  };
+  return (
+    <label className={cx(REASON_LINE, 'flex items-start rounded-r-md border-ink bg-sunken')}>
+      <span className="shrink-0 whitespace-pre">{L.insight.reasonLine('')}</span>
+      <textarea
+        ref={ref}
+        autoFocus
+        rows={1}
+        value={reason}
+        disabled={e.busy}
+        aria-label={L.edit.reasonFor}
+        placeholder={L.edit.reasonFor}
+        onChange={(ev) => setReason(ev.target.value)}
+        onKeyDown={(ev) => {
+          if (ev.key === 'Escape') { ev.preventDefault(); void finish(false); }
+          if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) { ev.preventDefault(); void finish(true); }
+        }}
+        onBlur={() => void finish(true)}
+        className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent p-0 text-[13px] leading-[1.7] text-ink outline-none placeholder:text-ink2"
+      />
+      {ai && <AiMark className="ml-1.5 mt-[3px]" />}
+    </label>
   );
 }
 

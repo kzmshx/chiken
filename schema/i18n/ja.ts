@@ -297,6 +297,15 @@ export const ja = {
     weighUp: '前にある課題',
     weighSp: '残りの SP',
     unsized: (n: number) => `見積もっていないもの ${n}`,
+    review: 'レビュー',
+    reviewGoal: (ids: string) => `Goal に束ねている（${ids}）`,
+    reviewNoGoal: 'どの Goal にも束ねていない',
+    reviewWhy: '課題と見た理由がある',
+    reviewNoWhy: '課題と見た理由がない',
+    reviewGrounds: (x: number, y: number) => `理由のある手がかり ${x} / ${y}`,
+    reviewAi: (n: number) => `うち AI の理由 ${n}`,
+    reviewNote: '理由のある知見を手がかりと読む。理由のない知見は、まだ手がかりになるかを確かめていない',
+    toGrounds: '手がかりを見る',
     weighNote: '前後は間接のものも含む。似た構造はたどらない。残りの SP は候補と進行中のアクションの SP の和で、+ は見積もっていないアクションの数',
   },
   action: {
@@ -323,6 +332,9 @@ export const ja = {
     verify: '確かめられること',
     verifyLine: (v: string) => `確かめられること: ${v}`,
     reasonLine: (r: string) => `理由: ${r}`,
+    loose: (n: number) => `理由のない知見 ${n} 件`,
+    looseTitle: 'この課題に結ばれているが、理由を書いていない知見。手がかりになるかをまだ確かめていない',
+    aiReason: 'AI が書いた理由。書き直すか、このまま書くと自分の理由になる',
     scopeLine: (s: string) => `前提: ${s}`,
   },
   source: {
@@ -427,6 +439,9 @@ export const ja = {
     spTitle: 'まだ済んでいないアクションの SP の和。+ は見積もっていないアクションの数',
     sortBy: (col: string) => `${col}の多い順に並べる（もう一度押すと領域ごとに戻す）`,
     sorted: (col: string) => `${col}の多い順。領域をまたいで並べている`,
+    grounds: '手がかり',
+    groundsTitle: '理由のある手がかり / 結ばれた知見。理由のない知見は、まだ確かめていない',
+    unreasoned: '理由のない知見',
     unsort: '領域ごとに戻す',
   },
   actions: {
@@ -475,6 +490,11 @@ export const ja = {
     unreachable: (msg: string) => `サーバーに届かない: ${msg}`,
     loading: '読み込んでいる…',
     loadFailed: (msg: string) => `データを読めなかった（${msg}）。chiken serve が動いているか確かめて、開き直す。`,
+    // 知見のつながりの理由（ADR-0038）
+    writeReason: '理由を書く',
+    fixReason: '理由を直す',
+    reasonFor: 'この知見がこれを支える理由',
+    write: '書く',
     // Goal のページで線を伸ばして結ぶ（ADR-0037）
     setGoal: 'Goal を立てる（線を伸ばす）',
     bindProblems: '課題を束ねる（線を伸ばす）',

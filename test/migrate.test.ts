@@ -31,7 +31,7 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   assert.equal((await cli('build')).ok, false); // 古い形式のままでは書き出さない
   await run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
-  assert.match(after, /^format: 6/);
+  assert.match(after, /^format: 7/);
   assert.match(fs.readFileSync(prio, 'utf8'), /text: \[P01 から手を付ける\]/);
   assert.doesNotMatch(fs.readFileSync(prio, 'utf8'), /^(up|down):/m);
   assert.match(after, /sections:\n  problem:\n    now: 今の状態\n  action:\n    verify: 確かめること\n    why: 効きそうな理由/);

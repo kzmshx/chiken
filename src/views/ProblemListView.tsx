@@ -1,5 +1,6 @@
 // 課題のリスト。領域ごとに 1 行ずつの表で並べる。列は優先を決める材料（ADR-0035）: 構想の知見・後ろに続く課題・前にある課題・まだ済んでいない SP。
-// 列の見出しを押すと、その材料の多い順に、領域をまたいで 1 つの表に並べる。もう一度押すと領域ごとに戻す。
+// 最後の列はレビューの進み（ADR-0038）: 理由のある手がかり / 結ばれた知見。
+// 列の見出しを押すと、その材料の多い順に、領域をまたいで 1 つの表に並べる。もう一度押すと領域ごとに戻す。手がかりの列は、理由のない知見の多い順に並べる。
 
 import { useEffect } from 'react';
 import { ArrowDown } from 'lucide-react';
@@ -11,7 +12,7 @@ import { L } from '../model/i18n';
 import type { PRef } from '../model/map';
 
 // 英語は見出しが長いので、構想の列を広げる
-const cols = () => (L.lang === 'en' ? 'grid grid-cols-[48px_minmax(0,1fr)_64px_56px_56px_64px] items-start gap-x-3' : 'grid grid-cols-[48px_minmax(0,1fr)_40px_56px_56px_64px] items-start gap-x-3');
+const cols = () => (L.lang === 'en' ? 'grid grid-cols-[48px_minmax(0,1fr)_64px_56px_56px_64px_64px] items-start gap-x-3' : 'grid grid-cols-[48px_minmax(0,1fr)_40px_56px_56px_64px_64px] items-start gap-x-3');
 
 export function ProblemListView() {
   const { m, sel, visible, folded, toggleFold, setFolded, psort, setPSort } = useStore();
@@ -21,7 +22,11 @@ export function ProblemListView() {
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = m.d.areas.map((area, ci) => ({ area, ci, list: m.order.filter((r) => r.area.id === area.id && visible(r.p.id)) })).filter((g) => g.list.length);
   const total = groups.reduce((n, g) => n + g.list.length, 0);
-  const key = (r: PRef) => { const w = m.weight(r.p.id); return psort === 'sp' ? w.sp : psort ? w[psort].length : 0; };
+  const key = (r: PRef) => {
+    if (psort === 'unreasoned') return m.review(r.p.id).loose.length;
+    const w = m.weight(r.p.id);
+    return psort === 'sp' ? w.sp : psort ? w[psort].length : 0;
+  };
   const sorted = psort ? groups.flatMap((g) => g.list).sort((a, b) => key(b) - key(a) || a.p.id.localeCompare(b.p.id)) : [];
   return (
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-4">
@@ -56,8 +61,10 @@ export function ProblemListView() {
   );
 }
 
-const colName = (s: PSort) => ({ strategy: L.plist.strategy, downstream: L.plist.downs, upstream: L.plist.ups, sp: L.plist.sp })[s];
-const colTitle = (s: PSort) => ({ strategy: L.plist.strategyTitle, downstream: L.plist.downsTitle, upstream: L.plist.upsTitle, sp: L.plist.spTitle })[s];
+// 見出しの言葉と、並べたときの言葉。手がかりの列だけ、並べる材料（理由のない知見）が見出しと違う
+const colHead = (s: PSort) => ({ strategy: L.plist.strategy, downstream: L.plist.downs, upstream: L.plist.ups, sp: L.plist.sp, unreasoned: L.plist.grounds })[s];
+const colName = (s: PSort) => (s === 'unreasoned' ? L.plist.unreasoned : colHead(s));
+const colTitle = (s: PSort) => ({ strategy: L.plist.strategyTitle, downstream: L.plist.downsTitle, upstream: L.plist.upsTitle, sp: L.plist.spTitle, unreasoned: L.plist.groundsTitle })[s];
 
 function Table({ list, focus, className }: { list: PRef[]; focus: string | null; className?: string }) {
   const { m, select, setHover, psort, setPSort } = useStore();
@@ -65,7 +72,7 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
     <div className={cx('overflow-hidden rounded-xl border border-hair bg-surface', className)}>
       <div className={cx(cols(), 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
         <span>ID</span><span>{L.noun.problems}</span>
-        {(['strategy', 'downstream', 'upstream', 'sp'] as const).map((s) => (
+        {(['strategy', 'downstream', 'upstream', 'sp', 'unreasoned'] as const).map((s) => (
           <button
             key={s}
             type="button"
@@ -74,13 +81,15 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
             title={`${colTitle(s)}\n${L.plist.sortBy(colName(s))}`}
             className={cx('inline-flex items-center justify-end gap-0.5 whitespace-nowrap text-right hover:text-ink', psort === s && 'text-ink')}
           >
-            {psort === s && <ArrowDown size={12} strokeWidth={2.5} aria-hidden />}{colName(s)}
+            {psort === s && <ArrowDown size={12} strokeWidth={2.5} aria-hidden />}{colHead(s)}
           </button>
         ))}
       </div>
       {list.map((r) => {
         const active = focus === r.p.id;
         const w = m.weight(r.p.id);
+        const rv = m.review(r.p.id);
+        const all = rv.grounds.length + rv.loose.length;
         return (
           <button
             key={r.p.id}
@@ -101,6 +110,9 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
             ))}
             <span className="flex h-[22px] items-center justify-end gap-0.5 text-[12px] tabular-nums text-ink" title={L.plist.spTitle}>
               {w.sp}{w.unsized > 0 && <span className="text-ink2">+{w.unsized}</span>}
+            </span>
+            <span className="flex h-[22px] items-center justify-end text-[12px] tabular-nums" title={L.plist.groundsTitle}>
+              <span className={rv.grounds.length ? 'text-ink' : 'text-ink2'}>{rv.grounds.length}</span><span className="text-ink2">/{all}</span>
             </span>
           </button>
         );

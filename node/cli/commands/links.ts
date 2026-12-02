@@ -23,11 +23,11 @@ export const LINKS: Record<string, Cmd> = {
       const withIns = a.has('insights');
       const head = (t: string) => (t.length > 60 ? `${t.slice(0, 60)}…` : t);
       const L = indexInsightLinks(m.insightLinks);
-      const toOf = (iid: string) => L.from(iid).map(({ to, reason }) => ({ id: to, ...(reason ? { reason } : {}) }));
+      const toOf = (iid: string) => L.from(iid).map(({ to, reason, by }) => ({ id: to, ...(reason ? { reason } : {}), ...(by ? { by } : {}) }));
       const insLines = (is: typeof m.insights) => (withIns ? is.map((x) => `  ${x.id}  ${x.kind}/${x.author}  [${L.targets(x.id).join(',')}]  ${head(x.text)}`) : []);
       const insList = (is: typeof m.insights) => (withIns ? { insightList: is.map((x) => ({ id: x.id, kind: x.kind, author: x.author, to: toOf(x.id), text: x.text })) } : {});
       // その項目を支える知見（ADR-0034）
-      const behind = (target: string) => L.to(target).map(({ insight, reason }) => ({ id: insight, ...(reason ? { reason } : {}) }));
+      const behind = (target: string) => L.to(target).map(({ insight, reason, by }) => ({ id: insight, ...(reason ? { reason } : {}), ...(by ? { by } : {}) }));
       const behindLine = (target: string) => `insights ${L.insights(target).join(' ') || '-'}`;
       const t = buildTree(m);
       const g = m.goals.find((x) => x.id === id);
@@ -115,15 +115,17 @@ export const LINKS: Record<string, Cmd> = {
     },
   }),
   tag: writeCmd({
-    usage: '<source>#<n> <goal|problem|approach|action…> [--reason …]',
-    about: 'Link an insight to what it supports (ADR-0034). The meaning follows the target: for a goal, a reason to aim for it; for a problem, a clue; for an approach, grounds for why it may work; for an action, its grounds. --reason says why this insight supports the targets (it replaces the reason already written; without it, a written reason is kept)',
-    flags: ['reason'],
+    usage: '<source>#<n> <goal|problem|approach|action…> [--reason … [--by ai]]',
+    about: 'Link an insight to what it supports (ADR-0034). The meaning follows the target: for a goal, a reason to aim for it; for a problem, a clue; for an approach, grounds for why it may work; for an action, its grounds. --reason says why this insight supports the targets (it replaces the reason already written; without it, a written reason is kept). --by ai marks a reason written by AI (ADR-0038); a reason given without it is yours, and replaces the mark',
+    flags: ['reason', 'by'],
     max: Infinity,
     examples: ['chiken tag conf/talk1#2 P01 P03', 'chiken tag conf/talk1#2 G01 --reason "The talk shows the state the goal aims for"'],
     write: (a) => {
       const ref = a.arg(0, 'insight (<source>#<n>)');
       const targets = a.args.length > 1 ? a.args.slice(1) : usage('targets (goals, problems, approaches or actions) are required');
-      return { op: (tx, v) => ops.tag(tx, v, ref, targets, [], a.flag('reason')), human: (r) => `${r.id}: [${r.to.map((t) => t.id).join(',')}]` };
+      const by = a.flag('by');
+      if (by !== undefined && by !== 'ai') usage('--by takes ai (leave it out for your own reason)');
+      return { op: (tx, v) => ops.tag(tx, v, ref, targets, [], a.flag('reason'), [], by === 'ai' ? 'ai' : undefined), human: (r) => `${r.id}: [${r.to.map((t) => t.id).join(',')}]` };
     },
   }),
   untag: writeCmd({

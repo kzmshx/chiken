@@ -3,7 +3,7 @@
 import { ChikenError } from '../root/errors';
 
 // 値を取らないフラグ。後ろの引数を値として扱わない
-export const BOOL = new Set(['json', 'force', 'edit', 'help', 'version', 'dry-run', 'add', 'remove', 'insights', 'main', 'submit', 'unbound', 'strategy']);
+export const BOOL = new Set(['json', 'force', 'edit', 'help', 'version', 'dry-run', 'add', 'remove', 'insights', 'main', 'submit', 'unbound', 'strategy', 'unreasoned']);
 // どの命令でも受け付けるオプション
 export const GLOBAL = ['root', 'json', 'force', 'dry-run', 'help', 'version'];
 

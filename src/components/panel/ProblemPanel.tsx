@@ -1,7 +1,7 @@
-// 課題の詳細。束ねる Goal・優先を決める材料・今の状態・見立て・前後の課題・アプローチ・アクション・手がかりになる知見
+// 課題の詳細。束ねる Goal・優先を決める材料・レビューの要約・今の状態・見立て・前後の課題・アプローチ・アクション・手がかりになる知見
 
 import type { ReactNode } from 'react';
-import { ArrowRightFromLine, ArrowRightToLine, Compass, Repeat2 } from 'lucide-react';
+import { ArrowRightFromLine, ArrowRightToLine, Check, Compass, Minus, Repeat2 } from 'lucide-react';
 import { useStore } from '../../state';
 import { type PRef } from '../../model/map';
 import { L } from '../../model/i18n';
@@ -10,7 +10,7 @@ import { useEdit } from '../../edit';
 import { ActionRow } from '../ActionRow';
 import { ApLink, Bullets, GLink, InsightsBehind, PLink } from '../blocks';
 import { ProblemEditBar, ProblemLinkAdder, RemoveButton } from '../EditControls';
-import { AiMark, Badge, CodePill, Dot, SectionTitle, StatusBadge } from '../ui';
+import { AiMark, Badge, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../ui';
 import { Title } from './parts';
 
 function Links({ title, icon, list, other, adder }: { title: string; icon: ReactNode; list: ProblemLink[]; other: (e: ProblemLink) => string; adder?: ReactNode }) {
@@ -77,6 +77,33 @@ function Weigh({ pid }: { pid: string }) {
   );
 }
 
+// レビューの要約（ADR-0038）。Goal に束ねているか、課題と見た理由があるか、理由のある手がかりがいくつあるか。
+// Goal と理由そのものは上に出しているので、ここは有無と数だけにし、手がかりの節へ移れるようにする
+function Review({ pid }: { pid: string }) {
+  const { m } = useStore();
+  const rv = m.review(pid);
+  const ai = rv.grounds.filter((l) => l.by === 'ai').length;
+  const all = rv.grounds.length + rv.loose.length;
+  const Mark = ({ ok }: { ok: boolean }) => (ok ? <Check size={14} className="mt-[3px] shrink-0 text-ink" aria-hidden /> : <Minus size={14} className="mt-[3px] shrink-0 text-ink2" aria-hidden />);
+  const rows: [boolean, ReactNode][] = [
+    [rv.goals.length > 0, rv.goals.length ? L.problem.reviewGoal(rv.goals.map((l) => l.goal).join(', ')) : L.problem.reviewNoGoal],
+    [rv.why, rv.why ? L.problem.reviewWhy : L.problem.reviewNoWhy],
+    [rv.grounds.length > 0, <>{L.problem.reviewGrounds(rv.grounds.length, all)}{ai > 0 && <span className="ml-2 inline-flex items-center gap-1 text-ink2"><AiMark />{L.problem.reviewAi(ai)}</span>}</>],
+  ];
+  return (
+    <section aria-label={L.problem.review}>
+      <SectionTitle>{L.problem.review}</SectionTitle>
+      <ul className="m-0 grid list-none gap-1.5 p-0 text-[14px] leading-[1.6]">
+        {rows.map(([ok, text], i) => <li key={i} className={cx('flex items-start gap-2', !ok && 'text-ink2')}><Mark ok={ok} /><span className="min-w-0">{text}</span></li>)}
+      </ul>
+      {all > 0 && (
+        <button type="button" onClick={() => document.getElementById(`ib-${pid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="mt-2 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.problem.toGrounds}</button>
+      )}
+      <p className="mt-2 text-[12px] leading-[1.6] text-ink2">{L.problem.reviewNote}</p>
+    </section>
+  );
+}
+
 export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
   const { m, scene, setMode } = useStore();
   const pr = r.p;
@@ -114,6 +141,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       )}
       {pr.why && <p className="mt-2 rounded-lg border border-dashed border-axis px-3 py-2 text-[14px] leading-[1.75]">{pr.why}</p>}
       <Weigh pid={pr.id} />
+      <Review pid={pr.id} />
       <SectionTitle>{L.problem.now}</SectionTitle>
       <Bullets list={pr.now} />
       {pr.concern?.length ? (<><SectionTitle>{L.problem.concern}</SectionTitle><Bullets list={pr.concern} /></>) : null}

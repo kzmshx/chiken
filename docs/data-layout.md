@@ -263,6 +263,7 @@ insights:
     to:                   # 支える Goal・課題・アプローチ・アクション（任意。ADR-0034）。ID だけか、理由つきの {id, reason}
       - P01
       - {id: G01, reason: 目指す姿をそのまま示している}
+      - {id: P02, reason: 待ちの長さを測る手がかりになる, by: ai}   # by: ai は AI が書いた理由（ADR-0038）
     verify: …             # 確かめられること（任意）
     scope: …              # 前提。その知見が成り立った状況（規模、組織の形、使っていたもの）（任意）
     cite: …               # 位置。インプットの中のどこか（スライドの番号、動画の時刻、記事の節）（任意）
@@ -286,12 +287,14 @@ insights:
     - 課題: 手がかり
     - アプローチ・アクション: 根拠（効きそうな理由の元）
 - 理由（`reason`）は任意。書くと、レビューで「なぜこの知見がこの項目を支えるのか」を確かめられる。理由のないつながりの数は点検が知らせる
-- `chiken tag <インプット>#<n> <行き先…> [--reason …]` で結び、`chiken untag` で外す。行き先を消すと、つながりも外れる
+- 理由のあるつながりを **手がかり** と読み、理由のないものは、まだ確かめていない知見と読む（[ADR-0038](adr/0038-課題のレビューを理由のある知見のつながりで表しAIの理由に印を付ける.md)）。課題の詳細の欄は手がかりを先に並べ、理由のない知見を畳む
+- `by: ai` は、AI が書いた理由の印。`--by ai` を付けて書いたときだけ付き、理由を `--by` なしで書き直すと外れる。理由を渡さずに結び直しても、理由と印は残る。配るエクスポートで理由を外すときは、印も外す
+- `chiken tag <インプット>#<n> <行き先…> [--reason … [--by ai]]` で結び、`chiken untag` で外す。行き先を消すと、つながりも外れる
 
 ## 設定（chiken.yaml）
 
 ```yaml
-format: 6                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
+format: 7                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
 lang: ja                         # データフォルダを書く言葉（ja / en。任意で、既定は ja。ADR-0028）。本文の見出しの既定と、エクスポートの画面とレポートの言葉の既定を決める
 name: chiken
 title: 課題から見る知見          # データフォルダの題
@@ -370,7 +373,7 @@ exports:
 | `action add --name … (--problem … \| --approach … \| --goal …) --kind … --origin self\|ai [--sp …] [--milestone …] [--grounds <知見>,…] [--also …] [--verify …] [--until …] [--why …]` | アクションを足す。主の親は 1 つ。本文の「確かめること」「終わりの条件」と、課題の直下なら「効きそうな理由」を書く |
 | `milestone add --id … --start … --end … [--capacity …]`・`milestone set <ID> start\|end\|capacity <値>`・`milestone rm <ID>`・`milestone ls` | `chiken.yaml` の `milestones` を、コメントと書き方を残して直す。ID の形・日付・始まりと終わりの順・重なり・上限の数は書く前に止め、アクションか Goal の工数が使っているものは消さない。上限は空にすると外す。`ls` は始まりの順に、期間・今のマイルストーンか・上限・Goal への割り当ての合計と残り・入れたアクションの SP（済んだ分）と使った時間・Goal ごとの SP と工数・Goal の外のアクションの SP を並べる |
 | `goal ls [--status …] [--milestone …]`・`approach ls [--problem …]` | Goal とアプローチの一覧。Goal は出どころと、目指す理由として結ばれた知見も出す。状態が候補（`idea`）の Goal は Goal の候補で、決めたら `doing` にする（[ADR-0036](adr/0036-Goalを立てるページを計画の場面に置き構想からGoalと課題へ線でつなぐ.md)）。SP は主の親の木で足した和。`--milestone` はそのマイルストーンのアクションだけを足し、`budget` と並べる。アプローチの状態は下のアクションから決めたもの |
-| `problem ls [--area …] [--status …] [--goal … \| --unbound] [--sort strategy\|downstream\|upstream\|sp]`・`action ls [--problem …] [--approach …] [--goal …] [--milestone …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--to …] [--source …] [--strategy]`・`collection ls`・`area ls` | 一覧。`problem ls` は優先を決める材料（構想の知見・後ろに続く課題・前にある課題・残りの SP）を並べ、`--unbound` はどの Goal にも束ねていない課題だけを出す。`insight ls --strategy` は構想のインプットの知見だけを出す |
+| `problem ls [--area …] [--status …] [--goal … \| --unbound] [--sort strategy\|downstream\|upstream\|sp\|unreasoned]`・`action ls [--problem …] [--approach …] [--goal …] [--milestone …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--to … [--unreasoned]] [--source …] [--strategy]`・`collection ls`・`area ls` | 一覧。`problem ls` は優先を決める材料（構想の知見・後ろに続く課題・前にある課題・残りの SP）を並べ、`--unbound` はどの Goal にも束ねていない課題だけを出す。`grounds` は理由のある手がかりで、`--sort unreasoned` は理由のない知見の多い順に並べる。`insight ls --to <行き先> --unreasoned` は、その行き先に理由なしで結ばれた知見だけを出す。`insight ls --strategy` は構想のインプットの知見だけを出す |
 | `goal set`・`problem set`・`approach set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。アクションの `problem`・`approach`・`goal` は主の親なので、1 つを書くとほかの 2 つを外す。`sp`・`hours` は数、Goal の `budget` は `2027Q1:12,2027Q2:8` の形で渡す。変えられる項目と値は `chiken <名詞> set --help` が出す（ファイルの定義 `schema/files.ts` の `SETTABLE` から作る）。値は書く前にファイルの定義で確かめる。並びの項目（`also`・`basis`・`groups`）はカンマ区切りで、値で置き換える。`--add` は今の値に足し、`--remove` は今の値から外す。値を空にすると外す |
 | `goal rename`・`problem rename`・`approach rename`・`action rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
 | `action promote <アクション> [--name …]` | アクションをアプローチに上げる（3 SP を超えるものを分けるとき）。新しいアプローチが名前・効きそうな理由・根拠・課題・グループを引き継ぎ、もとのアクションは ID・状態・つながり・記録を保ったまま、その下の最初の PBI になる。`--name` はもとのアクションの名前を変える（`origin: self` は `--force` が要る）。ほかの PBI は `action add --approach` で足す。課題の直下のアクションだけを上げられる |
@@ -381,7 +384,7 @@ exports:
 | `collection add --id … --name … --kind … [--type …] [--dates …] [--url …] [--dir …]`・`area add --id … --name … --sum … [--context …]` | まとまり（`sources/<events\|series\|books>/<フォルダ>/_index.md`）と領域（`areas.md` の最後）を足す |
 | `insight add <インプット> --text … --kind … --author … [--to …] [--who …] [--verify …] [--scope …] [--cite …]`・`insight set <インプット>#<n> <項目> <値>`・`insight merge <残す> <消す>` | 知見を足す・直す・まとめる。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`scope`・`cite`・`groups` |
 | `link --from <前> --to <後> --kind … [--reason …] [--main]`・`unlink --from … --to …` | 課題どうし（`pre`・`ease`・`same`）・アプローチどうしとアクションどうし（`pre`・`alt`）・インプットどうし（`refer`・`same`）のつながり。前 → 後の向きで渡し、インプットは参照している側を `--from` にする。Goal と課題は `--from <Goal> --to <課題> --reason <その課題がその Goal の障壁である理由>` で結び、課題の `goals` に書く（`--kind` は要らない）。`--main` はその Goal を主にする（並びの最初に置く）。インプットのほかは `--reason` が要る |
-| `tag <インプット>#<n> <行き先…> [--reason …]`・`untag …` | 知見を、支える Goal・課題・アプローチ・アクションに結ぶ・外す。`--reason` は結ぶすべてに理由を書く（すでにあれば書き換える。渡さなければ書いてある理由は残す） |
+| `tag <インプット>#<n> <行き先…> [--reason … [--by ai]]`・`untag …` | 知見を、支える Goal・課題・アプローチ・アクションに結ぶ・外す。`--reason` は結ぶすべてに理由を書く（すでにあれば書き換える。渡さなければ書いてある理由は残す）。`--by ai` は AI が書いた理由に印を付ける。`--by` なしで理由を書くと印は外れる |
 | `show <ID> [--insights]`・`search <語>` | 1 件の中身と逆向きを含むつながり、名前と文章からの検索。`--insights` は、課題とインプットの知見を 1 行ずつ（本文は冒頭 60 字）出し、JSON では `insightList` に本文ごと入れる |
 | `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。結果には命令ごとの結果（足した命令なら作った ID）を並べる。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
 | `check` | 点検 |
@@ -419,7 +422,7 @@ exports:
 
 ### 編集モード
 
-`chiken serve --edit` で、画面を手元（127.0.0.1）で開く。詳細の欄で、課題の領域・出どころ、アクションの種類・主な課題・あわせて進む課題、つながり、知見の結ぶ先（外すのはどの行き先も、足すのは課題だけ。ほかの行き先は `chiken tag` で結ぶ）を付け外しし、名前を変えられる。計画の場面の Goal を立てるページでは、構想と Goal のカードの取っ手から線を伸ばし、構想から Goal を立てる・構想を Goal に結ぶ・Goal に課題を足す・束ねる。理由は行き先のカードの横で書き、Goal と課題の理由は必須。Goal から課題を外すのは Goal の詳細の欄で行う（[ADR-0037](adr/0037-編集モードのGoalのページで線を伸ばしてGoalを立て課題を束ねる.md)）。画面は書き換えを CLI と同じ引数の並び（`["problem", "set", "P01", "status", "resolved"]`）で送り、サーバーは CLI と同じ命令の表で確かめて、同じトランザクション（バックアップ、書き換え、点検、止まったら戻す）で流す。文章は「ファイルを開く」で OS の既定のエディタで開く。サーバーは起動するたびにトークンを作り、127.0.0.1 か localhost で開いたときだけ答える。
+`chiken serve --edit` で、画面を手元（127.0.0.1）で開く。詳細の欄で、課題の領域・出どころ、アクションの種類・主な課題・あわせて進む課題、つながり、知見の結ぶ先（外すのはどの行き先も、足すのは課題だけ。ほかの行き先は `chiken tag` で結ぶ）を付け外しし、名前を変えられる。Goal・課題・アプローチ・アクションの詳細の欄では、理由のない知見のカードの「理由を書く」から、その項目を支える理由を書く。書いてある理由は、その行を押してその場で書き直す。Enter で書き、Esc でやめる（`--by` なしで書くので、AI の理由も本人の理由になる。[ADR-0038](adr/0038-課題のレビューを理由のある知見のつながりで表しAIの理由に印を付ける.md)）。計画の場面の Goal を立てるページでは、構想と Goal のカードの取っ手から線を伸ばし、構想から Goal を立てる・構想を Goal に結ぶ・Goal に課題を足す・束ねる。理由は行き先のカードの横で書き、Goal と課題の理由は必須。Goal から課題を外すのは Goal の詳細の欄で行う（[ADR-0037](adr/0037-編集モードのGoalのページで線を伸ばしてGoalを立て課題を束ねる.md)）。画面は書き換えを CLI と同じ引数の並び（`["problem", "set", "P01", "status", "resolved"]`）で送り、サーバーは CLI と同じ命令の表で確かめて、同じトランザクション（バックアップ、書き換え、点検、止まったら戻す）で流す。文章は「ファイルを開く」で OS の既定のエディタで開く。サーバーは起動するたびにトークンを作り、127.0.0.1 か localhost で開いたときだけ答える。
 
 ## 点検（chiken check）
 
@@ -454,7 +457,7 @@ exports:
 
 ## 形式の版
 
-`chiken.yaml` の `format` が、データフォルダの形式の版である（今は 6。書いていなければ 0 とみなす）。
+`chiken.yaml` の `format` が、データフォルダの形式の版である（今は 7。書いていなければ 0 とみなす）。
 
 - 形式を変える版の chiken を入れたら、`chiken migrate --dry-run` で変わるファイルと行を見て、`chiken migrate` で移す。移し替えは 1 版ずつ順に流れ、ほかの書き換えと同じくバックアップを取り、点検でエラーが増えたら戻す
 - 版が古いと点検がエラーにし、移すまでは書き出さない。chiken より新しい版のデータフォルダは読まずに止める（chiken を上げる）
@@ -464,6 +467,7 @@ exports:
 - 3 から 4 では、Goal とアプローチの段、アクションの大きさ（`sp`・`hours`）とマイルストーンを足す（[ADR-0029](adr/0029-段をGoalからStepまでにし着手の単位をPBIにする.md)）。足す項目はどれも任意なので、書き換えるのは版と、課題の `status: parked` だけである。寝かせている課題は、どの Goal にも束ねていない課題として `open`（書かない）にする
 - 4 から 5 では、知見のつながりを 1 つの形にする（[ADR-0034](adr/0034-知見のつながりをどのモデルにも理由つきで結べる1つの形にする.md)）。知見の `problems` を `to` に名前を変え、アプローチ・アクションの `basis` を、指している知見の `to` へ移す（理由なし）。つながりの数は変わらない
 - 5 から 6 では、`priority.md` の `up`・`down` を消す（[ADR-0035](adr/0035-課題の優先を決める材料をつながりから出し構想のインプットに印を付ける.md)）。前後から読めることは、つながりから出す。インプットの `role` は任意の項目なので、書き換えない
+- 6 から 7 では、知見のつながりに AI の理由の印（`by: ai`）を書けるようにする（[ADR-0038](adr/0038-課題のレビューを理由のある知見のつながりで表しAIの理由に印を付ける.md)）。任意の項目なので、書き換えるのは版だけである
 
 ## 履歴
 
