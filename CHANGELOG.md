@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/kzmshx/chiken/compare/v0.9.0...v0.10.0) (2026-12-02)
+
+
+### Features
+
+* give milestones a capacity that goal budgets are taken from ([#81](https://github.com/kzmshx/chiken/issues/81)) ([6821e49](https://github.com/kzmshx/chiken/commit/6821e49cf8d09a1ff3f6799681d22f7ea88a4059))
+
 ## [0.9.0](https://github.com/kzmshx/chiken/compare/v0.8.0...v0.9.0) (2026-12-02)
 
 
