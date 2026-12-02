@@ -1,4 +1,5 @@
-// 会場の写真。まとまりごとに撮影時刻でセッションに割り当て、縮小画像と大きく見る画像を写真のフォルダの thumbs/ に書く
+// 会場の写真。まとまりごとに撮影時刻でセッションに割り当て、縮小画像と大きく見る画像を写真のフォルダの thumbs/ に書く。
+// 撮影時刻も thumbs/shots.json に残し、ファイルの大きさと更新日時が同じなら読み直さない（1 枚ずつ読むと、150 枚で 6 秒かかる）
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -25,6 +26,33 @@ async function shotTime(file: string): Promise<Date | null> {
   return fs.statSync(file).birthtime;
 }
 
+export const SHOTS = 'shots.json';
+type ShotEntry = { size: number; mtime: number; at: string | null };
+const isoOf = (d: Date | null) => (d && !Number.isNaN(d.getTime()) ? d.toISOString() : null);
+
+// 撮影時刻を、写真のフォルダの thumbs/shots.json から引く。ないものと、大きさか更新日時が変わったものだけ読み直して書き戻す
+export async function shotTimes(files: string[], cacheFile: string): Promise<Map<string, Date | null>> {
+  let cache: Record<string, ShotEntry> = {};
+  try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch { /* ない・壊れているときは読み直す */ }
+  const next: Record<string, ShotEntry> = {};
+  const out = new Map<string, Date | null>();
+  let changed = false;
+  for (const f of files) {
+    const st = fs.statSync(f);
+    const key = path.basename(f);
+    const hit = cache[key];
+    const e = hit && hit.size === st.size && hit.mtime === st.mtimeMs ? hit : { size: st.size, mtime: st.mtimeMs, at: isoOf(await shotTime(f)) };
+    if (e !== hit) changed = true;
+    next[key] = e;
+    out.set(f, e.at ? new Date(e.at) : null);
+  }
+  if (changed || Object.keys(cache).length !== files.length) {
+    fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+    fs.writeFileSync(cacheFile, `${JSON.stringify(next, null, 1)}\n`);
+  }
+  return out;
+}
+
 async function resized(src: string, thumbs: string, size: number, quality: number, tag: string): Promise<string> {
   const dst = path.join(thumbs, `${path.parse(src).name}_${tag}.jpg`);
   if (!fs.existsSync(dst)) {
@@ -47,8 +75,9 @@ async function assignPhotos(photosDir: string, collection: Collection, sessions:
     return { id: s.id, start, end: start + minutes * 60_000 };
   });
   const got: Record<string, string[]> = Object.fromEntries(slots.map((s) => [s.id, []]));
+  const times = await shotTimes(files, path.join(photosDir, 'thumbs', SHOTS));
   for (const f of files) {
-    const t = await shotTime(f);
+    const t = times.get(f);
     if (!t) continue;
     const slot = slots.find((s) => t.getTime() >= s.start && t.getTime() < s.end);
     if (slot) got[slot.id].push(f);
