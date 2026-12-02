@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fixture, runner } from './helpers';
+import { fixture, inproc } from './helpers';
 
-test('古い形式（版なし、share、org、audience、day・time・date、session、平らな sections、taken_at、notes）を migrate で移せ、dry-run は書かない', (t) => {
+test('古い形式（版なし、share、org、audience、day・time・date、session、平らな sections、taken_at、notes）を migrate で移せ、dry-run は書かない', async (t) => {
   const old = fixture(t, 'legacy');
   const y = path.join(old, 'chiken.yaml');
   fs.writeFileSync(y, [
@@ -21,12 +21,12 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   fs.writeFileSync(t1, fs.readFileSync(t1, 'utf8').replace('take: ', 'taken_at: 2026-01-20\nnotes: [会場で聞いて腹落ちした]\ntake: '));
   const p = path.join(old, 'problems', fs.readdirSync(path.join(old, 'problems')).find((f) => f.startsWith('P03'))!);
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('groups: [private]', 'share: self'));
-  const { cli, run } = runner(old);
+  const { cli, run } = inproc(old);
   const before = fs.readFileSync(y, 'utf8');
-  run('migrate', '--dry-run');
+  await run('migrate', '--dry-run');
   assert.equal(fs.readFileSync(y, 'utf8'), before);
-  assert.equal(cli('build').ok, false); // 古い形式のままでは書き出さない
-  run('migrate', '--offset', '+09:00');
+  assert.equal((await cli('build')).ok, false); // 古い形式のままでは書き出さない
+  await run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
   assert.match(after, /^format: 3/);
   assert.match(after, /sections:\n  problem:\n    now: 今の状態\n  action:\n    verify: 確かめること\n    why: 効きそうな理由/);
@@ -44,18 +44,18 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   assert.doesNotMatch(fs.readFileSync(path.join(conf, '_index.md'), 'utf8'), /^days:/m);
   const p1 = path.join(old, 'problems', fs.readdirSync(path.join(old, 'problems')).find((f) => f.startsWith('P01'))!);
   assert.match(fs.readFileSync(p1, 'utf8'), /\nfound: conf\/talk1\n/);
-  run('check');
-  assert.match(run('migrate'), /format is current/);
+  await run('check');
+  assert.match(await run('migrate'), /format is current/);
   // 値の一覧（vocab）: 足した媒体は核の値の振る舞いを継ぎ、値の一覧にない媒体は警告にとどめる
   fs.appendFileSync(y, 'vocab:\n  medium:\n    - {id: workshop, label: ワークショップ, icon: wrench, base: talk}\n');
-  assert.equal(cli('source', 'add', 'workshop', '--id', 'ws', '--title', '手を動かす', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-08T15:00+09:00').ok, true);
-  assert.equal(cli('source', 'add', 'zine', '--id', 'z', '--title', 'x', '--taken', 'read').ok, false);
-  const ws = JSON.parse(run('--json', 'show', 'conf/ws'));
+  assert.equal((await cli('source', 'add', 'workshop', '--id', 'ws', '--title', '手を動かす', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-08T15:00+09:00')).ok, true);
+  assert.equal((await cli('source', 'add', 'zine', '--id', 'z', '--title', 'x', '--taken', 'read')).ok, false);
+  const ws = JSON.parse(await run('--json', 'show', 'conf/ws'));
   assert.ok(ws, 'show conf/ws');
   const n = path.join(conf, 'notes', '調べたこと.md');
   fs.writeFileSync(n, fs.readFileSync(n, 'utf8').replace('medium: note', 'medium: zine'));
-  assert.match(run('check'), /medium zine is not in the list of values/);
-  run('build');
+  assert.match(await run('check'), /medium zine is not in the list of values/);
+  await run('build');
   const html = fs.readFileSync(path.join(old, 'exports', 'all-self.html'), 'utf8');
   assert.match(html, /ワークショップ/);
   assert.match(html, /"at":"2026-01-08T15:00\+09:00"/);
