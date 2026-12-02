@@ -202,3 +202,31 @@ test('畳む: アクションを手順に畳むと、本文・根拠・つなが
   assert.ok((await cli('action', 'fold', 'A001', '--into', 'A004', '--force')).ok);
   assert.ok((await cli('check')).ok);
 });
+
+test('マイルストーン: 足す・直す・消すは chiken.yaml の書き方を残し、使われているものは消せない。一覧で SP と工数を見る', async (t) => {
+  const { root, cli, json, run } = inproc(fixture(t));
+  const y = path.join(root, 'chiken.yaml');
+  fs.writeFileSync(y, fs.readFileSync(y, 'utf8').replace(/^milestones:\n(  - .*\n)+/m, '').replace('name: chiken', 'name: chiken # 名前'));
+  // 項目がなければ rules の前に作り、1 行で書く
+  await run('milestone', 'add', '--id', '2027Q1', '--start', '2027-01-01', '--end', '2027-03-31');
+  await run('milestone', 'add', '--id', '2027Q2', '--start', '2027-04-01', '--end', '2027-06-30');
+  const text = fs.readFileSync(y, 'utf8');
+  assert.match(text, /^name: chiken # 名前$/m);
+  assert.match(text, /milestones:\n  - \{id: 2027Q1, start: 2027-01-01, end: 2027-03-31\}\n  - \{id: 2027Q2, start: 2027-04-01, end: 2027-06-30\}\nrules:/);
+  // 形・日付・順・重なりは書く前に止める
+  for (const bad of [['--id', '2027 Q3', '--start', '2027-07-01', '--end', '2027-09-30'], ['--id', 'q3', '--start', '2027-07-01', '--end', '2027-06-30'], ['--id', 'q3', '--start', '2027/07/01', '--end', '2027-09-30'], ['--id', '2027Q1', '--start', '2027-01-01', '--end', '2027-03-31']]) assert.equal((await cli('milestone', 'add', ...bad)).ok, false, bad.join(' '));
+  await run('milestone', 'set', '2027Q2', 'end', '2027-06-29');
+  assert.match(fs.readFileSync(y, 'utf8'), /\{id: 2027Q2, start: 2027-04-01, end: 2027-06-29\}/);
+  assert.equal((await cli('milestone', 'set', '2027Q2', 'start', '2027-07-01')).ok, false);
+  // 一覧: アクションの SP と、Goal の工数と SP の和
+  const ls = await json('milestone', 'ls');
+  const q1 = ls.find((x: { id: string }) => x.id === '2027Q1');
+  assert.deepEqual([q1.actions.length, q1.sp, q1.hours], [3, 4, 3]);
+  assert.deepEqual(q1.goals.map((g: { id: string; sp: number; budget: number | null }) => `${g.id} ${g.sp}/${g.budget}`), ['G01 3/6', 'G02 1/null']);
+  // 使われているものは消せない。使われていなければ消せ、最後の 1 つを消すと項目ごと外す
+  assert.equal((await cli('milestone', 'rm', '2027Q1')).ok, false);
+  await run('milestone', 'rm', '2027Q2');
+  assert.doesNotMatch(fs.readFileSync(y, 'utf8'), /2027Q2/);
+  // 鍵と値の項目を set した結果の行
+  assert.match(await run('goal', 'set', 'G01', 'budget', '2027Q1:8'), /G01\.budget = 2027Q1:8/);
+});

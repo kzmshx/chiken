@@ -8,7 +8,9 @@ import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, section, type Root } fro
 import { catalogOf } from '../../schema/i18n';
 import { problemOfAction } from '../../schema/tree';
 import type { Tx } from './tx';
-import { editFm as editNote, editFmDoc, newMd, parseMd, type Fm } from './md';
+import { editFm as editNote, editFmDoc, keyOf, newMd, parseMd, yamlText, type Fm } from './md';
+import YAML from 'yaml';
+import { Milestone } from '../../schema/model';
 
 import { fail, notFound } from './errors';
 const today = () => new Date().toISOString().slice(0, 10);
@@ -59,6 +61,13 @@ export function nextId(v: Root, k: LevelKind): string {
   return `${p}${String(Math.max(0, ...ids) + 1).padStart(k === 'action' ? 3 : 2, '0')}`;
 }
 
+// chiken.yaml を YAML の文書として直す（コメントと書き方を残す）
+function editConfig(tx: Tx, v: Root, fn: (doc: YAML.Document) => void) {
+  const file = path.join(v.root, LAYOUT.config);
+  const doc = YAML.parseDocument(tx.read(file));
+  fn(doc);
+  tx.writeRaw(file, yamlText(doc));
+}
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // 本文の「## 見出し」の節を外す（次の ## 見出しの前まで）
 const dropSection = (body: string, h: string) => body.replace(new RegExp(`^## ${escRe(h)}\\s*\\n[\\s\\S]*?(?=^## |(?![\\s\\S]))`, 'm'), '');
@@ -401,6 +410,53 @@ export const ops = {
       editInsight(tx, v, id, (it, list) => { list.splice(list.indexOf(it), 1); });
     } else fail(`only goals, problems, approaches, actions and insights can be removed: ${id}`);
     return { id, kind: k, touched: touchedIds };
+  },
+  // マイルストーン（ADR-0029）。chiken.yaml の milestones を、コメントと書き方を残して直す
+  addMilestone(tx: Tx, v: Root, x: { id: string; start: string; end: string }) {
+    const bad = Milestone.safeParse(x);
+    if (!bad.success) fail(`a milestone has an id of letters, digits and hyphens (e.g. 2027Q1) and start and end as YYYY-MM-DD: ${x.id} ${x.start} ${x.end}`);
+    if (x.start > x.end) fail(`start ${x.start} is after end ${x.end}`);
+    if (v.map.milestones.some((m) => m.id === x.id)) fail(`duplicate milestone ID: ${x.id}`, 'exists');
+    editConfig(tx, v, (doc) => {
+      let seq = doc.get('milestones');
+      if (!YAML.isSeq(seq)) {
+        seq = doc.createNode([]);
+        const items = (doc.contents as YAML.YAMLMap).items;
+        const at = items.findIndex((p) => ['rules', 'sections', 'vocab', 'exports'].includes(String(keyOf(p))));
+        const pair = doc.createPair('milestones', seq);
+        if (at >= 0) items.splice(at, 0, pair);
+        else items.push(pair);
+      }
+      const node = doc.createNode({ id: x.id, start: x.start, end: x.end }) as YAML.YAMLMap;
+      node.flow = true;
+      (seq as YAML.YAMLSeq).add(node);
+    });
+    return { id: x.id, start: x.start, end: x.end };
+  },
+  setMilestone(tx: Tx, v: Root, id: string, field: string, value: string) {
+    const cur = v.map.milestones.find((m) => m.id === id) ?? notFound(`no such milestone: ${id}`, id);
+    if (field !== 'start' && field !== 'end') fail(`fields you can set on a milestone: start, end (to change the ID, add a new one and move actions to it)`);
+    const next = { ...cur, [field]: value };
+    if (!Milestone.safeParse(next).success) fail(`${field} has a wrong value: ${value} (YYYY-MM-DD)`);
+    if (next.start > next.end) fail(`start ${next.start} is after end ${next.end}`);
+    editConfig(tx, v, (doc) => {
+      const seq = doc.get('milestones') as YAML.YAMLSeq;
+      const node = seq.items.find((n) => YAML.isMap(n) && String(n.get('id')) === id) as YAML.YAMLMap;
+      node.set(field, value);
+    });
+    return { id, field, value };
+  },
+  // 使っているアクションか Goal の工数があれば止める（参照が切れるため）
+  rmMilestone(tx: Tx, v: Root, id: string) {
+    if (!v.map.milestones.some((m) => m.id === id)) notFound(`no such milestone: ${id}`, id);
+    const users = [...v.map.actions.filter((a) => a.milestone === id).map((a) => a.id), ...v.map.goals.filter((g) => g.budget?.[id] !== undefined).map((g) => `${g.id} budget`)];
+    if (users.length) fail(`${id} is used by: ${users.join(' ')} (move them to another milestone or remove them first)`);
+    editConfig(tx, v, (doc) => {
+      const seq = doc.get('milestones') as YAML.YAMLSeq;
+      seq.items = seq.items.filter((n) => !(YAML.isMap(n) && String(n.get('id')) === id));
+      if (!seq.items.length) doc.delete('milestones');
+    });
+    return { id };
   },
   // まとまりを足す。sources/<種類のフォルダ>/<フォルダ>/_index.md を作る。イベントのフォルダは「YYYY-MM 名前」
   addCollection(tx: Tx, v: Root, a: { id: string; name: string; kind: string; type?: string; dates?: string[]; dir?: string; url?: string }) {
