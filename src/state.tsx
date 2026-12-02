@@ -3,32 +3,34 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildModel, type Model } from './model/map';
 import { ACTION_STATUS, PROBLEM_STATUS } from './model/source';
-import type { Action, ActionKind, Origin, Payload, Side } from '../schema/types';
+import type { Action, ActionKind, Origin, Payload } from '../schema/types';
 
-// ページ > 表示 の 2 階層（ADR-0007）。ページはホーム・インプット・知見・課題・アクションの 5 つを 1 行に並べる。
-// インプットと知見がインプットの側、課題とアクションが課題の側（ADR-0007）。Mode は表示の単位で、ページと側はそこから決まる。
-// 課題とアクションのページは、どちらもリスト・ボード・マップの 3 つの表示を持つ（p は課題、a はアクション）
+// 場面 > ページ > 表示（ADR-0031）。場面はホーム・計画・着手・地図・ライブラリで、上部のバーに 1 行で並べる。
+// 地図は課題とアクションのページ、ライブラリはインプットと知見のページを持つ。課題とアクションのページは、どちらもリスト・ボード・マップの 3 つの表示を持つ（ADR-0008。p は課題、a はアクション）。
+// Mode は表示の単位で、ページと場面はそこから決まる
 export type View = 'list' | 'board' | 'map';
-export type Mode = 'home' | 'sources' | 'insights' | `p${View}` | `a${View}`;
-export type Page = 'home' | 'sources' | 'insights' | 'problems' | 'actions';
-export type Tab = 'home' | Side;
+export type Mode = 'home' | 'plan' | 'now' | 'sources' | 'insights' | `p${View}` | `a${View}`;
+export type Page = 'home' | 'plan' | 'now' | 'sources' | 'insights' | 'problems' | 'actions';
+export type Scene = 'home' | 'plan' | 'now' | 'map' | 'library';
 const VIEW_SET = new Set(['list', 'board', 'map']);
 export const pageOf = (m: Mode): Page => (VIEW_SET.has(m.slice(1)) ? (m[0] === 'p' ? 'problems' : 'actions') : (m as Page));
 export const viewOf = (m: Mode): View | null => (VIEW_SET.has(m.slice(1)) ? (m.slice(1) as View) : null);
-export const tabOf = (m: Mode): Tab => (m === 'home' ? 'home' : m === 'sources' || m === 'insights' ? 'sources' : 'problems');
+export const sceneOf = (m: Mode): Scene => (m === 'home' || m === 'plan' || m === 'now' ? m : m === 'sources' || m === 'insights' ? 'library' : 'map');
 export type Sel =
   | { k: 'root' }
+  | { k: 'goal'; id: string }
+  | { k: 'approach'; id: string }
   | { k: 'problem'; id: string; insight?: string }
   | { k: 'cell'; src: string; p: string }
   | { k: 'action'; id: string; insight?: string }
   | { k: 'session'; id: string; insight?: string }
   | { k: 'source'; id: string; insight?: string }; // セッションでないインプット（調べたこと・記事など）。insight は、知見から開いたときのその知見
 
-const MODES: Mode[] = ['home', 'sources', 'insights', 'plist', 'pboard', 'pmap', 'alist', 'aboard', 'amap'];
+const MODES: Mode[] = ['home', 'plan', 'now', 'sources', 'insights', 'plist', 'pboard', 'pmap', 'alist', 'aboard', 'amap'];
 const W_KEY = 'chiken.panelWidths';
 
 // 詳細の欄の幅の既定。詳細の Markdown を読むアクションは広く、一覧を見渡す課題とセッションはそれより狭くする
-const W_DEFAULT: Record<Page, number> = { home: 0.32, sources: 0.36, insights: 0.32, problems: 0.38, actions: 0.42 };
+const W_DEFAULT: Record<Page, number> = { home: 0.32, plan: 0.38, now: 0.38, sources: 0.36, insights: 0.32, problems: 0.38, actions: 0.42 };
 const W_MIN = 320;
 const defaultWidth = (pg: Page) => Math.round(Math.min(Math.max(window.innerWidth * W_DEFAULT[pg], W_MIN), 760));
 const G_KEY = 'chiken.grouped';
@@ -47,8 +49,11 @@ export type DocState = 'yes' | 'no';
 interface Store {
   p: Payload;
   m: Model;
-  tab: Tab;
+  scene: Scene;
   mode: Mode;
+  today: string; // 開いた日（YYYY-MM-DD、手元の時刻）。今のマイルストーンを決める
+  milestone: string | null; // 計画の場面で選んだマイルストーン。null は今のもの
+  setMilestone: (id: string | null) => void;
   setMode: (m: Mode) => void;
   sel: Sel;
   select: (s: Sel, opts?: { quiet?: boolean }) => void;
@@ -102,6 +107,8 @@ function parseHash(): { mode: Mode | null; id: string | null } {
 
 function selOf(m: Model, id: string | null): Sel {
   if (!id) return { k: 'root' };
+  if (m.goalById.has(id)) return { k: 'goal', id };
+  if (m.approachById.has(id)) return { k: 'approach', id };
   if (m.problems.has(id)) return { k: 'problem', id };
   if (m.actionById.has(id)) return { k: 'action', id };
   if (m.sessions.has(id)) return { k: 'session', id };
@@ -112,7 +119,7 @@ function selOf(m: Model, id: string | null): Sel {
 }
 
 function hashOf(mode: Mode, sel: Sel): string {
-  const id = sel.k === 'problem' || sel.k === 'action' || sel.k === 'session' || sel.k === 'source' ? sel.id : sel.k === 'cell' ? `${sel.src}/${sel.p}` : '';
+  const id = sel.k === 'goal' || sel.k === 'approach' || sel.k === 'problem' || sel.k === 'action' || sel.k === 'session' || sel.k === 'source' ? sel.id : sel.k === 'cell' ? `${sel.src}/${sel.p}` : '';
   return `#${mode}${id ? `:${encodeURIComponent(id)}` : ''}`;
 }
 
@@ -128,7 +135,9 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const init = useMemo(parseHash, []);
   // URL に表示がなければ、ホームから始める
   const [mode, setModeRaw] = useState<Mode>(init.mode ?? 'home');
-  const tab = tabOf(mode);
+  const scene = sceneOf(mode);
+  const today = useMemo(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, []);
+  const [milestone, setMilestone] = useState<string | null>(null);
   const [sel, setSel] = useState<Sel>(() => selOf(m, init.id));
   const quiet = useRef(true); // 次の URL の更新を履歴に積まない（最初の 1 回、戻る・進む、スクロールに合わせた選択）
   const [hover, setHover] = useState<string | null>(null);
@@ -181,7 +190,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     if (s.k !== 'root') setPanel(true);
   }, []);
 
-  // インプットで絞る（インプットの側の概要の「関係する課題」から移ったとき）。まとまりかインプットの ID で、その知見がある課題だけを出す
+  // インプットで絞る（まとまりの表紙の「関係する課題」から移ったとき）。まとまりかインプットの ID で、その知見がある課題だけを出す
   const [srcFilter, setSrcFilter] = useState<string | null>(null);
   const [looseOnly, setLooseOnly] = useState(false);
   const fromSrc = useMemo(() => {
@@ -225,7 +234,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   }, [m]);
 
   const value: Store = {
-    p, m, tab, mode, setMode, sel, select, hover, setHover,
+    p, m, scene, mode, today, milestone, setMilestone, setMode, sel, select, hover, setHover,
     origins, toggleOrigin: (o) => setOrigins((s) => toggle(s, o)),
     kinds, toggleActionKind: (k) => setActionKinds((s) => toggle(s, k)),
     docs, toggleDoc: (d) => setDocs((s) => toggle(s, d)),

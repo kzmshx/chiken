@@ -47,7 +47,7 @@ node/                 Node の側（CLI・データフォルダの読み書き�
 src/                  画面（React）。1 枚の HTML にビルドする
   App.tsx state.tsx edit.tsx   骨組み、画面の状態、編集モードの仕組み
   model/              型から画面が引きやすい形への組み直し（map.ts）、インプットの語彙（source.ts）、図の座標の型（flow.ts）
-  views/              ページ（ホーム・インプット・知見・課題・アクション）
+  views/              場面とページ（ホーム・計画・着手・地図の課題とアクション・ライブラリのインプットと知見。ADR-0031）
   components/         部品。panel/（詳細の欄）、graph/（マップの図）、ui.tsx（共通の部品）
 schema/               データの定義（zod）。地図（model.ts）、ファイル（files.ts）、値の一覧（vocab.ts）、JSON Schema（json/）
 architecture/         コードの構成要素と依存してよい向き。tools/arch.ts が検査する

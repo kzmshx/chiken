@@ -5,7 +5,7 @@
 import { useStore } from '../../state';
 import type { Action, Insight } from '../../../schema/types';
 import { Markdown } from '../Markdown';
-import { InsightList, PLink } from '../blocks';
+import { ApLink, GLink, InsightList, PLink } from '../blocks';
 import { AiMark, Badge, SectionTitle, StatusBadge } from '../ui';
 import { dayOf } from '../../model/source';
 import { L } from '../../model/i18n';
@@ -52,9 +52,13 @@ export function ActionPanel({ a }: { a: Action }) {
         {m.problemOf(a) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.problem}</dt>
         <dd className="m-0"><PLink id={m.problemOf(a)!} /></dd></>)}
         {a.approach && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.approach}</dt>
-        <dd className="m-0 text-[14px]">{a.approach} {m.d.approaches.find((x) => x.id === a.approach)?.name}</dd></>)}
+        <dd className="m-0"><ApLink id={a.approach} /></dd></>)}
         {a.goal && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
-        <dd className="m-0 text-[14px]">{a.goal} {m.d.goals.find((x) => x.id === a.goal)?.name}</dd></>)}
+        <dd className="m-0"><GLink id={a.goal} /></dd></>)}
+        {!a.goal && m.tree.goalOf(a.id) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
+        <dd className="m-0"><GLink id={m.tree.goalOf(a.id)!} /></dd></>)}
+        {(a.sp !== undefined || a.milestone || a.hours !== undefined) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.plan}</dt>
+        <dd className="m-0 text-[14px] tabular-nums">{[a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized, a.milestone, a.hours !== undefined ? L.plan.hoursOf(a.hours) : undefined].filter(Boolean).join(L.fmt.sep)}</dd></>)}
         {a.also?.length || edit ? (
           <>
             <dt className="text-[12px] font-semibold text-ink2">{L.action.also}</dt>

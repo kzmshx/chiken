@@ -1,14 +1,15 @@
-// 上部のバー（ADR-0007）。左にロゴ、ホームと 4 つのページを 1 行に並べ、右に色の切り替えを置く。
-// ページは、インプットの側（インプット・知見）と課題の側（課題・アクション）の 2 組に分け、エクスポートが先に開く側を前に置く。
-// 課題とアクションのページでは、その下のツールバー（ProblemToolbar）に表示（リスト・ボード・マップ）と絞り込みを出す。
+// 上部のバー（ADR-0031）。左にロゴ、ホームと 4 つの場面（計画・着手・地図・ライブラリ）を 1 行に並べ、右に色の切り替えを置く。
+// 中身のない場面は出さない（マイルストーンがなければ計画、アクションがなければ着手、インプットがなければライブラリ）。
+// 地図の場面では、その下のツールバー（ProblemToolbar）にページ（課題・アクション）、表示（リスト・ボード・マップ）と絞り込みを出す。
 
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { House, LayoutGrid, Lightbulb, List, ListChecks, ListFilter, Network, Presentation, Sparkles, SquareKanban, X } from 'lucide-react';
-import { pageOf, useStore, viewOf, type DocState, type Page, type View } from '../state';
+import { CalendarRange, House, Library, List, ListFilter, Map as MapIcon, Network, Play, Sparkles, SquareKanban, X } from 'lucide-react';
+import { pageOf, sceneOf, useStore, viewOf, type DocState, type Mode, type Scene, type View } from '../state';
 import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../model/source';
 import { L } from '../model/i18n';
 import { cx, ICON, PageToolbar, Segmented, ToggleChip } from './ui';
+import { PageSwitch } from './blocks';
 import { ThemeSwitch } from './ThemeSwitch';
 import { EditBadge } from './EditControls';
 import { Logo } from './Logo';
@@ -32,44 +33,35 @@ const DOC_STATES: DocState[] = ['yes', 'no'];
 
 export function TopBar() {
   const { p, m, mode, setMode } = useStore();
-  const page = pageOf(mode);
-  const view = viewOf(mode);
-  // イベント 1 つに絞ったエクスポートでは、インプットのページをイベントの呼び方（セッション）にする
-  const oneEvent = p.collections.length === 1 && p.collections[0].kind === 'event' && m.sources.every((s) => s.collection === p.collections[0].id);
-  const src: Opt<Page>[] = [
-    { v: 'sources', label: oneEvent ? L.noun.sessions : L.noun.sources, title: L.nav.sourcesTitle(p.sides.sources), icon: <Presentation {...ICON} /> },
-    { v: 'insights', label: L.noun.insights, title: L.nav.insightsTitle(p.sides.sources), icon: <Lightbulb {...ICON} /> },
+  const scene = sceneOf(mode);
+  const scenes: Opt<Scene>[] = [
+    { v: 'home', label: L.nav.home, title: L.nav.homeTitle, icon: <House {...ICON} /> },
+    ...(m.d.milestones.length ? [{ v: 'plan' as const, label: L.nav.plan, title: L.nav.planTitle, icon: <CalendarRange {...ICON} /> }] : []),
+    ...(m.d.actions.length ? [{ v: 'now' as const, label: L.nav.now, title: L.nav.nowTitle, icon: <Play {...ICON} /> }] : []),
+    { v: 'map', label: L.nav.map, title: L.nav.mapTitle(p.front.map), icon: <MapIcon {...ICON} /> },
+    ...(m.sources.length ? [{ v: 'library' as const, label: L.nav.library, title: L.nav.libraryTitle(p.front.library), icon: <Library {...ICON} /> }] : []),
   ];
-  const prob: Opt<Page>[] = [
-    { v: 'problems', label: L.noun.problems, title: L.nav.problemsTitle(p.sides.problems), icon: <LayoutGrid {...ICON} /> },
-    { v: 'actions', label: L.noun.actions, title: L.nav.actionsTitle(p.sides.problems), icon: <ListChecks {...ICON} /> },
-  ];
-  const groups: Opt<Page>[][] = [[{ v: 'home', label: L.nav.home, title: L.nav.homeTitle, icon: <House {...ICON} /> }], ...(p.sides.start === 'sources' ? [src, prob] : [prob, src])];
-  // 課題とアクションの間では、同じ表示（リスト・ボード・マップ）を引き継ぐ
-  const lastView = useRef<View>('board');
-  useEffect(() => { if (view) lastView.current = view; }, [view]);
-  const go = (next: Page) => setMode(next === 'problems' ? `p${lastView.current}` : next === 'actions' ? `a${lastView.current}` : next);
+  // 場面を移って戻ったときは、その場面で最後に開いていたページと表示に戻す
+  const last = useRef<Record<Scene, Mode>>({ home: 'home', plan: 'plan', now: 'now', map: 'pboard', library: 'sources' });
+  useEffect(() => { last.current[scene] = mode; }, [scene, mode]);
   return (
     <header className="flex h-[56px] items-center gap-4 border-b border-hair bg-surface px-5">
       <button type="button" onClick={() => setMode('home')} title={L.nav.toHome(p.title)} aria-label={L.nav.logoLabel(p.title)} className="shrink-0 rounded-[8px] focus-visible:outline-2">
         <Logo size={28} />
       </button>
-      <nav aria-label={L.nav.pages} className="inline-flex shrink-0 items-center rounded-xl border border-hair bg-sunken p-0.5">
-        {groups.map((g, gi) => (
-          <span key={gi} className="inline-flex items-center">
-            {gi > 0 && <span aria-hidden="true" className="mx-1 h-5 w-px bg-axis/60" />}
-            {g.map((o) => (
-              <button
-                key={o.v}
-                type="button"
-                title={o.title}
-                aria-current={page === o.v ? 'page' : undefined}
-                onClick={() => go(o.v)}
-                className={cx('inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 text-[14px] transition-colors', page === o.v ? 'bg-surface font-semibold text-ink shadow-[0_0_0_1px_var(--ring),0_1px_2px_var(--ring)]' : 'text-ink2 hover:text-ink')}
-              >
-                {o.icon}{o.label}
-              </button>
-            ))}
+      <nav aria-label={L.nav.scenes} className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-hair bg-sunken p-0.5">
+        {scenes.map((o, i) => (
+          <span key={o.v} className="inline-flex items-center">
+            {i === 1 && <span aria-hidden="true" className="mx-1 h-5 w-px bg-axis/60" />}
+            <button
+              type="button"
+              title={o.title}
+              aria-current={scene === o.v ? 'page' : undefined}
+              onClick={() => setMode(last.current[o.v])}
+              className={cx('inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 text-[14px] transition-colors', scene === o.v ? 'bg-surface font-semibold text-ink shadow-[0_0_0_1px_var(--ring),0_1px_2px_var(--ring)]' : 'text-ink2 hover:text-ink')}
+            >
+              {o.icon}{o.label}
+            </button>
           </span>
         ))}
       </nav>
@@ -81,7 +73,7 @@ export function TopBar() {
   );
 }
 
-// 課題とアクションのページのツールバー。表示の切り替え、絞り込み、インプットでの絞り込みのチップ
+// 地図の場面のツールバー。ページ（課題・アクション）と表示の切り替え、絞り込み、インプットでの絞り込みのチップ
 export function ProblemToolbar() {
   const { p, m, mode, setMode, srcFilter, setSrcFilter } = useStore();
   const page = pageOf(mode) as 'problems' | 'actions';
@@ -89,8 +81,8 @@ export function ProblemToolbar() {
   const filterName = srcFilter ? (p.collections.find((b) => b.id === srcFilter)?.name ?? m.sourceById.get(srcFilter)?.title ?? m.sourceById.get(srcFilter)?.label ?? srcFilter) : null;
   return (
     <PageToolbar>
+      <PageSwitch />
       <Segmented label={L.view.label} value={view} onChange={(v) => setMode(`${page === 'problems' ? 'p' : 'a'}${v}`)} options={views(page)} />
-      <span aria-hidden="true" className="h-6 w-px bg-hair" />
       <FilterMenu />
       {filterName && (
         <span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]" title={L.filter.srcTitle}>

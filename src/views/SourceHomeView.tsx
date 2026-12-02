@@ -1,4 +1,4 @@
-// インプットの側の概要（ADR-0007）。範囲が 1 つのまとまりなら、その表紙（題・期間・数・関係する課題・まとめ）を出す。
+// まとまりの表紙（ADR-0031。インプットから始めるエクスポートのホーム）。範囲が 1 つのまとまりなら、その表紙（題・期間・数・関係する課題・まとめ）を出す。
 // 範囲を絞らないエクスポート（ライブラリ）なら、まとまりの一覧と最近のインプットを出す。
 
 import { useStore } from '../state';
@@ -35,7 +35,7 @@ export function SourceHomeView() {
   );
 }
 
-// 関係する課題。この範囲のインプットから拾った知見が多い順に並べ、押すと課題の側へ移って、この範囲で絞る
+// 関係する課題。この範囲のインプットから拾った知見が多い順に並べ、押すと地図の場面へ移って、この範囲で絞る
 function Related({ scope, ids }: { scope: string; ids: Set<string> }) {
   const { m, setMode, select, setSrcFilter } = useStore();
   const count = new Map<string, number>();

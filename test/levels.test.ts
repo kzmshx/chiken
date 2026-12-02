@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildTree, currentMilestone, derivedStatus, levelOf } from '../schema/tree';
+import { buildTree, currentMilestone, derivedStatus, ledgerOf, levelOf, nowOf } from '../schema/tree';
 import { readRoot } from '../node/root/read';
 import { check } from '../node/root/check';
 import { fixture, inproc } from './helpers';
@@ -42,6 +42,30 @@ test('アプローチの状態は下のアクションから決まり、今の�
   assert.equal(currentMilestone(ms, '2027-02-10')?.id, 'q1');
   assert.equal(currentMilestone(ms, '2026-12-01')?.id, 'q1'); // 始まる前は、次に始まるもの
   assert.equal(currentMilestone(ms, '2027-07-01'), undefined);
+});
+
+test('着手: 今始められるもの・前に要るものが済んでいないもの・進行中・記録のない済みを分ける', (t) => {
+  const m = readRoot(fixture(t)).map;
+  const ids = (xs: { id: string }[]) => xs.map((a) => a.id).sort();
+  // 2027Q1 の候補は A003（SP 1、アプローチの下）と A005（SP 1、維持の Goal の下）。A004 は進行中
+  let n = nowOf(m, '2026-12-02');
+  assert.equal(n.milestone?.id, '2027Q1');
+  assert.deepEqual(ids(n.ready), ['A003', 'A005']);
+  assert.deepEqual(ids(n.blocked), []);
+  assert.deepEqual(ids(n.doing), ['A004']);
+  assert.deepEqual(ids(n.unrecorded), []);
+  // 前に要るアクションが済んでいない、SP がない、アプローチの前に要るアプローチが済んでいない、はどれも始められない
+  const withA = { ...m, actionLinks: [...m.actionLinks, { from: 'A004', to: 'A003', kind: 'pre' as const, reason: 'r' }], actions: m.actions.map((a) => (a.id === 'A005' ? { ...a, sp: undefined } : a)) };
+  n = nowOf(withA, '2026-12-02');
+  assert.deepEqual(ids(n.ready), []);
+  assert.deepEqual(ids(n.blocked), ['A003', 'A005']);
+  const withAp = { ...m, approaches: [...m.approaches, { ...m.approaches[0], id: 'AP02' }], approachLinks: [{ from: 'AP02', to: 'AP01', kind: 'pre' as const, reason: 'r' }] };
+  assert.deepEqual(ids(nowOf(withAp, '2026-12-02').blocked), ['A003']); // AP02 は下がないので候補のまま
+  // 済んだのに結果の記録（メモの action）がないもの
+  const done = { ...m, actions: m.actions.map((a) => (a.id === 'A001' || a.id === 'A002' ? { ...a, status: 'done' as const } : a)), sources: [...m.sources, { ...m.sources[0], id: 'memo', action: 'A001' }] };
+  assert.deepEqual(ids(nowOf(done, '2026-12-02').unrecorded), ['A002']);
+  // マイルストーンがすべて終わったあとは、今始められるものを出さない
+  assert.deepEqual(ids(nowOf(m, '2027-07-01').ready), []);
 });
 
 test('Goal とアプローチを足して課題とアクションを束ね、主の親を付け替え、一覧と show で SP の和を見る', async (t) => {
@@ -139,6 +163,17 @@ test('組織向けのエクスポートは private の Goal とアプローチ�
   assert.match(report, /## Goal\n\n### G01 リリースで手作業の DDL をなくす/);
   assert.match(report, /- 主な Goal: G01 リリースで手作業の DDL をなくす: 変更のたびに/);
   assert.doesNotMatch(report, /AP01/);
+  // 画面の計画は、外したあとのデータで帳簿を作る。外した Goal の工数は割り当てに入らない（ADR-0031）
+  const payloadOf = (html: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(html)![1]);
+  await run('goal', 'set', 'G02', 'budget', '2027Q1:4');
+  assert.ok((await cli('build')).ok);
+  const ps = payloadOf(fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8'));
+  const po = payloadOf(fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8'));
+  assert.equal(ps.front.home, 'summary');
+  assert.equal(po.front.home, 'cover'); // インプットを絞ったエクスポートのホームは、まとまりの表紙
+  assert.equal(ledgerOf(ps.map, '2027Q1').allocated, 10);
+  assert.equal(ledgerOf(po.map, '2027Q1').allocated, 6);
+  assert.deepEqual(ledgerOf(po.map, '2027Q1').goals.map((g) => g.id), ['G01']);
 });
 
 test('上げる: アクションをアプローチに上げると、理由と根拠と課題がアプローチに移り、ID・状態・つながりはアクションに残る', async (t) => {

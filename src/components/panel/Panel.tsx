@@ -1,4 +1,4 @@
-// 詳細の欄の枠。選んだもの（課題・インプットと課題の組・アクション・セッション・インプット）の詳細を出し、左の縁を引いて幅を変えられる。
+// 詳細の欄の枠。選んだもの（Goal・課題・アプローチ・インプットと課題の組・アクション・セッション・インプット）の詳細を出し、左の縁を引いて幅を変えられる。
 // 詳細の欄は何かを選んだときだけ出る（App.tsx）
 
 import { useEffect, useRef } from 'react';
@@ -9,6 +9,7 @@ import { ICON, IconButton } from '../ui';
 import { L } from '../../model/i18n';
 import { ActionPanel } from './ActionPanel';
 import { ProblemPanel } from './ProblemPanel';
+import { ApproachPanel, GoalPanel } from './LevelPanels';
 import { CellPanel, InputPanel } from './SourcePanels';
 
 export function Panel() {
@@ -56,6 +57,8 @@ export function Panel() {
 
 function Body({ sel }: { sel: Sel }) {
   const { m } = useStore();
+  if (sel.k === 'goal' && m.goalById.has(sel.id)) return <GoalPanel key={sel.id} g={m.goalById.get(sel.id)!} />;
+  if (sel.k === 'approach' && m.approachById.has(sel.id)) return <ApproachPanel key={sel.id} x={m.approachById.get(sel.id)!} />;
   if (sel.k === 'problem' && m.problems.has(sel.id)) return <ProblemPanel r={m.problems.get(sel.id)!} focus={sel.insight} />;
   if (sel.k === 'cell' && m.problems.has(sel.p)) return <CellPanel src={sel.src} pid={sel.p} />;
   if (sel.k === 'action' && m.actionById.has(sel.id)) {
