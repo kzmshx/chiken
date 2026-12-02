@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/kzmshx/chiken/compare/v0.7.1...v0.8.0) (2026-12-02)
+
+
+### Features
+
+* add the Goal and Approach levels, sizes and milestones as format 4 (ADR-0029) ([#76](https://github.com/kzmshx/chiken/issues/76)) ([74a76ec](https://github.com/kzmshx/chiken/commit/74a76ecd36d27aae3bf64062103f8d05826af5c9))
+* promote an action to an approach and fold an action into another's steps (ADR-0029) ([#78](https://github.com/kzmshx/chiken/issues/78)) ([8c3a456](https://github.com/kzmshx/chiken/commit/8c3a45603a962fbcfdef347cda740936d876a13b))
+
 ## [0.7.1](https://github.com/kzmshx/chiken/compare/v0.7.0...v0.7.1) (2026-12-02)
 
 
