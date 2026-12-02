@@ -137,3 +137,67 @@ test('組織向けのエクスポートは private の Goal とアプローチ�
   assert.match(report, /- 主な Goal: G01 リリースで手作業の DDL をなくす: 変更のたびに/);
   assert.doesNotMatch(report, /AP01/);
 });
+
+test('上げる: アクションをアプローチに上げると、理由と根拠と課題がアプローチに移り、ID・状態・つながりはアクションに残る', async (t) => {
+  const { root, cli, json, run } = inproc(fixture(t));
+  const file = (dir: string, id: string) => path.join(root, dir, fs.readdirSync(path.join(root, dir)).find((f) => f.startsWith(`${id} `))!);
+  await run('action', 'set', 'A002', 'status', 'doing');
+  const r = await json('action', 'promote', 'A002', '--name', 'ロックの起き方を数える');
+  assert.equal(r.approach, 'AP02');
+  const ap = fs.readFileSync(file('approaches', 'AP02'), 'utf8');
+  assert.match(ap, /^problem: P02$/m);
+  assert.match(ap, /^basis: \[article1#1\]$/m);
+  assert.match(ap, /^# オンラインのスキーマ変更を試す$/m);
+  const a2 = fs.readFileSync(file('actions', 'A002'), 'utf8');
+  assert.match(a2, /^approach: AP02$/m);
+  assert.doesNotMatch(a2, /^(problem|basis):/m);
+  assert.doesNotMatch(a2, /## 効きそうな理由/);
+  assert.match(a2, /^# ロックの起き方を数える$/m);
+  assert.match(a2, /^status: doing$/m);
+  assert.match(a2, /id: A001, kind: pre/);
+  assert.equal((await json('show', 'AP02')).status, 'doing');
+  // 課題の直下にないものは上げられない。本人の名前を変えるには force が要る
+  assert.equal((await cli('action', 'promote', 'A003')).ok, false);
+  assert.equal((await cli('action', 'promote', 'A001', '--name', '別の名前')).ok, false);
+  // 上げると足すを apply で 1 回で流せる
+  const plan = path.join(root, 'plan.json');
+  fs.writeFileSync(plan, JSON.stringify([
+    ['action', 'promote', 'A001', '--name', '1 画面の API を決める', '--force'],
+    ['action', 'add', '--name', '1 画面を API 経由にする', '--approach', 'AP03', '--kind', 'try', '--sp', '2', '--origin', 'ai'],
+  ]));
+  await run('apply', plan);
+  assert.deepEqual((await json('approach', 'ls', '--problem', 'P01')).map((x: { id: string; actions: string[] }) => `${x.id}:${x.actions.join(',')}`), ['AP03:A001,A006']);
+});
+
+test('畳む: アクションを手順に畳むと、本文・根拠・つながり・記録・wiki リンクが畳む先に移り、自分を指すつながりは外れる', async (t) => {
+  const d = fixture(t);
+  const { root, cli, json, run } = inproc(d);
+  const file = (dir: string, id: string) => path.join(root, dir, fs.readdirSync(path.join(root, dir)).find((f) => f.startsWith(`${id} `))!);
+  const a3 = file('actions', 'A003');
+  // A001 が A003 を前に要るとし、記録と wiki リンクが A003 を指す
+  await run('link', '--from', 'A003', '--to', 'A001', '--kind', 'pre', '--reason', '待ちの上限を先に決める');
+  await run('source', 'add', 'note', '--id', 'wait1', '--title', '待ちを測った', '--type', 'record', '--action', 'A003', '--at', '2026-01-20');
+  const note = path.join(root, 'sources', 'items', '2026', '待ちを測った.md');
+  const ref = path.relative(path.dirname(root), a3).replace(/\.md$/, '');
+  fs.appendFileSync(note, `\n[[${ref}|上限の話]]\n`);
+  const r = await json('action', 'fold', 'A003', '--into', 'A004');
+  assert.deepEqual(r.relinked, [path.relative(root, note)]);
+  assert.ok(!fs.existsSync(a3));
+  const a4 = fs.readFileSync(file('actions', 'A004'), 'utf8');
+  assert.match(a4, /## 手順\n\n### ロックの待ちの上限を決める（もとの A003）\n\n#### 確かめること\n\nどの長さの待ちなら/);
+  assert.equal((await json('show', 'A001')).before.map((l: { from: string }) => l.from).join(), 'A004');
+  assert.equal((await json('show', 'wait1')).action, 'A004');
+  assert.match(fs.readFileSync(note, 'utf8'), new RegExp(`\\[\\[${path.relative(path.dirname(root), file('actions', 'A004')).replace(/\.md$/, '')}\\|上限の話\\]\\]`));
+  // 課題の違うアクションを畳むと、畳む先の also に足し、根拠を足す。畳む先を前に要るとしていたつながりは、自分を指すので外す
+  await run('action', 'fold', 'A002', '--into', 'A001');
+  const a1 = await json('show', 'A001');
+  assert.deepEqual(a1.also, ['P02']);
+  assert.deepEqual(a1.basis, ['conf/talk1#1', 'article1#1']);
+  assert.deepEqual(a1.after, []);
+  assert.deepEqual(a1.before.map((l: { from: string }) => l.from), ['A004']);
+  // 自分には畳めない。本人のアクションを畳むには force が要る
+  assert.equal((await cli('action', 'fold', 'A004', '--into', 'A004')).ok, false);
+  assert.equal((await cli('action', 'fold', 'A001', '--into', 'A004')).ok, false);
+  assert.ok((await cli('action', 'fold', 'A001', '--into', 'A004', '--force')).ok);
+  assert.ok((await cli('check')).ok);
+});

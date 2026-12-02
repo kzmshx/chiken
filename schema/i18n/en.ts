@@ -39,6 +39,10 @@ export const en: Catalog = {
     action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps' },
   },
 
+  write: {
+    foldedFrom: (id) => ` (was ${id})`,
+  },
+
   init: {
     lead: 'A map that connects the insights I picked up, the problems I face, and the actions to take next.',
     context: 'My work',

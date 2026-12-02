@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { TAKEN } from '../../schema/vocab';
 import { SETTABLE, fieldError, fieldValue, isList, settable } from '../../schema/files';
-import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, type Root } from './read';
+import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, section, type Root } from './read';
+import { catalogOf } from '../../schema/i18n';
+import { problemOfAction } from '../../schema/tree';
 import type { Tx } from './tx';
 import { editFm as editNote, editFmDoc, newMd, parseMd, type Fm } from './md';
 
@@ -55,6 +57,33 @@ export function nextId(v: Root, k: LevelKind): string {
   const p = PREFIX[k];
   const ids = list.map((x) => Number(x.id.slice(p.length))).filter(Number.isFinite);
   return `${p}${String(Math.max(0, ...ids) + 1).padStart(k === 'action' ? 3 : 2, '0')}`;
+}
+
+const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// 本文の「## 見出し」の節を外す（次の ## 見出しの前まで）
+const dropSection = (body: string, h: string) => body.replace(new RegExp(`^## ${escRe(h)}\\s*\\n[\\s\\S]*?(?=^## |(?![\\s\\S]))`, 'm'), '');
+// 本文の「## 見出し」の節の最後に足す。節がなければ本文の最後に作る
+function appendToSection(body: string, h: string, text: string): string {
+  const m = new RegExp(`^## ${escRe(h)}\\s*\\n[\\s\\S]*?(?=^## |(?![\\s\\S]))`, 'm').exec(body);
+  if (!m) return `${body.replace(/\s*$/, '')}\n\n## ${h}\n\n${text.trim()}\n`;
+  const end = m.index + m[0].length;
+  return `${body.slice(0, m.index)}${m[0].replace(/\s*$/, '')}\n\n${text.trim()}\n${end < body.length ? '\n' : ''}${body.slice(end)}`;
+}
+// データフォルダの中の wiki リンク（linkBase からの相対パスで書いてある）を、from のファイルから to のファイルへ張り替える
+function relink(tx: Tx, v: Root, from: string, to: string, skip: string[]): string[] {
+  const base = linkRoot(v.root, v.config);
+  const oldRef = path.relative(base, from).replace(/\.md$/, '');
+  const newRef = path.relative(base, to).replace(/\.md$/, '');
+  const relinked: string[] = [];
+  if (oldRef === newRef) return relinked;
+  for (const f of mdFiles(v.root)) {
+    if (skip.includes(f) || f.includes(`${path.sep}.chiken${path.sep}`)) continue;
+    const text = tx.read(f);
+    if (!text.includes(`[[${oldRef}`)) continue;
+    tx.writeRaw(f, text.split(`[[${oldRef}`).join(`[[${newRef}`));
+    relinked.push(path.relative(v.root, f));
+  }
+  return relinked;
 }
 
 export const ops = {
@@ -254,21 +283,79 @@ export const ops = {
     const to = path.join(path.dirname(file), `${id} ${safeName(name)}.md`);
     if (to !== file && fs.existsSync(to)) fail(`file already exists: ${to}`);
     editNote(tx, file, (fm) => { fm.updated = today(); }, { body: (b) => b.replace(/^#\s+.+$/m, `# ${name}`), to });
-    // wiki リンクは linkBase からの相対パスで書いてある
-    const base = linkRoot(v.root, v.config);
-    const oldRef = path.relative(base, file).replace(/\.md$/, '');
-    const newRef = path.relative(base, to).replace(/\.md$/, '');
-    const relinked: string[] = [];
-    if (oldRef !== newRef) {
-      for (const f of mdFiles(v.root)) {
-        if (f === to || f.includes(`${path.sep}.chiken${path.sep}`)) continue;
-        const text = tx.read(f);
-        if (!text.includes(`[[${oldRef}`)) continue;
-        tx.writeRaw(f, text.split(`[[${oldRef}`).join(`[[${newRef}`));
-        relinked.push(path.relative(v.root, f));
-      }
-    }
+    const relinked = relink(tx, v, file, to, [to]);
     return { id, name, file: path.relative(v.root, to), relinked };
+  },
+  // アクションをアプローチに上げる（ADR-0029）。新しいアプローチが、名前・効きそうな理由・根拠・課題・グループ・出どころを引き継ぐ。
+  // もとのアクションは ID・状態・確かめること・終わりの条件・手順・needs・記録を保ったまま、そのアプローチの下の最初の PBI になる。
+  // name を渡すと、もとのアクションの名前をそれに変える（origin: self は force が要る）
+  promote(tx: Tx, v: Root, id: string, name?: string, force = false) {
+    const a = v.map.actions.find((x) => x.id === id) ?? notFound(`no such action: ${id}`, id);
+    if (a.problem === undefined) fail(`${id} is not directly under a problem (${a.approach ? `it is under ${a.approach}` : `it is under ${a.goal}`}); only an action under a problem can become an approach`);
+    if (name && a.origin === 'self' && !force) fail(`${id} was named by its owner (origin: self); add force to rename it`);
+    const file = v.files.get(id)!;
+    const H = headingsOf(v.config);
+    const why = section(readMd(tx, file).body, H.action.why);
+    const ap = nextId(v, 'approach');
+    const apFile = path.join(v.root, LAYOUT.approaches, `${ap} ${safeName(a.name)}.md`);
+    if (fs.existsSync(apFile)) fail(`file already exists: ${apFile}`, 'exists');
+    tx.writeRaw(apFile, newMd({ id: ap, origin: a.origin, problem: a.problem, also: a.also, basis: a.basis, groups: a.groups, updated: today() }, `# ${a.name}\n\n## ${H.approach.why}\n\n${why ?? ''}\n`));
+    const to = name ? path.join(path.dirname(file), `${id} ${safeName(name)}.md`) : file;
+    if (to !== file && fs.existsSync(to)) fail(`file already exists: ${to}`);
+    editNote(tx, file, (fm) => {
+      delete fm.problem;
+      delete fm.also;
+      delete fm.basis;
+      fm.approach = ap;
+      fm.updated = today();
+    }, { body: (b) => { const nb = dropSection(b, H.action.why); return name ? nb.replace(/^#\s+.+$/m, `# ${name}`) : nb; }, to });
+    const relinked = relink(tx, v, file, to, [to]);
+    return { id, approach: ap, approachFile: path.relative(v.root, apFile), file: path.relative(v.root, to), relinked };
+  },
+  // アクションを、ほかのアクションの手順に畳む（ADR-0029）。本文を畳む先の「手順」に小見出しで写し、根拠・needs を移し、
+  // 指しているところ（ほかのアクションの needs、記録の action、wiki リンク）を畳む先に付け替えて、畳んだアクションを消す
+  fold(tx: Tx, v: Root, id: string, into: string, force = false) {
+    const m = v.map;
+    const a = m.actions.find((x) => x.id === id) ?? notFound(`no such action: ${id}`, id);
+    const t = m.actions.find((x) => x.id === into) ?? notFound(`no such action: ${into}`, into);
+    if (id === into) fail('cannot fold an action into itself');
+    if (a.origin === 'self' && !force) fail(`${id} is the owner's action (origin: self); add force to fold it (its name and body are kept in the steps of ${into})`);
+    const file = v.files.get(id)!;
+    const tfile = v.files.get(into)!;
+    const H = headingsOf(v.config).action;
+    // 畳む本文: 題の行を除き、見出しを 2 段下げる
+    const body = readMd(tx, file).body.replace(/^#\s+.*\n+/m, '').replace(/^(#{2,4}) /gm, '##$1 ').trim();
+    const step = `### ${a.name}${catalogOf(v.config.lang).write.foldedFrom(id)}${body ? `\n\n${body}` : ''}`;
+    type L = { id: string; kind: string; reason: string };
+    const pa = problemOfAction(m.approaches, a);
+    const pt = problemOfAction(m.approaches, t);
+    editNote(tx, tfile, (fm) => {
+      const basis = [...new Set([...((fm.basis as string[] | undefined) ?? []), ...(a.basis ?? [])])];
+      if (basis.length) fm.basis = basis;
+      const also = new Set((fm.also as string[] | undefined) ?? []);
+      for (const p of [pa, ...(a.also ?? [])]) if (p && p !== pt) also.add(p);
+      if (also.size) fm.also = [...also];
+      // 畳むアクションの needs を移す。畳む先自身と、畳むアクションを指すもの（自分を指すことになる）は外す
+      const needs = ((fm.needs as L[] | undefined) ?? []).filter((x) => x.id !== id);
+      for (const l of m.actionLinks.filter((x) => x.to === id && x.from !== into)) if (!needs.some((x) => x.id === l.from)) needs.push({ id: l.from, kind: l.kind, reason: l.reason });
+      fm.needs = needs.length ? needs : undefined;
+      fm.updated = today();
+    }, { body: (b) => appendToSection(b, H.steps, step) });
+    const touched: string[] = [into];
+    // ほかのアクションの needs: 畳むアクションを、畳む先に付け替える
+    for (const l of m.actionLinks.filter((x) => x.from === id && x.to !== into)) {
+      editFm(tx, v, l.to, (fm) => {
+        const xs = (fm.needs as L[] | undefined) ?? [];
+        const has = xs.some((x) => x.id === into);
+        fm.needs = xs.flatMap((x) => (x.id !== id ? [x] : has ? [] : [{ ...x, id: into }]));
+      });
+      touched.push(l.to);
+    }
+    // 記録の action
+    for (const s of m.sources.filter((x) => x.action === id)) { editFm(tx, v, s.id, (fm) => { fm.action = into; }); touched.push(s.id); }
+    const relinked = relink(tx, v, file, tfile, [file]);
+    tx.remove(file);
+    return { id, into, touched, relinked };
   },
   // 同じインプットの中で重なる知見を 1 件にまとめる。drop の課題を keep に足し、drop を根拠にしていたアクションを keep に付け替えて、drop を消す
   merge(tx: Tx, v: Root, keep: string, drop: string) {

@@ -69,7 +69,10 @@ chiken は、課題とアクションの 2 段しか持たなかった。アク�
 - **Goal の本文** : 「目指す姿」（`state`）と「まだ分からないこと」（`unknown`）。外の文書へのリンクは本文に書き、項目を足さない
 - **木の読み方** : 主の親でたどる、SP と時間を足す、アプローチの状態を決める、今のマイルストーンを決める、の 4 つを `schema/tree.ts` に置き、点検・レポート・画面が同じものを使う
 - **今のマイルストーン** : 今日を含むもの。なければ、次に始まるもの（四半期の前に計画するため）
-- **命令** : `goal`・`approach` の `add`・`ls`・`set`・`rename`・`rm`。アクションの `add` は `--approach`・`--goal`・`--sp`・`--milestone` を受ける。Goal の `budget` は `goal set G01 budget 2027Q1:12` で書く。分ける命令と畳む命令は、次の版で足す
+- **命令** : `goal`・`approach` の `add`・`ls`・`set`・`rename`・`rm`。アクションの `add` は `--approach`・`--goal`・`--sp`・`--milestone` を受ける。Goal の `budget` は `goal set G01 budget 2027Q1:12` で書く
+- **上げる命令** : `action promote <アクション> [--name …]`。新しいアプローチが名前・効きそうな理由・根拠・課題を引き継ぎ、もとのアクションは ID・状態・つながり・記録を保ったまま最初の PBI になる。もとのアクションを消さないのは、記録の `action` と `needs` がもとの ID を指しているため。分けることは専用の命令にせず、`action add --approach` で足す（分ける数・名前・大きさは人が決めることで、1 つの命令の引数に詰めると形が重くなる）
+- **畳む命令** : `action fold <アクション> --into <アクション>`。本文は畳む先の「手順」の節に「### 名前（もとの ID）」の小見出しで写し、文章と図を落とさない。根拠・`needs`・記録の `action`・wiki リンクを畳む先に移し、自分を指すことになったつながりは外す。`origin: self` のアクションを畳むには `--force` が要る
+- **AI 向けの手順** : `chiken agents size`。着手を決めた Goal の下で、保つ・分ける・畳む・Goal に上げるの表を見せ、本人が採った行だけを `apply` で流す
 - **JSON の版** : 3 に上げる。アクションの `problem` が必須でなくなるため
 - **点検の code** : `parent_count`・`keep_only`（エラー）、`approach_one_action`・`no_sp`・`active_under_closed`・`no_budget`（警告）
 

@@ -364,6 +364,8 @@ exports:
 | `problem ls [--area …] [--status …] [--goal …]`・`action ls [--problem …] [--approach …] [--goal …] [--milestone …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--problem …] [--source …]`・`collection ls`・`area ls` | 一覧 |
 | `goal set`・`problem set`・`approach set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。アクションの `problem`・`approach`・`goal` は主の親なので、1 つを書くとほかの 2 つを外す。`sp`・`hours` は数、Goal の `budget` は `2027Q1:12,2027Q2:8` の形で渡す。変えられる項目と値は `chiken <名詞> set --help` が出す（ファイルの定義 `schema/files.ts` の `SETTABLE` から作る）。値は書く前にファイルの定義で確かめる。並びの項目（`also`・`basis`・`groups`）はカンマ区切りで、値で置き換える。`--add` は今の値に足し、`--remove` は今の値から外す。値を空にすると外す |
 | `goal rename`・`problem rename`・`approach rename`・`action rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
+| `action promote <アクション> [--name …]` | アクションをアプローチに上げる（3 SP を超えるものを分けるとき）。新しいアプローチが名前・効きそうな理由・根拠・課題・グループを引き継ぎ、もとのアクションは ID・状態・つながり・記録を保ったまま、その下の最初の PBI になる。`--name` はもとのアクションの名前を変える（`origin: self` は `--force` が要る）。ほかの PBI は `action add --approach` で足す。課題の直下のアクションだけを上げられる |
+| `action fold <アクション> --into <アクション>` | アクションを、ほかのアクションの手順に畳んで消す（1 SP に満たないもの）。本文は畳む先の「手順」の最後に「### 名前（もとの ID）」の小見出しで写し（節がなければ作る）、根拠と `needs` を移し、課題が違えば畳む先の `also` に足す。ほかのアクションの `needs`・記録の `action`・wiki リンクを畳む先に付け替え、自分を指すことになったつながりは外す。`origin: self` は `--force` が要る |
 | `goal rm`・`problem rm`・`approach rm`・`action rm <ID>`・`insight rm <インプット>#<n>` | 消し、指しているところも外す。下にアクションやアプローチを持つ Goal・課題・アプローチは、先に移すか消すまで止める |
 | `source add <媒体> --id <短い名前> --title … --taken … [--collection …] [--at …] [--taken-at …] [--type …] [--action …] [--url …] [--org …] [--who …] [--file …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。試した結果は `note --type record --action <アクション>`。概要・持ち帰ったこと・要点は frontmatter を直接書く |
 | `source rm <インプット>`・`source mv <インプット> <新しい ID>` | インプットを消す、ID を変える（`<まとまり>/<短い名前>` にするとそのまとまりのフォルダへ、短い名前だけにすると `items/<年>/` へ移す）。知見を指しているところ（アクションの根拠、課題の気づいたインプット、まとまりのまとめ）も外す・付け替える |
@@ -375,7 +377,7 @@ exports:
 | `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。結果には命令ごとの結果（足した命令なら作った ID）を並べる。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
 | `check` | 点検 |
 | `init [<フォルダ>] [--title …] [--lang ja\|en]`・`migrate [--offset +09:00]` | 雛形を作る、形式を移す（下の「形式の版」）。`--lang`（既定は `ja`）は、`chiken.yaml` に `lang` を書き、雛形の文（説明・コンテキスト・領域）をその言葉で書く。雛形には、AI の道具が手順へ辿れる `AGENTS.md`（`chiken agents` を読め、の 1 行）と、それを読み込む `CLAUDE.md` が入る。前からあるデータフォルダに流すと、雛形のうちないものだけを置き、あるものは書き換えない（`AGENTS.md`・`CLAUDE.md` に導線がなければ末尾に足す） |
-| `agents [<主題>]` | AI 向けの手順を、この版に合わせて出す（ADR-0023）。主題を省くと全体の決まりと主題の一覧（`init`・`ingest`・`record`・`share`）。入口のスキルがこの版と違えば、入れ直しを知らせる |
+| `agents [<主題>]` | AI 向けの手順を、この版に合わせて出す（ADR-0023）。主題を省くと全体の決まりと主題の一覧（`init`・`ingest`・`record`・`share`・`size`）。入口のスキルがこの版と違えば、入れ直しを知らせる |
 | `skill install`・`skill uninstall --to claude\|agents`・`skill ls` | 入口のスキル（`chiken-init`・`chiken-ingest`・`chiken-cli`）を、AI の道具の置き場所に書く・消す・見る（ADR-0025）。`claude` は `~/.claude/skills/`、`agents` は `~/.agents/skills/`（Codex・GitHub Copilot・Cursor・Gemini CLI など）。`--to` は省けず、カンマ区切りで両方。中身は書く先によらず同じ。印のない同じ名前のスキルがあれば何も書かずに止める（`exists`）。`uninstall` は印のあるものだけを消す。ほかの書く先にも入っていれば知らせる |
 | `build [<エクスポート>]`・`release [<エクスポート>]`・`serve [--edit] [--port 5178] [--export …]` | エクスポート、zip（書き出した HTML と同じフォルダに置く）、編集モード |
 
