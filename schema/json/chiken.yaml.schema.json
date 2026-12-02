@@ -301,6 +301,13 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "hint": "YYYY-MM-DD",
             "title": "終わり"
+          },
+          "capacity": {
+            "title": "上限",
+            "description": "その期間に使えるポイント（SP）の上限。Goal の工数の割り当ては、ここから引く",
+            "hint": "a number of SP, 0 or more",
+            "type": "number",
+            "minimum": 0
           }
         },
         "required": [

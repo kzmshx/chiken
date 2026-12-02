@@ -175,7 +175,7 @@ export function readRoot(root: string): Root {
   };
   // マイルストーン（ADR-0029）。形は点検がデータの定義で確かめる
   if (Array.isArray(config.milestones)) for (const x of config.milestones) unknownKeys(x, 'milestone', `${LAYOUT.config} milestones ${x.id}`, issues);
-  const milestones: Milestone[] = (Array.isArray(config.milestones) ? config.milestones : []).map((x) => ({ id: String(x.id), start: String(x.start), end: String(x.end) }));
+  const milestones: Milestone[] = (Array.isArray(config.milestones) ? config.milestones : []).map((x) => ({ id: String(x.id), start: String(x.start), end: String(x.end), ...(x.capacity !== undefined && x.capacity !== null ? { capacity: x.capacity as number } : {}) }));
 
   const areasFm = readMd(path.join(root, LAYOUT.areas)).fm;
   // コンテキスト（課題が属する組織・プロジェクト）。領域はどれかのコンテキストに属する。コンテキストを書かなければ、コンテキストは 1 つとみなす

@@ -81,6 +81,7 @@ export const Milestone = z.object({
   id: MilestoneId,
   start: Day.meta({ title: '始まり' }),
   end: Day.meta({ title: '終わり' }),
+  capacity: z.number().min(0).optional().meta({ title: '上限', description: 'その期間に使えるポイント（SP）の上限。Goal の工数の割り当ては、ここから引く', hint: 'a number of SP, 0 or more' }),
 }).meta({ title: 'マイルストーン', description: 'アクションが入る期間（四半期など）。chiken.yaml の milestones に並べる' });
 
 export const Goal = z.object({
@@ -91,7 +92,7 @@ export const Goal = z.object({
   name: z.string().meta({ title: '名前' }),
   state: z.string().optional().meta({ title: '目指す姿' }),
   unknown: z.string().optional().meta({ title: 'まだ分からないこと' }),
-  budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: '工数', description: 'マイルストーンごとの SP。そのマイルストーンのアクションの SP の和と比べる', ref: 'Milestone' }),
+  budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: '工数', description: 'マイルストーンごとに、この Goal へ振るつもりの SP（計画）。マイルストーンの上限から引く。達するのに要る量の見積もりではなく、書かなければ割り当てない', ref: 'Milestone' }),
   groups,
 }).meta({ title: 'Goal', description: '着手を決めるときに、いくつかの課題を束ねて置く次の姿。究極の理想ではない（ADR-0029）' });
 

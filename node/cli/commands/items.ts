@@ -4,7 +4,7 @@ import { fieldHelp, isList, listFields, SETTABLE } from '../../../schema/files';
 import { ops } from '../../root/ops';
 import { list, usage, type Args } from '../args';
 import { currentList, ofKind, originOf, relOf, writeCmd, type Cmd, type Kind } from '../command';
-import { buildTree, currentMilestone, problemOfAction } from '../../../schema/tree';
+import { buildTree, currentMilestone, ledgerOf, problemOfAction } from '../../../schema/tree';
 
 const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
@@ -295,40 +295,42 @@ export const ITEMS: Record<string, Cmd> = {
     },
   },
   'milestone add': writeCmd({
-    usage: '--id <ID> --start <YYYY-MM-DD> --end <YYYY-MM-DD>',
-    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. Put actions into it with action set <action> milestone <ID>, and give goals a budget for it with goal set <goal> budget <ID>:<SP>',
-    flags: ['id', 'start', 'end'],
-    examples: ['chiken milestone add --id 2027Q1 --start 2027-01-01 --end 2027-03-31'],
+    usage: '--id <ID> --start <YYYY-MM-DD> --end <YYYY-MM-DD> [--capacity <SP>]',
+    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. --capacity is the SP you can use in it; budgets given to goals are taken from it, and the check warns when they go over. Put actions into it with action set <action> milestone <ID>, and give goals a budget with goal set <goal> budget <ID>:<SP> (a goal without a budget takes nothing)',
+    flags: ['id', 'start', 'end', 'capacity'],
+    examples: ['chiken milestone add --id 2027Q1 --start 2027-01-01 --end 2027-03-31 --capacity 36'],
     write: (a) => {
-      const x = { id: a.need('id', 'ID of letters, digits and hyphens, e.g. 2027Q1'), start: a.need('start', 'YYYY-MM-DD'), end: a.need('end', 'YYYY-MM-DD') };
-      return { op: (tx, v) => ops.addMilestone(tx, v, x), human: (r) => `added: ${r.id} ${r.start}..${r.end}` };
+      const x = { id: a.need('id', 'ID of letters, digits and hyphens, e.g. 2027Q1'), start: a.need('start', 'YYYY-MM-DD'), end: a.need('end', 'YYYY-MM-DD'), capacity: a.flag('capacity') };
+      return { op: (tx, v) => ops.addMilestone(tx, v, x), human: (r) => `added: ${r.id} ${r.start}..${r.end}${r.capacity !== undefined ? ` capacity ${r.capacity}` : ''}` };
     },
   }),
   'milestone ls': {
     usage: '',
-    about: 'List milestones by start date: the period, whether it is the current one (today is in it, or else the next to start), the actions in it with their SP and hours, and each goal\'s budget against the SP of its actions in it',
+    about: 'List milestones by start date: the period, whether it is the current one (today is in it, or else the next to start), the capacity, the budgets allocated to goals and what remains, the SP of the actions in it (and how much is done), the hours, each goal\'s SP against its budget, and the SP of actions under no goal. A budget is a plan, not what a goal needs to be achieved; only allocations over the capacity are warned by the check',
     run: (_a, c) => {
       const m = c.v().map;
       const t = buildTree(m);
       const cur = currentMilestone(m.milestones, new Date().toISOString().slice(0, 10));
-      const xs = [...m.milestones].sort((a, b) => a.start.localeCompare(b.start)).map((ms) => {
-        const acts = m.actions.filter((a) => a.milestone === ms.id);
-        const goals = m.goals.filter((g) => g.budget?.[ms.id] !== undefined || t.spOf(g.id, ms.id) > 0).map((g) => ({ id: g.id, name: g.name, budget: g.budget?.[ms.id] ?? null, sp: t.spOf(g.id, ms.id) }));
-        return { ...ms, current: ms.id === cur?.id, actions: acts.map((a) => a.id), sp: acts.reduce((n, a) => n + (a.sp ?? 0), 0), hours: acts.reduce((n, a) => n + (a.hours ?? 0), 0), goals };
-      });
-      c.out(['# ID  period  actions  SP  hours  goals (SP/budget)', ...xs.map((x) => `${x.id}${x.current ? '*' : ' '} ${x.start}..${x.end}  ${x.actions.length}  ${x.sp}  ${x.hours}  ${x.goals.map((g) => `${g.id} ${g.sp}/${g.budget ?? '-'}`).join('  ') || '-'}`), ...(cur ? ['(* is the current milestone)'] : [])].join('\n'), xs);
+      const xs = [...m.milestones].sort((a, b) => a.start.localeCompare(b.start)).map((ms) => ({ ...ms, current: ms.id === cur?.id, ...ledgerOf(m, ms.id, t) }));
+      const line = (x: (typeof xs)[number]) => [
+        `${x.id}${x.current ? '*' : ' '} ${x.start}..${x.end}`,
+        `  capacity ${x.capacity ?? '-'}  allocated ${x.allocated}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  SP ${x.sp} (done ${x.doneSp})  hours ${x.hours}`,
+        ...x.goals.map((g) => `  ${g.id}  SP ${g.sp} (done ${g.doneSp}) / budget ${g.budget ?? '-'}`),
+        ...(x.outside.actions.length ? [`  no goal  SP ${x.outside.sp}  ${x.outside.actions.join(' ')}`] : []),
+      ].join('\n');
+      c.out([...xs.map(line), ...(cur ? ['(* is the current milestone)'] : [])].join('\n'), xs);
     },
   },
   'milestone set': writeCmd({
-    usage: '<ID> start|end <YYYY-MM-DD>',
-    about: 'Change the start or end of a milestone',
+    usage: '<ID> start|end|capacity <value>',
+    about: 'Change the start or end (YYYY-MM-DD) or the capacity (SP; empty removes it) of a milestone',
     max: 3,
-    examples: ['chiken milestone set 2027Q1 end 2027-03-31'],
+    examples: ['chiken milestone set 2027Q1 capacity 36', 'chiken milestone set 2027Q1 end 2027-03-31'],
     write: (a) => {
       const id = a.arg(0, 'milestone');
-      const field = a.arg(1, 'start|end');
-      const value = a.arg(2, 'YYYY-MM-DD');
-      return { op: (tx, v) => ops.setMilestone(tx, v, id, field, value), human: (r) => `${r.id}.${r.field} = ${r.value}` };
+      const field = a.arg(1, 'start|end|capacity');
+      const value = a.rest(2);
+      return { op: (tx, v) => ops.setMilestone(tx, v, id, field, value), human: (r) => `${r.id}.${r.field} = ${r.value ?? '(removed)'}` };
     },
   }),
   'milestone rm': writeCmd({
