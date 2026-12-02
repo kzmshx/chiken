@@ -5,6 +5,7 @@ import { useStore } from '../state';
 import { type PRef } from '../model/map';
 import { AiMark, CodePill, cx, StatusBadge } from './ui';
 import { closed } from '../model/source';
+import { L } from '../model/i18n';
 
 export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim?: boolean; ring?: boolean; compact?: boolean; className?: string }) {
   const { m, sel, select, setHover } = useStore();
@@ -38,10 +39,10 @@ export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim
       </span>
       <span className={cx('text-[14px] font-semibold leading-[1.5] [word-break:auto-phrase]', compact ? 'line-clamp-3 h-[63px] overflow-hidden' : 'line-clamp-3')} title={r.p.name}>{r.p.name}</span>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
-        <span className="inline-flex items-center gap-1" title={`手がかりになる知見 ${nh} 件`}><Lightbulb size={13} strokeWidth={2} />{compact ? nh : `知見 ${nh}`}</span>
-        <span className="inline-flex items-center gap-1" title={`アクション ${nc} 件`}><ListChecks size={13} strokeWidth={2} />{compact ? nc : `アクション ${nc}`}</span>
-        {nUp > 0 && <span className="inline-flex items-center gap-1" title={`この課題の前にある課題 ${nUp} 件（間接のものも含む）`} aria-label={`前にある課題 ${nUp} 件`}><ArrowRightToLine size={13} strokeWidth={2} />{nUp}</span>}
-        {nDown > 0 && <span className="inline-flex items-center gap-1" title={`この課題の後に続く課題 ${nDown} 件（間接のものも含む）`} aria-label={`後に続く課題 ${nDown} 件`}><ArrowRightFromLine size={13} strokeWidth={2} />{nDown}</span>}
+        <span className="inline-flex items-center gap-1" title={L.problem.insightsTitle(nh)}><Lightbulb size={13} strokeWidth={2} />{compact ? nh : L.count.insights(nh)}</span>
+        <span className="inline-flex items-center gap-1" title={L.problem.actionsTitle(nc)}><ListChecks size={13} strokeWidth={2} />{compact ? nc : L.count.actions(nc)}</span>
+        {nUp > 0 && <span className="inline-flex items-center gap-1" title={L.problem.upTitle(nUp)} aria-label={L.problem.upLabel(nUp)}><ArrowRightToLine size={13} strokeWidth={2} />{nUp}</span>}
+        {nDown > 0 && <span className="inline-flex items-center gap-1" title={L.problem.downTitle(nDown)} aria-label={L.problem.downLabel(nDown)}><ArrowRightFromLine size={13} strokeWidth={2} />{nDown}</span>}
       </span>
     </button>
   );

@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { ICON, IconButton } from './ui';
+import { L } from '../model/i18n';
 
 export function ViewBar({ count, onFold, onOpen, foldLabel, extra }: { count: ReactNode; onFold?: () => void; onOpen?: () => void; foldLabel: string; extra?: ReactNode }) {
   return (
@@ -12,7 +13,7 @@ export function ViewBar({ count, onFold, onOpen, foldLabel, extra }: { count: Re
       <span className="ml-auto flex items-center gap-1.5">
         {extra}
         {onFold && <IconButton label={foldLabel} onClick={onFold}><ChevronsDownUp {...ICON} /></IconButton>}
-        {onOpen && <IconButton label="すべて開く" onClick={onOpen}><ChevronsUpDown {...ICON} /></IconButton>}
+        {onOpen && <IconButton label={L.fold.openAll} onClick={onOpen}><ChevronsUpDown {...ICON} /></IconButton>}
       </span>
     </div>
   );

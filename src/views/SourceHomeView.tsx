@@ -3,6 +3,7 @@
 
 import { useStore } from '../state';
 import { TAKEN, collectionsWord, dayOf, firsthand, mediumCounts, mediumOf } from '../model/source';
+import { L } from '../model/i18n';
 import { VocabTag } from '../components/VocabIcon';
 import type { CollectionInfo, Source } from '../../schema/types';
 import { CodePill, Dot } from '../components/ui';
@@ -20,7 +21,7 @@ function Tiles({ cells }: { cells: [string, number | string][] }) {
   );
 }
 
-const span = (d?: string[]) => (!d?.length ? '' : d.length === 1 ? d[0] : `${d[0]}〜${d[d.length - 1].slice(5)}`);
+const span = (d?: string[]) => (!d?.length ? '' : d.length === 1 ? d[0] : L.fmt.range(d[0], d[d.length - 1].slice(5)));
 
 export function SourceHomeView() {
   const { p, m } = useStore();
@@ -46,9 +47,9 @@ function Related({ scope, ids }: { scope: string; ids: Set<string> }) {
   return (
     <section>
       <div className="mb-3 flex items-baseline gap-3">
-        <h2 className="text-[16px] font-bold">関係する課題</h2>
-        <span className="text-[12px] text-ink2">ここで拾った知見が手がかりになる課題 {rows.length} 件。押すと課題の側で、この範囲の知見がある課題に絞って開く</span>
-        <button type="button" onClick={() => open()} className="ml-auto whitespace-nowrap text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">すべて課題の側で見る</button>
+        <h2 className="text-[16px] font-bold">{L.home.related}</h2>
+        <span className="text-[12px] text-ink2">{L.home.relatedNote(rows.length)}</span>
+        <button type="button" onClick={() => open()} className="ml-auto whitespace-nowrap text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.home.relatedAll}</button>
       </div>
       <div className="grid max-w-[760px] gap-1.5 rounded-2xl border border-hair bg-surface px-5 py-4">
         {rows.map((r) => (
@@ -74,15 +75,15 @@ function Cover({ b }: { b: CollectionInfo }) {
   return (
     <>
       <header>
-        <div className="text-[12px] font-semibold text-ink2">{[b.kindLabel, span(b.dates)].filter(Boolean).join('・')}</div>
+        <div className="text-[12px] font-semibold text-ink2">{[b.kindLabel, span(b.dates)].filter(Boolean).join(L.fmt.sep)}</div>
         <h1 className="mt-1 text-[24px] font-bold leading-snug">{b.name}</h1>
         {d && <p className="mt-3 text-[14px] leading-[1.85] text-ink2">{d.lead}</p>}
       </header>
       <Tiles cells={[
-        ['聴いた・読んだセッション', talks.filter((s) => s.firsthand).length],
-        ['資料だけのセッション', talks.filter((s) => !s.firsthand).length],
-        ['調べたことなどのメモ', srcs.filter((s) => s.medium === 'note').length],
-        ['知見', nIns],
+        [L.sourceGroup.firsthand, talks.filter((s) => s.firsthand).length],
+        [L.sourceGroup.slides, talks.filter((s) => !s.firsthand).length],
+        [L.home.notes, srcs.filter((s) => s.medium === 'note').length],
+        [L.noun.insights, nIns],
       ]} />
       <Related scope={b.id} ids={ids} />
       {d?.themes.length ? (
@@ -101,7 +102,7 @@ function Cover({ b }: { b: CollectionInfo }) {
                       <p className="mt-1 text-[14px] leading-[1.8] text-ink2">{ins.sum}</p>
                       {sids.length > 0 && (
                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                          <span className="text-[12px] text-ink2">セッション</span>
+                          <span className="text-[12px] text-ink2">{L.noun.sessions}</span>
                           {sids.map((sid) => (
                             <button key={sid} type="button" onClick={() => openSession(sid)} className="inline-flex h-6 items-center rounded-md border border-hair bg-page px-2.5 text-[12px] hover:border-axis">{m.sessions.get(sid)!.name}</button>
                           ))}
@@ -129,11 +130,11 @@ function Library() {
   return (
     <>
       <header>
-        <h1 className="text-[24px] font-bold leading-snug">ライブラリ</h1>
-        <p className="mt-2 text-[14px] leading-[1.85] text-ink2">取り込んだインプット（イベントの登壇、記事、動画、文書、調べたこと）と、そこから拾った知見。</p>
+        <h1 className="text-[24px] font-bold leading-snug">{L.side.library}</h1>
+        <p className="mt-2 text-[14px] leading-[1.85] text-ink2">{L.home.libraryLead}</p>
       </header>
-      <Tiles cells={[['インプット', m.sources.length], [cw, p.collections.length], [`${cw}に入っていないもの`, loose.length], ['知見', m.d.insights.length]]} />
-      <p className="-mt-6 text-[12px] text-ink2">媒体: {byMedium.join('・')}　受け取り方: {Object.entries(TAKEN).map(([k, l]) => `${l} ${m.sources.filter((s) => s.taken === k).length}`).join('・')}（自分で聴いた・観た・読んだもの {m.sources.filter((s) => s.taken && firsthand(s.taken)).length}）</p>
+      <Tiles cells={[[L.noun.sources, m.sources.length], [cw, p.collections.length], [L.sources.outside(cw), loose.length], [L.noun.insights, m.d.insights.length]]} />
+      <p className="-mt-6 text-[12px] text-ink2">{L.filter.medium}: {byMedium.join(L.fmt.sep)}{L.fmt.gap}{L.filter.taken}: {TAKEN.map((k) => `${L.taken[k]} ${m.sources.filter((s) => s.taken === k).length}`).join(L.fmt.sep)}{L.home.firsthand(m.sources.filter((s) => s.taken && firsthand(s.taken)).length)}</p>
       <section>
         <h2 className="mb-3 text-[16px] font-bold">{cw}</h2>
         <div className="grid gap-3">
@@ -141,10 +142,10 @@ function Library() {
             const ids = new Set(m.sources.filter((s) => s.collection === b.id).map((s) => s.id));
             return (
               <button key={b.id} type="button" onClick={() => setMode('sources')} className="rounded-2xl border border-hair bg-surface px-5 py-4 text-left hover:border-axis">
-                <div className="text-[12px] text-ink2">{[b.kindLabel, span(b.dates)].filter(Boolean).join('・')}</div>
+                <div className="text-[12px] text-ink2">{[b.kindLabel, span(b.dates)].filter(Boolean).join(L.fmt.sep)}</div>
                 <div className="mt-0.5 text-[16px] font-bold">{b.name}</div>
                 {b.summary && <p className="mt-1 line-clamp-2 text-[14px] leading-[1.75] text-ink2">{b.summary.lead}</p>}
-                <div className="mt-2 text-[12px] tabular-nums text-ink2">インプット {ids.size}・知見 {m.d.insights.filter((i) => ids.has(i.source)).length}</div>
+                <div className="mt-2 text-[12px] tabular-nums text-ink2">{L.count.sources(ids.size)}{L.fmt.sep}{L.count.insights(m.d.insights.filter((i) => ids.has(i.source)).length)}</div>
               </button>
             );
           })}
@@ -152,14 +153,14 @@ function Library() {
       </section>
       {recent.length > 0 && (
         <section>
-          <h2 className="mb-3 text-[16px] font-bold">最近のインプット</h2>
+          <h2 className="mb-3 text-[16px] font-bold">{L.home.recent}</h2>
           <div className="grid gap-2">
             {recent.map((s) => (
               <button key={s.id} type="button" onClick={() => openSource(s)} className="grid grid-cols-[88px_112px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-hair bg-surface px-4 py-2.5 text-left hover:border-axis">
                 <span className="text-[12px] tabular-nums text-ink2">{dayOf(s)}</span>
                 <VocabTag e={mediumOf(m.d.vocab, s.medium)} className="text-[12px] text-ink2" />
                 <span className="truncate text-[14px]">{s.title ?? s.label}</span>
-                <span className="text-[12px] tabular-nums text-ink2">知見 {m.insightsFrom(s.id).length}</span>
+                <span className="text-[12px] tabular-nums text-ink2">{L.count.insights(m.insightsFrom(s.id).length)}</span>
               </button>
             ))}
           </div>

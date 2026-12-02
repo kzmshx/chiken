@@ -8,6 +8,14 @@
       "minimum": -9007199254740991,
       "maximum": 9007199254740991
     },
+    "lang": {
+      "description": "データフォルダを書く言葉（ADR-0028）。本文の見出しの既定と、エクスポートの画面とレポートの言葉の既定を決める。既定は ja",
+      "type": "string",
+      "enum": [
+        "ja",
+        "en"
+      ]
+    },
     "name": {
       "type": "string"
     },
@@ -202,19 +210,19 @@
           "type": "object",
           "properties": {
             "now": {
-              "description": "既定は「今の状態」",
+              "description": "既定は「今の状態」（lang: en では「Now」）",
               "type": "string"
             },
             "concern": {
-              "description": "既定は「気にしていること」",
+              "description": "既定は「気にしていること」（lang: en では「Concerns」）",
               "type": "string"
             },
             "own": {
-              "description": "既定は「自分の見立て」",
+              "description": "既定は「自分の見立て」（lang: en では「My view」）",
               "type": "string"
             },
             "why": {
-              "description": "既定は「なぜ課題と見たか」",
+              "description": "既定は「なぜ課題と見たか」（lang: en では「Why it is a problem」）",
               "type": "string"
             }
           },
@@ -224,19 +232,19 @@
           "type": "object",
           "properties": {
             "verify": {
-              "description": "既定は「確かめること」",
+              "description": "既定は「確かめること」（lang: en では「What to verify」）",
               "type": "string"
             },
             "until": {
-              "description": "既定は「終わりの条件」",
+              "description": "既定は「終わりの条件」（lang: en では「Done when」）",
               "type": "string"
             },
             "why": {
-              "description": "既定は「効きそうな理由」",
+              "description": "既定は「効きそうな理由」（lang: en では「Why it may work」）",
               "type": "string"
             },
             "steps": {
-              "description": "既定は「手順」",
+              "description": "既定は「手順」（lang: en では「Steps」）",
               "type": "string"
             }
           },
@@ -336,6 +344,14 @@
             "enum": [
               "sources",
               "problems"
+            ]
+          },
+          "lang": {
+            "description": "このエクスポートの画面とレポートの言葉（ADR-0028）。既定は chiken.yaml の lang。本文の見出しは変えない",
+            "type": "string",
+            "enum": [
+              "ja",
+              "en"
             ]
           }
         },

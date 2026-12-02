@@ -14,6 +14,7 @@ import { buildApp } from './export/app';
 import { makePayload } from './export/payload';
 import { preparePhotos, type Photo } from './export/photos';
 import { readRoot, type ExportConf } from './root/read';
+import { catalogOf, langOf } from '../schema/i18n';
 
 // 画面から届いた書き換えの命令（CLI と同じ引数の並び）を流す。CLI が命令の表で計画し、トランザクションに流す
 export type RunWords = (words: string[]) => { results: unknown[]; rolledBack: boolean; introduced: { msg: string }[] };
@@ -23,7 +24,15 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
   // 起動ごとのトークン。画面の HTML に埋め、API を呼ぶときにヘッダーで送らせる。ほかのサイトのページからは読めないので、
   // そこから API を呼ばれても通らない（CSRF と DNS rebinding への備え）
   const token = randomBytes(24).toString('hex');
-  const built = await buildApp({ payload: null, edit: true, title: opts.edit ? 'chiken（編集モード）' : 'chiken' });
+  // 画面の言葉は起動したときのデータフォルダ（--export を渡したらそのエクスポート）の lang。データを読んだあとは、データの lang で描く
+  // 読めないデータフォルダでも起動はし、画面でデータの誤りを見せる
+  const lang = (() => {
+    try {
+      const conf = readRoot(root).config;
+      return langOf(conf.exports.find((x) => x.name === opts.exportName)?.lang ?? conf.lang);
+    } catch { return langOf(undefined); }
+  })();
+  const built = await buildApp({ payload: null, edit: true, title: opts.edit ? catalogOf(lang).edit.title : 'chiken', lang });
   const html = built.replace('<head>', `<head><meta name="chiken-token" content="${token}">`);
   const hosts = new Set([`127.0.0.1:${opts.port}`, `localhost:${opts.port}`]);
   let photoOf: Map<string, Photo[]> | null = null;

@@ -3,13 +3,13 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useStore } from '../../state';
-import { SOURCE_GROUP } from '../../model/map';
 import { InsightList, PLink } from '../blocks';
 import { Lightbox } from '../Lightbox';
 import { AiMark, CodePill, cx, SectionTitle } from '../ui';
 import { VocabTag } from '../VocabIcon';
 import { InsightTags } from '../EditControls';
-import { AUTHOR, INSIGHT_KIND, dayOf, mediumOf, TAKEN } from '../../model/source';
+import { dayOf, mediumOf } from '../../model/source';
+import { L } from '../../model/i18n';
 import type { Insight } from '../../../schema/types';
 import { PointList, Section, Title } from './parts';
 import { Markdown } from '../Markdown';
@@ -35,15 +35,15 @@ function SourceLinks({ id }: { id: string }) {
   const ls = m.sourceLinksOf(id);
   if (!ls.length) return null;
   const groups: [string, typeof ls, (l: (typeof ls)[number]) => string][] = [
-    ['参照しているインプット', ls.filter((l) => l.kind === 'refer' && l.from === id), (l) => l.to],
-    ['参照されているインプット', ls.filter((l) => l.kind === 'refer' && l.to === id), (l) => l.from],
-    ['同じ話題のインプット', ls.filter((l) => l.kind === 'same'), (l) => (l.from === id ? l.to : l.from)],
+    [L.source.refers, ls.filter((l) => l.kind === 'refer' && l.from === id), (l) => l.to],
+    [L.source.referredBy, ls.filter((l) => l.kind === 'refer' && l.to === id), (l) => l.from],
+    [L.source.same, ls.filter((l) => l.kind === 'same'), (l) => (l.from === id ? l.to : l.from)],
   ];
   return (
     <>
       {groups.filter(([, xs]) => xs.length).map(([title, xs, other]) => (
         <div key={title}>
-          <div className="mb-2 mt-3 text-[12px] font-semibold text-ink2 first:mt-0">{title}（{xs.length}）</div>
+          <div className="mb-2 mt-3 text-[12px] font-semibold text-ink2 first:mt-0">{L.fmt.withCount(title, xs.length)}</div>
           <ul className="m-0 grid list-none gap-2 p-0">
             {xs.map((l) => {
               const o = m.sourceById.get(other(l));
@@ -72,10 +72,10 @@ export function CellPanel({ src, pid }: { src: string; pid: string }) {
   const sess = s?.session ? m.sessions.get(s.session) : null;
   return (
     <>
-      <div className="mb-1 text-[12px] text-ink2">{s ? SOURCE_GROUP[m.groupOf(s)] : ''}</div>
+      <div className="mb-1 text-[12px] text-ink2">{s ? L.sourceGroup[m.groupOf(s)] : ''}</div>
       <Title>{s?.label}{(sess?.title ?? s?.title) ? <span className="mt-1 block text-[14px] font-normal text-ink2">{sess?.title ?? s?.title}</span> : null}</Title>
       <div className="mb-2"><PLink id={pid} /></div>
-      <SectionTitle>この課題の手がかりになる知見（{is.length}）</SectionTitle>
+      <SectionTitle>{L.fmt.withCount(L.source.cellInsights, is.length)}</SectionTitle>
       <InsightList list={is} flat inSource />
     </>
   );
@@ -86,18 +86,18 @@ export function CellPanel({ src, pid }: { src: string; pid: string }) {
 function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean }) {
   const { m, select } = useStore();
   const [open, setOpen] = useState(false);
-  const by = i.author === 'self' ? AUTHOR.self : i.who ?? '';
+  const by = i.author === 'self' ? L.author.self : i.who ?? '';
   return (
     <li id={`in-${i.id}`} className={cx('border-b border-hair py-3.5 last:border-b-0', on && '-mx-3 rounded-lg border-transparent bg-sunken px-3')}>
       <p className="m-0 text-[15px] leading-[1.8]">{i.text}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
-        <span>{INSIGHT_KIND[i.kind]}{by ? `・${by}` : ''}</span>
+        <span>{L.insightKind[i.kind]}{by ? `${L.fmt.sep}${by}` : ''}</span>
         {i.author === 'ai' && <AiMark />}
         {i.problems.filter((p) => p !== hide).map((p) => {
           const r = m.problems.get(p);
-          return r ? <button key={p} type="button" title={`手がかりになる課題: ${r.p.name}`} onClick={() => select({ k: 'problem', id: p, insight: i.id })}><CodePill code={p} ci={r.ci} /></button> : null;
+          return r ? <button key={p} type="button" title={L.insight.problemTitle(r.p.name)} onClick={() => select({ k: 'problem', id: p, insight: i.id })}><CodePill code={p} ci={r.ci} /></button> : null;
         })}
-        {i.verify && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto underline decoration-axis underline-offset-4 hover:text-ink">{open ? '閉じる' : '確かめられること'}</button>}
+        {i.verify && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto underline decoration-axis underline-offset-4 hover:text-ink">{open ? L.common.close : L.insight.verify}</button>}
       </div>
       {open && i.verify && <p className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">{i.verify}</p>}
       {__EDIT__ && <InsightTags id={i.id} problems={i.problems} />}
@@ -126,7 +126,7 @@ export function InputPanel({ id }: { id: string }) {
   const sub = s ? [s.name, s.who].filter(Boolean).join('　') : src.title && src.label !== src.title ? src.label : '';
   const coll = p.collections.find((b) => b.id === src.collection);
   const group = m.groupOf(src);
-  const links = [...(src.url ? [{ label: '元のページ', url: src.url }] : []), ...(s?.slides ?? src.links ?? []).map((x) => ({ label: x.host || '資料', url: x.url }))];
+  const links = [...(src.url ? [{ label: L.source.original, url: src.url }] : []), ...(s?.slides ?? src.links ?? []).map((x) => ({ label: x.host || L.source.slides, url: x.url }))];
   const sum = s?.sum ?? src.sum;
   const points = s?.points ?? src.points;
   const photos = s?.photos ?? [];
@@ -148,7 +148,7 @@ export function InputPanel({ id }: { id: string }) {
         {counts.length > 1 && (
           <div className="mb-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[12px] text-ink2">課題で絞る</span>
+              <span className="mr-1 text-[12px] text-ink2">{L.source.byProblem}</span>
               {counts.map(({ r, n }) => (
                 <button key={r.p.id} type="button" aria-pressed={pf === r.p.id} title={r.p.name} onClick={() => setPf(pf === r.p.id ? null : r.p.id)} className={cx('inline-flex h-7 items-center gap-1.5 rounded-lg border pl-1 pr-2 text-[12px] tabular-nums transition-colors', pf === r.p.id ? 'border-ink bg-sunken' : 'border-hair hover:border-axis')}>
                   <CodePill code={r.p.id} ci={r.ci} />{n}
@@ -157,13 +157,13 @@ export function InputPanel({ id }: { id: string }) {
             </div>
             {pf && (
               <div className="mt-2 flex items-center gap-2 rounded-lg bg-sunken px-3 py-2 text-[12px] text-ink2">
-                <span className="min-w-0 flex-1"><b className="font-semibold text-ink">{m.problems.get(pf)?.p.name}</b> の手がかりになる知見だけを出している</span>
-                <button type="button" onClick={() => setPf(null)} className="shrink-0 underline decoration-axis underline-offset-4 hover:text-ink">すべて出す</button>
+                <span className="min-w-0 flex-1">{L.source.onlyFor[0]}<b className="font-semibold text-ink">{m.problems.get(pf)?.p.name}</b>{L.source.onlyFor[1]}</span>
+                <button type="button" onClick={() => setPf(null)} className="shrink-0 underline decoration-axis underline-offset-4 hover:text-ink">{L.source.showAll}</button>
               </div>
             )}
           </div>
         )}
-        {ins.length ? <ul className="m-0 list-none p-0">{shown.map((i) => <InputInsight key={i.id} i={i} hide={pf ?? undefined} on={i.id === focus} />)}</ul> : <p className="m-0 text-[14px] text-ink2">このインプットから拾った知見はない。</p>}
+        {ins.length ? <ul className="m-0 list-none p-0">{shown.map((i) => <InputInsight key={i.id} i={i} hide={pf ?? undefined} on={i.id === focus} />)}</ul> : <p className="m-0 text-[14px] text-ink2">{L.source.noInsights}</p>}
     </>
   );
   return (
@@ -171,9 +171,9 @@ export function InputPanel({ id }: { id: string }) {
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink2">
           {coll && <span>{coll.name}</span>}
-          {['research', 'plan', 'record'].includes(group) ? <span>{SOURCE_GROUP[group]}</span> : <VocabTag e={mediumOf(m.d.vocab, src.medium)} />}
-          {s ? <span className="tabular-nums">{s.day} 日目 {s.time}</span> : dayOf(src) && <span className="tabular-nums">{dayOf(src)}</span>}
-          {src.taken && <span>{TAKEN[src.taken]}</span>}
+          {['research', 'plan', 'record'].includes(group) ? <span>{L.sourceGroup[group]}</span> : <VocabTag e={mediumOf(m.d.vocab, src.medium)} />}
+          {s ? <span className="tabular-nums">{L.fmt.dayTime(s.day, s.time)}</span> : dayOf(src) && <span className="tabular-nums">{dayOf(src)}</span>}
+          {src.taken && <span>{L.taken[src.taken]}</span>}
         </div>
         {links.length > 0 && (
           <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1.5">
@@ -187,14 +187,14 @@ export function InputPanel({ id }: { id: string }) {
       {sub && <p className="text-[12px] text-ink2">{sub}</p>}
       {action && (
         <p className="mt-2 text-[12px] text-ink2">
-          <button type="button" onClick={() => { setMode('aboard'); select({ k: 'action', id: action.id }); }} className="underline decoration-axis underline-offset-4 hover:text-ink">{action.id} {action.name}</button> を試した結果の記録
+          {L.source.resultOf[0]}<button type="button" onClick={() => { setMode('aboard'); select({ k: 'action', id: action.id }); }} className="underline decoration-axis underline-offset-4 hover:text-ink">{action.id} {action.name}</button>{L.source.resultOf[1]}
         </p>
       )}
 
       {body ? (
         <>
-          <div role="tablist" aria-label="ノートと知見" className="mt-4 flex gap-5 border-b border-hair">
-            {([['doc', 'ノート', undefined], ['ins', '知見', ins.length]] as const).map(([k, l, n]) => (
+          <div role="tablist" aria-label={L.source.tabs} className="mt-4 flex gap-5 border-b border-hair">
+            {([['doc', L.source.note, undefined], ['ins', L.noun.insights, ins.length]] as const).map(([k, l, n]) => (
               <button key={k} role="tab" type="button" aria-selected={tab === k} onClick={() => setTab(k)} className={cx('-mb-px flex items-baseline gap-1.5 border-b-2 pb-2 text-[14px] font-semibold', tab === k ? 'border-ink text-ink' : 'border-transparent text-ink2 hover:text-ink')}>
                 {l}{n != null && <span className="text-[12px] font-normal tabular-nums">{n}</span>}
               </button>
@@ -204,7 +204,7 @@ export function InputPanel({ id }: { id: string }) {
             <>
               {s?.take && (
                 <div className="mt-5 rounded-lg bg-sunken px-4 py-3">
-                  <div className="text-[12px] font-semibold text-ink2">持ち帰ったこと</div>
+                  <div className="text-[12px] font-semibold text-ink2">{L.source.take}</div>
                   <p className="m-0 mt-1 text-[15px] leading-[1.8]">{s.take}</p>
                 </div>
               )}
@@ -215,27 +215,27 @@ export function InputPanel({ id }: { id: string }) {
       ) : (
         <>
           {(sum || points?.length) ? (
-            <Section id="input-summary" title="要約">
+            <Section id="input-summary" title={L.source.summary}>
               {sum && <p className="m-0">{sum}</p>}
               {points?.length ? <div className={cx(sum && 'mt-2')}><PointList list={points} /></div> : null}
             </Section>
           ) : null}
-          {s?.take && <Section id="input-take" title="持ち帰ったこと"><p className="m-0">{s.take}</p></Section>}
-          <Section id="input-insights" title="知見" count={pf ? shown.length : ins.length}>{insightsBody}</Section>
+          {s?.take && <Section id="input-take" title={L.source.take}><p className="m-0">{s.take}</p></Section>}
+          <Section id="input-insights" title={L.noun.insights} count={pf ? shown.length : ins.length}>{insightsBody}</Section>
         </>
       )}
       {photos.length > 0 && (
-        <Section id="input-photos" title="会場の写真" count={photos.length} open={false} extra={photos.slice(0, 4).map((ph, k) => <img key={k} src={ph.t} alt="" className="h-7 w-10 rounded object-cover" />)}>
+        <Section id="input-photos" title={L.source.photos} count={photos.length} open={false} extra={photos.slice(0, 4).map((ph, k) => <img key={k} src={ph.t} alt="" className="h-7 w-10 rounded object-cover" />)}>
           <div className="grid grid-cols-3 gap-2">
             {photos.map((ph, k) => (
-              <button key={k} type="button" title="写真を大きく見る" onClick={() => setLb(k)} className="aspect-[3/2] cursor-zoom-in overflow-hidden rounded-lg border border-hair bg-sunken hover:border-axis">
-                <img src={ph.t} alt={`${title} の会場の写真 ${k + 1}`} loading="lazy" className="block size-full object-cover" />
+              <button key={k} type="button" title={L.photo.open} onClick={() => setLb(k)} className="aspect-[3/2] cursor-zoom-in overflow-hidden rounded-lg border border-hair bg-sunken hover:border-axis">
+                <img src={ph.t} alt={L.photo.alt(title, k + 1)} loading="lazy" className="block size-full object-cover" />
               </button>
             ))}
           </div>
         </Section>
       )}
-      {m.sourceLinksOf(id).length > 0 && <Section id="input-links" title="つながるインプット" count={m.sourceLinksOf(id).length} open={false}><SourceLinks id={id} /></Section>}
+      {m.sourceLinksOf(id).length > 0 && <Section id="input-links" title={L.source.links} count={m.sourceLinksOf(id).length} open={false}><SourceLinks id={id} /></Section>}
       {lb !== null && <Lightbox list={photos} i={lb} title={title} onClose={() => setLb(null)} onStep={(d) => setLb((lb + d + photos.length) % photos.length)} />}
     </>
   );

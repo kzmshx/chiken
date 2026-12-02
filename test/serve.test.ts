@@ -3,10 +3,12 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { test } from 'node:test';
-import { fixture, REPO, runner } from './helpers';
+import { fixture, inproc, REPO, runner } from './helpers';
 
 test('編集モードのサーバーは、トークンのない API と写真でないファイルを断る', async (t) => {
-  const { argv, json } = runner(fixture(t));
+  const d = fixture(t);
+  const { argv } = runner(d);
+  const { json } = inproc(d);
   const port = 5290 + Math.floor(Math.random() * 100);
   const proc = spawn(process.execPath, argv(['serve', '--edit', '--port', String(port)]), { cwd: REPO, stdio: 'ignore', detached: true });
   const base = `http://127.0.0.1:${port}`;
@@ -27,7 +29,7 @@ test('編集モードのサーバーは、トークンのない API と写真で
     const ok = await op(['problem', 'set', 'P02', 'groups', 'draft']);
     assert.equal(ok.status, 200, await ok.clone().text());
     assert.equal(((await ok.json()) as { ok: boolean }).ok, true);
-    assert.deepEqual(json('show', 'P02').groups, ['draft']);
+    assert.deepEqual((await json('show', 'P02')).groups, ['draft']);
     assert.equal((await op(['problem', 'ls'])).status, 400);
     assert.equal((await op('problem set P02 groups')).status, 400);
     assert.equal((await op(['problem', 'set', 'P02', 'groups', ''])).status, 200);

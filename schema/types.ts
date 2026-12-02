@@ -3,6 +3,7 @@
 import type { z } from 'zod';
 import type * as S from './model';
 import type { Flows } from './flow';
+import type { Lang } from './i18n';
 
 export interface Photo {
   t: string; // 一覧に出す縮小画像
@@ -57,7 +58,7 @@ export interface Summary {
 export type Side = 'sources' | 'problems';
 export interface Sides {
   start: Side; // どちらの側を先に置いて最初に開くか
-  sources: string; // インプットの側の名前。範囲を 1 つのまとまりに絞ったエクスポートはその名前、絞らないものは「ライブラリ」
+  sources: string; // インプットの側の名前。範囲を 1 つのまとまりに絞ったエクスポートはその名前、絞らないものは「ライブラリ」（画面の言葉で）
   problems: string; // 課題の側の名前。<context> の課題
   context?: string; // エクスポートの領域がすべて 1 つのコンテキストに属するとき、その名前（node/export/payload.ts）
 }
@@ -79,6 +80,7 @@ export interface CollectionInfo {
 }
 
 export interface Payload {
+  lang: Lang; // 画面の言葉（ADR-0028）。エクスポートの lang、なければ chiken.yaml の lang
   sides: Sides;
   edit?: EditInfo;
   collections: CollectionInfo[];

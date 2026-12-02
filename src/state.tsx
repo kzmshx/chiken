@@ -135,8 +135,8 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const [origins, setOrigins] = useState<Set<Origin>>(() => new Set<Origin>(['self', 'ai']));
   const [kinds, setActionKinds] = useState<Set<ActionKind>>(() => new Set<ActionKind>(['study', 'try', 'change']));
   const [docs, setDocs] = useState<Set<DocState>>(() => new Set<DocState>(['yes', 'no']));
-  const [pstatus, setPStatus] = useState<Set<string>>(() => new Set(Object.keys(PROBLEM_STATUS)));
-  const [astatus, setAStatus] = useState<Set<string>>(() => new Set(Object.keys(ACTION_STATUS)));
+  const [pstatus, setPStatus] = useState<Set<string>>(() => new Set(PROBLEM_STATUS));
+  const [astatus, setAStatus] = useState<Set<string>>(() => new Set(ACTION_STATUS));
   const [grouped, setGroupedRaw] = useState(readGrouped);
   const setGrouped = useCallback((view: keyof Grouped, on: boolean) => {
     setGroupedRaw((cur) => {
@@ -230,7 +230,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     docs, toggleDoc: (d) => setDocs((s) => toggle(s, d)),
     pstatus, togglePStatus: (x) => setPStatus((s) => toggle(s, x)),
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
-    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(Object.keys(PROBLEM_STATUS))); setAStatus(new Set(Object.keys(ACTION_STATUS))); },
+    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PROBLEM_STATUS)); setAStatus(new Set(ACTION_STATUS)); },
     grouped, setGrouped, folded, toggleFold, setFolded,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
   };

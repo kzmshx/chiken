@@ -5,7 +5,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ExternalLink, Pencil, Plus, X } from 'lucide-react';
 import { useEdit } from '../edit';
 import { useStore } from '../state';
-import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, LINK_KIND, ORIGIN, PROBLEM_STATUS } from '../model/source';
+import { L } from '../model/i18n';
 import { cx } from './ui';
 
 const SELECT = 'h-7 min-w-0 max-w-full rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50';
@@ -38,15 +38,15 @@ export function EditBar({ id, name, children }: { id: string; name: string; chil
   if (!e) return null;
   const file = e.file(id);
   const rename = () => {
-    const next = window.prompt('新しい名前（本文の見出しとファイル名が変わる。ID は変わらない）', name);
+    const next = window.prompt(L.edit.renamePrompt, name);
     if (next && next.trim() && next.trim() !== name) void e.run([id.startsWith('P') ? 'problem' : 'action', 'rename', id, next.trim(), '--force']);
   };
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-axis px-3 py-2">
-      <span className="text-[12px] font-semibold text-ink2">編集</span>
+      <span className="text-[12px] font-semibold text-ink2">{L.edit.label}</span>
       {children}
-      <button type="button" onClick={rename} disabled={e.busy} className="inline-flex h-7 items-center gap-1 rounded-lg border border-hair px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50"><Pencil size={12} />名前</button>
-      {file && e.open && <button type="button" title={file} onClick={() => e.open?.(id)} className="ml-auto inline-flex h-7 items-center gap-1 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink"><ExternalLink size={12} />ファイルを開く</button>}
+      <button type="button" onClick={rename} disabled={e.busy} className="inline-flex h-7 items-center gap-1 rounded-lg border border-hair px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50"><Pencil size={12} />{L.edit.rename}</button>
+      {file && e.open && <button type="button" title={file} onClick={() => e.open?.(id)} className="ml-auto inline-flex h-7 items-center gap-1 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink"><ExternalLink size={12} />{L.edit.openFile}</button>}
     </div>
   );
 }
@@ -72,12 +72,12 @@ export function LinkAdder({ label, options, kinds, onAdd }: { label: string; opt
   };
   return (
     <div className="mt-2 grid gap-2 rounded-xl border border-dashed border-axis p-3">
-      <Select label="つなぐ先" value={other} options={options} onChange={setOther} placeholder="つなぐ先を選ぶ" className="w-full" />
+      <Select label={L.edit.linkTo} value={other} options={options} onChange={setOther} placeholder={L.edit.linkToPick} className="w-full" />
       <div className="flex gap-2">
-        <Select label="種類" value={kind} options={kinds} onChange={setKind} />
-        <input value={reason} onChange={(ev) => setReason(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') void submit(); }} placeholder="つなぐ理由（必須）" aria-label="つなぐ理由" className={INPUT} />
-        <button type="button" disabled={e.busy || !other || !reason.trim()} onClick={() => void submit()} className="h-7 rounded-lg border border-ink px-3 text-[12px] font-semibold text-ink disabled:opacity-40">足す</button>
-        <button type="button" onClick={() => setOpen(false)} className="h-7 rounded-lg px-2 text-[12px] text-ink2 hover:text-ink">やめる</button>
+        <Select label={L.edit.kind} value={kind} options={kinds} onChange={setKind} />
+        <input value={reason} onChange={(ev) => setReason(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') void submit(); }} placeholder={L.edit.reasonPlaceholder} aria-label={L.edit.reason} className={INPUT} />
+        <button type="button" disabled={e.busy || !other || !reason.trim()} onClick={() => void submit()} className="h-7 rounded-lg border border-ink px-3 text-[12px] font-semibold text-ink disabled:opacity-40">{L.edit.add}</button>
+        <button type="button" onClick={() => setOpen(false)} className="h-7 rounded-lg px-2 text-[12px] text-ink2 hover:text-ink">{L.edit.cancel}</button>
       </div>
     </div>
   );
@@ -91,9 +91,9 @@ export function ProblemEditBar({ id }: { id: string }) {
   if (!e || !r) return null;
   return (
     <EditBar id={id} name={r.p.name}>
-      <Select label="領域" value={r.area.id} options={m.d.areas.map((a) => [a.id, a.name])} onChange={(v) => void e.run(['problem', 'set', id, 'area', v])} />
-      <Select label="出どころ" value={r.p.origin} options={Object.entries(ORIGIN) as [string, string][]} onChange={(v) => void e.run(['problem', 'set', id, 'origin', v])} />
-      <Select label="状態" value={r.p.status} options={Object.entries(PROBLEM_STATUS) as [string, string][]} onChange={(v) => void e.run(['problem', 'set', id, 'status', v === 'open' ? '' : v])} />
+      <Select label={L.edit.area} value={r.area.id} options={m.d.areas.map((a) => [a.id, a.name])} onChange={(v) => void e.run(['problem', 'set', id, 'area', v])} />
+      <Select label={L.edit.origin} value={r.p.origin} options={Object.entries(L.origin)} onChange={(v) => void e.run(['problem', 'set', id, 'origin', v])} />
+      <Select label={L.edit.status} value={r.p.status} options={Object.entries(L.problemStatus)} onChange={(v) => void e.run(['problem', 'set', id, 'status', v === 'open' ? '' : v])} />
     </EditBar>
   );
 }
@@ -104,7 +104,7 @@ export function ProblemLinkAdder({ id }: { id: string }) {
   const { m } = useStore();
   if (!e) return null;
   const options: [string, string][] = m.order.filter((r) => r.p.id !== id).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`]);
-  return <LinkAdder label="前にある課題を足す" options={options} kinds={Object.entries(LINK_KIND)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
+  return <LinkAdder label={L.edit.addUp} options={options} kinds={Object.entries(L.linkKind)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 
 // アクションの編集のバー
@@ -115,9 +115,9 @@ export function ActionEditBar({ id }: { id: string }) {
   if (!e || !a) return null;
   return (
     <EditBar id={id} name={a.name}>
-      <Select label="種類" value={a.kind} options={Object.entries(ACTION_KIND) as [string, string][]} onChange={(v) => void e.run(['action', 'set', id, 'kind', v])} />
-      <Select label="状態" value={a.status} options={Object.entries(ACTION_STATUS) as [string, string][]} onChange={(v) => void e.run(['action', 'set', id, 'status', v === 'idea' ? '' : v])} />
-      <Select label="主な課題" value={a.problem} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'problem', v])} />
+      <Select label={L.edit.kind} value={a.kind} options={Object.entries(L.actionKind)} onChange={(v) => void e.run(['action', 'set', id, 'kind', v])} />
+      <Select label={L.edit.status} value={a.status} options={Object.entries(L.actionStatus)} onChange={(v) => void e.run(['action', 'set', id, 'status', v === 'idea' ? '' : v])} />
+      <Select label={L.action.problem} value={a.problem} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'problem', v])} />
     </EditBar>
   );
 }
@@ -130,7 +130,7 @@ export function AlsoAdder({ id }: { id: string }) {
   if (!e || !a) return null;
   const has = new Set([a.problem, ...(a.also ?? [])]);
   return (
-    <Select label="あわせて進む課題を足す" value="" placeholder="＋ あわせて進む課題" options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'also', v, '--add'])} />
+    <Select label={L.edit.addAlso} value="" placeholder={L.edit.addAlsoPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'also', v, '--add'])} />
   );
 }
 
@@ -140,7 +140,7 @@ export function ActionLinkAdder({ id }: { id: string }) {
   const { m } = useStore();
   if (!e) return null;
   const options: [string, string][] = m.d.actions.filter((x) => x.id !== id).map((x) => [x.id, `${x.id} ${x.name}`]);
-  return <LinkAdder label="前に要るアクションを足す" options={options} kinds={Object.entries(ACTION_LINK_KIND)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
+  return <LinkAdder label={L.edit.addNeeds} options={options} kinds={Object.entries(L.actionLinkKind)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 
 // 知見を課題に結ぶ・外す
@@ -151,13 +151,13 @@ export function InsightTags({ id, problems }: { id: string; problems: string[] }
   const has = new Set(problems);
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-dashed border-axis pt-2">
-      <span className="text-[12px] text-ink2">結ぶ課題</span>
+      <span className="text-[12px] text-ink2">{L.edit.tagged}</span>
       {problems.map((p) => (
         <span key={p} className="inline-flex h-6 items-center rounded-md border border-hair pl-1.5 text-[12px] tabular-nums">
-          {p}<RemoveButton label={`${p} から外す`} onClick={() => void e.run(['untag', id, p])} />
+          {p}<RemoveButton label={L.edit.untag(p)} onClick={() => void e.run(['untag', id, p])} />
         </span>
       ))}
-      <Select label="課題に結ぶ" value="" placeholder="＋ 課題" options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['tag', id, v])} />
+      <Select label={L.edit.tag} value="" placeholder={L.edit.tagPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['tag', id, v])} />
     </div>
   );
 }
@@ -175,7 +175,7 @@ export function EditToast() {
   return (
     <div role="status" className={cx('fixed bottom-6 left-1/2 z-30 flex max-w-[720px] -translate-x-1/2 items-start gap-2 rounded-xl border px-4 py-2.5 text-[14px] shadow-[0_8px_24px_var(--ring)]', msg.ok ? 'border-hair bg-surface text-ink' : 'border-ink bg-surface text-ink')}>
       <span className="min-w-0">{msg.text}</span>
-      <button type="button" aria-label="閉じる" onClick={e.clear} className="shrink-0 text-ink2 hover:text-ink"><X size={14} /></button>
+      <button type="button" aria-label={L.common.close} onClick={e.clear} className="shrink-0 text-ink2 hover:text-ink"><X size={14} /></button>
     </div>
   );
 }
@@ -183,5 +183,5 @@ export function EditToast() {
 export function EditBadge() {
   const e = useEdit();
   if (!e) return null;
-  return <span className="rounded-full border border-ink px-2.5 text-[12px] leading-5 text-ink">編集モード{e.busy ? '（書き戻し中）' : ''}</span>;
+  return <span className="rounded-full border border-ink px-2.5 text-[12px] leading-5 text-ink">{L.edit.mode}{e.busy ? L.edit.busy : ''}</span>;
 }

@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { KEYS, type Config, type ExportConf, type Rules } from '../../schema/files';
-import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, SECTIONS, firsthand, type Headings, type Icon } from '../../schema/vocab';
+import { COLLECTION_ICON, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headings, type Icon } from '../../schema/vocab';
+import { LANGS, catalogOf, isLang } from '../../schema/i18n';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './md';
 import type { Action, ActionLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
@@ -103,8 +104,10 @@ const str = (v: unknown) => (v === undefined || v === null ? undefined : String(
 const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : undefined);
 
 // 値の一覧（ADR-0016）。核の値を先に、chiken.yaml の vocab で足した値を書いた順に並べる。
-// 核の値と同じ id を書くと、表示名とアイコンだけを差し替える。足した値は base で核の値の振る舞いを継ぐ
-function resolveVocab(conf: RootConfig['vocab'], issues: Issue[]): Vocab {
+// 核の値と同じ id を書くと、表示名とアイコンだけを差し替える。足した値は base で核の値の振る舞いを継ぐ。
+// 核の値の表示名は lang のカタログから引く（エクスポートは画面の言葉で引き直す。node/export/payload.ts）
+export function resolveVocab(conf: RootConfig['vocab'], issues: Issue[], lang?: string): Vocab {
+  const c = catalogOf(lang);
   const one = (what: 'medium' | 'collection', core: Record<string, string>, icons: Record<string, Icon>): VocabEntry[] => {
     const out: VocabEntry[] = Object.entries(core).map(([id, label]) => ({ id, label, icon: icons[id], base: id }));
     const where = `${LAYOUT.config} vocab.${what}`;
@@ -129,10 +132,13 @@ function resolveVocab(conf: RootConfig['vocab'], issues: Issue[]): Vocab {
     return out;
   };
   if (conf) unknownKeys(conf, 'vocab', `${LAYOUT.config} vocab`, issues);
-  return { medium: one('medium', MEDIUM, MEDIUM_ICON), collection: one('collection', COLLECTION, COLLECTION_ICON) };
+  return { medium: one('medium', c.medium, MEDIUM_ICON), collection: one('collection', c.collection, COLLECTION_ICON) };
 }
-// 本文の見出しの言葉。書かなかった項目は既定（日本語）
-export const headingsOf = (config: Pick<RootConfig, 'sections'>): Headings => ({ problem: { ...SECTIONS.problem, ...config.sections?.problem }, action: { ...SECTIONS.action, ...config.sections?.action } });
+// 本文の見出しの言葉。書かなかった項目は、データフォルダの lang の既定（ADR-0028）
+export const headingsOf = (config: Pick<RootConfig, 'sections' | 'lang'>): Headings => {
+  const d = catalogOf(config.lang).sections;
+  return { problem: { ...d.problem, ...config.sections?.problem }, action: { ...d.action, ...config.sections?.action } };
+};
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map((x) => x[1]);
 
@@ -146,8 +152,12 @@ export function readRoot(root: string): Root {
   unknownKeys(config, 'config', LAYOUT.config, issues);
   for (const e of config.exports ?? []) unknownKeys(e, 'export', `${LAYOUT.config} exports ${e.name}`, issues);
   for (const [n, r] of Object.entries(config.rules ?? {})) unknownKeys(r, 'rules', `${LAYOUT.config} rules ${n}`, issues);
+  // 言葉（ADR-0028）。知らない値は既定（ja）で読むが、書き間違いなのでエラーにする
+  const badLang = (v: unknown, where: string) => { if (v !== undefined && !isLang(v)) issues.push({ level: 'error', code: 'invalid_value', msg: `${where}: lang has a wrong value: ${String(v)} (${LANGS.join(' / ')})` }); };
+  badLang(config.lang, LAYOUT.config);
+  for (const e of config.exports ?? []) badLang(e.lang, `${LAYOUT.config} exports ${e.name}`);
   const files = new Map<string, string>();
-  const vocab = resolveVocab(config.vocab, issues);
+  const vocab = resolveVocab(config.vocab, issues, config.lang);
   if (config.sections) {
     unknownKeys(config.sections, 'sections', `${LAYOUT.config} sections`, issues);
     unknownKeys(config.sections.problem, 'problemSections', `${LAYOUT.config} sections.problem`, issues);

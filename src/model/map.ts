@@ -1,28 +1,11 @@
 // 課題の地図のデータ（schema/model.ts の形）を、画面が引きやすい形に組み直す。
 
 import type { Action, ActionLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink } from '../../schema/types';
-
+import type { SourceGroup } from '../../schema/vocab';
 
 // インプットの並びの区分。イベントのセッションは聴いた・読んだものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
-// 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）
-export type SourceGroup = 'firsthand' | 'slides' | 'talk' | 'research' | 'plan' | 'record' | 'article' | 'video' | 'podcast' | 'book' | 'paper' | 'doc' | 'interview' | 'meeting' | 'other';
-export const SOURCE_GROUP: Record<SourceGroup, string> = {
-  firsthand: '聴いた・読んだセッション',
-  slides: '資料だけのセッション',
-  talk: '登壇',
-  research: '調べたこと',
-  plan: '構想のメモ',
-  record: '記録',
-  article: '記事',
-  video: '動画',
-  podcast: 'ポッドキャスト',
-  book: '本',
-  paper: '論文',
-  doc: '組織の文書',
-  interview: 'インタビュー',
-  meeting: '会議',
-  other: 'その他',
-};
+// 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）。表示名はカタログの sourceGroup
+export type { SourceGroup };
 export const GROUP_ORDER: SourceGroup[] = ['firsthand', 'slides', 'talk', 'interview', 'meeting', 'research', 'plan', 'record', 'article', 'video', 'podcast', 'book', 'paper', 'doc', 'other'];
 
 
