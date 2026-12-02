@@ -164,15 +164,16 @@ export function ActionLinkAdder({ id }: { id: string }) {
 }
 
 // 知見を課題に結ぶ・外す
-export function InsightTags({ id, problems }: { id: string; problems: string[] }) {
+// 知見の結ぶ先（ADR-0034）。どのモデルの行き先も外せる。足すのは課題だけ（ほかの行き先と理由は CLI の tag で結ぶ）
+export function InsightTags({ id, targets }: { id: string; targets: string[] }) {
   const e = useEdit();
   const { m } = useStore();
   if (!e) return null;
-  const has = new Set(problems);
+  const has = new Set(targets);
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-dashed border-axis pt-2">
       <span className="text-[12px] text-ink2">{L.edit.tagged}</span>
-      {problems.map((p) => (
+      {targets.map((p) => (
         <span key={p} className="inline-flex h-6 items-center rounded-md border border-hair pl-1.5 text-[12px] tabular-nums">
           {p}<RemoveButton label={L.edit.untag(p)} onClick={() => void e.run(['untag', id, p])} />
         </span>

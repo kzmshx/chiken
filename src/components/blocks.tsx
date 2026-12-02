@@ -6,7 +6,10 @@ import { pageOf, sceneOf, useStore, viewOf, type Page } from '../state';
 import { type SourceGroup } from '../model/map';
 import { L } from '../model/i18n';
 import type { Insight } from '../../schema/types';
-import { AiMark, CodePill, cx, ICON, IdPill, Segmented } from './ui';
+import { INSIGHT_TO } from '../../schema/vocab';
+import { AiMark, CodePill, cx, ICON, IdPill, SectionTitle, Segmented } from './ui';
+import { useEdit } from '../edit';
+import type { InsightTo } from '../../schema/vocab';
 import { InsightTags, RemoveButton } from './EditControls';
 
 // 場面の中のページの切り替え（ADR-0031）。地図は課題とアクション（表示を引き継ぐ）、ライブラリはインプットと知見。ページのツールバーの先頭に置く
@@ -69,9 +72,24 @@ export function ApLink({ id, children }: { id: string; children?: ReactNode }) {
   );
 }
 
-// onRemove は編集モードで、一覧から外すボタンを付ける（アクションの根拠から外すなど）
+// Goal・課題・アプローチ・アクションの詳細の、その項目を支える知見の節（ADR-0034）。見出しは行き先のモデルで決め、各カードに理由を添える。
+// 編集モードでは、つながりを外せる
+export function InsightsBehind({ target, to, focus }: { target: string; to: InsightTo; focus?: string }) {
+  const { m } = useStore();
+  const edit = useEdit();
+  const list = m.insightsOf(target);
+  return (
+    <>
+      <SectionTitle>{L.fmt.withCount(L.insightTo[to], list.length)}</SectionTitle>
+      <InsightList list={list} focus={focus} target={target} onRemove={edit ? (id) => void edit.run(['untag', id, target]) : undefined} />
+    </>
+  );
+}
+
+// target は、その項目を支える知見の一覧（Goal・課題・アプローチ・アクションの詳細）。各カードに、つながりの理由を添える（ADR-0034）
+// withTargets は、知見が支えるもの（結ぶ先）を各カードに出す。onRemove は編集モードで、一覧から外すボタンを付ける
 // inSource は、1 つのインプットの中の一覧（インプットの名前を各カードに繰り返さない）
-export function InsightList({ list, focus, flat, withProblems, inSource, onRemove }: { list: Insight[]; focus?: string; flat?: boolean; withProblems?: boolean; inSource?: boolean; onRemove?: (id: string) => void }) {
+export function InsightList({ list, focus, flat, withTargets, inSource, target, onRemove }: { list: Insight[]; focus?: string; flat?: boolean; withTargets?: boolean; inSource?: boolean; target?: string; onRemove?: (id: string) => void }) {
   const { m } = useStore();
   if (!list.length) return <p className="text-[14px] text-ink2">{L.insight.none}</p>;
   const gOf = (i: Insight): SourceGroup => { const s = m.sourceById.get(i.source); return s ? m.groupOf(s) : 'article'; };
@@ -83,7 +101,7 @@ export function InsightList({ list, focus, flat, withProblems, inSource, onRemov
         return (
           <div key={g}>
             {!flat && <div className="mb-2 text-[12px] font-semibold tracking-wide text-ink2">{L.fmt.withCount(L.sourceGroup[g], is.length)}</div>}
-            <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-3 p-0">{is.map((i) => <InsightItem key={i.id} i={i} on={focus === i.id} withProblems={withProblems} inSource={inSource} onRemove={onRemove} />)}</ul>
+            <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-3 p-0">{is.map((i) => <InsightItem key={i.id} i={i} on={focus === i.id} withTargets={withTargets} inSource={inSource} reason={target ? m.links.from(i.id).find((l) => l.to === target)?.reason : undefined} onRemove={onRemove} />)}</ul>
           </div>
         );
       })}
@@ -92,8 +110,8 @@ export function InsightList({ list, focus, flat, withProblems, inSource, onRemov
 }
 
 // 知見のカード。主役は本文なので先頭に大きく置き、誰の言葉か・どこで拾ったか・種類は本文の下に小さく添える。
-// 手がかりになる課題と確かめられることは、本文より目立たない書き方にする
-function InsightItem({ i, on, withProblems, inSource, onRemove }: { i: Insight; on?: boolean; withProblems?: boolean; inSource?: boolean; onRemove?: (id: string) => void }) {
+// 理由・結ぶ先・前提・確かめられることは、本文より目立たない書き方にする
+function InsightItem({ i, on, withTargets, inSource, reason, onRemove }: { i: Insight; on?: boolean; withTargets?: boolean; inSource?: boolean; reason?: string; onRemove?: (id: string) => void }) {
   const { m, mode, setMode, select } = useStore();
   const s = m.sourceById.get(i.source);
   const href = s?.url;
@@ -116,21 +134,41 @@ function InsightItem({ i, on, withProblems, inSource, onRemove }: { i: Insight; 
             <ExternalLink size={12} />{L.insight.openOriginal}
           </a>
         )}
-        {onRemove && <span className="ml-auto"><RemoveButton label={L.edit.removeBasis} onClick={() => onRemove(i.id)} /></span>}
+        {i.cite && <span className="whitespace-nowrap">{i.cite}</span>}
+        {onRemove && <span className="ml-auto"><RemoveButton label={L.edit.removeLink} onClick={() => onRemove(i.id)} /></span>}
       </div>
+      {reason && <p className="mt-2 border-l-2 border-axis pl-3 text-[13px] leading-[1.7] text-ink">{L.insight.reasonLine(reason)}</p>}
+      {i.scope && <p className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">{L.insight.scopeLine(i.scope)}</p>}
       {i.verify && (
         <p className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">{L.insight.verifyLine(i.verify)}</p>
       )}
-      {withProblems && i.problems.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-hair pt-3" aria-label={L.insight.problems}>
-          {i.problems.map((id) => { const r = m.problems.get(id); return r ? (
-            <button key={id} type="button" title={L.insight.problemTitle(r.p.name)} onClick={() => select({ k: 'problem', id, insight: i.id })} className="inline-flex max-w-full items-center gap-1.5 text-left text-[12px] text-ink2 hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">
-              <CodePill code={id} ci={r.ci} /><span className="truncate">{r.p.name}</span>
-            </button>
-          ) : null; })}
-        </div>
-      )}
-      {__EDIT__ && <InsightTags id={i.id} problems={i.problems} />}
+      {withTargets && <InsightTargets i={i} />}
+      {__EDIT__ && <InsightTags id={i.id} targets={m.links.targets(i.id)} />}
     </li>
+  );
+}
+
+// 知見が支えるもの（結ぶ先）。行き先のモデルごとに 1 行にし、見出しはモデルで決める（ADR-0034）。理由はポインターを重ねると出す
+function InsightTargets({ i }: { i: Insight }) {
+  const { m, select } = useStore();
+  const rows = INSIGHT_TO.map((to) => [to, m.links.from(i.id, to)] as const).filter(([, ls]) => ls.length);
+  if (!rows.length) return null;
+  const name = (id: string) => m.goalById.get(id)?.name ?? m.problems.get(id)?.p.name ?? m.approachById.get(id)?.name ?? m.actionById.get(id)?.name ?? '';
+  const kOf = { Goal: 'goal', Problem: 'problem', Approach: 'approach', Action: 'action' } as const;
+  return (
+    <div className="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 border-t border-hair pt-3">
+      {rows.map(([to, ls]) => (
+        <div key={to} className="contents">
+          <span className="text-[12px] text-ink2">{L.insightFrom[to]}</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5" aria-label={L.insightFrom[to]}>
+          {ls.map((l) => { const r = m.problems.get(l.to); return (
+            <button key={l.to} type="button" title={l.reason ?? name(l.to)} onClick={() => select(to === 'Problem' || to === 'Action' ? { k: kOf[to], id: l.to, insight: i.id } : { k: kOf[to], id: l.to })} className="inline-flex max-w-full items-center gap-1.5 text-left text-[12px] text-ink2 hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">
+              {r ? <CodePill code={l.to} ci={r.ci} /> : <IdPill code={l.to} />}<span className="truncate">{name(l.to)}</span>
+            </button>
+          ); })}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

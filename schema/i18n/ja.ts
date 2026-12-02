@@ -2,7 +2,7 @@
 // 値の一覧の表示名、本文の見出しの既定、雛形の文、画面とレポートの決まった言葉を持つ。使う人が書いたもの（題・名前・領域・規則・vocab の表示名）は訳さない。
 // 画面の bundle に入るので zod を読まない
 
-import type { ActionKind, ActionLinkKind, ActionStatus, Author, GoalKind, GoalStatus, CollectionKind, InsightKind, LinkKind, Medium, NoteType, Origin, ProblemStatus, SectionKey, SourceGroup, SourceLinkKind, Taken } from '../vocab';
+import type { ActionKind, ActionLinkKind, ActionStatus, Author, GoalKind, GoalStatus, CollectionKind, InsightKind, InsightTo, LinkKind, Medium, NoteType, Origin, ProblemStatus, SectionKey, SourceGroup, SourceLinkKind, Taken } from '../vocab';
 
 type Labels<K extends string> = Record<K, string>;
 
@@ -28,6 +28,9 @@ export const ja = {
   linkKind: { pre: '前提になる', ease: '進めると楽になる', same: '似た構造' } satisfies Labels<LinkKind>,
   actionLinkKind: { pre: '前に要る', alt: 'どちらか' } satisfies Labels<ActionLinkKind>,
   sourceLinkKind: { refer: '参照している', same: '同じ話題' } satisfies Labels<SourceLinkKind>,
+  // 知見のつながり（ADR-0034）。意味は行き先のモデルで決まる。insightTo は行き先の側の見出し、insightFrom は知見の側の見出し
+  insightTo: { Goal: '目指す理由になる知見', Problem: '手がかりになる知見', Approach: '根拠の知見', Action: '根拠の知見' } satisfies Labels<InsightTo>,
+  insightFrom: { Goal: '目指す理由にする Goal', Problem: '手がかりになる課題', Approach: '根拠にするアプローチ', Action: '根拠にするアクション' } satisfies Labels<InsightTo>,
   // イベントの種別（_index.md の type）。ここにない値はそのまま出す
   eventType: { conference: 'カンファレンス', meetup: 'ミートアップ', study: '勉強会', webinar: 'ウェビナー' } as Record<string, string>,
   // 値の一覧にない値
@@ -263,7 +266,6 @@ export const ja = {
     status: '下のアクションから決まった状態',
     actions: 'アクション',
     links: 'ほかのアプローチとのつながり',
-    basis: '根拠の知見',
   },
   problem: {
     openBoard: '地図のボードで開く',
@@ -294,7 +296,6 @@ export const ja = {
     linkAfter: 'この後に続く',
     results: '結果',
     noResults: '分かったこと（知見）はまだない。',
-    basis: '根拠の知見',
     basisCount: '根拠の知見の数',
     sp: '見積もり（SP）',
     milestone: 'マイルストーン',
@@ -308,8 +309,8 @@ export const ja = {
     openOriginal: '元を開く',
     verify: '確かめられること',
     verifyLine: (v: string) => `確かめられること: ${v}`,
-    problems: '手がかりになる課題',
-    problemTitle: (name: string) => `手がかりになる課題: ${name}`,
+    reasonLine: (r: string) => `理由: ${r}`,
+    scopeLine: (s: string) => `前提: ${s}`,
   },
   source: {
     refers: '参照しているインプット',
@@ -357,7 +358,7 @@ export const ja = {
   insights: {
     search: '知見を言葉で探す',
     searchLabel: '知見を言葉で探す（スペースで区切ると、すべてを含むもの）',
-    loose: '課題に結ばれていないもの',
+    loose: '何にも結ばれていないもの',
     none: '当てはまる知見はない。',
     more: (n: number) => `残り ${n} 件も出す`,
   },
@@ -373,11 +374,11 @@ export const ja = {
     origins: (n: number, self: number, ai: number) => `課題 ${n} 件のうち、自分が感じているもの ${self}、AI の提案 ${ai}。`,
     byArea: '領域ごとの課題',
     priority: 'どこから手を付けるか（AI の提案）',
-    loose: '課題に結ばれていない知見',
+    loose: '何にも結ばれていない知見',
     // 太字の数の後に続ける
-    looseText: (_n: number) => ' 件。どの課題の手がかりにもなっていない知見で、新しい課題の芽か、結び忘れかもしれない。',
+    looseText: (_n: number) => ' 件。Goal・課題・アプローチ・アクションのどれも支えていない知見で、新しい課題の芽か、結び忘れかもしれない。',
     looseOpen: '知見のページで見る',
-    looseNone: 'ない。取り込んだ知見はすべて、どれかの課題に結ばれている。',
+    looseNone: 'ない。取り込んだ知見はすべて、何かに結ばれている。',
   },
 
   // ---- 画面: 課題とアクションのページ ----
@@ -425,8 +426,8 @@ export const ja = {
     addAlsoPlaceholder: '＋ あわせて進む課題',
     removeAlso: 'あわせて進む課題から外す',
     addNeeds: '前に要るアクションを足す',
-    removeBasis: '根拠から外す',
-    tagged: '結ぶ課題',
+    removeLink: 'つながりを外す',
+    tagged: '結ぶ先',
     tag: '課題に結ぶ',
     tagPlaceholder: '＋ 課題',
     untag: (id: string) => `${id} から外す`,
@@ -439,7 +440,9 @@ export const ja = {
 
   // ---- レポート（node/export/report.ts） ----
   report: {
-    problemsOf: (ids: string) => `（手がかりになる課題: ${ids}）`,
+    supports: (ids: string) => `（支えるもの: ${ids}）`,
+    because: (reason: string) => `（理由: ${reason}）`,
+    scope: '前提',
     who: '会社・登壇者',
     firsthand: '聴いた・読んだ',
     slidesOnly: '資料だけ',
@@ -456,12 +459,10 @@ export const ja = {
     downs: '後にある課題',
     actions: 'アクション',
     mainIs: (id: string) => `、主な課題は ${id}`,
-    clues: '手がかりになる知見',
     kind: '種類',
     problem: '主な課題',
     also: 'あわせて進む課題',
     links: 'ほかのアクションとのつながり',
-    basis: '根拠の知見',
     goals: 'Goal',
     goal: '主な Goal',
     alsoGoals: 'あわせて束ねる Goal',

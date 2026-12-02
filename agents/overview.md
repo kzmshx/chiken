@@ -42,7 +42,7 @@ A data folder holds up to five levels: goal → problem → approach → action 
 
 - Use the CLI to assign IDs, create note skeletons, add insights and link things. Do not edit IDs or links in frontmatter by hand. If you edit by hand, run `chiken check`
 - The CLI checks the data folder after each change and rolls the change back if it added errors. With `--dry-run`, it only shows the files and lines that would change
-- For comma-separated fields (`also`, `basis`, `groups`), add `--add` to add a value and `--remove` to remove one (`chiken action set <action> basis <insight> --add`). Without them, the value is replaced
+- For comma-separated fields (`also`, `groups`), add `--add` to add a value and `--remove` to remove one (`chiken action set <action> also <problem> --add`). Without them, the value is replaced
 - For many changes, write one command per line as JSON in a file. Check it with `chiken apply <file> --dry-run`, then run `chiken apply <file>`. It runs as one transaction. If any step fails, everything is rolled back. The created IDs are listed in the result (`data.results` with `--json`). Use them in later commands. Do not guess numbers
 
 ## Rules to keep
@@ -61,4 +61,4 @@ A data folder holds up to five levels: goal → problem → approach → action 
 - Export the map: `chiken build`. Open it in the browser: `chiken serve` (add `--edit` to edit from the screen)
 - Change an action's status: `chiken action set <action> status doing` (`idea`, `doing`, `done`, `dropped`)
 - Link problems to problems, approaches to approaches, actions to actions, or sources to sources: `chiken link --from <earlier> --to <later> --kind … --reason …`. Bind a problem to a goal: `chiken link --from <goal> --to <problem> --reason …`
-- Link an insight to problems: `chiken tag <source>#<n> <problem…>`
+- Link an insight to what it supports: `chiken tag <source>#<n> <goal|problem|approach|action…> [--reason …]`. The meaning follows the target: a reason to aim for a goal, a clue for a problem, grounds for an approach or action. Unlink with `chiken untag`

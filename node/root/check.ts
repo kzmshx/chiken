@@ -5,6 +5,7 @@ import { schemaFindings } from './validate';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { hasAgentsLead } from './init';
 import { buildTree, ledgerOf } from '../../schema/tree';
+import { indexInsightLinks } from '../../schema/insights';
 
 // code は英語の安定した名前（JSON の約束。ADR-0017）。msg は人が読む文で、変わりうる
 export interface Finding { level: 'error' | 'warn'; code: string; msg: string; id?: string }
@@ -40,7 +41,7 @@ export function check(v: Root): Finding[] {
   const AP = new Set(m.approaches.map((x) => x.id));
   const MS = new Set(m.milestones.map((x) => x.id));
   const tree = buildTree(m);
-  const I = new Set(m.insights.map((i) => i.id));
+  const links = indexInsightLinks(m.insightLinks);
   const areas = new Set(m.areas.map((a) => a.id));
   const ctx = new Set(m.contexts.map((c) => c.id));
   for (const a of m.areas) if (a.context && !ctx.has(a.context)) err('missing_ref', `area ${a.id}: no such context: ${a.context} (contexts in areas.md)`, a.id);
@@ -62,8 +63,7 @@ export function check(v: Root): Finding[] {
   for (const x of m.approaches) {
     if (!P.has(x.problem)) err('missing_ref', `${x.id}: problem points to a missing problem: ${x.problem}`, x.id);
     for (const y of x.also ?? []) if (!P.has(y)) err('missing_ref', `${x.id}: also lists a missing problem: ${y}`, x.id);
-    for (const b of x.basis ?? []) if (!I.has(b)) err('missing_ref', `${x.id}: basis lists a missing insight: ${b}`, x.id);
-    if (!x.basis?.length) warn('no_basis', `${x.id} has no basis insights (chiken approach set ${x.id} basis <insight>,…)`, x.id);
+    if (!links.to(x.id).length) warn('no_basis', `${x.id} has no insights behind it (chiken tag <insight> ${x.id} --reason …)`, x.id);
     if (!x.why) warn('no_why', `${x.id} has no "${H.approach.why}" section (write it under ## ${H.approach.why} in the body)`, x.id);
     // 下のアクションは 0 件（選択肢として出したが、まだ分けていない）か 2 件以上。1 件ならアクションで足りる
     if (tree.childrenOf(x.id).length === 1) warn('approach_one_action', `${x.id} has only one action (an approach groups 2 or more actions; with one, put the action under the problem)`, x.id);
@@ -83,10 +83,9 @@ export function check(v: Root): Finding[] {
     }
     if (a.milestone !== undefined && !MS.has(a.milestone)) err('missing_ref', `${a.id}: milestone points to a missing milestone: ${a.milestone} (milestones in chiken.yaml)`, a.id);
     for (const x of a.also ?? []) if (!P.has(x)) err('missing_ref', `${a.id}: also lists a missing problem: ${x}`, a.id);
-    for (const b of a.basis ?? []) if (!I.has(b)) err('missing_ref', `${a.id}: basis lists a missing insight: ${b}`, a.id);
     // 理由と根拠は、課題の直下のアクションに求める。アプローチの下ではアプローチが持ち、維持の Goal の直下では選ぶ理由が要らない
     if (a.problem !== undefined) {
-      if (!a.basis?.length) warn('no_basis', `${a.id} has no basis insights (chiken action set ${a.id} basis <insight>,…)`, a.id);
+      if (!links.to(a.id).length) warn('no_basis', `${a.id} has no insights behind it (chiken tag <insight> ${a.id} --reason …)`, a.id);
       if (!a.why) warn('no_why', `${a.id} has no "${H.action.why}" section (write it under ## ${H.action.why} in the body)`, a.id);
     }
     // 大きさは、マイルストーンに入れたアクションにだけ求める（積み残しは大きさがなくてよい）
@@ -121,8 +120,11 @@ export function check(v: Root): Finding[] {
     if (seenLink.has(`${l.kind}:${k}`)) err('duplicate_link', `duplicate source link: ${l.from} → ${l.to} (${l.kind})`, l.from);
     seenLink.add(`${l.kind}:${k}`);
   }
-  for (const i of m.insights) {
-    for (const p of i.problems) if (!P.has(p)) err('missing_ref', `${i.id}: problems lists a missing problem: ${p}`, i.id);
+  // 知見のつながり（ADR-0034）。行き先の切れは読み込みで知らせる。同じ行き先を 2 回書かない
+  const seenIns = new Set<string>();
+  for (const l of m.insightLinks) {
+    if (seenIns.has(`${l.insight}>${l.to}`)) err('duplicate_link', `${l.insight}: to lists ${l.to} twice`, l.insight);
+    seenIns.add(`${l.insight}>${l.to}`);
   }
   // グループ（ADR-0011）。名前は英小文字・数字・ハイフン
   const groupsOf: [string, string[] | undefined][] = [...m.goals.map((g) => [g.id, g.groups] as [string, string[] | undefined]), ...m.approaches.map((x) => [x.id, x.groups] as [string, string[] | undefined]), ...m.problems.map((p) => [p.id, p.groups] as [string, string[] | undefined]), ...m.actions.map((a) => [a.id, a.groups] as [string, string[] | undefined]), ...m.sources.map((x) => [x.id, x.groups] as [string, string[] | undefined]), ...m.insights.map((i) => [i.id, i.groups] as [string, string[] | undefined])];
@@ -156,13 +158,16 @@ export function check(v: Root): Finding[] {
   for (const p of m.problems) {
     // アプローチを通した下のアクションと、まだ分けていないアプローチも数える
     const acts = m.actions.some((a) => tree.problemOf(a) === p.id || a.also?.includes(p.id)) || m.approaches.some((x) => x.problem === p.id || x.also?.includes(p.id));
-    const links = m.problemLinks.some((l) => l.up === p.id || l.down === p.id) || m.goalLinks.some((l) => l.problem === p.id);
-    const ins = m.insights.some((i) => i.problems.includes(p.id));
-    if (!acts && !links && !ins) warn('isolated_problem', `${p.id} has no links, insights or actions`, p.id);
+    const linked = m.problemLinks.some((l) => l.up === p.id || l.down === p.id) || m.goalLinks.some((l) => l.problem === p.id);
+    const ins = links.to(p.id).length > 0;
+    if (!acts && !linked && !ins) warn('isolated_problem', `${p.id} has no links, insights or actions`, p.id);
     else if (!acts) warn('no_action', `${p.id} has no actions`, p.id);
   }
-  const loose = m.insights.filter((i) => !i.problems.length).length;
-  if (loose) warn('loose_insights', `insights not linked to any problem: ${loose}`);
+  const loose = m.insights.filter((i) => !links.from(i.id).length).length;
+  if (loose) warn('loose_insights', `insights not linked to anything: ${loose}`);
+  // 理由のないつながりは、数だけ知らせる（理由は任意。ADR-0034）
+  const bare = m.insightLinks.filter((l) => !l.reason).length;
+  if (bare) warn('link_without_reason', `insight links without a reason: ${bare} of ${m.insightLinks.length} (chiken tag <insight> <target> --reason …)`);
   return f;
 }
 

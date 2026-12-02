@@ -9,7 +9,7 @@ import { COLLECTION_ICON, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headin
 import { LANGS, catalogOf, isLang } from '../../schema/i18n';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './md';
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Milestone, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
 
 // 設定の型は、ファイルの定義（schema/files.ts）から作る
 export type RootConfig = Config;
@@ -242,9 +242,7 @@ export function readRoot(root: string): Root {
     const why = section(body, HAp.why);
     if (why) x.why = why;
     const also = arr(fm.also);
-    const basis = arr(fm.basis);
     if (also) x.also = also;
-    if (basis) x.basis = basis;
     const xg = arr(fm.groups);
     if (xg?.length) x.groups = xg;
     unread(f, body, Object.values(HAp), '; to change their words, use sections.approach in chiken.yaml');
@@ -269,9 +267,7 @@ export function readRoot(root: string): Root {
     if (fm.hours !== undefined) a.hours = fm.hours as number;
     if (fm.milestone !== undefined) a.milestone = String(fm.milestone);
     const also = arr(fm.also);
-    const basis = arr(fm.basis);
     if (also) a.also = also;
-    if (basis) a.basis = basis;
     const verify = section(body, HA.verify);
     const until = section(body, HA.until);
     const why = section(body, HA.why);
@@ -293,6 +289,12 @@ export function readRoot(root: string): Root {
   const sessions: Session[] = [];
   const sources: Source[] = [];
   const insights: Insight[] = [];
+  // 知見のつながりの行き先のモデルは、行き先の ID がどのモデルのものかで決める（ID の形からは読まない。ADR-0034）
+  const insightLinks: InsightLink[] = [];
+  const entityOf = new Map<string, InsightLink['toEntity']>([
+    ...goals.map((x) => [x.id, 'Goal'] as const), ...problems.map((x) => [x.id, 'Problem'] as const),
+    ...approaches.map((x) => [x.id, 'Approach'] as const), ...actions.map((x) => [x.id, 'Action'] as const),
+  ]);
   const sourceLinks: SourceLink[] = [];
   const sourceOf = new Map<string, string>();
   const indexFiles = mdFiles(path.join(root, LAYOUT.sources)).filter((f) => path.basename(f) === '_index.md');
@@ -370,9 +372,18 @@ export function readRoot(root: string): Root {
     for (const i of list) {
       if (i.n === undefined || i.n === null || !/^\d+$/.test(String(i.n))) { issues.push({ level: 'error', code: 'missing_n', msg: `${rel(f)}: an insight has no number n (${String(i.text ?? '').slice(0, 30)}…)` }); continue; }
       unknownKeys(i, 'insight', `${rel(f)} insight ${i.n}`, issues);
-      const ins: Insight = { id: `${sid}#${i.n}`, source: sid, text: String(i.text), kind: i.kind as Insight['kind'], author: i.author as Insight['author'], problems: arr(i.problems) ?? [] };
+      const ins: Insight = { id: `${sid}#${i.n}`, source: sid, text: String(i.text), kind: i.kind as Insight['kind'], author: i.author as Insight['author'] };
       if (i.who) ins.who = String(i.who);
       if (i.verify) ins.verify = String(i.verify);
+      if (i.scope) ins.scope = String(i.scope);
+      if (i.cite) ins.cite = String(i.cite);
+      for (const t of Array.isArray(i.to) ? (i.to as unknown[]) : []) {
+        const to = String(typeof t === 'object' && t ? (t as Fm).id : t);
+        const reason = typeof t === 'object' && t && (t as Fm).reason ? String((t as Fm).reason) : undefined;
+        const toEntity = entityOf.get(to);
+        if (!toEntity) { issues.push({ level: 'error', code: 'missing_ref', msg: `${ins.id}: to points to a missing Goal, problem, approach or action: ${to}` }); continue; }
+        insightLinks.push({ insight: ins.id, to, toEntity, ...(reason ? { reason } : {}) });
+      }
       const ig = arr(i.groups);
       if (ig?.length) ins.groups = ig;
       insights.push(ins);
@@ -407,7 +418,7 @@ export function readRoot(root: string): Root {
     title: config.title,
     lead: config.lead,
     priorityNote: prio ? { up: arr(prio.up) ?? [], down: arr(prio.down) ?? [], text: arr(prio.text) ?? [] } : undefined,
-    contexts, areas, milestones, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, actions, actionLinks, sourceLinks, vocab,
+    contexts, areas, milestones, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, sourceLinks, vocab,
   };
   return { root, config, collections, map, issues, sourceOf, files };
 }

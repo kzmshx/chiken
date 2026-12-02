@@ -5,7 +5,7 @@ import { ExternalLink } from 'lucide-react';
 import { useStore } from '../../state';
 import { InsightList, PLink } from '../blocks';
 import { Lightbox } from '../Lightbox';
-import { AiMark, CodePill, cx, SectionTitle } from '../ui';
+import { AiMark, CodePill, cx, IdPill, SectionTitle } from '../ui';
 import { VocabTag } from '../VocabIcon';
 import { InsightTags } from '../EditControls';
 import { dayOf, mediumOf } from '../../model/source';
@@ -93,14 +93,18 @@ function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
         <span>{L.insightKind[i.kind]}{by ? `${L.fmt.sep}${by}` : ''}</span>
         {i.author === 'ai' && <AiMark />}
-        {i.problems.filter((p) => p !== hide).map((p) => {
-          const r = m.problems.get(p);
-          return r ? <button key={p} type="button" title={L.insight.problemTitle(r.p.name)} onClick={() => select({ k: 'problem', id: p, insight: i.id })}><CodePill code={p} ci={r.ci} /></button> : null;
+        {m.links.from(i.id).filter((l) => l.to !== hide).map((l) => {
+          const r = m.problems.get(l.to);
+          if (r) return <button key={l.to} type="button" title={`${L.insightFrom.Problem}: ${r.p.name}`} onClick={() => select({ k: 'problem', id: l.to, insight: i.id })}><CodePill code={l.to} ci={r.ci} /></button>;
+          const x = l.toEntity === 'Goal' ? m.goalById.get(l.to) : l.toEntity === 'Approach' ? m.approachById.get(l.to) : m.actionById.get(l.to);
+          if (!x) return null;
+          const sel = l.toEntity === 'Goal' ? { k: 'goal' as const, id: l.to } : l.toEntity === 'Approach' ? { k: 'approach' as const, id: l.to } : { k: 'action' as const, id: l.to, insight: i.id };
+          return <button key={l.to} type="button" title={`${L.insightFrom[l.toEntity]}: ${x.name}`} onClick={() => select(sel)}><IdPill code={l.to} /></button>;
         })}
         {i.verify && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto underline decoration-axis underline-offset-4 hover:text-ink">{open ? L.common.close : L.insight.verify}</button>}
       </div>
       {open && i.verify && <p className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">{i.verify}</p>}
-      {__EDIT__ && <InsightTags id={i.id} problems={i.problems} />}
+      {__EDIT__ && <InsightTags id={i.id} targets={m.links.targets(i.id)} />}
     </li>
   );
 }
@@ -130,8 +134,8 @@ export function InputPanel({ id }: { id: string }) {
   const sum = s?.sum ?? src.sum;
   const points = s?.points ?? src.points;
   const photos = s?.photos ?? [];
-  const counts = m.order.map((r) => ({ r, n: ins.filter((i) => i.problems.includes(r.p.id)).length })).filter((x) => x.n > 0);
-  const shown = pf ? ins.filter((i) => i.problems.includes(pf)) : ins;
+  const counts = m.order.map((r) => ({ r, n: ins.filter((i) => m.links.targets(i.id, 'Problem').includes(r.p.id)).length })).filter((x) => x.n > 0);
+  const shown = pf ? ins.filter((i) => m.links.targets(i.id, 'Problem').includes(pf)) : ins;
   const action = src.action ? m.actionById.get(src.action) : undefined;
   const body = src.body ? bodyMarkdown(src.body, m) : undefined;
   // 本文の中のインプットへのリンクは、ページを読み直さずに詳細を切り替える

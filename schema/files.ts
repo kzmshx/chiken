@@ -78,13 +78,13 @@ export const ProblemFile = z.object({
 }).meta({ title: '課題のノートの frontmatter' });
 
 export const ApproachFile = z.object({
-  id: z.string(), origin: Origin, problem: z.string(), also: strs, needs: link(ActionLinkKind), basis: strs, groups, updated: z.string().optional(),
+  id: z.string(), origin: Origin, problem: z.string(), also: strs, needs: link(ActionLinkKind), groups, updated: z.string().optional(),
 }).meta({ title: 'アプローチのノートの frontmatter' });
 
 // 主の親は problem・approach・goal のどれか 1 つ（ADR-0029）
 export const ActionFile = z.object({
   id: z.string(), kind: ActionKind, origin: Origin, status: ActionStatus.optional(),
-  problem: z.string().optional(), approach: z.string().optional(), goal: z.string().optional(), also: strs, needs: link(ActionLinkKind), basis: strs,
+  problem: z.string().optional(), approach: z.string().optional(), goal: z.string().optional(), also: strs, needs: link(ActionLinkKind),
   sp: Sp.optional(), hours: Hours.optional(), milestone: MilestoneId.optional(), groups, updated: z.string().optional(),
 }).meta({ title: 'アクションのノートの frontmatter' });
 
@@ -93,8 +93,12 @@ export const CollectionFile = z.object({
   sessionMinutes: z.number().optional(), photos: z.string().optional(), summary: z.unknown().optional(), url: z.string().optional(),
 }).meta({ title: 'まとまりの _index.md の frontmatter' });
 
+// 知見のつながり（ADR-0034）。理由のないものは ID だけ、理由のあるものは {id, reason}
+export const InsightToEntry = z.union([z.string(), z.object({ id: z.string(), reason: z.string() })]);
 export const InsightEntry = z.object({
-  n: z.number().int(), text: z.string(), kind: InsightKind, author: Author, who: z.string().optional(), problems: strs, verify: z.string().optional(), groups,
+  n: z.number().int(), text: z.string(), kind: InsightKind, author: Author, who: z.string().optional(),
+  to: z.array(InsightToEntry).optional().meta({ description: '支える Goal・課題・アプローチ・アクション。ID か {id, reason}' }),
+  verify: z.string().optional(), scope: z.string().optional(), cite: z.string().optional(), groups,
 });
 
 const SlideEntry = z.object({ label: z.string(), host: z.string().optional(), url: z.string() });
@@ -126,10 +130,10 @@ export type SetKind = keyof typeof SHAPES;
 export const SETTABLE = {
   goal: ['kind', 'origin', 'status', 'budget', 'groups'],
   problem: ['area', 'origin', 'status', 'groups', 'found'],
-  approach: ['origin', 'problem', 'also', 'basis', 'groups'],
-  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'basis', 'sp', 'hours', 'milestone', 'groups'],
+  approach: ['origin', 'problem', 'also', 'groups'],
+  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'sp', 'hours', 'milestone', 'groups'],
   source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take'],
-  insight: ['kind', 'author', 'text', 'who', 'verify', 'groups'],
+  insight: ['kind', 'author', 'text', 'who', 'verify', 'scope', 'cite', 'groups'],
 } as const satisfies { [K in SetKind]: readonly (keyof (typeof SHAPES)[K])[] };
 
 type Def = { type: string; innerType?: z.ZodType; element?: z.ZodType; entries?: Record<string, string> };

@@ -39,7 +39,7 @@ export function SourceHomeView() {
 function Related({ scope, ids }: { scope: string; ids: Set<string> }) {
   const { m, setMode, select, setSrcFilter } = useStore();
   const count = new Map<string, number>();
-  for (const i of m.d.insights) if (ids.has(i.source)) for (const pid of i.problems) count.set(pid, (count.get(pid) ?? 0) + 1);
+  for (const i of m.d.insights) if (ids.has(i.source)) for (const pid of m.links.targets(i.id, 'Problem')) count.set(pid, (count.get(pid) ?? 0) + 1);
   const rows = m.order.filter((r) => count.has(r.p.id)).sort((a, b) => count.get(b.p.id)! - count.get(a.p.id)!);
   if (!rows.length) return null;
   const max = Math.max(...count.values());

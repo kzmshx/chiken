@@ -3,9 +3,9 @@
 // 根拠の知見とほかのアクションとのつながりを添える。詳細のあるアクションはノートの本文を使い、なければ見出しの項目から組み立てる。
 
 import { useStore } from '../../state';
-import type { Action, Insight } from '../../../schema/types';
+import type { Action } from '../../../schema/types';
 import { Markdown } from '../Markdown';
-import { ApLink, GLink, InsightList, PLink } from '../blocks';
+import { ApLink, GLink, InsightList, InsightsBehind, PLink } from '../blocks';
 import { AiMark, Badge, SectionTitle, StatusBadge } from '../ui';
 import { dayOf } from '../../model/source';
 import { L } from '../../model/i18n';
@@ -33,7 +33,6 @@ function wikiLinks(md: string): string {
 export function ActionPanel({ a }: { a: Action }) {
   const { m, select, setMode } = useStore();
   const edit = useEdit();
-  const basis = (a.basis ?? []).map((id) => m.insightById.get(id)).filter((x): x is Insight => !!x);
   const links = m.actionLinksOf(a.id);
   const results = m.resultsOf(a.id);
   const linkText = (l: (typeof links)[number]) => (l.kind === 'alt' ? L.actionLinkKind.alt : l.from === a.id ? L.action.linkAfter : L.action.linkBefore);
@@ -101,14 +100,13 @@ export function ActionPanel({ a }: { a: Action }) {
                   {dayOf(r) && <span className="shrink-0 text-[12px] tabular-nums text-ink2">{dayOf(r)}</span>}
                   <span className="min-w-0 text-[14px] font-semibold">{r.title ?? r.label}</span>
                 </button>
-                {m.insightsFrom(r.id).length ? <InsightList list={m.insightsFrom(r.id)} flat withProblems inSource /> : <p className="text-[14px] text-ink2">{L.action.noResults}</p>}
+                {m.insightsFrom(r.id).length ? <InsightList list={m.insightsFrom(r.id)} flat withTargets inSource /> : <p className="text-[14px] text-ink2">{L.action.noResults}</p>}
               </div>
             ))}
           </div>
         </>
       )}
-      <SectionTitle>{L.fmt.withCount(L.action.basis, basis.length)}</SectionTitle>
-      <InsightList list={basis} onRemove={edit ? (id) => void edit.run(['action', 'set', a.id, 'basis', id, '--remove']) : undefined} />
+      <InsightsBehind target={a.id} to="Action" />
     </>
   );
 }

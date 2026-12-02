@@ -15,10 +15,10 @@ test('まとまりと領域を足し、インプットを移し・消すと、�
   assert.ok((await cli('area', 'add', '--id', 'ops', '--name', '運用', '--sum', '動かし方', '--context', 'acme')).ok);
   assert.ok(fs.readFileSync(path.join(root, 'areas.md'), 'utf8').startsWith(areas.slice(0, areas.indexOf('areas:')))); // 前の部分は書き方ごと残す
   assert.ok((await json('area', 'ls')).areas.some((a: { id: string }) => a.id === 'ops'));
-  assert.ok((await cli('action', 'set', 'A002', 'basis', 'article1#1')).ok);
   const mv = await json('source', 'mv', 'article1', 'meet/article1');
   assert.match(mv.file, /2026-02 勉強会/);
-  assert.deepEqual((await json('show', 'A002')).basis, ['meet/article1#1']);
+  // 知見のつながりはインプットのノートの中にあるので、ノートと一緒に動く
+  assert.deepEqual(((await json('show', 'A002')).insights as { id: string }[]).map((x) => x.id), ['meet/article1#1']);
   assert.ok((await cli('source', 'mv', 'meet/article1', 'article1')).ok);
   assert.match((await cli('check')).out, /^0 errors/m);
 });
@@ -65,7 +65,7 @@ test('アクションと課題の状態を変え、試した結果をメモの�
   assert.equal((await cli('source', 'add', 'article', '--id', 'r0', '--title', '結果', '--taken', 'read', '--action', 'A001')).ok, false);
   assert.equal((await cli('source', 'add', 'note', '--id', 'r0', '--title', '結果', '--type', 'record', '--action', 'A999')).ok, false);
   const r = await json('source', 'add', 'note', '--id', 'result1', '--title', '試した結果', '--type', 'record', '--action', 'A001', '--at', '2026-01-20');
-  assert.ok((await json('insight', 'add', r.id, '--text', '試すと速くなった。', '--kind', 'fact', '--author', 'self', '--problems', 'P01')).id);
+  assert.ok((await json('insight', 'add', r.id, '--text', '試すと速くなった。', '--kind', 'fact', '--author', 'self', '--to', 'P01')).id);
   const a = await json('show', 'A001');
   assert.equal((a.item ?? a).status, 'done');
   assert.match((await cli('check')).out, /^0 errors/m);

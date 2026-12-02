@@ -476,14 +476,6 @@
               "hint": "P and 2 or more digits, e.g. P03"
             }
           },
-          "basis": {
-            "title": "根拠の知見",
-            "ref": "Insight",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "groups": {
             "title": "グループ",
             "type": "array",
@@ -844,19 +836,18 @@
             "description": "自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）",
             "title": "書き手"
           },
-          "problems": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^P[0-9]{2,}$",
-              "description": "P と 2 桁以上の数",
-              "hint": "P and 2 or more digits, e.g. P03"
-            },
-            "title": "手がかりになる課題",
-            "ref": "Problem"
-          },
           "verify": {
             "title": "確かめられること",
+            "type": "string"
+          },
+          "scope": {
+            "title": "前提",
+            "description": "その知見が成り立った状況（規模、組織の形、使っていたもの）。根拠として読む人が、自分にも当てはまるかを確かめる",
+            "type": "string"
+          },
+          "cite": {
+            "title": "位置",
+            "description": "インプットの中の位置（スライドの番号、動画の時刻、記事の節）。原文とずれていないかを確かめる",
             "type": "string"
           },
           "groups": {
@@ -875,12 +866,53 @@
           "source",
           "text",
           "kind",
-          "author",
-          "problems"
+          "author"
         ],
         "additionalProperties": false,
         "title": "知見",
         "description": "インプットから受け取ったもの。事実・事例・数字（fact）と、自分の受け止め（impression、所感）がある"
+      }
+    },
+    "insightLinks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "insight": {
+            "type": "string",
+            "title": "知見",
+            "ref": "Insight"
+          },
+          "to": {
+            "type": "string",
+            "title": "行き先",
+            "description": "Goal・課題・アプローチ・アクションの ID"
+          },
+          "toEntity": {
+            "type": "string",
+            "enum": [
+              "Goal",
+              "Problem",
+              "Approach",
+              "Action"
+            ],
+            "description": "読み込むときに、行き先の ID がどのモデルのものかで決める。画面とレポートは ID の形から読まず、これを読む",
+            "title": "行き先のモデル"
+          },
+          "reason": {
+            "title": "理由",
+            "description": "なぜこの知見が行き先を支えるのか",
+            "type": "string"
+          }
+        },
+        "required": [
+          "insight",
+          "to",
+          "toEntity"
+        ],
+        "additionalProperties": false,
+        "title": "知見のつながり",
+        "description": "知見が Goal・課題・アプローチ・アクションを支える。意味は行き先のモデルで決まる（Goal: 目指す理由、課題: 手がかり、アプローチ: 効きそうな理由の根拠、アクション: 根拠）。インプットのノートの知見の to に書く（ADR-0034）"
       }
     },
     "actions": {
@@ -965,14 +997,6 @@
               "pattern": "^P[0-9]{2,}$",
               "description": "P と 2 桁以上の数",
               "hint": "P and 2 or more digits, e.g. P03"
-            }
-          },
-          "basis": {
-            "title": "根拠の知見",
-            "ref": "Insight",
-            "type": "array",
-            "items": {
-              "type": "string"
             }
           },
           "sp": {
@@ -1281,6 +1305,7 @@
     "sessions",
     "sources",
     "insights",
+    "insightLinks",
     "actions",
     "actionLinks",
     "sourceLinks",

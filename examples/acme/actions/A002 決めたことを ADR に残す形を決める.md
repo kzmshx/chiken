@@ -3,7 +3,6 @@ id: A002
 kind: study
 origin: ai
 problem: P05
-basis: [conf/talk2#1]
 updated: 2026-01-20
 ---
 

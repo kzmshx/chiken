@@ -5,7 +5,7 @@
 // hint は CLI と点検の誤りの文に添える英語の形の説明（形の決まった値に付ける）
 
 import { z } from 'zod';
-import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './vocab';
+import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './vocab';
 import { LANGS } from './i18n';
 import { ja } from './i18n/ja';
 
@@ -36,6 +36,7 @@ export const LinkKind = z.enum(LINK_KIND).meta({ description: '前提になる�
 export const ActionKind = z.enum(ACTION_KIND).meta({ description: '踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える）' });
 export const Author = z.enum(AUTHOR).meta({ description: '自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）' });
 export const InsightKind = z.enum(INSIGHT_KIND).meta({ description: '事実（fact）か所感（impression）か' });
+export const InsightTo = z.enum(INSIGHT_TO).meta({ description: 'Goal・課題（Problem）・アプローチ（Approach）・アクション（Action）' });
 export const SourceLinkKind = z.enum(SOURCE_LINK_KIND).meta({ description: '参照している（refer、向きがある）・同じ話題（same、向きを持たない）' });
 export const ActionLinkKind = z.enum(ACTION_LINK_KIND).meta({ description: '前に要る（pre）・どちらか（alt）。alt は向きを持たない' });
 // 媒体とまとまりの種類は、核の値（chiken が持つ）に、chiken.yaml の vocab で値を足せる（ADR-0016）
@@ -172,8 +173,9 @@ export const Insight = z.object({
   who: z.string().optional().meta({ title: '話し手' }),
   kind: InsightKind.meta({ title: '種類' }),
   author: Author.meta({ title: '書き手' }),
-  problems: z.array(ProblemId).meta({ title: '手がかりになる課題', ref: 'Problem' }),
   verify: z.string().optional().meta({ title: '確かめられること' }),
+  scope: z.string().optional().meta({ title: '前提', description: 'その知見が成り立った状況（規模、組織の形、使っていたもの）。根拠として読む人が、自分にも当てはまるかを確かめる' }),
+  cite: z.string().optional().meta({ title: '位置', description: 'インプットの中の位置（スライドの番号、動画の時刻、記事の節）。原文とずれていないかを確かめる' }),
   groups,
 }).meta({ title: '知見', description: 'インプットから受け取ったもの。事実・事例・数字（fact）と、自分の受け止め（impression、所感）がある' });
 
@@ -184,7 +186,6 @@ export const Approach = z.object({
   why: z.string().optional().meta({ title: '効きそうな理由' }),
   problem: ProblemId.meta({ title: '主な課題', ref: 'Problem' }),
   also: z.array(ProblemId).optional().meta({ title: 'あわせて進む課題', ref: 'Problem' }),
-  basis: z.array(InsightId).optional().meta({ title: '根拠の知見', ref: 'Insight' }),
   groups,
 }).meta({ title: 'アプローチ', description: '課題を前に進めるはずのやり方。仮説として持ち、下のアクションの結果で確かめる。2 つ以上のアクションが同じ仮説を共有するときに置く。状態と SP は下のアクションから決める（ADR-0029）' });
 
@@ -206,7 +207,6 @@ export const Action = z.object({
   approach: ApproachId.optional().meta({ title: 'アプローチ', description: '主の親', ref: 'Approach' }),
   goal: GoalId.optional().meta({ title: 'Goal', description: '主の親。維持の Goal だけ', ref: 'Goal' }),
   also: z.array(ProblemId).optional().meta({ title: 'あわせて進む課題', ref: 'Problem' }),
-  basis: z.array(InsightId).optional().meta({ title: '根拠の知見', ref: 'Insight' }),
   sp: Sp.optional().meta({ title: '見積もり（SP）' }),
   hours: Hours.optional().meta({ title: '使った時間' }),
   milestone: MilestoneId.optional().meta({ title: 'マイルストーン', ref: 'Milestone' }),
@@ -215,6 +215,13 @@ export const Action = z.object({
   groups,
   doc: z.string().optional().meta({ title: '詳細' }),
 }).meta({ title: 'アクション', description: '着手可能な単位（PBI）。課題に対して次にやること。調べる・試す・変える' });
+
+export const InsightLink = z.object({
+  insight: InsightId.meta({ title: '知見', ref: 'Insight' }),
+  to: z.string().meta({ title: '行き先', description: 'Goal・課題・アプローチ・アクションの ID' }),
+  toEntity: InsightTo.meta({ title: '行き先のモデル', description: '読み込むときに、行き先の ID がどのモデルのものかで決める。画面とレポートは ID の形から読まず、これを読む' }),
+  reason: z.string().optional().meta({ title: '理由', description: 'なぜこの知見が行き先を支えるのか' }),
+}).meta({ title: '知見のつながり', description: '知見が Goal・課題・アプローチ・アクションを支える。意味は行き先のモデルで決まる（Goal: 目指す理由、課題: 手がかり、アプローチ: 効きそうな理由の根拠、アクション: 根拠）。インプットのノートの知見の to に書く（ADR-0034）' });
 
 export const ActionLink = z.object({
   from: ActionId.meta({ title: '前のアクション', ref: 'Action' }),
@@ -263,6 +270,7 @@ export const MapData = z.object({
   sessions: z.array(Session),
   sources: z.array(Source),
   insights: z.array(Insight),
+  insightLinks: z.array(InsightLink),
   actions: z.array(Action),
   actionLinks: z.array(ActionLink),
   sourceLinks: z.array(SourceLink),
@@ -270,4 +278,4 @@ export const MapData = z.object({
 }).meta({ title: '地図', description: 'すべてをまとめる' });
 
 // 図と表に出すもの（この順に並べる）
-export const ENTITIES = { Context, Area, Milestone, Goal, GoalLink, Problem, ProblemLink, Approach, ApproachLink, Session, Slide, Source, Insight, Action, ActionLink, SourceLink, VocabEntry } as const;
+export const ENTITIES = { Context, Area, Milestone, Goal, GoalLink, Problem, ProblemLink, Approach, ApproachLink, Session, Slide, Source, Insight, InsightLink, Action, ActionLink, SourceLink, VocabEntry } as const;

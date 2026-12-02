@@ -23,7 +23,7 @@ Also propose the milestone of each PBI (`chiken milestone ls`; if the quarter is
 
 Write the rows the user takes as commands, one per line, in a file:
 
-- split: `["action", "promote", "<action>", "--name", "<name of the first PBI>"]`, then `["action", "add", "--name", …, "--approach", "<approach>", "--kind", …, "--sp", …, "--milestone", …, "--verify", …, "--until", …, "--origin", "ai"]` for each other PBI. `promote` moves the name, the "why" section and the basis to the new approach; the action keeps its ID, status, links and records and becomes the first PBI. Rewrite its "verify" and "until" for the first PBI in the body afterwards
+- split: `["action", "promote", "<action>", "--name", "<name of the first PBI>"]`, then `["action", "add", "--name", …, "--approach", "<approach>", "--kind", …, "--sp", …, "--milestone", …, "--verify", …, "--until", …, "--origin", "ai"]` for each other PBI. `promote` moves the name, the "why" section and the insights linked to the action to the new approach; the action keeps its ID, status, links and records and becomes the first PBI. Rewrite its "verify" and "until" for the first PBI in the body afterwards
 - fold: `["action", "fold", "<action>", "--into", "<action>"]`. The body goes into the steps of the other action, and links, records and wiki links move with it. An action with `origin: self` needs `--force`; fold it only when the user said so for that action
 - keep: `["action", "set", "<action>", "sp", "2"]` and `["action", "set", "<action>", "milestone", "<milestone>"]`
 

@@ -99,7 +99,14 @@ classDiagram
     種類 : fact / impression
     書き手 : self / external / ai
     確かめられること?
+    前提?
+    位置?
     グループ? : 一覧
+  }
+  class InsightLink["知見のつながり"] {
+    行き先
+    行き先のモデル : Goal / Problem / Approach / Action
+    理由?
   }
   class Action["アクション"] {
     種類 : study / try / change
@@ -137,18 +144,16 @@ classDiagram
   ProblemLink "*" --> "1" Problem : 後にある課題
   Approach "*" --> "1" Problem : 主な課題
   Approach "*" --> "*" Problem : あわせて進む課題
-  Approach "*" --> "*" Insight : 根拠の知見
   ApproachLink "*" --> "1" Approach : 前のアプローチ
   ApproachLink "*" --> "1" Approach : 後のアプローチ
   Source "*" --> "0..1" Session : セッション
   Source "*" --> "0..1" Action : 結果を記録したアクション
   Insight "*" --> "1" Source : インプット
-  Insight "*" --> "*" Problem : 手がかりになる課題
+  InsightLink "*" --> "1" Insight : 知見
   Action "*" --> "0..1" Problem : 主な課題
   Action "*" --> "0..1" Approach : アプローチ
   Action "*" --> "0..1" Goal : Goal
   Action "*" --> "*" Problem : あわせて進む課題
-  Action "*" --> "*" Insight : 根拠の知見
   Action "*" --> "0..1" Milestone : マイルストーン
   ActionLink "*" --> "1" Action : 前のアクション
   ActionLink "*" --> "1" Action : 後のアクション
@@ -173,6 +178,7 @@ classDiagram
 | 資料 | セッションの公開された資料（Speaker Deck など） |
 | インプット | 知見が書かれている場所 |
 | 知見 | インプットから受け取ったもの。事実・事例・数字（fact）と、自分の受け止め（impression、所感）がある |
+| 知見のつながり | 知見が Goal・課題・アプローチ・アクションを支える。意味は行き先のモデルで決まる（Goal: 目指す理由、課題: 手がかり、アプローチ: 効きそうな理由の根拠、アクション: 根拠）。インプットのノートの知見の to に書く（ADR-0034） |
 | アクション | 着手可能な単位（PBI）。課題に対して次にやること。調べる・試す・変える |
 | アクションのつながり | やることの段取り。課題のつながりとは独立に持つ |
 | インプットのつながり | 講演が記事を紹介した、記事が論文を引いている、同じ話題を扱う、など（ADR-0018）。参照している側のノートの refs に書く |
@@ -194,6 +200,7 @@ classDiagram
 | インプット | メモの種別 | `research` / `plan` / `record` | 調べたこと（research）・構想のメモ（plan）・記録（record） |
 | 知見 | 種類 | `fact` / `impression` | 事実（fact）か所感（impression）か |
 | 知見 | 書き手 | `self` / `external` / `ai` | 自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai） |
+| 知見のつながり | 行き先のモデル | `Goal` / `Problem` / `Approach` / `Action` | 読み込むときに、行き先の ID がどのモデルのものかで決める。画面とレポートは ID の形から読まず、これを読む |
 | アクション | 種類 | `study` / `try` / `change` | 踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える） |
 | アクション | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
 | アクション | 状態 | `idea` / `doing` / `done` / `dropped` | 書かなければ候補（idea） |

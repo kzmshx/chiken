@@ -1,5 +1,5 @@
 // 知見のページ（ライブラリの場面）。すべての知見を、言葉・書き手・媒体・課題に結ばれているかで絞って一覧する。
-// どの課題にも結ばれていない知見を拾う入口になる。編集モードでは、ここで知見を課題に結ぶ。
+// 何にも結ばれていない知見を拾う入口になる。編集モードでは、ここで知見を課題に結ぶ。
 
 import { useMemo, useState } from 'react';
 import { useStore } from '../state';
@@ -20,7 +20,7 @@ export function InsightsView() {
   const list = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return m.d.insights.filter((i) => {
-      if (looseOnly && i.problems.length) return false;
+      if (looseOnly && m.links.from(i.id).length) return false;
       if (author && i.author !== author) return false;
       if (medium && !mediumMatch(m.d.vocab, m.sourceById.get(i.source)?.medium, medium)) return false;
       const hay = `${i.text} ${i.verify ?? ''} ${i.who ?? ''} ${m.sourceById.get(i.source)?.label ?? ''}`.toLowerCase();
@@ -41,7 +41,7 @@ export function InsightsView() {
       </PageToolbar>
       <div className="min-h-0 overflow-y-auto px-8 pb-16 pt-6">
         <div className="mx-auto grid max-w-[860px] gap-5">
-          {list.length ? <InsightList list={more ? list : list.slice(0, LIMIT)} withProblems /> : <p className="rounded-xl border border-dashed border-axis p-6 text-center text-ink2">{L.insights.none}</p>}
+          {list.length ? <InsightList list={more ? list : list.slice(0, LIMIT)} withTargets /> : <p className="rounded-xl border border-dashed border-axis p-6 text-center text-ink2">{L.insights.none}</p>}
           {!more && list.length > LIMIT && <button type="button" onClick={() => setMore(true)} className="justify-self-center rounded-lg border border-hair px-4 py-1.5 text-[14px] text-ink2 hover:border-axis hover:text-ink">{L.insights.more(list.length - LIMIT)}</button>}
         </div>
       </div>

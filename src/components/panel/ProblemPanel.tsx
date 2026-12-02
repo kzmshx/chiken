@@ -8,7 +8,7 @@ import { L } from '../../model/i18n';
 import type { ProblemLink } from '../../../schema/types';
 import { useEdit } from '../../edit';
 import { ActionRow } from '../ActionRow';
-import { ApLink, Bullets, GLink, InsightList, PLink } from '../blocks';
+import { ApLink, Bullets, GLink, InsightsBehind, PLink } from '../blocks';
 import { ProblemEditBar, ProblemLinkAdder, RemoveButton } from '../EditControls';
 import { AiMark, Badge, CodePill, Dot, SectionTitle, StatusBadge } from '../ui';
 import { Title } from './parts';
@@ -40,7 +40,6 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
   // アプローチの下のアクションは、アプローチの中で出す
   const own = m.actionsOf(pr.id).filter((a) => !a.approach);
   const also = m.actionsAlso(pr.id);
-  const ins = m.insightsOf(pr.id);
   // 気づいたインプット。セッションならセッションの呼び名で出す
   const found = pr.found ? m.sourceById.get(pr.found) : undefined;
   const foundName = found && (found.session ? m.sessions.get(found.session)?.name : undefined) || found?.title || found?.label;
@@ -100,8 +99,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
           {also.map((a) => <ActionRow key={a.id} a={a} />)}
         </div>
       ) : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
-      <SectionTitle>{L.fmt.withCount(L.noun.insights, ins.length)}</SectionTitle>
-      <InsightList list={ins} focus={focus} />
+      <InsightsBehind target={pr.id} to="Problem" focus={focus} />
     </>
   );
 }

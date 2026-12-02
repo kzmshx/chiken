@@ -15,6 +15,7 @@ import path from 'node:path';
 import type { Action, Insight, MapData, Summary } from '../../schema/types';
 import { catalogOf, type Lang } from '../../schema/i18n';
 import { buildTree } from '../../schema/tree';
+import { indexInsightLinks } from '../../schema/insights';
 
 
 export function writeReport(out: string, d: MapData, summaries: Summary[], lang?: Lang) {
@@ -31,6 +32,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
   const G = new Map(d.goals.map((g) => [g.id, g]));
   const AP = new Map(d.approaches.map((x) => [x.id, x]));
   const tree = buildTree(d);
+  const L = indexInsightLinks(d.insightLinks);
   const pref = (id: string) => `${id} ${P.get(id)?.name ?? G.get(id)?.name ?? AP.get(id)?.name ?? ''}`;
   const actionLine = (a: Action, pid?: string) => {
     const main = tree.problemOf(a);
@@ -53,14 +55,22 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
       ...(g.unknown ? [`${h}# ${c.sections.goal.unknown}`, '', g.unknown, ''] : []),
       ...(bound.length ? [`${h}# ${R.boundProblems}`, '', ...bound.map((l) => `- ${pref(l.problem)}${l.main ? '' : c.fmt.paren(R.alsoGoals)}: ${l.reason}`), ''] : []),
       ...(direct.length ? [`${h}# ${R.actions}`, '', ...direct.map((a) => actionLine(a)), ''] : []),
+      ...behind(gid, 'Goal', h),
     ].join('\n');
   };
   const srcName = (i: Insight) => { const s = src.get(i.source); return s ? (s.session ? S.get(s.session)?.name ?? s.label : s.label) : ''; };
-  const insightLine = (i: Insight, withProblems: boolean) => {
-    const meta = [srcName(i), i.who && i.who !== srcName(i) ? i.who : null, i.kind === 'impression' ? c.insightKind.impression : null, c.author[i.author]].filter(Boolean).join(c.fmt.sep);
-    const probs = withProblems && i.problems.length ? R.problemsOf(i.problems.join(c.fmt.comma)) : '';
-    return `- ${i.text}${c.fmt.gap}[${meta}]${probs}`;
+  // 知見の 1 行。withTargets なら結ぶ先を、reason があれば行き先を支える理由を添える
+  const insightLine = (i: Insight, withTargets: boolean, reason?: string) => {
+    const meta = [srcName(i), i.who && i.who !== srcName(i) ? i.who : null, i.kind === 'impression' ? c.insightKind.impression : null, c.author[i.author], i.cite].filter(Boolean).join(c.fmt.sep);
+    const ts = L.targets(i.id);
+    const targets = withTargets && ts.length ? R.supports(ts.join(c.fmt.comma)) : '';
+    return `- ${i.text}${c.fmt.gap}[${meta}]${targets}${reason ? R.because(reason) : ''}${i.scope ? `\n  - ${R.scope}: ${i.scope}` : ''}`;
   };
+  // 行き先を支える知見の節（ADR-0034）。見出しは行き先のモデルで決まる
+  function behind(target: string, to: keyof typeof c.insightTo, h: string): string[] {
+    const ls = L.to(target).filter((l) => I.has(l.insight));
+    return ls.length ? [`${h}# ${c.insightTo[to]}`, '', ...ls.map((l) => insightLine(I.get(l.insight)!, false, l.reason)), ''] : [];
+  }
 
   const sessionMd = (sid: string, h = '#') => {
     const s = S.get(sid)!;
@@ -84,7 +94,6 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
     const acts = d.actions.filter((a) => a.problem === pid || a.also?.includes(pid));
     const goals = d.goalLinks.filter((l) => l.problem === pid);
     const aps = d.approaches.filter((x) => x.problem === pid || x.also?.includes(pid));
-    const ins = d.insights.filter((i) => i.problems.includes(pid));
     return [
       `${h} ${p.id} ${p.name}`, '',
       `- ${R.area}: ${area.get(p.area)?.name ?? p.area}`,
@@ -96,15 +105,14 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
       ...(p.own?.length ? [`${h}# ${R.own}`, '', ...p.own.map((t) => `- ${t}`), ''] : []),
       ...(ups.length ? [`${h}# ${R.ups}`, '', ...ups.map((e) => `- ${pref(e.up)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
       ...(downs.length ? [`${h}# ${R.downs}`, '', ...downs.map((e) => `- ${pref(e.down)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
-      ...aps.flatMap((x) => [`${h}# ${R.approach}: ${x.id} ${x.name}${c.fmt.paren(`${c.actionStatus[tree.approachStatus(x.id)]}${x.problem !== pid ? R.mainIs(x.problem) : ''}`)}`, '', ...(x.why ? [x.why, ''] : []), ...d.actions.filter((a) => a.approach === x.id).map((a) => actionLine(a)), '']),
+      ...aps.flatMap((x) => [`${h}# ${R.approach}: ${x.id} ${x.name}${c.fmt.paren(`${c.actionStatus[tree.approachStatus(x.id)]}${x.problem !== pid ? R.mainIs(x.problem) : ''}`)}`, '', ...(x.why ? [x.why, ''] : []), ...d.actions.filter((a) => a.approach === x.id).map((a) => actionLine(a)), '', ...behind(x.id, 'Approach', `${h}#`)]),
       ...(acts.length ? [`${h}# ${R.actions}`, '', ...acts.map((a) => actionLine(a, pid)), ''] : []),
-      ...(ins.length ? [`${h}# ${R.clues}`, '', ...ins.map((i) => insightLine(i, false)), ''] : []),
+      ...behind(pid, 'Problem', h),
     ].join('\n');
   };
 
   const actionMd = (a: Action, h = '#') => {
     const links = d.actionLinks.filter((l) => l.from === a.id || l.to === a.id);
-    const basis = (a.basis ?? []).map((id) => I.get(id)).filter((x): x is Insight => !!x);
     const body = a.doc ?? [
       a.verify && `${h}# ${c.sections.action.verify}\n\n${a.verify}\n`,
       a.until && `${h}# ${c.sections.action.until}\n\n${a.until}\n`,
@@ -124,7 +132,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
       ...(a.also?.length ? [`- ${R.also}: ${a.also.map(pref).join(c.fmt.comma)}`] : []), '',
       a.doc ? body.replace(/^## /gm, `${h}# `) : body, '',
       ...(links.length ? [`${h}# ${R.links}`, '', ...links.map((l) => `- ${c.actionLinkKind[l.kind]}: ${l.from === a.id ? l.to : l.from} ${A.get(l.from === a.id ? l.to : l.from)?.name ?? ''} — ${l.reason}`), ''] : []),
-      ...(basis.length ? [`${h}# ${R.basis}`, '', ...basis.map((i) => insightLine(i, false)), ''] : []),
+      ...behind(a.id, 'Action', h),
     ].join('\n');
   };
 
