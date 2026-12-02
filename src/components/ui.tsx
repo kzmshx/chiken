@@ -221,10 +221,13 @@ export function Count({ n, total }: { n: number; total: number }) {
   return <span className="ml-auto shrink-0 whitespace-nowrap text-[12px] tabular-nums text-ink2">{n === total ? L.fmt.count(total) : L.fmt.countOf(n, total)}</span>;
 }
 
+// 理由の行の形。書き直す欄（EditControls の InsightReason）も同じ形にし、押す前と後で位置と文字を変えない
+export const REASON_LINE = 'mt-2 block w-full border-l-2 border-axis pl-3 text-left text-[13px] leading-[1.7] text-ink';
+
 // 知見のつながりの理由の行（ADR-0034・0038）。AI の理由には印を付ける。onEdit があれば、行そのものを押して書き直す
 export function ReasonLine({ reason, ai, onEdit }: { reason: string; ai?: boolean; onEdit?: () => void }) {
   const body = <>{L.insight.reasonLine(reason)}{ai && <AiMark className="ml-1.5 align-[-2px]" />}</>;
-  const line = 'mt-2 block w-full border-l-2 border-axis pl-3 text-left text-[13px] leading-[1.7] text-ink';
+  const line = REASON_LINE;
   if (!onEdit) return <p className={line} title={ai ? L.insight.aiReason : undefined}>{body}</p>;
   return (
     <button type="button" onClick={onEdit} title={`${L.edit.fixReason}${ai ? `\n${L.insight.aiReason}` : ''}`} className={cx(line, 'group rounded-r-md hover:bg-sunken')}>

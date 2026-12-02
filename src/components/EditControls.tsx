@@ -1,12 +1,12 @@
 // 編集モードの部品。詳細の欄の中に置き、つながりと種類を付け外しする。編集モードでないときは何も描かない。
 // 文章は画面では直さず、「ファイルを開く」でデータフォルダのファイルを OS の既定のエディタで開く。
 
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ExternalLink, Pencil, Plus, X } from 'lucide-react';
 import { useEdit } from '../edit';
 import { useStore } from '../state';
 import { L } from '../model/i18n';
-import { cx, ReasonLine } from './ui';
+import { AiMark, cx, REASON_LINE, ReasonLine } from './ui';
 import { levelOf } from '../../schema/tree';
 
 const SELECT = 'h-7 min-w-0 max-w-full rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50';
@@ -53,26 +53,6 @@ export function EditBar({ id, name, children }: { id: string; name: string; chil
     </div>
   );
 }
-
-// 書き込む欄の部品。Goal のページの欄と、知見のつながりの理由の欄で使う
-export const FIELD = 'min-w-0 rounded-lg border border-hair bg-surface px-2 py-1.5 text-[13px] leading-[1.5] text-ink placeholder:text-ink2 hover:border-axis focus:border-ink focus:outline-none';
-const BTN = 'inline-flex h-7 items-center rounded-lg px-2.5 text-[12px] disabled:opacity-50';
-
-export function FormButtons({ ok, disabled, onCancel }: { ok: string; disabled: boolean; onCancel: () => void }) {
-  return (
-    <div className="flex justify-end gap-2">
-      <button type="button" onClick={onCancel} className={cx(BTN, 'border border-hair text-ink2 hover:text-ink')}>{L.edit.cancel}</button>
-      <button type="submit" disabled={disabled} className={cx(BTN, 'bg-ink font-semibold text-surface')}>{ok}</button>
-    </div>
-  );
-}
-
-// Esc でやめる。Enter（Shift なし）で送る
-export const formKeys = (onCancel: () => void) => (ev: React.KeyboardEvent<HTMLElement>) => {
-  if (ev.key === 'Escape') { ev.preventDefault(); onCancel(); }
-  const t = ev.target;
-  if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing && t instanceof HTMLTextAreaElement) { ev.preventDefault(); t.form?.requestSubmit(); }
-};
 
 // つながりを足す欄。つなぐ先・種類・理由を選んで足す
 export function LinkAdder({ label, options, kinds, onAdd }: { label: string; options: [string, string][]; kinds: [string, string][]; onAdd: (other: string, kind: string, reason: string) => Promise<boolean> }) {
@@ -204,33 +184,56 @@ export function InsightTags({ id, targets }: { id: string; targets: string[] }) 
 }
 
 // 知見のつながりの理由を書く・直す欄（ADR-0038）。理由を書くと、その知見はその項目の手がかりになる。
-// 書いてある理由は、行そのものを押すとその場で書き直す欄になる。理由がなければ「理由を書く」を出す。
-// --by を付けずに書くので、AI が書いた理由も、ここで書けば本人の理由になる
+// 書いてある理由は、行そのものを押すと同じ位置・同じ文字の大きさのまま書き直せる。Enter で書き、Esc でやめ、欄の外へ移ると書く。
+// 理由がなければ「理由を書く」を出す。--by を付けずに書くので、AI が書いた理由も、ここで書けば（そのままでも）本人の理由になる
 export function InsightReason({ insight, target, now, ai }: { insight: string; target: string; now?: string; ai?: boolean }) {
   const e = useEdit();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState(now ?? '');
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const done = useRef(false); // Enter・Esc で済ませたあとの blur で、もう一度書かない
+  // 中身に合わせて高さを変え、行のときと同じ高さで書き始める
+  useLayoutEffect(() => { const t = ref.current; if (t) { t.style.height = '0'; t.style.height = `${t.scrollHeight}px`; } }, [open, reason]);
   if (!e) return now ? <ReasonLine reason={now} ai={ai} /> : null;
-  const close = () => { setOpen(false); setReason(now ?? ''); };
+  const begin = () => { done.current = false; setReason(now ?? ''); setOpen(true); };
   if (!open) {
-    if (now) return <ReasonLine reason={now} ai={ai} onEdit={() => setOpen(true)} />;
+    if (now) return <ReasonLine reason={now} ai={ai} onEdit={begin} />;
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-1 inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] text-ink2 hover:bg-sunken hover:text-ink">
+      <button type="button" onClick={begin} className="mt-1 inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] text-ink2 hover:bg-sunken hover:text-ink">
         <Pencil size={12} aria-hidden />{L.edit.writeReason}
       </button>
     );
   }
-  const r = reason.trim();
-  const submit = async (ev: FormEvent) => {
-    ev.preventDefault();
-    if (!r) return;
+  const finish = async (write: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    const r = reason.trim();
+    // 空のときと、本人の理由を変えなかったときは書かない
+    if (!write || !r || (r === now && !ai)) { setOpen(false); return; }
     if (await e.run(['tag', insight, target, `--reason=${r}`])) setOpen(false);
+    else { done.current = false; ref.current?.focus(); }
   };
   return (
-    <form onSubmit={(ev) => void submit(ev)} onKeyDown={formKeys(close)} className="mt-2 grid w-full gap-2">
-      <textarea autoFocus rows={2} aria-label={L.edit.reasonFor} placeholder={L.edit.reasonFor} value={reason} onChange={(ev) => setReason(ev.target.value)} className={cx(FIELD, 'resize-y')} />
-      <FormButtons ok={L.edit.write} disabled={e.busy || !r || (r === now && !ai)} onCancel={close} />
-    </form>
+    <label className={cx(REASON_LINE, 'flex items-start rounded-r-md border-ink bg-sunken')}>
+      <span className="shrink-0 whitespace-pre">{L.insight.reasonLine('')}</span>
+      <textarea
+        ref={ref}
+        autoFocus
+        rows={1}
+        value={reason}
+        disabled={e.busy}
+        aria-label={L.edit.reasonFor}
+        placeholder={L.edit.reasonFor}
+        onChange={(ev) => setReason(ev.target.value)}
+        onKeyDown={(ev) => {
+          if (ev.key === 'Escape') { ev.preventDefault(); void finish(false); }
+          if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) { ev.preventDefault(); void finish(true); }
+        }}
+        onBlur={() => void finish(true)}
+        className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent p-0 text-[13px] leading-[1.7] text-ink outline-none placeholder:text-ink2"
+      />
+      {ai && <AiMark className="ml-1.5 mt-[3px]" />}
+    </label>
   );
 }
 

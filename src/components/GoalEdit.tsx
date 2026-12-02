@@ -8,7 +8,7 @@ import { useEdit } from '../edit';
 import { useStore } from '../state';
 import { L } from '../model/i18n';
 import { cx, IdPill } from './ui';
-import { FIELD, FormButtons, formKeys, Select } from './EditControls';
+import { Select } from './EditControls';
 
 // 新しい Goal・課題の受け口と書きかけのカードの印（data-node と data-drop に使う）
 export const NEW_GOAL = '__new-goal';
@@ -126,6 +126,25 @@ export function NewDrop({ kind }: { kind: Reach }) {
   );
 }
 
+const FIELD = 'min-w-0 rounded-lg border border-hair bg-surface px-2 py-1.5 text-[13px] leading-[1.5] text-ink placeholder:text-ink2 hover:border-axis focus:border-ink focus:outline-none';
+const BTN = 'inline-flex h-7 items-center rounded-lg px-2.5 text-[12px] disabled:opacity-50';
+
+function Buttons({ ok, disabled, onCancel }: { ok: string; disabled: boolean; onCancel: () => void }) {
+  return (
+    <div className="flex justify-end gap-2">
+      <button type="button" onClick={onCancel} className={cx(BTN, 'border border-hair text-ink2 hover:text-ink')}>{L.edit.cancel}</button>
+      <button type="submit" disabled={disabled} className={cx(BTN, 'bg-ink font-semibold text-surface')}>{ok}</button>
+    </div>
+  );
+}
+
+// Esc でやめる。Enter（Shift なし）で送る
+const keys = (onCancel: () => void) => (ev: React.KeyboardEvent<HTMLElement>) => {
+  if (ev.key === 'Escape') { ev.preventDefault(); onCancel(); }
+  const t = ev.target;
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing && t instanceof HTMLTextAreaElement) { ev.preventDefault(); t.form?.requestSubmit(); }
+};
+
 // 行き先のカードの横に出す理由の欄。結び済みなら今の理由を入れておき、書き換えにも使う。Goal と課題の理由は必須
 export function ReasonForm({ picked, onClose }: { picked: Picked; onClose: () => void }) {
   const e = useEdit();
@@ -144,10 +163,10 @@ export function ReasonForm({ picked, onClose }: { picked: Picked; onClose: () =>
     if (await e.run(argv)) onClose();
   };
   return (
-    <form onSubmit={(ev) => void submit(ev)} onKeyDown={formKeys(onClose)} className="grid gap-2 rounded-xl border border-ink bg-surface p-3 shadow-[0_8px_24px_var(--ring)]">
+    <form onSubmit={(ev) => void submit(ev)} onKeyDown={keys(onClose)} className="grid gap-2 rounded-xl border border-ink bg-surface p-3 shadow-[0_8px_24px_var(--ring)]">
       <span className="flex min-w-0 items-center gap-1.5 text-[12px] text-ink2"><IdPill code={goal ? picked.from : picked.to} />{goal && <><span aria-hidden>→</span><IdPill code={picked.to} /></>}</span>
       <textarea autoFocus rows={2} aria-label={goal ? L.edit.bindReason : L.edit.aimReason} placeholder={goal ? L.edit.bindReason : L.edit.aimReason} value={reason} onChange={(ev) => setReason(ev.target.value)} className={cx(FIELD, 'resize-y')} />
-      <FormButtons ok={L.edit.bind} disabled={e.busy || (goal && !r)} onCancel={onClose} />
+      <Buttons ok={L.edit.bind} disabled={e.busy || (goal && !r)} onCancel={onClose} />
     </form>
   );
 }
@@ -175,13 +194,13 @@ export function GoalDraft({ from, onClose }: { from: string; onClose: () => void
     select({ k: 'goal', id });
   };
   return (
-    <form data-node={NEW_GOAL} onSubmit={(ev) => void submit(ev)} onKeyDown={formKeys(onClose)} className="grid gap-2 rounded-xl border border-dashed border-ink bg-surface p-3">
+    <form data-node={NEW_GOAL} onSubmit={(ev) => void submit(ev)} onKeyDown={keys(onClose)} className="grid gap-2 rounded-xl border border-dashed border-ink bg-surface p-3">
       <span className="flex items-center gap-1.5 text-[12px] font-semibold text-ink"><Plus size={13} aria-hidden />{L.edit.newGoal}</span>
       <input autoFocus aria-label={L.edit.goalName} placeholder={L.edit.goalName} value={name} onChange={(ev) => setName(ev.target.value)} className={cx(FIELD, 'font-semibold')} />
       <Select label={L.edit.kind} value={kind} options={Object.entries(L.goalKind) as ['improve' | 'keep', string][]} onChange={setKind} className="justify-self-start" />
       <textarea rows={2} aria-label={L.edit.goalState} placeholder={L.edit.goalState} value={state} onChange={(ev) => setState(ev.target.value)} className={cx(FIELD, 'resize-y')} />
       <textarea rows={2} aria-label={L.edit.aimReason} placeholder={L.edit.aimReason} value={reason} onChange={(ev) => setReason(ev.target.value)} className={cx(FIELD, 'resize-y')} />
-      <FormButtons ok={L.edit.create} disabled={e.busy || !n} onCancel={onClose} />
+      <Buttons ok={L.edit.create} disabled={e.busy || !n} onCancel={onClose} />
     </form>
   );
 }
@@ -207,13 +226,13 @@ export function ProblemDraft({ goal, onClose }: { goal: string; onClose: () => v
     select({ k: 'problem', id });
   };
   return (
-    <form data-node={NEW_PROBLEM} onSubmit={(ev) => void submit(ev)} onKeyDown={formKeys(onClose)} className="grid gap-2 rounded-xl border border-dashed border-ink bg-surface p-3">
+    <form data-node={NEW_PROBLEM} onSubmit={(ev) => void submit(ev)} onKeyDown={keys(onClose)} className="grid gap-2 rounded-xl border border-dashed border-ink bg-surface p-3">
       <span className="flex items-center gap-1.5 text-[12px] font-semibold text-ink"><Plus size={13} aria-hidden />{L.edit.newProblem}<span aria-hidden className="font-normal text-ink2">←</span><IdPill code={goal} /></span>
       <input autoFocus aria-label={L.edit.problemName} placeholder={L.edit.problemName} value={name} onChange={(ev) => setName(ev.target.value)} className={cx(FIELD, 'font-semibold')} />
       <Select label={L.edit.area} value={area} options={m.d.areas.map((a): [string, string] => [a.id, a.name])} onChange={setArea} className="justify-self-start" />
       <textarea rows={2} aria-label={L.edit.problemNow} placeholder={L.edit.problemNow} value={now} onChange={(ev) => setNow(ev.target.value)} className={cx(FIELD, 'resize-y')} />
       <textarea rows={2} aria-label={L.edit.bindReason} placeholder={L.edit.bindReason} value={reason} onChange={(ev) => setReason(ev.target.value)} className={cx(FIELD, 'resize-y')} />
-      <FormButtons ok={L.edit.add} disabled={e.busy || !n || !w || !r || !area} onCancel={onClose} />
+      <Buttons ok={L.edit.add} disabled={e.busy || !n || !w || !r || !area} onCancel={onClose} />
     </form>
   );
 }
