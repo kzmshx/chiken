@@ -46,6 +46,11 @@ export const ja = {
     action: { verify: '確かめること', until: '終わりの条件', why: '効きそうな理由', steps: '手順' } satisfies Labels<SectionKey<'action'>>,
   },
 
+  // ---- 書き換えが本文に書く言葉 ----
+  write: {
+    foldedFrom: (id: string) => `（もとの ${id}）`,
+  },
+
   // ---- 雛形（chiken init） ----
   init: {
     lead: '拾った知見と、向き合っている課題、次にやるアクションをつないだ地図。',

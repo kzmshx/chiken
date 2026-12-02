@@ -91,7 +91,7 @@ export const readMd = (file: string) => parseMd(fs.readFileSync(file, 'utf8'), f
 export const mdFiles = (dir: string): string[] => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.md')).map((f) => path.join(dir, f)) : []);
 const title = (body: string) => /^#\s+(.+)$/m.exec(body)?.[1].trim() ?? '';
 // 本文の「## 見出し」の下を取る。箇条なら行の配列、文章ならそのまま
-function section(body: string, h: string): string | undefined {
+export function section(body: string, h: string): string | undefined {
   const m = new RegExp(`^## ${esc(h)}\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(body);
   const t = m?.[1].trim();
   return t || undefined;

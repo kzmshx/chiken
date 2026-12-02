@@ -162,6 +162,30 @@ export const ITEMS: Record<string, Cmd> = {
   },
   'action set': setCmd('action', ['chiken action set A012 status doing', 'chiken action set A012 sp 2', 'chiken action set A012 approach AP01']),
   'action rename': renameCmd('action'),
+  'action promote': writeCmd({
+    usage: '<action> [--name <new name of the action>]',
+    about: 'Turn an action into an approach so that it can be split into PBIs (ADR-0029). The new approach takes over the name, the "why" section, the basis, the problems and the groups. The action keeps its ID, status, links and records and becomes the first PBI under the approach; --name renames it (an owner-named action needs --force). Add the other PBIs with action add --approach. Only an action directly under a problem can be promoted',
+    flags: ['name'],
+    max: 1,
+    examples: ['chiken action promote A024 --name "Decide the rules for routing DDL"'],
+    write: (a) => {
+      const id = a.arg(0, 'action');
+      const name = a.flag('name');
+      return { op: (tx, v) => ops.promote(tx, v, ofKind(v, id, 'action'), name, a.has('force')), human: (r) => `promoted: ${r.approach} ${r.approachFile}; ${r.id} is now under it (${r.file})${r.relinked.length ? ` (relinked: ${r.relinked.join(', ')})` : ''}` };
+    },
+  }),
+  'action fold': writeCmd({
+    usage: '<action> --into <action>',
+    about: 'Fold an action into the steps of another one and delete it (ADR-0029). Its body goes to the end of the "steps" section of the other action (created if missing) under a sub-heading with its name; its basis and needs move over; what points at it (other actions\' needs, record notes, wiki links) is moved to the other action. An owner\'s action (origin: self) needs --force',
+    flags: ['into'],
+    max: 1,
+    examples: ['chiken action fold A010 --into A007'],
+    write: (a) => {
+      const id = a.arg(0, 'action');
+      const into = a.need('into', 'action to fold into');
+      return { op: (tx, v) => ops.fold(tx, v, ofKind(v, id, 'action'), ofKind(v, into, 'action'), a.has('force')), human: (r) => `folded: ${r.id} → ${r.into}${r.touched.length > 1 ? ` (updated: ${r.touched.slice(1).join(' ')})` : ''}${r.relinked.length ? ` (relinked: ${r.relinked.join(', ')})` : ''}` };
+    },
+  }),
   'action rm': rmCmd('action'),
 
   'source add': writeCmd({
