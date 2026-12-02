@@ -36,7 +36,7 @@ A data folder holds up to five levels: goal → problem → approach → action 
 - **Action** (`A001`): a unit the user can start, one PBI of 1, 2 or 3 SP (about 4, 8 or 16 hours). Split anything larger. Steps are the "steps" section of its body
 - Every item has one main parent: an action has one of `problem`, `approach` or `goal` (a `keep` goal only, for work with no problem that comes from outside, such as a renewal), an approach has a `problem`, a problem's first goal is its main goal. Other parents are "also" links. SP and hours add up along the main parents only. If unsure which parent is main, ask where the user wants to count the SP of that milestone
 - When the user decides what to start under a goal, size its actions with `chiken agents size` (split large actions through an approach with `chiken action promote`, fold small ones with `chiken action fold`)
-- Sizes and milestones: `chiken action set <action> sp 2`, `chiken action set <action> milestone 2027Q1` (milestones are listed in `chiken.yaml`), `chiken goal set <goal> budget 2027Q1:12`. `chiken goal ls --milestone 2027Q1` compares the SP with the budget
+- Sizes and milestones: `chiken action set <action> sp 2`, `chiken action set <action> milestone 2027Q1` (add milestones with `chiken milestone add --id 2027Q1 --start 2027-01-01 --end 2027-03-31`; `chiken milestone ls` shows each one's SP and the goals' budgets), `chiken goal set <goal> budget 2027Q1:12`. `chiken goal ls --milestone 2027Q1` compares the SP with the budget
 
 ## Changing data
 

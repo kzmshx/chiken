@@ -4,7 +4,7 @@ import { fieldHelp, isList, listFields, SETTABLE } from '../../../schema/files';
 import { ops } from '../../root/ops';
 import { list, usage, type Args } from '../args';
 import { currentList, ofKind, originOf, relOf, writeCmd, type Cmd, type Kind } from '../command';
-import { buildTree, problemOfAction } from '../../../schema/tree';
+import { buildTree, currentMilestone, problemOfAction } from '../../../schema/tree';
 
 const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
@@ -28,7 +28,11 @@ const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCm
         const next = mode === 'add' ? [...cur, ...list(value).filter((x) => !cur.includes(x))] : mode === 'remove' ? cur.filter((x) => !list(value).includes(x)) : asList ? list(value) : value;
         return ops.set(tx, v, id, field, next);
       },
-      human: (r) => `${id}.${field} = ${(Array.isArray(r.value) ? r.value.join(',') : r.value) || '(removed)'}`,
+      human: (r) => {
+        const x = r.value;
+        const shown = Array.isArray(x) ? x.join(',') : x && typeof x === 'object' ? Object.entries(x).map(([k, n]) => `${k}:${n}`).join(',') : x === undefined || x === '' ? '' : String(x);
+        return `${id}.${field} = ${shown || '(removed)'}`;
+      },
     };
   },
 });
@@ -290,6 +294,53 @@ export const ITEMS: Record<string, Cmd> = {
       c.out(['# collection  kind  sources  name', ...xs.map((x) => `${x.id.padEnd(16)} ${x.kind.padEnd(8)} ${String(x.sources).padStart(3)}  ${x.name}`)].join('\n'), xs);
     },
   },
+  'milestone add': writeCmd({
+    usage: '--id <ID> --start <YYYY-MM-DD> --end <YYYY-MM-DD>',
+    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. Put actions into it with action set <action> milestone <ID>, and give goals a budget for it with goal set <goal> budget <ID>:<SP>',
+    flags: ['id', 'start', 'end'],
+    examples: ['chiken milestone add --id 2027Q1 --start 2027-01-01 --end 2027-03-31'],
+    write: (a) => {
+      const x = { id: a.need('id', 'ID of letters, digits and hyphens, e.g. 2027Q1'), start: a.need('start', 'YYYY-MM-DD'), end: a.need('end', 'YYYY-MM-DD') };
+      return { op: (tx, v) => ops.addMilestone(tx, v, x), human: (r) => `added: ${r.id} ${r.start}..${r.end}` };
+    },
+  }),
+  'milestone ls': {
+    usage: '',
+    about: 'List milestones by start date: the period, whether it is the current one (today is in it, or else the next to start), the actions in it with their SP and hours, and each goal\'s budget against the SP of its actions in it',
+    run: (_a, c) => {
+      const m = c.v().map;
+      const t = buildTree(m);
+      const cur = currentMilestone(m.milestones, new Date().toISOString().slice(0, 10));
+      const xs = [...m.milestones].sort((a, b) => a.start.localeCompare(b.start)).map((ms) => {
+        const acts = m.actions.filter((a) => a.milestone === ms.id);
+        const goals = m.goals.filter((g) => g.budget?.[ms.id] !== undefined || t.spOf(g.id, ms.id) > 0).map((g) => ({ id: g.id, name: g.name, budget: g.budget?.[ms.id] ?? null, sp: t.spOf(g.id, ms.id) }));
+        return { ...ms, current: ms.id === cur?.id, actions: acts.map((a) => a.id), sp: acts.reduce((n, a) => n + (a.sp ?? 0), 0), hours: acts.reduce((n, a) => n + (a.hours ?? 0), 0), goals };
+      });
+      c.out(['# ID  period  actions  SP  hours  goals (SP/budget)', ...xs.map((x) => `${x.id}${x.current ? '*' : ' '} ${x.start}..${x.end}  ${x.actions.length}  ${x.sp}  ${x.hours}  ${x.goals.map((g) => `${g.id} ${g.sp}/${g.budget ?? '-'}`).join('  ') || '-'}`), ...(cur ? ['(* is the current milestone)'] : [])].join('\n'), xs);
+    },
+  },
+  'milestone set': writeCmd({
+    usage: '<ID> start|end <YYYY-MM-DD>',
+    about: 'Change the start or end of a milestone',
+    max: 3,
+    examples: ['chiken milestone set 2027Q1 end 2027-03-31'],
+    write: (a) => {
+      const id = a.arg(0, 'milestone');
+      const field = a.arg(1, 'start|end');
+      const value = a.arg(2, 'YYYY-MM-DD');
+      return { op: (tx, v) => ops.setMilestone(tx, v, id, field, value), human: (r) => `${r.id}.${r.field} = ${r.value}` };
+    },
+  }),
+  'milestone rm': writeCmd({
+    usage: '<ID>',
+    about: 'Remove a milestone. Stops while an action is in it or a goal has a budget for it',
+    max: 1,
+    write: (a) => {
+      const id = a.arg(0, 'milestone');
+      return { op: (tx, v) => ops.rmMilestone(tx, v, id), human: (r) => `removed: ${r.id}` };
+    },
+  }),
+
   'area add': writeCmd({
     usage: '--id <lowercase> --name … --sum … [--context <context>]',
     about: 'Add an area at the end of areas in areas.md (the order sets the order and colors on screen)',

@@ -17,7 +17,7 @@ List the actions under the goal with `chiken action ls --goal <goal> --json` (an
 - **fold**: it is smaller than 1 SP and its result is not evidence for anything else. Propose the action whose steps it goes into
 - **goal**: it is as large as a direction of work, not a way. Propose leaving it out of this goal's PBIs and discussing it as a goal of its own
 
-Also propose the milestone of each PBI (`milestones` in `chiken.yaml`), and compare the sum of SP with the goal's budget for that milestone (`chiken goal ls --milestone <milestone>`).
+Also propose the milestone of each PBI (`chiken milestone ls`; if the quarter is missing, ask the user for its dates and add it with `chiken milestone add`), and compare the sum of SP with the goal's budget for that milestone (`chiken goal ls --milestone <milestone>`).
 
 ## 2. Apply only what the user takes
 

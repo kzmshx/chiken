@@ -298,7 +298,7 @@ rules:                           # 名前を付けた書き換えの規則（ADR
     lead: …                      # ホームの説明の差し替え（任意）
     areaSum: {arch: …}           # 領域の説明の差し替え（任意）
     priorityText: [ … ]          # 「どこから手を付けるか」の文の差し替え（任意）
-milestones:                      # アクションが入る期間（任意。ADR-0029）。ID と始まり・終わりの日
+milestones:                      # アクションが入る期間（任意。ADR-0029）。ID と始まり・終わりの日。chiken milestone add・set・rm で直す
   - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}
 sections:                        # 本文の見出しの言葉（任意。ADR-0013・ADR-0027）。書かなかった項目は lang の既定
   goal:                          # Goal: state（目指す姿）・unknown（まだ分からないこと）
@@ -360,6 +360,7 @@ exports:
 | `goal add --name … --kind improve\|keep --origin self\|ai [--state …] [--unknown …]` | Goal を足す。本文の「目指す姿」「まだ分からないこと」を書く |
 | `approach add --name … --problem … --origin self\|ai [--basis …] [--also …] [--why …]` | アプローチを足す。本文の「効きそうな理由」を書く |
 | `action add --name … (--problem … \| --approach … \| --goal …) --kind … --origin self\|ai [--sp …] [--milestone …] [--basis …] [--also …] [--verify …] [--until …] [--why …]` | アクションを足す。主の親は 1 つ。本文の「確かめること」「終わりの条件」と、課題の直下なら「効きそうな理由」を書く |
+| `milestone add --id … --start … --end …`・`milestone set <ID> start\|end <日付>`・`milestone rm <ID>`・`milestone ls` | `chiken.yaml` の `milestones` を、コメントと書き方を残して直す。ID の形・日付・始まりと終わりの順・重なりは書く前に止め、アクションか Goal の工数が使っているものは消さない。`ls` は始まりの順に、期間・今のマイルストーンか・入っているアクションの数と SP と使った時間の和・Goal ごとの SP の和と工数を並べる |
 | `goal ls [--status …] [--milestone …]`・`approach ls [--problem …]` | Goal とアプローチの一覧。SP は主の親の木で足した和。`--milestone` はそのマイルストーンのアクションだけを足し、`budget` と並べる。アプローチの状態は下のアクションから決めたもの |
 | `problem ls [--area …] [--status …] [--goal …]`・`action ls [--problem …] [--approach …] [--goal …] [--milestone …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--problem …] [--source …]`・`collection ls`・`area ls` | 一覧 |
 | `goal set`・`problem set`・`approach set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。アクションの `problem`・`approach`・`goal` は主の親なので、1 つを書くとほかの 2 つを外す。`sp`・`hours` は数、Goal の `budget` は `2027Q1:12,2027Q2:8` の形で渡す。変えられる項目と値は `chiken <名詞> set --help` が出す（ファイルの定義 `schema/files.ts` の `SETTABLE` から作る）。値は書く前にファイルの定義で確かめる。並びの項目（`also`・`basis`・`groups`）はカンマ区切りで、値で置き換える。`--add` は今の値に足し、`--remove` は今の値から外す。値を空にすると外す |
