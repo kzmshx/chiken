@@ -3,6 +3,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Payload } from '../schema/types';
+import { L } from './model/i18n';
 
 export interface Edit {
   run: (argv: string[]) => Promise<boolean>; // CLI と同じ引数の並び（chiken を除く）。サーバーが CLI の命令の表で流す
@@ -41,21 +42,21 @@ export function EditRoot({ children }: { children: (p: Payload) => ReactNode }) 
       const r = await fetch('/api/op', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ argv }) });
       const body = await r.json() as { ok?: boolean; error?: string; errors?: string[] };
       if (!r.ok || !body.ok) {
-        setMessage({ ok: false, text: body.error ?? `点検で止まったので戻した: ${(body.errors ?? []).join(' / ')}` });
+        setMessage({ ok: false, text: body.error ?? L.edit.rolledBack((body.errors ?? []).join(' / ')) });
         return false;
       }
-      setMessage({ ok: true, text: '書き戻した' });
+      setMessage({ ok: true, text: L.edit.written });
       await load();
       return true;
     } catch (e) {
-      setMessage({ ok: false, text: `サーバーに届かない: ${(e as Error).message}` });
+      setMessage({ ok: false, text: L.edit.unreachable((e as Error).message) });
       return false;
     } finally {
       setBusy(false);
     }
   }, [load]);
-  if (failed) return <p className="p-8 text-ink2">データを読めなかった（{failed}）。chiken serve が動いているか確かめて、開き直す。</p>;
-  if (!p) return <p className="p-8 text-ink2">読み込んでいる…</p>;
+  if (failed) return <p className="p-8 text-ink2">{L.edit.loadFailed(failed)}</p>;
+  if (!p) return <p className="p-8 text-ink2">{L.edit.loading}</p>;
   const info = p.edit;
   const value: Edit | null = info ? {
     run, busy, message, clear: () => setMessage(null),

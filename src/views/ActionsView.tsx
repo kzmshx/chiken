@@ -8,11 +8,12 @@ import { ActionRow } from '../components/ActionRow';
 import { ViewBar } from '../components/ViewBar';
 import { type PRef } from '../model/map';
 import { AiMark, Badge, CodePill, cx, Dot, FoldButton, FoldHead, ICON, Segmented, StatusBadge } from '../components/ui';
-import { ACTION_KIND, ACTION_STATUS, closed, type ActionStatus } from '../model/source';
+import { ACTION_STATUS, closed } from '../model/source';
+import { L } from '../model/i18n';
 import type { Action } from '../../schema/types';
 
-// 表の列。見出しの行と各行で同じ幅にそろえる
-const COLS = 'grid grid-cols-[40px_64px_minmax(0,1fr)_32px_32px] items-start gap-x-3';
+// 表の列。見出しの行と各行で同じ幅にそろえる。英語は見出しの語が長いので、詳細と知見の列を広げる
+const cols = () => (L.lang === 'en' ? 'grid grid-cols-[40px_64px_minmax(0,1fr)_48px_56px] items-start gap-x-3' : 'grid grid-cols-[40px_64px_minmax(0,1fr)_32px_32px] items-start gap-x-3');
 
 // 領域 > 主な課題 > アクション の並び。絞り込みで空になった領域と課題は出さない
 function useGroups() {
@@ -38,7 +39,7 @@ function Bar({ all, extra, fold = true }: { all: Action[]; extra?: React.ReactNo
       count={<Counts list={all} />}
       onFold={fold ? () => { setFolded('a:', []); setFolded('p:', m.order.map((r) => `p:${r.p.id}`)); } : undefined}
       onOpen={fold ? () => { setFolded('a:', []); setFolded('p:', []); } : undefined}
-      foldLabel="課題ごとにすべて畳む"
+      foldLabel={L.fold.byProblem}
       extra={extra}
     />
   );
@@ -50,7 +51,7 @@ const BY_KEY = 'chiken.actionBoardBy';
 const readBy = (): BoardBy => { try { return localStorage.getItem(BY_KEY) === 'status' ? 'status' : 'problem'; } catch { return 'problem'; } };
 
 function Empty() {
-  return <p className="rounded-xl border border-dashed border-axis p-6 text-center text-ink2">この絞り込みに当てはまるアクションはない。上の絞り込みを戻すと出る。</p>;
+  return <p className="rounded-xl border border-dashed border-axis p-6 text-center text-ink2">{L.actions.empty}</p>;
 }
 
 function ProblemHead({ r, list, open }: { r: PRef; list: Action[]; open: boolean }) {
@@ -111,9 +112,9 @@ export function ActionBoardView() {
   useReveal();
   const all = groups.flatMap((g) => g.actions);
   const switcher = (
-    <Segmented<BoardBy> label="ボードの分け方" value={by} onChange={setBy} options={[
-      { v: 'problem', label: '課題ごと', icon: <LayoutGrid {...ICON} />, title: '領域と主な課題ごとにまとめる' },
-      { v: 'status', label: '状態ごと', icon: <Columns3 {...ICON} />, title: '候補・進行中・済み・やめた の列に分ける' },
+    <Segmented<BoardBy> label={L.actions.boardBy} value={by} onChange={setBy} options={[
+      { v: 'problem', label: L.actions.byProblem, icon: <LayoutGrid {...ICON} />, title: L.actions.byProblemTitle },
+      { v: 'status', label: L.actions.byStatus, icon: <Columns3 {...ICON} />, title: L.actions.byStatusTitle },
     ]} />
   );
   if (by === 'status') return <StatusBoard all={all} bar={<Bar all={all} extra={switcher} fold={false} />} />;
@@ -153,7 +154,7 @@ export function ActionBoardView() {
 // 状態ごとの列。列の中は領域と課題の並び（useGroups の順）のまま。絞り込みで外した状態の列は出さない
 function StatusBoard({ all, bar }: { all: Action[]; bar: React.ReactNode }) {
   const { astatus } = useStore();
-  const cols = (Object.keys(ACTION_STATUS) as ActionStatus[]).filter((s) => astatus.has(s));
+  const cols = ACTION_STATUS.filter((s) => astatus.has(s));
   return (
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-4">
       <div className="mx-auto grid max-w-[1440px] gap-6">
@@ -163,12 +164,12 @@ function StatusBoard({ all, bar }: { all: Action[]; bar: React.ReactNode }) {
           {cols.map((s) => {
             const list = all.filter((a) => a.status === s);
             return (
-              <section key={s} aria-label={ACTION_STATUS[s]} className="grid gap-3">
+              <section key={s} aria-label={L.actionStatus[s]} className="grid gap-3">
                 <h3 className="flex items-center gap-2 border-b border-hair pb-2 text-[14px] font-bold">
-                  {ACTION_STATUS[s]}
-                  <span className="text-[12px] font-normal tabular-nums text-ink2">{list.length} 件</span>
+                  {L.actionStatus[s]}
+                  <span className="text-[12px] font-normal tabular-nums text-ink2">{L.fmt.count(list.length)}</span>
                 </h3>
-                {list.length ? list.map((a) => <ActionRow key={a.id} a={a} />) : <p className="text-[12px] text-ink2">ない。</p>}
+                {list.length ? list.map((a) => <ActionRow key={a.id} a={a} />) : <p className="text-[12px] text-ink2">{L.common.none}</p>}
               </section>
             );
           })}
@@ -182,7 +183,7 @@ function Counts({ list }: { list: Action[] }) {
   const nd = list.filter((a) => a.doc).length;
   return (
     <span className="shrink-0 whitespace-nowrap text-[12px] font-normal tabular-nums text-ink2">
-      {list.length} 件{nd > 0 && `・詳細あり ${nd}`}
+      {L.fmt.count(list.length)}{nd > 0 && `${L.fmt.sep}${L.count.docs(nd)}`}
     </span>
   );
 }
@@ -191,8 +192,8 @@ function ActionTable({ list }: { list: Action[] }) {
   const { sel, select } = useStore();
   return (
     <div className="ml-10 mt-2 overflow-hidden rounded-xl border border-hair bg-surface">
-      <div className={cx(COLS, 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
-        <span>ID</span><span>種類</span><span>アクション</span><span className="text-center" title="詳細の有無">詳細</span><span className="text-right" title="根拠の知見の数">知見</span>
+      <div className={cx(cols(), 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
+        <span>ID</span><span>{L.actions.kind}</span><span>{L.noun.actions}</span><span className="text-center" title={L.doc.has}>{L.doc.short}</span><span className="text-right" title={L.action.basisCount}>{L.noun.insights}</span>
       </div>
       {list.map((a) => {
         const active = sel.k === 'action' && sel.id === a.id;
@@ -203,14 +204,14 @@ function ActionTable({ list }: { list: Action[] }) {
             type="button"
             aria-pressed={active}
             onClick={() => select({ k: 'action', id: a.id })}
-            className={cx(COLS, 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken', closed(a.status) && !active && 'opacity-60')}
+            className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken', closed(a.status) && !active && 'opacity-60')}
           >
             <span className="flex h-[22px] items-center text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
-            <span className="flex h-[22px] items-center"><Badge strong={a.kind === 'change'}>{ACTION_KIND[a.kind]}</Badge></span>
+            <span className="flex h-[22px] items-center"><Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge></span>
             <span className={cx('min-w-0 text-[14px] leading-[22px]', active && 'font-semibold')}>
               {a.name}{a.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}{a.status !== 'idea' && <span className="ml-1.5 inline-block align-[-1px]"><StatusBadge status={a.status} /></span>}
             </span>
-            <span className="flex h-[22px] items-center justify-center">{a.doc && <FileText size={16} strokeWidth={2} aria-label="詳細あり" />}</span>
+            <span className="flex h-[22px] items-center justify-center">{a.doc && <FileText size={16} strokeWidth={2} aria-label={L.doc.yes} />}</span>
             <span className="flex h-[22px] items-center justify-end text-[12px] tabular-nums text-ink2">{a.basis?.length ?? 0}</span>
           </button>
         );

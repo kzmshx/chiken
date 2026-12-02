@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Check, ChevronDown, ChevronRight, CircleCheck, CircleDot, CirclePause, CircleSlash, Search, Sparkles, X } from 'lucide-react';
 import { col } from '../model/color';
-import { ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../model/source';
+import { L } from '../model/i18n';
 
 export const ICON = { size: 15, strokeWidth: 2 } as const;
 
@@ -49,12 +49,13 @@ export function Segmented<T extends string>({
   );
 }
 
-export function ToggleChip({ on, label, noun = '', count, onClick, icon }: { on: boolean; label: string; noun?: string; count: number; onClick: () => void; icon?: ReactNode }) {
+// what は、ツールチップで何を出しているかを言う語（「自分が感じている課題」など）。なければ label
+export function ToggleChip({ on, label, what = label, count, onClick, icon }: { on: boolean; label: string; what?: string; count: number; onClick: () => void; icon?: ReactNode }) {
   return (
     <button
       type="button"
       aria-pressed={on}
-      title={`${label}${noun}を${on ? '表示している。押すと隠す（最後の 1 つは外せない）' : '隠している。押すと戻す'}`}
+      title={on ? L.filter.shown(what) : L.filter.hidden(what)}
       onClick={onClick}
       className={cx(
         'inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[10px] border pl-1.5 pr-2.5 text-[12px] transition-colors',
@@ -87,7 +88,7 @@ export function CodePill({ code, ci, className }: { code?: string; ci: number; c
 const STATUS_ICON: Record<string, typeof CircleCheck> = { doing: CircleDot, done: CircleCheck, dropped: CircleSlash, resolved: CircleCheck, parked: CirclePause };
 export function StatusBadge({ status }: { status: string }) {
   const Icon = STATUS_ICON[status];
-  const label = (ACTION_STATUS as Record<string, string>)[status] ?? (PROBLEM_STATUS as Record<string, string>)[status];
+  const label = (L.actionStatus as Record<string, string>)[status] ?? (L.problemStatus as Record<string, string>)[status];
   if (!Icon || !label) return null;
   return (
     <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-[12px] leading-5', status === 'doing' ? 'border-ink text-ink' : 'border-axis text-ink2')}>
@@ -112,17 +113,16 @@ export function Badge({ children, strong, dashed }: { children: ReactNode; stron
 
 // AI の提案の目印。一覧では文字の代わりにこのアイコンだけを出し、名前はツールチップで読ませる。
 // withLabel は詳細の欄のように場所があるところで、文字も並べる
-export const AI_LABEL = ORIGIN.ai;
 export function AiMark({ withLabel, className }: { withLabel?: boolean; className?: string }) {
   if (withLabel) {
     return (
       <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-dashed border-axis px-1.5 text-[12px] leading-5 text-ink2', className)}>
-        <Sparkles size={12} strokeWidth={2} aria-hidden="true" />{AI_LABEL}
+        <Sparkles size={12} strokeWidth={2} aria-hidden="true" />{L.origin.ai}
       </span>
     );
   }
   return (
-    <span title={AI_LABEL} aria-label={AI_LABEL} role="img" className={cx('inline-block shrink-0 text-ink2', className)}>
+    <span title={L.origin.ai} aria-label={L.origin.ai} role="img" className={cx('inline-block shrink-0 text-ink2', className)}>
       <Sparkles size={14} strokeWidth={2} aria-hidden="true" />
     </span>
   );
@@ -142,8 +142,8 @@ export function FoldButton({ open, label, onToggle }: { open: boolean; label: st
     <button
       type="button"
       aria-expanded={open}
-      aria-label={`${label}を${open ? '畳む' : '開く'}`}
-      title={open ? '畳む' : '開く'}
+      aria-label={open ? L.fold.foldWhat(label) : L.fold.openWhat(label)}
+      title={open ? L.fold.fold : L.fold.open}
       onClick={onToggle}
       className="grid size-7 shrink-0 place-items-center rounded-lg text-ink2 transition-colors hover:bg-sunken hover:text-ink"
     >
@@ -177,7 +177,7 @@ export function SearchBox({ value, onChange, placeholder, label }: { value: stri
     <label className="flex h-8 min-w-[160px] max-w-[360px] flex-[1_1_200px] items-center gap-2 rounded-lg border border-hair bg-page px-2.5 transition-colors focus-within:border-ink focus-within:bg-surface">
       <Search size={14} className="shrink-0 text-ink2" aria-hidden="true" />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={label} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ink2" />
-      {value && <button type="button" aria-label="消す" onClick={() => onChange('')} className="grid size-5 place-items-center rounded text-ink2 hover:text-ink"><X size={12} /></button>}
+      {value && <button type="button" aria-label={L.filter.clear} onClick={() => onChange('')} className="grid size-5 place-items-center rounded text-ink2 hover:text-ink"><X size={12} /></button>}
     </label>
   );
 }
@@ -211,5 +211,5 @@ export function FilterToggle({ on, onClick, children }: { on: boolean; onClick: 
 }
 
 export function Count({ n, total }: { n: number; total: number }) {
-  return <span className="ml-auto shrink-0 whitespace-nowrap text-[12px] tabular-nums text-ink2">{n === total ? `${total} 件` : `${n} / ${total} 件`}</span>;
+  return <span className="ml-auto shrink-0 whitespace-nowrap text-[12px] tabular-nums text-ink2">{n === total ? L.fmt.count(total) : L.fmt.countOf(n, total)}</span>;
 }

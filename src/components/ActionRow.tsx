@@ -4,7 +4,8 @@ import { FileText, Lightbulb, Link2 } from 'lucide-react';
 import { useStore } from '../state';
 import type { Action } from '../../schema/types';
 import { AiMark, Badge, cx, StatusBadge } from './ui';
-import { ACTION_KIND, closed } from '../model/source';
+import { closed } from '../model/source';
+import { L } from '../model/i18n';
 
 export function ActionRow({ a }: { a: Action }) {
   const { m, sel, select } = useStore();
@@ -25,7 +26,7 @@ export function ActionRow({ a }: { a: Action }) {
     >
       <span className="flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
-        <Badge strong={a.kind === 'change'}>{ACTION_KIND[a.kind]}</Badge>
+        <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
         <StatusBadge status={a.status} />
         {a.origin === 'ai' && <AiMark />}
         {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
@@ -33,8 +34,8 @@ export function ActionRow({ a }: { a: Action }) {
       </span>
       <span className="line-clamp-3 text-[14px] font-semibold leading-[1.6] [word-break:auto-phrase]" title={a.name}>{a.name}</span>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
-        <span className="inline-flex items-center gap-1" title="根拠の知見の数"><Lightbulb size={13} strokeWidth={2} />知見 {a.basis?.length ?? 0}</span>
-        {nl > 0 && <span className="inline-flex items-center gap-1" title="ほかのアクションとのつながりの数"><Link2 size={13} strokeWidth={2} />つながり {nl}</span>}
+        <span className="inline-flex items-center gap-1" title={L.action.basisCount}><Lightbulb size={13} strokeWidth={2} />{L.count.insights(a.basis?.length ?? 0)}</span>
+        {nl > 0 && <span className="inline-flex items-center gap-1" title={L.action.linkCount}><Link2 size={13} strokeWidth={2} />{L.count.links(nl)}</span>}
       </span>
     </button>
   );
@@ -43,8 +44,8 @@ export function ActionRow({ a }: { a: Action }) {
 // 詳細（手順や構成図を書いた Markdown）があるアクションの目印
 export function DocMark() {
   return (
-    <span title="手順や構成図を書いた詳細がある" className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-ink px-1.5 text-[12px] leading-5 text-ink">
-      <FileText size={12} strokeWidth={2} />詳細あり
+    <span title={L.doc.title} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-ink px-1.5 text-[12px] leading-5 text-ink">
+      <FileText size={12} strokeWidth={2} />{L.doc.yes}
     </span>
   );
 }

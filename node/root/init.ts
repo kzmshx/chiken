@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { LAYOUT } from './read';
 import { CURRENT_FORMAT } from './format';
+import { catalogOf, type Lang } from '../../schema/i18n';
 
 // AI の道具がデータフォルダを開いたときに、手順（chiken agents）へ辿れるように置く。Claude Code は CLAUDE.md を読むので、そこから AGENTS.md を読み込ませる
 const AGENTS_LEAD = 'This folder is a chiken data folder. Before reading or writing it, run `chiken agents` and follow the guide it prints.';
@@ -28,13 +29,16 @@ export const hasAgentsLead = (dir: string) => {
   return fs.existsSync(f) && AI_FILES['AGENTS.md'].has.test(fs.readFileSync(f, 'utf8'));
 };
 
-export function initRoot(dir: string, title = 'chiken'): { created: boolean; made: string[]; appended: string[] } {
+// lang はデータフォルダを書く言葉（ADR-0028）。chiken.yaml に書き、雛形の文もその言葉で書く
+export function initRoot(dir: string, title = 'chiken', lang: Lang = 'ja'): { created: boolean; made: string[]; appended: string[] } {
   const created = !fs.existsSync(path.join(dir, LAYOUT.config));
+  const t = catalogOf(lang).init;
   const files: Record<string, string> = {
     [LAYOUT.config]: `format: ${CURRENT_FORMAT}
+lang: ${lang}
 name: chiken
 title: ${title}
-lead: 拾った知見と、向き合っている課題、次にやるアクションをつないだ地図。
+lead: ${t.lead}
 exports:
   - name: all
     title: ${title}
@@ -44,17 +48,17 @@ exports:
     [LAYOUT.areas]: `---
 contexts:
   - id: main
-    name: 自分の仕事
+    name: ${t.context}
 areas:
   - id: general
-    name: 全般
+    name: ${t.area}
     context: main
-    sum: まだ分けていない課題。
+    sum: ${t.areaSum}
 ---
 
-# 領域
+# ${t.areasTitle}
 
-コンテキスト（課題が属する組織やプロジェクト）と、課題を分ける領域を frontmatter に書く。
+${t.areasText}
 `,
     '.gitignore': 'exports/\n.chiken/\n',
     ...Object.fromEntries(Object.entries(AI_FILES).map(([f, a]) => [f, a.text])),

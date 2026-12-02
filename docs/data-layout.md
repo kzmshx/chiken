@@ -51,7 +51,7 @@ chiken が読み書きするデータフォルダ（root）の決まり。語の
 
 ## ファイルの中身
 
-frontmatter には機械が読む項目だけを置き、人が読む文章は本文に置く。本文の決まった見出しは chiken が読む（見出しの言葉は `chiken.yaml` の `sections` で変えられ、読まない `##` 見出しは点検で知らせる）。このページにない項目は点検で警告する。ただし、ノートを書くほかの道具がよく使う項目（`tags`・`aliases`・`summary`・`date`・`created`・`cssclasses`・`publish`）は、読まずにそのまま残し、警告もしない。見せる範囲に関わる項目（`groups`・`include`・`exclude`・`rules`）に似た綴りと、`chiken.yaml` の `exports`・`rules` の中の知らない項目はエラーにする（隠すつもりのものが出てしまうため）。
+frontmatter には機械が読む項目だけを置き、人が読む文章は本文に置く。本文の決まった見出しは chiken が読む（見出しの言葉の既定はデータフォルダの `lang` で決まり、`chiken.yaml` の `sections` で変えられる。読まない `##` 見出しは点検で知らせる）。このページにない項目は点検で警告する。ただし、ノートを書くほかの道具がよく使う項目（`tags`・`aliases`・`summary`・`date`・`created`・`cssclasses`・`publish`）は、読まずにそのまま残し、警告もしない。見せる範囲に関わる項目（`groups`・`include`・`exclude`・`rules`）に似た綴りと、`chiken.yaml` の `exports`・`rules` の中の知らない項目はエラーにする（隠すつもりのものが出てしまうため）。
 
 ### areas.md
 
@@ -104,6 +104,8 @@ updated: 2026-01-10
 ## 自分の見立て（任意）
 ## なぜ課題と見たか（任意）
 ```
+
+本文の見出しは `lang: ja` の既定の言葉である。`lang: en` のデータフォルダでは、課題は `Now`・`Concerns`・`My view`・`Why it is a problem`、アクションは `What to verify`・`Done when`・`Why it may work`・`Steps` が既定になる（[ADR-0028](adr/0028-画面とレポートを翻訳の仕組みに載せ既定を日本語にする.md)）。
 
 ### アクション（actions/）
 
@@ -208,6 +210,7 @@ insights:
 
 ```yaml
 format: 3                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
+lang: ja                         # データフォルダを書く言葉（ja / en。任意で、既定は ja。ADR-0028）。本文の見出しの既定と、エクスポートの画面とレポートの言葉の既定を決める
 name: chiken
 title: 課題から見る知見          # 課題の側のホームの題
 lead: …
@@ -221,7 +224,7 @@ rules:                           # 名前を付けた書き換えの規則（ADR
     lead: …                      # ホームの説明の差し替え（任意）
     areaSum: {arch: …}           # 領域の説明の差し替え（任意）
     priorityText: [ … ]          # 「どこから手を付けるか」の文の差し替え（任意）
-sections:                        # 本文の見出しの言葉（任意。ADR-0013・ADR-0027）。書かなかった項目は日本語の既定
+sections:                        # 本文の見出しの言葉（任意。ADR-0013・ADR-0027）。書かなかった項目は lang の既定
   problem:                       # 課題: now（今の状態）・concern（気にしていること）・own（自分の見立て）・why（なぜ課題と見たか）
     now: 今の状態
   action:                        # アクション: verify（確かめること）・until（終わりの条件）・why（効きそうな理由）・steps（手順。あると本文全体を詳細として出す）
@@ -247,6 +250,7 @@ exports:
     body: false                  # インプットの本文を出すか（既定は出す）。規則があれば言い換えを当て、外す語を含む行を外す（ADR-0021）
     rules: team                  # 当てる規則（任意）
     start: sources               # 先に開く側（sources / problems）。既定は、sources を絞ったら sources
+    lang: en                     # このエクスポートの画面とレポートの言葉（ja / en。任意で、既定は chiken.yaml の lang）。本文の見出しの読み方は変えない
     out: exports/conf-team.html
     release: {name: example-conf, title: …, version: 2026.01.10}   # zip にするとき（レポートと写真を添える）
 ```
@@ -287,7 +291,7 @@ exports:
 | `show <ID> [--insights]`・`search <語>` | 1 件の中身と逆向きを含むつながり、名前と文章からの検索。`--insights` は、課題とインプットの知見を 1 行ずつ（本文は冒頭 60 字）出し、JSON では `insightList` に本文ごと入れる |
 | `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。結果には命令ごとの結果（足した命令なら作った ID）を並べる。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
 | `check` | 点検 |
-| `init [<フォルダ>] [--title …]`・`migrate [--offset +09:00]` | 雛形を作る、形式を移す（下の「形式の版」）。雛形には、AI の道具が手順へ辿れる `AGENTS.md`（`chiken agents` を読め、の 1 行）と、それを読み込む `CLAUDE.md` が入る。前からあるデータフォルダに流すと、雛形のうちないものだけを置き、あるものは書き換えない（`AGENTS.md`・`CLAUDE.md` に導線がなければ末尾に足す） |
+| `init [<フォルダ>] [--title …] [--lang ja\|en]`・`migrate [--offset +09:00]` | 雛形を作る、形式を移す（下の「形式の版」）。`--lang`（既定は `ja`）は、`chiken.yaml` に `lang` を書き、雛形の文（説明・コンテキスト・領域）をその言葉で書く。雛形には、AI の道具が手順へ辿れる `AGENTS.md`（`chiken agents` を読め、の 1 行）と、それを読み込む `CLAUDE.md` が入る。前からあるデータフォルダに流すと、雛形のうちないものだけを置き、あるものは書き換えない（`AGENTS.md`・`CLAUDE.md` に導線がなければ末尾に足す） |
 | `agents [<主題>]` | AI 向けの手順を、この版に合わせて出す（ADR-0023）。主題を省くと全体の決まりと主題の一覧（`init`・`ingest`・`record`・`share`）。入口のスキルがこの版と違えば、入れ直しを知らせる |
 | `skill install`・`skill uninstall --to claude\|agents`・`skill ls` | 入口のスキル（`chiken-init`・`chiken-ingest`・`chiken-cli`）を、AI の道具の置き場所に書く・消す・見る（ADR-0025）。`claude` は `~/.claude/skills/`、`agents` は `~/.agents/skills/`（Codex・GitHub Copilot・Cursor・Gemini CLI など）。`--to` は省けず、カンマ区切りで両方。中身は書く先によらず同じ。印のない同じ名前のスキルがあれば何も書かずに止める（`exists`）。`uninstall` は印のあるものだけを消す。ほかの書く先にも入っていれば知らせる |
 | `build [<エクスポート>]`・`release [<エクスポート>]`・`serve [--edit] [--port 5178] [--export …]` | エクスポート、zip（書き出した HTML と同じフォルダに置く）、編集モード |
@@ -327,7 +331,7 @@ exports:
 
 - ID の重なり・形の誤り、参照の切れ（課題・領域・コンテキスト・知見・アクション、記録の `action`、課題の `found`、インプットの `refs`）
 - 自分を指す `refs` と、同じつながりの重なり
-- 値の誤り（種類・出どころ・書き手・グループの名前・日時の形）
+- 値の誤り（種類・出どころ・書き手・グループの名前・日時の形、`chiken.yaml` とエクスポートの `lang`）
 - 古い形式の版（`chiken migrate` で移すまで書き出さない）
 - `vocab` の誤り（核の値でない `base`、ない `icon`、`id` の重なり）
 - ない規則を指すエクスポート

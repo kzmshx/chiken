@@ -3,8 +3,10 @@
 // 値の細かい決まりは、組み立てた地図の定義（schema/model.ts）で確かめる
 
 import { z } from 'zod';
-import { SECTIONS } from './vocab';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Group, Icon, InsightKind, LinkKind, Medium, NoteType, Origin, ProblemStatus, Taken } from './model';
+import { SECTION_KEYS } from './vocab';
+import { ja } from './i18n/ja';
+import { en } from './i18n/en';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Group, Icon, InsightKind, Lang, LinkKind, Medium, NoteType, Origin, ProblemStatus, Taken } from './model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -33,11 +35,12 @@ export const Export = z.object({
   release: z.object({ name: z.string(), title: z.string(), version: z.string() }).optional(),
   contexts: strs,
   start: z.enum(['sources', 'problems']).optional(),
+  lang: Lang.optional().meta({ description: 'このエクスポートの画面とレポートの言葉（ADR-0028）。既定は chiken.yaml の lang。本文の見出しは変えない' }),
 });
 
-const sectionsOf = (o: Record<string, string>) => z.object(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, z.string().optional().meta({ description: `既定は「${v}」` })])));
-const ProblemSectionsFile = sectionsOf(SECTIONS.problem);
-const ActionSectionsFile = sectionsOf(SECTIONS.action);
+const sectionsOf = <K extends keyof typeof SECTION_KEYS>(kind: K) => z.object(Object.fromEntries(SECTION_KEYS[kind].map((k) => [k, z.string().optional().meta({ description: `既定は「${(ja.sections[kind] as Record<string, string>)[k]}」（lang: en では「${(en.sections[kind] as Record<string, string>)[k]}」）` })])));
+const ProblemSectionsFile = sectionsOf('problem');
+const ActionSectionsFile = sectionsOf('action');
 const SectionsFile = z.object({ problem: ProblemSectionsFile.optional(), action: ActionSectionsFile.optional() })
   .meta({ description: '本文の見出しの言葉（ADR-0013・ADR-0027）。problem は now・concern・own・why、action は verify・until・why・steps（手順。あると本文全体を詳細として出す）' });
 const VocabEntryFile = z.object({ id: z.string(), label: z.string(), icon: Icon.optional(), base: z.string().optional() });
@@ -45,6 +48,7 @@ const VocabFile = z.object({ medium: z.array(VocabEntryFile).optional(), collect
 
 export const ConfigFile = z.object({
   format: z.number().int().optional().meta({ description: 'データフォルダの形式の版（ADR-0019）' }),
+  lang: Lang.optional().meta({ description: 'データフォルダを書く言葉（ADR-0028）。本文の見出しの既定と、エクスポートの画面とレポートの言葉の既定を決める。既定は ja' }),
   name: z.string(),
   title: z.string(),
   lead: z.string(),

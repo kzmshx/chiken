@@ -1,4 +1,3 @@
-import { ACTION_KIND, ACTION_LINK_KIND } from '../model/source';
 // アクションのマップ。「領域ごと」では領域の枠の中に課題の枠を置き、その中にアクションを並べる。
 // 「まとめない」では枠を外し、つながるアクションを左から右へ、つながらないものを行に詰めて並べる。
 // 座標はビルドのときに決めてある（map.flow）。絞り込みで外れたアクションは薄くするだけで、位置は動かさない。
@@ -13,6 +12,7 @@ import { AiMark, Badge, CodePill, cx, Dot } from '../components/ui';
 import { FramedGraph, type GraphEdge } from '../components/graph/FramedGraph';
 import { GraphHelp, Line } from '../components/graph/GraphHelp';
 import type { Action } from '../../schema/types';
+import { L } from '../model/i18n';
 
 export function ActionMapView() {
   const { m, sel, select, hover, setHover, keepAction, visible, grouped, setGrouped } = useStore();
@@ -32,7 +32,7 @@ export function ActionMapView() {
     .filter((l) => keep(m.actionById.get(l.from)) && keep(m.actionById.get(l.to)))
     .map((l) => {
       const cross = m.actionById.get(l.from)!.problem !== m.actionById.get(l.to)!.problem;
-      return { from: l.from, to: l.to, kind: l.kind, title: `${l.from} → ${l.to}（${ACTION_LINK_KIND[l.kind]}${cross ? '、課題をまたぐ' : ''}）: ${l.reason}` };
+      return { from: l.from, to: l.to, kind: l.kind, title: L.graph.actionEdge(l.from, l.to, L.actionLinkKind[l.kind], cross, l.reason) };
     });
   const areaCi = new Map(m.d.areas.map((a, i) => [a.id, i]));
 
@@ -82,9 +82,9 @@ export function ActionMapView() {
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
-          <Badge strong={a.kind === 'change'}>{ACTION_KIND[a.kind]}</Badge>
+          <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
           {a.origin === 'ai' && <AiMark />}
-          {a.doc && <span title="詳細あり" aria-label="詳細あり" className="text-ink2"><FileText size={14} strokeWidth={2} /></span>}
+          {a.doc && <span title={L.doc.yes} aria-label={L.doc.yes} className="text-ink2"><FileText size={14} strokeWidth={2} /></span>}
           {!grouped.actions && <span className="ml-auto" title={`${r.p.id} ${r.p.name}`}><CodePill code={r.p.id} ci={r.ci} /></span>}
         </span>
         <span className="line-clamp-3 text-[14px] leading-[1.5] [word-break:auto-phrase]" title={a.name}>{a.name}</span>
@@ -105,11 +105,9 @@ export function ActionMapView() {
       group={{ on: grouped.actions, toggle: () => setGrouped('actions', !grouped.actions) }}
       help={(
         <GraphHelp
-          lines={<><Line label="前に要る（矢印の元を先にやる）" /><Line label="課題をまたいで前に要る" thick /><Line label="どちらか" dash="1 5" arrow={false} /></>}
-          text={grouped.actions
-            ? '領域の枠の中に課題の枠、その中にアクションを置いている。課題の中のつながりは左から右へ並べ、課題をまたぐつながりは枠を越える線で引く。'
-            : '枠を外し、つながるアクションを左から右へ、つながらないものを下に詰めて並べている。右上の ID は主な課題。'}
-          focus="アクションを押すかポインターを重ねると、前に要るものと後に続くものを、間接のものまで含めて強調する。"
+          lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.actionLinkKind.alt} dash="1 5" arrow={false} /></>}
+          text={grouped.actions ? L.graph.actionsGrouped : L.graph.actionsFlat}
+          focus={L.graph.actionsFocus}
         />
       )}
     />

@@ -66,3 +66,35 @@ test('release は配る zip を作り、中身を <名前>-site/ の下に置く
   assert.ok(names.includes('example-conf-site/index.html'), names.join(', '));
   assert.ok(names.every((f) => f.startsWith('example-conf-site/') && !f.includes('\\') && !f.endsWith('release.json')));
 });
+
+test('lang: en のエクスポートは、画面のデータとレポートを英語で書く。ほかのエクスポートは日本語のまま', (t) => {
+  const { root, cli } = runner(fixture(t));
+  const yml = path.join(root, 'chiken.yaml');
+  fs.appendFileSync(yml, '  - name: conf-en\n    title: Example Conf\n    sources: [conf]\n    problems: all\n    lang: en\n    out: exports/conf-en.html\n    release: {name: conf-en, title: Example Conf, version: 2026.01.10}\n');
+  const b = cli('build');
+  assert.ok(b.ok, b.out);
+  const payloadOf = (html: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(html)![1]);
+  const en = fs.readFileSync(path.join(root, 'exports', 'conf-en.html'), 'utf8');
+  const p = payloadOf(en);
+  assert.match(en, /<html lang="en">/);
+  assert.equal(p.lang, 'en');
+  // 決まった言葉（側の名前・核の値の表示名・まとまりの種別）は英語、使う人が書いたもの（まとまりの名前・領域の名前）はそのまま
+  assert.equal(p.sides.problems, 'Problems in Acme');
+  assert.equal(p.collections[0].kindLabel, 'Conference');
+  assert.equal(p.collections[0].name, 'Example Conf');
+  assert.equal(p.map.vocab.medium.find((e: { id: string }) => e.id === 'talk').label, 'Talk');
+  assert.ok(p.map.areas.some((a: { name: string }) => a.name === 'アーキテクチャ'));
+  const report = fs.readFileSync(path.join(root, '.chiken', 'release', 'conf-en', 'report.md'), 'utf8');
+  assert.match(report, /^## How to read this report$/m);
+  assert.match(report, /^- Company and speaker: /m);
+  assert.doesNotMatch(report, /このレポートの読み方|会社・登壇者/);
+  // lang を書いていないエクスポートは、データフォルダの既定（日本語）
+  const ja = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
+  assert.match(ja, /<html lang="ja">/);
+  assert.equal(payloadOf(ja).lang, 'ja');
+  assert.equal(payloadOf(ja).sides.sources, 'ライブラリ');
+  assert.match(fs.readFileSync(path.join(root, '.chiken', 'release', 'conf-team', 'report.md'), 'utf8'), /^## このレポートの読み方$/m);
+  // 知らない言葉は点検で止める
+  fs.writeFileSync(yml, fs.readFileSync(yml, 'utf8').replace('    lang: en\n', '    lang: fr\n'));
+  assert.match(cli('check').out, /lang has a wrong value: fr/);
+});
