@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/kzmshx/chiken/compare/v0.13.1...v0.14.0) (2026-12-02)
+
+
+### Features
+
+* weigh problems for priority from links and mark strategy sources (format 6) ([#94](https://github.com/kzmshx/chiken/issues/94)) ([e900cf5](https://github.com/kzmshx/chiken/commit/e900cf50dd6703b138be56396eb1140dacb32481))
+
 ## [0.13.1](https://github.com/kzmshx/chiken/compare/v0.13.0...v0.13.1) (2026-12-02)
 
 
