@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.6.0](https://github.com/kzmshx/chiken/compare/v0.5.0...v0.6.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* name data fields with the English canonical words (format 3) ([#68](https://github.com/kzmshx/chiken/issues/68))
+* the 0.1 command aliases are removed (ADR-0017 amended).
+
+### Features
+
+* name data fields with the English canonical words (format 3) ([#68](https://github.com/kzmshx/chiken/issues/68)) ([86856b8](https://github.com/kzmshx/chiken/commit/86856b820811e86751390fc620c018fe51be29bb))
+
+
+### Refactoring
+
+* drop the 0.1 command aliases and legacy-key handling ([#55](https://github.com/kzmshx/chiken/issues/55)) ([eea69d9](https://github.com/kzmshx/chiken/commit/eea69d9bf67a790066cfeb2f9e533b5d1363bc61))
+* lay out the flat problem map with ELK at build time like the others ([#63](https://github.com/kzmshx/chiken/issues/63)) ([15319a1](https://github.com/kzmshx/chiken/commit/15319a1dcce62c34b7856b6413a291719687fa4c))
+* name sources and areas after the CLI nouns inside the code ([#67](https://github.com/kzmshx/chiken/issues/67)) ([9528acf](https://github.com/kzmshx/chiken/commit/9528acf95349245045f4afde5a1491af8ae64557))
+* narrow an export in one pass and check forbidden words in one place ([#64](https://github.com/kzmshx/chiken/issues/64)) ([efb1552](https://github.com/kzmshx/chiken/commit/efb15522e5a8eeadf23438620f51c8e00afb20b8))
+* read and write note frontmatter in one place (md.ts) ([#57](https://github.com/kzmshx/chiken/issues/57)) ([6bcd964](https://github.com/kzmshx/chiken/commit/6bcd9642930a74169213f3d5a5e322e006a15a5b))
+* run CLI, apply and edit mode through one command table, in English ([#61](https://github.com/kzmshx/chiken/issues/61)) ([56cc2b0](https://github.com/kzmshx/chiken/commit/56cc2b0730aacc29af0a9881c5ab5dc0d7d4824e))
+* share types, display labels and vocabulary helpers through schema/ ([#59](https://github.com/kzmshx/chiken/issues/59)) ([f8b683b](https://github.com/kzmshx/chiken/commit/f8b683b4a5dafc1ef115c92e1c07c3ae05e109ca))
+* take config types, settable fields and value checks from the file schema ([#58](https://github.com/kzmshx/chiken/issues/58)) ([b8a0789](https://github.com/kzmshx/chiken/commit/b8a0789153cec79037a1462c67b0055c5e68fd10))
+* write data and export messages in English ([#62](https://github.com/kzmshx/chiken/issues/62)) ([b69c107](https://github.com/kzmshx/chiken/commit/b69c107b0fac47716544ff71de8a411ae49b095f))
+
+
+### Documentation
+
+* write the AI guides and entry skills in English ([#60](https://github.com/kzmshx/chiken/issues/60)) ([1f2cf82](https://github.com/kzmshx/chiken/commit/1f2cf82ef725f1e988685c7e916174a18792869c))
+
 ## [0.5.0](https://github.com/kzmshx/chiken/compare/v0.4.0...v0.5.0) (2026-12-01)
 
 
