@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/kzmshx/chiken/compare/v0.6.0...v0.7.0) (2026-12-02)
+
+
+### Features
+
+* localize the screen and the report with ja and en catalogs ([#70](https://github.com/kzmshx/chiken/issues/70)) ([0d63f64](https://github.com/kzmshx/chiken/commit/0d63f64ce28595065578b6ee95d404e777dea2fd))
+
 ## [0.6.0](https://github.com/kzmshx/chiken/compare/v0.5.0...v0.6.0) (2026-12-02)
 
 
