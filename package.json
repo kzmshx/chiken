@@ -1,6 +1,6 @@
 {
   "name": "@kzmshx/chiken",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "license": "MIT",
   "description": "Build a map from a folder of Markdown notes: what you learned, the problems you face, and the next actions you can start, each traceable to its evidence.",
   "keywords": [

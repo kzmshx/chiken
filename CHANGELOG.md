@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.0](https://github.com/kzmshx/chiken/compare/v0.10.0...v0.11.0) (2026-12-02)
+
+
+### Features
+
+* draft feedback on chiken as an issue and file it only after a check (ADR-0030) ([#86](https://github.com/kzmshx/chiken/issues/86)) ([b53090a](https://github.com/kzmshx/chiken/commit/b53090aa8bfb294813a39e717aa057688ebaf05d))
+
+
+### Documentation
+
+* describe the package in English to match the README ([#85](https://github.com/kzmshx/chiken/issues/85)) ([39c314f](https://github.com/kzmshx/chiken/commit/39c314fbe82fe817162e9a1dd0d8ad1b52837293))
+* rewrite the README in English with a logo, quick start and philosophy ([#83](https://github.com/kzmshx/chiken/issues/83)) ([56b4b6d](https://github.com/kzmshx/chiken/commit/56b4b6d6f246b5ca0d4645d3ea75652192733909))
+
 ## [0.10.0](https://github.com/kzmshx/chiken/compare/v0.9.0...v0.10.0) (2026-12-02)
 
 
