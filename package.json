@@ -1,6 +1,6 @@
 {
   "name": "@kzmshx/chiken",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "license": "MIT",
   "description": "知見・課題・アクションを Markdown で書き、つながりをたどれる地図を 1 枚の HTML に書き出す CLI",
   "keywords": [
