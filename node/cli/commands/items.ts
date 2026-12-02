@@ -83,12 +83,12 @@ export const ITEMS: Record<string, Cmd> = {
   'problem rm': rmCmd('problem'),
 
   'action add': writeCmd({
-    usage: '--name … --problem <problem> --kind study|try|change --origin self|ai [--basis <insight>,…] [--also <problem>,…] [--check …] [--done …] [--why …]',
-    about: 'Add an action. Assigns an ID and writes the "check", "done" and "why" sections of the body',
-    flags: ['name', 'problem', 'kind', 'origin', 'also', 'basis', 'check', 'done', 'why'],
+    usage: '--name … --problem <problem> --kind study|try|change --origin self|ai [--basis <insight>,…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
+    about: 'Add an action. Assigns an ID and writes the "verify" (what to find out), "until" (when it is done) and "why" (why it may work) sections of the body',
+    flags: ['name', 'problem', 'kind', 'origin', 'also', 'basis', 'verify', 'until', 'why'],
     examples: ['chiken action add --name "Move one screen to the API" --problem P01 --kind try --basis conf/talk1#1 --origin ai --why "We can start small"'],
     write: (a) => {
-      const x = { name: a.need('name', 'name'), problem: a.need('problem', 'main problem'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), basis: list(a.flag('basis')), check: a.flag('check'), done: a.flag('done'), why: a.flag('why'), origin: originOf(a) };
+      const x = { name: a.need('name', 'name'), problem: a.need('problem', 'main problem'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), basis: list(a.flag('basis')), verify: a.flag('verify'), until: a.flag('until'), why: a.flag('why'), origin: originOf(a) };
       return { op: (tx, v) => ops.newAction(tx, v, x), human: made };
     },
   }),
@@ -131,7 +131,7 @@ export const ITEMS: Record<string, Cmd> = {
       c.out(['# source  insights  file', ...xs.map((s) => `${s.id.padEnd(32)} ${String(s.insights).padStart(3)}  ${s.file}`)].join('\n'), xs);
     },
   },
-  'source set': setCmd('source', ['chiken source set conf/talk1 taken_at 2026-02-01']),
+  'source set': setCmd('source', ['chiken source set conf/talk1 takenAt 2026-02-01']),
   'source mv': writeCmd({
     usage: '<source> <new ID>',
     about: 'Change the ID of a source. <collection>/<short name> moves it into that collection\'s folder, a short name alone moves it to items/<year>/. What points at its insights is updated too',

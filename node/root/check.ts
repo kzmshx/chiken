@@ -47,7 +47,7 @@ export function check(v: Root): Finding[] {
     for (const x of a.also ?? []) if (!P.has(x)) err('missing_ref', `${a.id}: also lists a missing problem: ${x}`, a.id);
     for (const b of a.basis ?? []) if (!I.has(b)) err('missing_ref', `${a.id}: basis lists a missing insight: ${b}`, a.id);
     if (!a.basis?.length) warn('no_basis', `${a.id} has no basis insights (chiken action set ${a.id} basis <insight>,…)`, a.id);
-    if (!a.why) warn('no_reason', `${a.id} has no "${H.reason}" section (write it under ## ${H.reason} in the body)`, a.id);
+    if (!a.why) warn('no_why', `${a.id} has no "${H.action.why}" section (write it under ## ${H.action.why} in the body)`, a.id);
   }
   for (const l of m.actionLinks) { if (!A.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing action: ${l.from}`, l.to); }
   // 結果の記録（ADR-0015）。アクションを指すのはメモ（記録）だけ
@@ -65,8 +65,6 @@ export function check(v: Root): Finding[] {
     if (seenLink.has(`${l.kind}:${k}`)) err('duplicate_link', `duplicate source link: ${l.from} → ${l.to} (${l.kind})`, l.from);
     seenLink.add(`${l.kind}:${k}`);
   }
-  // 所感（notes）は、所感の知見（kind: impression、author: self）にまとめる（ADR-0020）。読みはするが、移すよう知らせる
-  for (const x of m.sessions) if (x.notes?.length) warn('legacy_notes', `${x.id} has notes; move them to impression insights (chiken insight add ${x.id} --kind impression --author self …, ADR-0020)`, x.id);
   for (const i of m.insights) {
     for (const p of i.problems) if (!P.has(p)) err('missing_ref', `${i.id}: problems lists a missing problem: ${p}`, i.id);
   }

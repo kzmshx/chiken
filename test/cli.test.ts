@@ -14,7 +14,7 @@ test('一覧と中身が読める', (t) => {
 test('CLI は名詞と動詞の形で、JSON の封筒と終了コードを約束どおりに返す（0.1 の書き方は受け付けない）', (t) => {
   const { cli, exec } = runner(fixture(t));
   const env = JSON.parse(exec('--json', 'problem', 'ls').out);
-  assert.equal(env.version, 1);
+  assert.equal(env.version, 2);
   assert.equal(env.ok, true);
   assert.ok(Array.isArray(env.data));
   const nf = exec('--json', 'show', 'P99');

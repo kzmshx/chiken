@@ -124,9 +124,9 @@ updated: 2026-01-10
 
 # オンラインのスキーマ変更を試す
 
-## 確かめること
-## 終わりの条件
-## 効きそうな理由
+## 確かめること             <!-- verify -->
+## 終わりの条件             <!-- until -->
+## 効きそうな理由           <!-- why -->
 ```
 
 本文に「## 手順」を書くと詳細のあるアクションになり、本文全体が詳細として画面に出る（形は [action-template.md](action-template.md)）。
@@ -173,7 +173,7 @@ title: 画面を 1 つずつ移す
 org: Example
 who: Taro Example
 at: 2026-01-08T10:00+09:00   # インプットそのものの日時（登壇なら開始、記事なら公開）。時刻を書くなら時差も書く。分からなければ日付だけ（2026-01-08）
-taken_at: 2026-01-20      # 受け取った日（任意）。書かなければ at と同じ。録画を後で観た、記事を後で読んだとき
+takenAt: 2026-01-20       # 受け取った日（任意）。書かなければ at と同じ。録画を後で観た、記事を後で読んだとき
 url: https://…            # 元の記事・動画・文書
 groups: [private]         # グループ（任意）。このインプットのすべての知見にも効く
 slides: [{label: …, host: Speaker Deck, url: https://…}]   # 資料などのリンク（任意）
@@ -202,12 +202,12 @@ insights:
 - 本文は、インプットの詳細の主になる（[ADR-0021](adr/0021-インプットの詳細は本文を主にし知見とタブで切り替える.md)）。題の下の「ノート」と「知見」のタブで切り替え、ノートのタブに持ち帰ったことと本文を出す。本文のあるインプットでは、`sum` と `points` は詳細の欄に出さず、一覧と書き出しで使う。題の行（`# …`）は出さないので、見出しの行と冒頭の段落で、題・日時・登壇者を繰り返さなくてよい
 - 本文の wiki リンクのうち、ほかのインプットのノートを指すもの（`[[sources/…/Talk Two]]`。データフォルダを置いたフォルダからのパスでもよい）は、地図の中でそのインプットを開くリンクになる。ほかの wiki リンクは名前だけになる
 - URL だけの本文は、本文がないものとして扱う。本文のないインプットの詳細は、要約・持ち帰ったこと・知見を節で並べる
-- 自分の所感は、知見（`kind: impression`、`author: self`）にする。0.2 までの `notes`（所感）は読むが、点検で知見に移すよう知らせる
+- 自分の所感は、知見（`kind: impression`、`author: self`）にする。形式 2 までの `notes`（所感）は、`chiken migrate` が所感の知見に移す
 
 ## 設定（chiken.yaml）
 
 ```yaml
-format: 2                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
+format: 3                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
 name: chiken
 title: 課題から見る知見          # 課題の側のホームの題
 lead: …
@@ -221,9 +221,11 @@ rules:                           # 名前を付けた書き換えの規則（ADR
     lead: …                      # ホームの説明の差し替え（任意）
     areaSum: {arch: …}           # 領域の説明の差し替え（任意）
     priorityText: [ … ]          # 「どこから手を付けるか」の文の差し替え（任意）
-sections:                        # 本文の見出しの言葉（任意。ADR-0013）。書かなかった項目は日本語の既定
-  now: 今の状態                  # 課題: now・concern（気にしていること）・own（自分の見立て）・why（なぜ課題と見たか）
-  reason: 効きそうな理由         # アクション: check（確かめること）・done（終わりの条件）・reason・steps（手順。あると本文全体を詳細として出す）
+sections:                        # 本文の見出しの言葉（任意。ADR-0013・ADR-0027）。書かなかった項目は日本語の既定
+  problem:                       # 課題: now（今の状態）・concern（気にしていること）・own（自分の見立て）・why（なぜ課題と見たか）
+    now: 今の状態
+  action:                        # アクション: verify（確かめること）・until（終わりの条件）・why（効きそうな理由）・steps（手順。あると本文全体を詳細として出す）
+    why: 効きそうな理由
 vocab:                           # 媒体とまとまりの種類に値を足す（任意。ADR-0016）
   medium:
     - {id: workshop, label: ワークショップ, icon: wrench, base: talk}
@@ -271,7 +273,7 @@ exports:
 | 命令 | すること |
 | :- | :- |
 | `problem add --name … --area … --now … --origin self\|ai [--why …]` | 課題を足す。`--now` はカンマ区切りで複数 |
-| `action add --name … --problem … --kind … --origin self\|ai [--basis …] [--also …] [--check …] [--done …] [--why …]` | アクションを足す |
+| `action add --name … --problem … --kind … --origin self\|ai [--basis …] [--also …] [--verify …] [--until …] [--why …]` | アクションを足す。本文の「確かめること」「終わりの条件」「効きそうな理由」を書く |
 | `problem ls [--area …] [--status …]`・`action ls [--problem …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--problem …] [--source …]`・`collection ls`・`area ls` | 一覧 |
 | `problem set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。変えられる項目と値は `chiken <名詞> set --help` が出す（ファイルの定義 `schema/files.ts` の `SETTABLE` から作る）。値は書く前にファイルの定義で確かめる。並びの項目（`also`・`basis`・`groups`）はカンマ区切りで、値で置き換える。`--add` は今の値に足し、`--remove` は今の値から外す。値を空にすると外す |
 | `problem rename`・`action rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
@@ -298,7 +300,7 @@ exports:
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "ok": false,
   "data": null,
   "error": { "code": "rolled_back", "message": "…" },
@@ -310,6 +312,7 @@ exports:
 - 書き換えが通ったとき、その書き換えで増えた警告があれば `check.findings` に入れる（`ok` は `true` のまま。もとからある警告は `chiken check` で見る）。件数を含む警告は、件数が変わると増えたものとして数える
 - `--version` は、clone から動いているときは `commit`（短いコミット）と `dirty`（手元に変更があるか）も返す
 - `error.code` と `findings[].code` は英語の安定した名前で、判断に使う。`message` は人が読む文で、変わりうる
+- 版 2 では、`show` のアクションのつながりを、課題と同じ `before`（前のアクション）・`after`（後のアクション）にした（版 1 は `needs`・`enables`）
 - 誤りの `code`: `usage`・`invalid`・`exists`・`not_found`・`rolled_back`・`check_failed`・`conflict`・`error`
 - 終了コード: 0 成功、1 使い方や値の誤り、2 見つからない、3 点検で止めた（書き換えなら戻した）、4 ほかの書き換えと競合した
 - `build` と `release` の進みの表示は、`--json` のときは標準エラーに出す
@@ -340,18 +343,18 @@ exports:
 - グループで絞るのに `body` を書いていないエクスポート（本文には、外した知見の中身が残りうる）
 - 値の一覧にない媒体とまとまりの種類（画面では、その値のまま「その他」として出す）
 - セッションの日が、まとまりの `dates` にない
-- 所感（`notes`）を持つインプット（所感の知見に移す）
 - `action` を持つのに、メモの記録でないインプット
 - 課題と、詳細のないアクションの本文にある、chiken が読まない `##` 見出し（中身が画面に出ないため）
 
 ## 形式の版
 
-`chiken.yaml` の `format` が、データフォルダの形式の版である（今は 2。書いていなければ 0 とみなす）。
+`chiken.yaml` の `format` が、データフォルダの形式の版である（今は 3。書いていなければ 0 とみなす）。
 
 - 形式を変える版の chiken を入れたら、`chiken migrate --dry-run` で変わるファイルと行を見て、`chiken migrate` で移す。移し替えは 1 版ずつ順に流れ、ほかの書き換えと同じくバックアップを取り、点検でエラーが増えたら戻す
 - 版が古いと点検がエラーにし、移すまでは書き出さない。chiken より新しい版のデータフォルダは読まずに止める（chiken を上げる）
 - 0 から 1 では、版を書き、`share: self` を `groups: [private]` に、`chiken.yaml` の `org` を `rules.team` に、エクスポートの `audience` を `exclude` と `rules` に移す
 - 1 から 2 では、インプットの `day`・`time`・`date` を `at` にまとめ（何日目はまとまりの `days` で日付に直し、時刻には時差を付ける）、まとまりの `days` を `dates` にまとめ、課題の `session` を `found` にする。移せなかったノートは名前を出すので、`at` を手で書く
+- 2 から 3 では、項目の名前を英語の正の語にそろえる（[ADR-0027](adr/0027-データの項目の名前を英語の正の語にそろえる.md)）。`chiken.yaml` の `sections` を課題（`problem`）とアクション（`action`）に分け、アクションの `check` を `verify`、`done` を `until`、`reason` を `why` にする。インプットの `taken_at` を `takenAt` にし、`notes`（所感）を所感の知見（`kind: impression`、`author: self`）に移す。本文の見出しの言葉は変わらない
 
 ## 履歴
 

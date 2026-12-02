@@ -42,7 +42,7 @@ async function assignPhotos(photosDir: string, collection: Collection, sessions:
     .map((f) => path.join(photosDir, f));
   const minutes = collection.sessionMinutes ?? 45;
   // セッションの日時は時差つき（ADR-0016）なので、そのまま時刻に直せる
-  const slots = sessions.filter((s) => s.attended).map((s) => {
+  const slots = sessions.filter((s) => s.firsthand).map((s) => {
     const start = new Date(s.at).getTime();
     return { id: s.id, start, end: start + minutes * 60_000 };
   });

@@ -198,41 +198,53 @@
     "sections": {
       "type": "object",
       "properties": {
-        "now": {
-          "description": "既定は「今の状態」",
-          "type": "string"
+        "problem": {
+          "type": "object",
+          "properties": {
+            "now": {
+              "description": "既定は「今の状態」",
+              "type": "string"
+            },
+            "concern": {
+              "description": "既定は「気にしていること」",
+              "type": "string"
+            },
+            "own": {
+              "description": "既定は「自分の見立て」",
+              "type": "string"
+            },
+            "why": {
+              "description": "既定は「なぜ課題と見たか」",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
         },
-        "concern": {
-          "description": "既定は「気にしていること」",
-          "type": "string"
-        },
-        "own": {
-          "description": "既定は「自分の見立て」",
-          "type": "string"
-        },
-        "why": {
-          "description": "既定は「なぜ課題と見たか」",
-          "type": "string"
-        },
-        "check": {
-          "description": "既定は「確かめること」",
-          "type": "string"
-        },
-        "done": {
-          "description": "既定は「終わりの条件」",
-          "type": "string"
-        },
-        "reason": {
-          "description": "既定は「効きそうな理由」",
-          "type": "string"
-        },
-        "steps": {
-          "description": "既定は「手順」",
-          "type": "string"
+        "action": {
+          "type": "object",
+          "properties": {
+            "verify": {
+              "description": "既定は「確かめること」",
+              "type": "string"
+            },
+            "until": {
+              "description": "既定は「終わりの条件」",
+              "type": "string"
+            },
+            "why": {
+              "description": "既定は「効きそうな理由」",
+              "type": "string"
+            },
+            "steps": {
+              "description": "既定は「手順」",
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false,
-      "description": "本文の見出しの言葉（ADR-0013）。課題は now・concern・own・why、アクションは check・done・reason・steps"
+      "description": "本文の見出しの言葉（ADR-0013・ADR-0027）。problem は now・concern・own・why、action は verify・until・why・steps（手順。あると本文全体を詳細として出す）"
     },
     "exports": {
       "type": "array",

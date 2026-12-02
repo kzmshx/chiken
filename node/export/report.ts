@@ -39,12 +39,11 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
     return [
       `${h} ${s.title ?? s.name}`, '',
       `- 会社・登壇者: ${[s.name, s.who].filter(Boolean).join('　')}`,
-      `- ${s.day} 日目 ${s.time}（${s.attended ? '聴いた' : '資料だけ読んだ'}）`, '',
+      `- ${s.day} 日目 ${s.time}（${s.firsthand ? '聴いた・読んだ' : '資料だけ'}）`, '',
       ...(s.sum ? [s.sum, ''] : []),
       ...(s.slides?.length ? [`${h}# 資料`, '', ...s.slides.map((x) => `- [${x.label}](${x.url})（${x.host}）`), ''] : []),
       ...(s.points?.length ? [`${h}# 資料の要点`, '', ...s.points.map((t) => `- ${t}`), ''] : []),
       ...(s.take ? [`${h}# 持ち帰ったこと`, '', s.take, ''] : []),
-      ...(s.notes?.length ? [`${h}# 所感`, '', ...s.notes.map((t) => `- ${t}`), ''] : []),
       ...(ins.length ? [`${h}# 知見`, '', ...ins.map((i) => insightLine(i, true)), ''] : []),
     ].join('\n');
   };
@@ -74,8 +73,8 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
     const links = d.actionLinks.filter((l) => l.from === a.id || l.to === a.id);
     const basis = (a.basis ?? []).map((id) => I.get(id)).filter((x): x is Insight => !!x);
     const body = a.doc ?? [
-      a.check && `${h}# 確かめること\n\n${a.check}\n`,
-      a.done && `${h}# 終わりの条件\n\n${a.done}\n`,
+      a.verify && `${h}# 確かめること\n\n${a.verify}\n`,
+      a.until && `${h}# 終わりの条件\n\n${a.until}\n`,
       a.why && `${h}# 効きそうな理由\n\n${a.why}\n`,
     ].filter(Boolean).join('\n');
     return [
@@ -111,8 +110,8 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
     '## アクション', '',
     ...d.actions.map((a) => actionMd(a, '###')),
     '## セッションと知見', '',
-    ...d.sessions.filter((s) => s.attended).map((s) => sessionMd(s.id, '###')),
-    ...d.sessions.filter((s) => !s.attended).map((s) => sessionMd(s.id, '###')),
+    ...d.sessions.filter((s) => s.firsthand).map((s) => sessionMd(s.id, '###')),
+    ...d.sessions.filter((s) => !s.firsthand).map((s) => sessionMd(s.id, '###')),
   ].join('\n');
   fs.writeFileSync(path.join(out, 'report.md'), report);
   fs.writeFileSync(path.join(out, 'README.md'), [

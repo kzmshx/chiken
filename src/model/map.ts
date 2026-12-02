@@ -3,12 +3,12 @@
 import type { Action, ActionLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink } from '../../schema/types';
 
 
-// インプットの並びの区分。イベントのセッションは聴いたものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
+// インプットの並びの区分。イベントのセッションは聴いた・読んだものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
 // 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）
-export type SourceGroup = 'attended' | 'slides' | 'talk' | 'research' | 'plan' | 'record' | 'article' | 'video' | 'podcast' | 'book' | 'paper' | 'doc' | 'interview' | 'meeting' | 'other';
+export type SourceGroup = 'firsthand' | 'slides' | 'talk' | 'research' | 'plan' | 'record' | 'article' | 'video' | 'podcast' | 'book' | 'paper' | 'doc' | 'interview' | 'meeting' | 'other';
 export const SOURCE_GROUP: Record<SourceGroup, string> = {
-  attended: '聴いたセッション',
-  slides: '資料だけ読んだセッション',
+  firsthand: '聴いた・読んだセッション',
+  slides: '資料だけのセッション',
   talk: '登壇',
   research: '調べたこと',
   plan: '構想のメモ',
@@ -23,7 +23,7 @@ export const SOURCE_GROUP: Record<SourceGroup, string> = {
   meeting: '会議',
   other: 'その他',
 };
-export const GROUP_ORDER: SourceGroup[] = ['attended', 'slides', 'talk', 'interview', 'meeting', 'research', 'plan', 'record', 'article', 'video', 'podcast', 'book', 'paper', 'doc', 'other'];
+export const GROUP_ORDER: SourceGroup[] = ['firsthand', 'slides', 'talk', 'interview', 'meeting', 'research', 'plan', 'record', 'article', 'video', 'podcast', 'book', 'paper', 'doc', 'other'];
 
 
 export interface PRef {
@@ -76,7 +76,7 @@ export function buildModel(d: MapData): Model {
   }
   const sessions = new Map(d.sessions.map((s) => [s.id, s]));
   const groupOf = (s: Source): SourceGroup => {
-    if (s.session) return sessions.get(s.session)?.attended ? 'attended' : 'slides';
+    if (s.session) return sessions.get(s.session)?.firsthand ? 'firsthand' : 'slides';
     const base = d.vocab.medium.find((e) => e.id === (s.medium ?? 'article'))?.base;
     if (base === 'note') return s.noteType === 'plan' ? 'plan' : s.noteType === 'record' ? 'record' : 'research';
     return base ? (base as SourceGroup) : 'other';

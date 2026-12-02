@@ -8,7 +8,7 @@ import YAML from 'yaml';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { LAYOUT, mdFiles } from './read';
 import type { Tx } from './tx';
-import { editFm, keyOf, yamlText } from './md';
+import { editFm, editFmDoc, keyOf, yamlText } from './md';
 
 
 export interface MigrateOptions { offset?: string } // 時刻に付ける時差（+09:00）。省くと手元の時計の時差
@@ -138,6 +138,63 @@ const STEPS: Step[] = [
         });
       }
       if (offsets.size) done.splice(1, 0, `time zone offset added to times: ${[...offsets].join(', ')} (${o.offset ? 'from --offset' : 'from the local clock; if wrong, pass --offset +09:00 or similar'})`);
+      return done;
+    },
+  },
+  {
+    from: 2,
+    to: 3,
+    title: 'name fields with the English canonical words: split sections into problem and action (check → verify, done → until, reason → why), rename taken_at to takenAt, and move notes into impression insights (ADR-0027)',
+    run(tx, root) {
+      const done: string[] = [];
+      const rel = (f: string) => path.relative(root, f);
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 3);
+      // sections: 課題とアクションの見出しを、種類ごとに分ける。アクションの項目名は check → verify、done → until、reason → why
+      const old = doc.get('sections') as YAML.YAMLMap | undefined;
+      if (old && YAML.isMap(old) && !old.has('problem') && !old.has('action')) {
+        const flat = old.toJSON() as Record<string, string>;
+        const pick = (m: Record<string, string>) => Object.fromEntries(Object.entries(m).filter(([k]) => flat[k] !== undefined).map(([k, to]) => [to, flat[k]]));
+        const problem = pick({ now: 'now', concern: 'concern', own: 'own', why: 'why' });
+        const action = pick({ check: 'verify', done: 'until', reason: 'why', steps: 'steps' });
+        const unknown = Object.keys(flat).filter((k) => !['now', 'concern', 'own', 'why', 'check', 'done', 'reason', 'steps'].includes(k));
+        doc.set('sections', { ...(Object.keys(problem).length ? { problem } : {}), ...(Object.keys(action).length ? { action } : {}), ...Object.fromEntries(unknown.map((k) => [k, flat[k]])) });
+        done.push(`${LAYOUT.config}: split sections into problem and action${unknown.length ? ` (left unknown keys as they were: ${unknown.join(', ')})` : ''}`);
+      }
+      tx.writeRaw(cfgFile, yamlText(doc));
+      done.push(`${LAYOUT.config}: wrote format: 3`);
+      for (const f of mdFiles(path.join(root, LAYOUT.sources)).filter((x) => path.basename(x) !== '_index.md')) {
+        // taken_at → takenAt
+        if (editFm(tx, f, (fm) => {
+          if (!fm.id || fm.taken_at === undefined) return false;
+          if (fm.takenAt === undefined) fm.takenAt = fm.taken_at;
+          delete fm.taken_at;
+          return true;
+        })) done.push(`${rel(f)}: renamed taken_at to takenAt`);
+        // notes（所感）→ 所感の知見（kind: impression、author: self）。並びの最後に、続きの番号で足す
+        editFmDoc(tx, f, (d) => {
+          const notes = d.get('notes');
+          if (notes === undefined) return false;
+          const texts = (YAML.isSeq(notes) ? (notes.toJSON() as unknown[]) : [d.toJS().notes]).map((x) => String(x ?? '').trim()).filter(Boolean);
+          d.delete('notes');
+          if (texts.length) {
+            let list = d.get('insights');
+            if (!YAML.isSeq(list)) { list = d.createNode([]); d.set('insights', list); }
+            const seq = list as YAML.YAMLSeq;
+            let n = Math.max(0, ...(seq.toJSON() as { n?: unknown }[]).map((x) => Number(x?.n)).filter((x) => Number.isInteger(x)));
+            // 前からある知見が 1 行の書き方なら、足すものもそろえる
+            const flow = seq.items.length > 0 && YAML.isMap(seq.items[0]) && !!(seq.items[0] as YAML.YAMLMap).flow;
+            for (const text of texts) {
+              const node = d.createNode({ n: ++n, text, kind: 'impression', author: 'self' }) as YAML.YAMLMap;
+              node.flow = flow;
+              seq.add(node);
+            }
+          }
+          done.push(`${rel(f)}: moved ${texts.length} notes to impression insights (author: self)`);
+          return true;
+        });
+      }
       return done;
     },
   },

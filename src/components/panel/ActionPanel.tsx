@@ -18,8 +18,8 @@ export function actionMarkdown(a: Action): string {
     if (!body || (Array.isArray(body) && !body.length)) return;
     out.push(`## ${h}`, '', Array.isArray(body) ? body.map((t, i) => `${ordered ? `${i + 1}.` : '-'} ${t}`).join('\n') : body, '');
   };
-  sec('確かめること', a.check);
-  sec('終わりの条件', a.done);
+  sec('確かめること', a.verify);
+  sec('終わりの条件', a.until);
   sec('効きそうな理由', a.why);
   return out.join('\n');
 }

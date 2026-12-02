@@ -31,8 +31,8 @@ export const LINKS: Record<string, Cmd> = {
       const x = m.actions.find((y) => y.id === id);
       if (x) {
         const { doc: _d, ...rest } = x;
-        const data = { type: 'action', ...rest, needs: m.actionLinks.filter((l) => l.to === id), enables: m.actionLinks.filter((l) => l.from === id), results: m.sources.filter((s) => s.action === id).map((s) => s.id), detailed: !!x.doc, file: relOf(v, id) };
-        return c.out(`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  problem ${x.problem}  also ${x.also?.join(' ') || '-'}\nneeds ${data.needs.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nenables ${data.enables.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\nbasis ${x.basis?.join(' ') || '-'}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, data);
+        const data = { type: 'action', ...rest, before: m.actionLinks.filter((l) => l.to === id), after: m.actionLinks.filter((l) => l.from === id), results: m.sources.filter((s) => s.action === id).map((s) => s.id), detailed: !!x.doc, file: relOf(v, id) };
+        return c.out(`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  problem ${x.problem}  also ${x.also?.join(' ') || '-'}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\nbasis ${x.basis?.join(' ') || '-'}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, data);
       }
       const i = m.insights.find((y) => y.id === id);
       if (i) {
@@ -58,7 +58,7 @@ export const LINKS: Record<string, Cmd> = {
       const hit = (t?: string) => !!t && t.toLowerCase().includes(q);
       const res = [
         ...m.problems.filter((p) => hit(p.name) || p.now.some(hit) || hit(p.why)).map((p) => ({ type: 'problem', id: p.id, text: p.name })),
-        ...m.actions.filter((x) => hit(x.name) || hit(x.check) || hit(x.why)).map((x) => ({ type: 'action', id: x.id, text: x.name })),
+        ...m.actions.filter((x) => hit(x.name) || hit(x.verify) || hit(x.why)).map((x) => ({ type: 'action', id: x.id, text: x.name })),
         ...m.insights.filter((i) => hit(i.text)).map((i) => ({ type: 'insight', id: i.id, text: i.text })),
       ];
       c.out(res.map((r) => `${r.type.padEnd(8)} ${r.id.padEnd(24)} ${r.text.slice(0, 70)}`).join('\n') || 'nothing found', res);
