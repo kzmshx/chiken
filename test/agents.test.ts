@@ -4,21 +4,24 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { helpFor } from '../node/cli/commands';
 import { fixture, REPO, runner, tempDir } from './helpers';
 
-// 手順と入口のスキルに書いた `chiken …` の命令とオプションが、CLI のヘルプにあるか
+// 手順と入口のスキルに書いた `chiken …` の命令とオプションが、CLI のヘルプにあるか。
+// ヘルプは CLI と同じ関数で、プロセスを立ち上げずに引く（命令ごとに CLI を立ち上げると、このファイルだけで 30 秒かかっていた）
 const global = new Set(['--json', '--root', '--help', '--version', '--dry-run', '--force']); // chiken help の先頭の行にある、どの命令にも使えるもの
-const checkCommands = (cli: ReturnType<typeof runner>['cli'], name: string, md: string) => {
+const help = (words: string[]) => { try { return { ok: true, out: helpFor(words) }; } catch { return { ok: false, out: '' }; } };
+const checkCommands = (name: string, md: string) => {
   for (const [, span] of md.matchAll(/`chiken ([^`]+)`/g)) {
     const tokens = span.replace(/^--root \S+ /, '').split(/\s+/);
     const words: string[] = [];
     for (const w of tokens) { if (!/^[a-z]+$/.test(w) || words.length === 2) break; words.push(w); }
     if (!words.length) continue;
-    let help = cli(...words, '--help');
-    if (!help.ok && words.length === 2) help = cli(words[0], '--help');
-    assert.ok(help.ok, `${name}: \`chiken ${span}\` の命令が CLI にない`);
+    let h = help(words);
+    if (!h.ok && words.length === 2) h = help([words[0]]);
+    assert.ok(h.ok, `${name}: \`chiken ${span}\` の命令が CLI にない`);
     for (const f of tokens.map((w) => w.replace(/^\[+|\]+$/g, '')).filter((w) => /^--[a-z-]+$/.test(w) && !global.has(w))) {
-      assert.ok(help.out.includes(f), `${name}: \`chiken ${span}\` の ${f} が ${words.join(' ')} のヘルプにない`);
+      assert.ok(h.out.includes(f), `${name}: \`chiken ${span}\` の ${f} が ${words.join(' ')} のヘルプにない`);
     }
   }
 };
@@ -32,7 +35,7 @@ test('AI 向けの手順は版を埋めて出し、手順と入口のスキル�
   for (const topic of topics) {
     const text = JSON.parse(cli('--json', 'agents', topic).out).data.text as string;
     assert.ok(text.includes(`chiken ${version}`) && !text.includes('{{'), topic);
-    checkCommands(cli, `agents/${topic}.md`, text);
+    checkCommands(`agents/${topic}.md`, text);
   }
   assert.equal(exec('agents', 'nosuch').status, 1);
   const skills = fs.readdirSync(path.join(REPO, 'agents', 'skills'));
@@ -42,7 +45,7 @@ test('AI 向けの手順は版を埋めて出し、手順と入口のスキル�
     // 入口は版を持たない（手順は動いている CLI が出す）。npx でも動かさない
     assert.doesNotMatch(md, /@kzmshx\/chiken@\d|`npx /, d);
     for (const [, topic] of md.matchAll(/`chiken agents ([a-z]+)`/g)) assert.ok(topics.includes(topic), `${d}: 主題 ${topic} がない`);
-    checkCommands(cli, `agents/skills/${d}`, md);
+    checkCommands(`agents/skills/${d}`, md);
   }
 });
 
