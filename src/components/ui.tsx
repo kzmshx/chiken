@@ -9,15 +9,16 @@ export const ICON = { size: 15, strokeWidth: 2 } as const;
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
-export function IconButton({ children, onClick, label, className, pressed }: { children: ReactNode; onClick: () => void; label: string; className?: string; pressed?: boolean }) {
+export function IconButton({ children, onClick, label, className, pressed, disabled }: { children: ReactNode; onClick: () => void; label: string; className?: string; pressed?: boolean; disabled?: boolean }) {
   return (
     <button
       type="button"
       title={label}
       aria-label={label}
       aria-pressed={pressed}
+      disabled={disabled}
       onClick={onClick}
-      className={cx('grid size-7 shrink-0 place-items-center rounded-lg border transition-colors', pressed ? 'border-ink bg-ink text-surface' : 'border-hair bg-surface text-ink2 hover:border-axis hover:text-ink', className)}
+      className={cx('grid size-7 shrink-0 place-items-center rounded-lg border transition-colors disabled:opacity-40', pressed ? 'border-ink bg-ink text-surface' : 'border-hair bg-surface text-ink2 hover:border-axis hover:text-ink', className)}
     >
       {children}
     </button>
@@ -84,11 +85,17 @@ export function CodePill({ code, ci, className }: { code?: string; ci: number; c
   );
 }
 
+// 領域の色を持たないもの（Goal・アプローチ）の ID。CodePill と同じ形で、地の色にする
+export function IdPill({ code, className }: { code: string; className?: string }) {
+  return <span className={cx('inline-block shrink-0 whitespace-nowrap rounded-md border border-hair bg-sunken px-1.5 py-px text-[12px] font-bold tabular-nums tracking-wide text-ink', className)}>{code}</span>;
+}
+
 // 状態のバッジ（ADR-0015）。書かなかったときの状態（候補・向き合っている）は出さない。アイコンと語を並べ、色だけで区別しない
 const STATUS_ICON: Record<string, typeof CircleCheck> = { doing: CircleDot, done: CircleCheck, dropped: CircleSlash, resolved: CircleCheck };
-export function StatusBadge({ status }: { status: string }) {
+// goal は Goal の状態（値はアクションと同じで、済みを「達した」と呼ぶ）
+export function StatusBadge({ status, goal }: { status: string; goal?: boolean }) {
   const Icon = STATUS_ICON[status];
-  const label = (L.actionStatus as Record<string, string>)[status] ?? (L.problemStatus as Record<string, string>)[status];
+  const label = goal ? (L.goalStatus as Record<string, string>)[status] : (L.actionStatus as Record<string, string>)[status] ?? (L.problemStatus as Record<string, string>)[status];
   if (!Icon || !label) return null;
   return (
     <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-[12px] leading-5', status === 'doing' ? 'border-ink text-ink' : 'border-axis text-ink2')}>

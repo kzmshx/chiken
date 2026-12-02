@@ -1,11 +1,11 @@
-// 知見のページ（インプットの側）。すべての知見を、言葉・書き手・媒体・課題に結ばれているかで絞って一覧する。
+// 知見のページ（ライブラリの場面）。すべての知見を、言葉・書き手・媒体・課題に結ばれているかで絞って一覧する。
 // どの課題にも結ばれていない知見を拾う入口になる。編集モードでは、ここで知見を課題に結ぶ。
 
 import { useMemo, useState } from 'react';
 import { useStore } from '../state';
 import { AUTHOR, mediumMatch, mediumOptions } from '../model/source';
 import { L } from '../model/i18n';
-import { InsightList } from '../components/blocks';
+import { InsightList, PageSwitch } from '../components/blocks';
 import { Count, FilterSelect, FilterToggle, PageToolbar, SearchBox } from '../components/ui';
 import type { Author } from '../../schema/types';
 
@@ -31,6 +31,8 @@ export function InsightsView() {
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
       <PageToolbar>
+        <PageSwitch />
+        <span aria-hidden="true" className="h-6 w-px bg-hair" />
         <SearchBox value={q} onChange={(v) => { setQ(v); setMore(false); }} placeholder={L.insights.search} label={L.insights.searchLabel} />
         <FilterSelect label={L.filter.author} all={L.filter.all(L.filter.author)} value={author} onChange={setAuthor} options={AUTHOR.map((a): [Author, string] => [a, L.author[a]])} />
         {media.length > 1 && <FilterSelect label={L.filter.medium} all={L.filter.all(L.filter.medium)} value={medium} onChange={setMedium} options={media} />}

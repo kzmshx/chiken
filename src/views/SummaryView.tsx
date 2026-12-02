@@ -1,0 +1,169 @@
+// ホームの要約（ADR-0031）。課題から始めるエクスポートのホームで、計画・着手・地図・ライブラリの要約を 1 枚に並べ、押すとその場面へ移る。
+// 中身のない場面（マイルストーンがない計画、アクションがない着手、インプットがないライブラリ）は、上部のバーと同じく出さない
+
+import type { ReactNode } from 'react';
+import { ArrowRight, CalendarRange, Library, Map as MapIcon, Play } from 'lucide-react';
+import { useStore, type Mode } from '../state';
+import { currentMilestone, ledgerOf, nowOf } from '../../schema/tree';
+import { dayOf, mediumOf } from '../model/source';
+import { L } from '../model/i18n';
+import { ActionLine } from '../components/ActionRow';
+import { VocabTag } from '../components/VocabIcon';
+import { Bullets } from '../components/blocks';
+import { Dot, ICON, IdPill } from '../components/ui';
+import { Meter } from './PlanView';
+
+export function SummaryView() {
+  const { p, m } = useStore();
+  return (
+    <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-8">
+      <div className="mx-auto grid max-w-[1200px] gap-8">
+        <header>
+          <h1 className="text-[24px] font-bold leading-snug">{p.front.map}</h1>
+          {m.d.lead && <p className="mt-2 max-w-[860px] text-[14px] leading-[1.85] text-ink2">{m.d.lead}</p>}
+        </header>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(440px,1fr))] items-start gap-4">
+          {m.d.milestones.length > 0 && <PlanCard />}
+          {m.d.actions.length > 0 && <NowCard />}
+          <MapCard />
+          {m.sources.length > 0 && <LibraryCard />}
+        </div>
+        {m.d.priorityNote && (
+          <section>
+            <h2 className="mb-3 text-[16px] font-bold">{L.home.priority}</h2>
+            <div className="rounded-2xl border border-dashed border-axis px-6 py-4 text-[14px] leading-[1.85]"><Bullets list={m.d.priorityNote.text} /></div>
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// 場面の要約のカード。見出しを押すとその場面へ移る
+function Card({ icon, title, to, sub, children }: { icon: ReactNode; title: string; to: Mode; sub?: ReactNode; children: ReactNode }) {
+  const { setMode } = useStore();
+  return (
+    <section className="grid gap-4 rounded-2xl border border-hair bg-surface px-6 py-5">
+      <header className="flex items-baseline gap-3">
+        <button type="button" onClick={() => setMode(to)} title={L.home.open(title)} className="group inline-flex items-center gap-2 text-[16px] font-bold">
+          {icon}{title}<ArrowRight size={14} strokeWidth={2} className="text-ink2 transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </button>
+        {sub && <span className="text-[12px] tabular-nums text-ink2">{sub}</span>}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+function Stats({ cells }: { cells: [string, ReactNode][] }) {
+  return (
+    // 数は 1 行にそろえる（折り返して 1 つだけ次の行に落ちないように）
+    <div className="grid gap-x-4 gap-y-2" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
+      {cells.map(([label, v]) => (
+        <div key={label}>
+          <b className="block text-[20px] leading-tight tabular-nums">{v}</b>
+          <span className="block text-[12px] leading-[1.6] text-ink2">{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function PlanCard() {
+  const { m, today, setMode, select, setMilestone } = useStore();
+  const ms = currentMilestone(m.d.milestones, today) ?? [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start)).at(-1)!;
+  const led = ledgerOf(m.d, ms.id, m.tree);
+  const open = (gid?: string) => { setMilestone(null); setMode('plan'); if (gid) select({ k: 'goal', id: gid }); };
+  return (
+    <Card icon={<CalendarRange {...ICON} />} title={L.nav.plan} to="plan" sub={`${ms.id}${L.fmt.sep}${L.plan.range(ms.start, ms.end)}`}>
+      <Stats cells={[
+        ...(led.capacity !== undefined ? [[L.plan.capacity, L.plan.sp(led.capacity)] as [string, ReactNode]] : []),
+        [L.plan.allocated, L.plan.sp(led.allocated)],
+        [L.plan.planned, L.plan.sp(led.sp)],
+        [L.plan.done, L.plan.sp(led.doneSp)],
+      ]} />
+      {led.capacity !== undefined && led.capacity > 0 && (
+        <div className="grid gap-2">
+          <Meter label={L.plan.allocated} value={led.allocated} max={led.capacity} />
+          <Meter label={L.plan.planned} value={led.sp} done={led.doneSp} max={led.capacity} />
+        </div>
+      )}
+      {led.goals.length > 0 && (
+        <ul className="m-0 grid list-none gap-1 p-0">
+          {led.goals.map((g) => (
+            <li key={g.id}>
+              <button type="button" onClick={() => open(g.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
+                <IdPill code={g.id} /><span className="truncate" title={m.goalById.get(g.id)?.name}>{m.goalById.get(g.id)?.name}</span>
+                <span className="text-[12px] tabular-nums text-ink2">{L.plan.budgetOf(g.sp, g.budget)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+function NowCard() {
+  const { m, today, setMode } = useStore();
+  const n = nowOf(m.d, today, m.tree);
+  return (
+    <Card icon={<Play {...ICON} />} title={L.nav.now} to="now" sub={n.milestone?.id}>
+      <Stats cells={[[L.now.ready, n.ready.length], [L.now.doing, n.doing.length], [L.now.unrecorded, n.unrecorded.length]]} />
+      {(n.ready.length > 0 || n.doing.length > 0) && (
+        <div className="grid gap-0.5">
+          {[...n.doing, ...n.ready].slice(0, 4).map((a) => <ActionLine key={a.id} a={a} onOpen={() => setMode('now')} />)}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function MapCard() {
+  const { m, setMode } = useStore();
+  const self = m.order.filter((r) => r.p.origin === 'self').length;
+  return (
+    <Card icon={<MapIcon {...ICON} />} title={L.nav.map} to="pboard">
+      <Stats cells={[
+        ...(m.d.goals.length ? [[L.noun.goals, m.d.goals.length] as [string, ReactNode]] : []),
+        [L.noun.problems, m.order.length],
+        ...(m.d.approaches.length ? [[L.noun.approaches, m.d.approaches.length] as [string, ReactNode]] : []),
+        [L.noun.actions, m.d.actions.length],
+      ]} />
+      <p className="-mt-2 text-[12px] text-ink2">{L.home.origins(m.order.length, self, m.order.length - self)}</p>
+      <ul className="m-0 grid list-none gap-1 p-0" aria-label={L.home.byArea}>
+        {m.d.areas.map((a, ci) => (
+          <li key={a.id}>
+            <button type="button" onClick={() => setMode('pboard')} className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
+              <Dot ci={ci} className="size-3 rounded-[4px]" /><span className="min-w-0 flex-1 truncate">{a.name}</span>
+              <span className="text-[12px] tabular-nums text-ink2">{L.fmt.count(m.order.filter((r) => r.area.id === a.id).length)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function LibraryCard() {
+  const { m, setMode, select, setLooseOnly } = useStore();
+  const loose = m.d.insights.filter((i) => !i.problems.length).length;
+  const recent = [...m.sources].filter((s) => dayOf(s)).sort((a, b) => (b.takenAt ?? b.at ?? '').localeCompare(a.takenAt ?? a.at ?? '')).slice(0, 3);
+  return (
+    <Card icon={<Library {...ICON} />} title={L.nav.library} to="sources">
+      <Stats cells={[[L.noun.sources, m.sources.length], [L.noun.insights, m.d.insights.length], [L.home.loose, loose]]} />
+      {recent.length > 0 && (
+        <div className="grid gap-1">
+          <h3 className="text-[12px] font-semibold text-ink2">{L.home.recent}</h3>
+          {recent.map((s) => (
+            <button key={s.id} type="button" onClick={() => { setMode('sources'); select(s.session ? { k: 'session', id: s.session } : { k: 'source', id: s.id }); }} className="grid grid-cols-[88px_minmax(0,1fr)] items-center gap-3 rounded-md px-1 py-1 text-left hover:bg-sunken">
+              <span className="text-[12px] tabular-nums text-ink2">{dayOf(s)}</span>
+              <span className="min-w-0"><span className="block truncate text-[14px]">{s.title ?? s.label}</span><span className="flex items-center gap-2 text-[12px] text-ink2"><VocabTag e={mediumOf(m.d.vocab, s.medium)} /><span>{L.count.insights(m.insightsFrom(s.id).length)}</span></span></span>
+            </button>
+          ))}
+        </div>
+      )}
+      {loose > 0 && <button type="button" onClick={() => { setLooseOnly(true); setMode('insights'); }} className="justify-self-start text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.home.looseOpen}</button>}
+    </Card>
+  );
+}

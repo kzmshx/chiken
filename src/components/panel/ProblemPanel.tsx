@@ -1,4 +1,4 @@
-// 課題の詳細。今の状態・見立て・前後の課題・アクション・手がかりになる知見
+// 課題の詳細。束ねる Goal・今の状態・見立て・前後の課題・アプローチ・アクション・手がかりになる知見
 
 import type { ReactNode } from 'react';
 import { ArrowRightFromLine, ArrowRightToLine, Repeat2 } from 'lucide-react';
@@ -8,7 +8,7 @@ import { L } from '../../model/i18n';
 import type { ProblemLink } from '../../../schema/types';
 import { useEdit } from '../../edit';
 import { ActionRow } from '../ActionRow';
-import { Bullets, InsightList, PLink } from '../blocks';
+import { ApLink, Bullets, GLink, InsightList, PLink } from '../blocks';
 import { ProblemEditBar, ProblemLinkAdder, RemoveButton } from '../EditControls';
 import { AiMark, Badge, CodePill, Dot, SectionTitle, StatusBadge } from '../ui';
 import { Title } from './parts';
@@ -33,9 +33,12 @@ function Links({ title, icon, list, other, adder }: { title: string; icon: React
 }
 
 export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
-  const { m, tab, setMode } = useStore();
+  const { m, scene, setMode } = useStore();
   const pr = r.p;
-  const own = m.actionsOf(pr.id);
+  const goals = m.goalLinksOf(pr.id);
+  const aps = m.approachesOf(pr.id);
+  // アプローチの下のアクションは、アプローチの中で出す
+  const own = m.actionsOf(pr.id).filter((a) => !a.approach);
   const also = m.actionsAlso(pr.id);
   const ins = m.insightsOf(pr.id);
   // 気づいたインプット。セッションならセッションの呼び名で出す
@@ -50,11 +53,21 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
         <StatusBadge status={pr.status} />
       </div>
       <Title>{pr.name}</Title>
-      {tab !== 'problems' && (
+      {scene !== 'map' && (
         <button type="button" onClick={() => setMode('pboard')} className="-mt-2 mb-3 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.problem.openBoard}</button>
       )}
       {__EDIT__ && <ProblemEditBar id={pr.id} />}
       {foundName && <p className="text-[14px] text-ink2">{found?.session ? L.problem.foundSession(foundName) : L.problem.foundSource(foundName)}</p>}
+      {goals.length > 0 && (
+        <ul className="m-0 mb-3 grid list-none gap-2 p-0" aria-label={L.problem.goals}>
+          {goals.map((l) => (
+            <li key={l.goal} className="rounded-xl bg-sunken px-4 py-2.5">
+              <span className="flex flex-wrap items-baseline gap-2"><GLink id={l.goal} />{l.main && goals.length > 1 && <Badge>{L.goal.main}</Badge>}</span>
+              <p className="mt-1 text-[14px] leading-[1.75] text-ink2">{l.reason}</p>
+            </li>
+          ))}
+        </ul>
+      )}
       {pr.why && <p className="mt-2 rounded-lg border border-dashed border-axis px-3 py-2 text-[14px] leading-[1.75]">{pr.why}</p>}
       <SectionTitle>{L.problem.now}</SectionTitle>
       <Bullets list={pr.now} />
@@ -63,6 +76,22 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       <Links title={L.problem.ups} icon={<ArrowRightToLine size={14} />} list={m.ups(pr.id)} other={(e) => e.up} adder={__EDIT__ ? <ProblemLinkAdder id={pr.id} /> : undefined} />
       <Links title={L.problem.downs} icon={<ArrowRightFromLine size={14} />} list={m.downs(pr.id)} other={(e) => e.down} />
       <Links title={L.linkKind.same} icon={<Repeat2 size={14} />} list={m.sames(pr.id)} other={(e) => (e.up === pr.id ? e.down : e.up)} />
+      {aps.length > 0 && (
+        <>
+          <SectionTitle>{L.fmt.withCount(L.problem.approaches, aps.length)}</SectionTitle>
+          <div className="grid gap-4">
+            {aps.map((x) => {
+              const kids = m.tree.childrenOf(x.id).map((id) => m.actionById.get(id)).filter((a) => !!a);
+              return (
+                <div key={x.id} className="grid gap-2">
+                  <span className="flex flex-wrap items-baseline gap-2 font-semibold"><ApLink id={x.id} /><StatusBadge status={m.tree.approachStatus(x.id)} /></span>
+                  {kids.length > 0 && <div className="grid gap-3 border-l-2 border-hair pl-3">{kids.map((a) => <ActionRow key={a.id} a={a} />)}</div>}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
       <SectionTitle>{L.fmt.withCount(L.noun.actions, own.length + also.length)}</SectionTitle>
       {own.length + also.length ? (
         <div className="grid gap-3">

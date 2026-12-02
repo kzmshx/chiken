@@ -9,6 +9,7 @@ import { GROUP_ORDER, type Model } from '../model/map';
 import { L } from '../model/i18n';
 import { TAKEN, collectionsWord, dayOf, mediumMatch, mediumOf, mediumOptions, type Taken } from '../model/source';
 import { VocabTag } from '../components/VocabIcon';
+import { PageSwitch } from '../components/blocks';
 import type { Source, Payload, Session } from '../../schema/types';
 
 export function SourcesView() {
@@ -66,6 +67,8 @@ export function SourcesView() {
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
       <PageToolbar>
+        <PageSwitch />
+        <span aria-hidden="true" className="h-6 w-px bg-hair" />
         <SearchBox value={q} onChange={setQ} placeholder={L.sources.search} label={L.sources.searchLabel} />
         {media.length > 1 && <FilterSelect label={L.filter.medium} all={L.filter.all(L.filter.medium)} value={medium} onChange={setMedium} options={media} />}
         <FilterSelect label={L.filter.taken} all={L.filter.all(L.filter.taken)} value={taken} onChange={setTaken} options={TAKEN.filter((k) => m.sources.some((x) => x.taken === k)).map((k): [Taken, string] => [k, L.taken[k]])} />

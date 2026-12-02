@@ -3,7 +3,7 @@
 // SP と使った時間は主の親の木で足し、「あわせて」（also、課題の goals の 2 つ目から）は足さない。
 // 画面の bundle に入るので zod を読まない
 
-import type { Action, Approach, Goal, GoalLink, Milestone, Problem } from './types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Source } from './types';
 import type { ActionStatus } from './vocab';
 
 export type Level = 'goal' | 'problem' | 'approach' | 'action';
@@ -66,6 +66,39 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
     ...(ms?.capacity !== undefined ? { capacity: ms.capacity, remaining: ms.capacity - allocated } : {}),
     allocated, sp: sum(acts, (a) => a.sp), doneSp: sum(done(acts), (a) => a.sp), hours: sum(acts, (a) => a.hours), actions: acts.map((a) => a.id),
     goals, outside: { sp: sum(outside, (a) => a.sp), actions: outside.map((a) => a.id) },
+  };
+}
+
+// 着手の場面（ADR-0031）。今始められるもの・進行中・済んだのに結果の記録がないもの。
+// 今始められるのは、候補で、SP があり、今のマイルストーンに入り、前に要るアクション（needs の pre）と、アプローチの前に要るアプローチが済んだもの。
+// 前に要るものがやめたになっていても、済んではいないので始められるとはしない（つながりを外すか、別の前提を立てるのは人が決める）
+export interface NowInput extends TreeInput {
+  milestones: Milestone[];
+  actionLinks: ActionLink[];
+  approachLinks: ApproachLink[];
+  sources: Pick<Source, 'action'>[];
+}
+export interface Now {
+  milestone?: Milestone;
+  ready: Action[];
+  blocked: Action[]; // 今のマイルストーンの候補で、前に要るものが済んでいないか、SP がないもの
+  doing: Action[];
+  unrecorded: Action[];
+}
+export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
+  const ms = currentMilestone(m.milestones, today);
+  const byId = new Map(m.actions.map((a) => [a.id, a]));
+  const pre = (to: string) => m.actionLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => byId.get(l.from)).filter((a): a is Action => !!a);
+  const apPre = (to: string) => m.approachLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => l.from);
+  const cleared = (a: Action) => pre(a.id).every((x) => x.status === 'done') && (!a.approach || apPre(a.approach).every((x) => tree.approachStatus(x) === 'done'));
+  const recorded = new Set(m.sources.map((s) => s.action).filter((x): x is string => !!x));
+  const planned = ms ? m.actions.filter((a) => a.milestone === ms.id && a.status === 'idea') : [];
+  return {
+    ...(ms ? { milestone: ms } : {}),
+    ready: planned.filter((a) => a.sp !== undefined && cleared(a)),
+    blocked: planned.filter((a) => a.sp === undefined || !cleared(a)),
+    doing: m.actions.filter((a) => a.status === 'doing'),
+    unrecorded: m.actions.filter((a) => a.status === 'done' && !recorded.has(a.id)),
   };
 }
 

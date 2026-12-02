@@ -7,8 +7,11 @@ import { useEdit } from '../edit';
 import { useStore } from '../state';
 import { L } from '../model/i18n';
 import { cx } from './ui';
+import { levelOf } from '../../schema/tree';
 
 const SELECT = 'h-7 min-w-0 max-w-full rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50';
+// 選択で「外す」を表す値。select の空の値は選んでいない扱いになるため
+const NONE = '-';
 const INPUT = 'h-7 min-w-0 flex-1 rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink placeholder:text-ink2';
 
 export function Select<T extends string>({ value, options, onChange, label, placeholder, className }: { value: T | ''; options: [T, string][]; onChange: (v: T) => void; label: string; placeholder?: string; className?: string }) {
@@ -39,7 +42,7 @@ export function EditBar({ id, name, children }: { id: string; name: string; chil
   const file = e.file(id);
   const rename = () => {
     const next = window.prompt(L.edit.renamePrompt, name);
-    if (next && next.trim() && next.trim() !== name) void e.run([id.startsWith('P') ? 'problem' : 'action', 'rename', id, next.trim(), '--force']);
+    if (next && next.trim() && next.trim() !== name) void e.run([levelOf(id) ?? 'action', 'rename', id, next.trim(), '--force']);
   };
   return (
     <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-axis px-3 py-2">
@@ -117,7 +120,24 @@ export function ActionEditBar({ id }: { id: string }) {
     <EditBar id={id} name={a.name}>
       <Select label={L.edit.kind} value={a.kind} options={Object.entries(L.actionKind)} onChange={(v) => void e.run(['action', 'set', id, 'kind', v])} />
       <Select label={L.edit.status} value={a.status} options={Object.entries(L.actionStatus)} onChange={(v) => void e.run(['action', 'set', id, 'status', v === 'idea' ? '' : v])} />
-      <Select label={L.action.problem} value={m.problemOf(a) ?? ''} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'problem', v])} />
+      {/* 主の親を課題にすると、アプローチと Goal は外れる（ADR-0029）。アプローチか Goal の下のものは、ここでは付け替えない */}
+      {!a.approach && !a.goal && <Select label={L.action.problem} value={a.problem ?? ''} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'problem', v])} />}
+      <Select label={L.action.sp} value={a.sp === undefined ? NONE : String(a.sp) as '1'} options={[[NONE, L.plan.unsized], ['1', L.plan.sp(1)], ['2', L.plan.sp(2)], ['3', L.plan.sp(3)]]} onChange={(v) => void e.run(['action', 'set', id, 'sp', v === NONE ? '' : v])} />
+      {m.d.milestones.length > 0 && <Select label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, `${L.action.milestone}: ${L.action.noMilestone}`], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void e.run(['action', 'set', id, 'milestone', v === NONE ? '' : v])} />}
+    </EditBar>
+  );
+}
+
+// Goal の編集のバー。種類と状態
+export function GoalEditBar({ id }: { id: string }) {
+  const e = useEdit();
+  const { m } = useStore();
+  const g = m.goalById.get(id);
+  if (!e || !g) return null;
+  return (
+    <EditBar id={id} name={g.name}>
+      <Select label={L.edit.kind} value={g.kind} options={Object.entries(L.goalKind)} onChange={(v) => void e.run(['goal', 'set', id, 'kind', v])} />
+      <Select label={L.edit.status} value={g.status} options={Object.entries(L.goalStatus)} onChange={(v) => void e.run(['goal', 'set', id, 'status', v === 'idea' ? '' : v])} />
     </EditBar>
   );
 }

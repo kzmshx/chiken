@@ -1,8 +1,8 @@
 // 課題の地図のデータ（schema/model.ts の形）を、画面が引きやすい形に組み直す。
 
-import type { Action, ActionLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink } from '../../schema/types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink } from '../../schema/types';
 import type { SourceGroup } from '../../schema/vocab';
-import { problemOfAction } from '../../schema/tree';
+import { buildTree, problemOfAction, type Tree } from '../../schema/tree';
 
 // インプットの並びの区分。イベントのセッションは聴いた・読んだものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
 // 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）。表示名はカタログの sourceGroup
@@ -46,6 +46,14 @@ export interface Model {
   // 前に要るアクションをたどった先（間接も含む）。つながりの図で、選んだアクションの経路を強調するのに使う
   actionAbove: (aid: string) => Set<string>;
   actionBelow: (aid: string) => Set<string>;
+  // 段（ADR-0029）。主の親の木と、Goal・アプローチの引き方
+  tree: Tree;
+  goalById: Map<string, Goal>;
+  approachById: Map<string, Approach>;
+  goalLinksOf: (pid: string) => GoalLink[]; // 課題を束ねる Goal（最初が主）
+  goalLinksTo: (gid: string) => GoalLink[]; // Goal が束ねる課題
+  approachesOf: (pid: string) => Approach[]; // 主な課題がこの課題のアプローチ
+  approachLinksOf: (apid: string) => ApproachLink[];
 }
 
 export function buildModel(d: MapData): Model {
@@ -103,6 +111,10 @@ export function buildModel(d: MapData): Model {
   const sourceOfSession = new Map(d.sources.filter((s) => s.session).map((s) => [s.session!, s]));
   const results = group(d.sources.filter((s) => s.action), (s) => [s.action!]);
   const linksOfSource = group(d.sourceLinks ?? [], (l) => [l.from, l.to]);
+  const goalLinksOf = group(d.goalLinks, (l) => [l.problem]);
+  const goalLinksTo = group(d.goalLinks, (l) => [l.goal]);
+  const approachesOf = group(d.approaches, (x) => [x.problem]);
+  const approachLinksOf = group(d.approachLinks, (l) => [l.from, l.to]);
   const memo = <T,>(f: (k: string) => T) => { const c = new Map<string, T>(); return (k: string) => (c.has(k) ? c.get(k)! : (c.set(k, f(k)), c.get(k)!)); };
   const walk = (start: string, next: (id: string) => string[]) => {
     const seen = new Set<string>();
@@ -143,5 +155,12 @@ export function buildModel(d: MapData): Model {
     actionLinksOf: (aid) => linksOfAction.get(aid) ?? [],
     actionAbove: memo((aid) => walk(aid, (id) => (preUp.get(id) ?? []).map((e) => e.up))),
     actionBelow: memo((aid) => walk(aid, (id) => (preDown.get(id) ?? []).map((e) => e.down))),
+    tree: buildTree(d),
+    goalById: new Map(d.goals.map((g) => [g.id, g])),
+    approachById: new Map(d.approaches.map((x) => [x.id, x])),
+    goalLinksOf: (pid) => goalLinksOf.get(pid) ?? [],
+    goalLinksTo: (gid) => goalLinksTo.get(gid) ?? [],
+    approachesOf: (pid) => approachesOf.get(pid) ?? [],
+    approachLinksOf: (apid) => approachLinksOf.get(apid) ?? [],
   };
 }

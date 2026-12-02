@@ -406,6 +406,7 @@
             }
           },
           "start": {
+            "description": "ホームの中身（ADR-0031）。sources はまとまりの表紙、problems は 4 つの場面の要約。既定は、sources を絞ったら sources",
             "type": "string",
             "enum": [
               "sources",

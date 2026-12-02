@@ -59,12 +59,11 @@ export interface Summary {
   themes: SummaryTheme[];
 }
 
-// 画面の 2 つの側（ADR-0007）。インプットの側（受け取ったインプットと知見）と、課題の側（課題とアクション）
-export type Side = 'sources' | 'problems';
-export interface Sides {
-  start: Side; // どちらの側を先に置いて最初に開くか
-  sources: string; // インプットの側の名前。範囲を 1 つのまとまりに絞ったエクスポートはその名前、絞らないものは「ライブラリ」（画面の言葉で）
-  problems: string; // 課題の側の名前。<context> の課題
+// 画面の入口と名前（ADR-0031）。ホームの中身と、ライブラリと地図の名前
+export interface Front {
+  home: 'cover' | 'summary'; // ホームの中身。インプットから始めるエクスポート（start: sources）はまとまりの表紙、ほかは 4 つの場面の要約
+  library: string; // ライブラリの名前。範囲を 1 つのまとまりに絞ったエクスポートはその名前、絞らないものは「ライブラリ」（画面の言葉で）
+  map: string; // 地図の名前。<context> の課題
   context?: string; // エクスポートの領域がすべて 1 つのコンテキストに属するとき、その名前（node/export/payload.ts）
 }
 
@@ -86,7 +85,7 @@ export interface CollectionInfo {
 
 export interface Payload {
   lang: Lang; // 画面の言葉（ADR-0028）。エクスポートの lang、なければ chiken.yaml の lang
-  sides: Sides;
+  front: Front;
   edit?: EditInfo;
   collections: CollectionInfo[];
   title: string;

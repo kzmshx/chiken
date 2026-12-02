@@ -11,6 +11,8 @@ import { ActionMapView } from './views/ActionMapView';
 import { SourcesView } from './views/SourcesView';
 import { HomeView } from './views/HomeView';
 import { InsightsView } from './views/InsightsView';
+import { PlanView } from './views/PlanView';
+import { NowView } from './views/NowView';
 import { EditToast } from './components/EditControls';
 import type { Payload } from '../schema/types';
 import { L, setLang } from './model/i18n';
@@ -36,7 +38,7 @@ function Shell() {
 }
 
 function Main() {
-  const { mode, sel, panel, setPanel, panelWidth, tab } = useStore();
+  const { mode, sel, panel, setPanel, panelWidth, scene } = useStore();
   // ホームは、詳細の欄を出さずに幅いっぱいに使う
   if (mode === 'home') {
     return (
@@ -51,8 +53,10 @@ function Main() {
   return (
     <main className="relative grid min-h-0" style={{ gridTemplateColumns: cols }}>
       <div className="grid min-h-0 grid-rows-[auto_1fr]">
-        {tab === 'problems' ? <ProblemToolbar /> : <div />}
+        {scene === 'map' ? <ProblemToolbar /> : <div />}
         <div className="relative min-h-0">
+          {mode === 'plan' && <PlanView />}
+          {mode === 'now' && <NowView />}
           {mode === 'plist' && <ProblemListView />}
           {mode === 'pboard' && <ProblemBoardView />}
           {mode === 'pmap' && <ProblemMapView />}

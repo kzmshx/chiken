@@ -1,13 +1,36 @@
 // 詳細の欄・アクションの詳細・セッションの一覧で共通に使う表示。知見の一覧と、課題へのリンク。
 
 import type { ReactNode } from 'react';
-import { ExternalLink } from 'lucide-react';
-import { useStore } from '../state';
+import { ExternalLink, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
+import { pageOf, sceneOf, useStore, viewOf, type Page } from '../state';
 import { type SourceGroup } from '../model/map';
 import { L } from '../model/i18n';
 import type { Insight } from '../../schema/types';
-import { AiMark, CodePill, cx } from './ui';
+import { AiMark, CodePill, cx, ICON, IdPill, Segmented } from './ui';
 import { InsightTags, RemoveButton } from './EditControls';
+
+// 場面の中のページの切り替え（ADR-0031）。地図は課題とアクション（表示を引き継ぐ）、ライブラリはインプットと知見。ページのツールバーの先頭に置く
+export function PageSwitch() {
+  const { p, m, mode, setMode } = useStore();
+  const page = pageOf(mode);
+  if (sceneOf(mode) === 'map') {
+    const view = viewOf(mode) ?? 'board';
+    return (
+      <Segmented<Page> label={L.nav.pages} value={page} onChange={(v) => setMode(`${v === 'problems' ? 'p' : 'a'}${view}`)} options={[
+        { v: 'problems', label: L.noun.problems, title: L.nav.problemsTitle, icon: <LayoutGrid {...ICON} /> },
+        { v: 'actions', label: L.noun.actions, title: L.nav.actionsTitle, icon: <ListChecks {...ICON} /> },
+      ]} />
+    );
+  }
+  // イベント 1 つに絞ったエクスポートでは、インプットのページをイベントの呼び方（セッション）にする
+  const oneEvent = p.collections.length === 1 && p.collections[0].kind === 'event' && m.sources.every((s) => s.collection === p.collections[0].id);
+  return (
+    <Segmented<Page> label={L.nav.pages} value={page} onChange={(v) => setMode(v as 'sources' | 'insights')} options={[
+      { v: 'sources', label: oneEvent ? L.noun.sessions : L.noun.sources, title: L.nav.sourcesTitle, icon: <Presentation {...ICON} /> },
+      { v: 'insights', label: L.noun.insights, title: L.nav.insightsTitle, icon: <Lightbulb {...ICON} /> },
+    ]} />
+  );
+}
 
 export function Bullets({ list }: { list: string[] }) {
   return <ul className="m-0 grid list-disc gap-1.5 pl-5 marker:text-axis">{list.map((t, i) => <li key={i}>{t}</li>)}</ul>;
@@ -20,6 +43,28 @@ export function PLink({ id, children }: { id: string; children?: ReactNode }) {
   return (
     <button type="button" onClick={() => select({ k: 'problem', id })} className="inline-flex max-w-full items-baseline gap-2 text-left hover:underline hover:decoration-axis hover:underline-offset-4">
       <CodePill code={id} ci={r.ci} className="relative -top-px" /><span className="min-w-0">{children ?? r.p.name}</span>
+    </button>
+  );
+}
+
+// Goal とアプローチへのリンク。ID は領域の色を持たないので、地の色のバッジにする
+export function GLink({ id, children, className }: { id: string; children?: ReactNode; className?: string }) {
+  const { m, select } = useStore();
+  const g = m.goalById.get(id);
+  if (!g) return null;
+  return (
+    <button type="button" onClick={() => select({ k: 'goal', id })} className={cx('inline-flex max-w-full items-baseline gap-2 text-left hover:underline hover:decoration-axis hover:underline-offset-4', className)}>
+      <IdPill code={id} className="relative -top-px" /><span className="min-w-0">{children ?? g.name}</span>
+    </button>
+  );
+}
+export function ApLink({ id, children }: { id: string; children?: ReactNode }) {
+  const { m, select } = useStore();
+  const x = m.approachById.get(id);
+  if (!x) return null;
+  return (
+    <button type="button" onClick={() => select({ k: 'approach', id })} className="inline-flex max-w-full items-baseline gap-2 text-left hover:underline hover:decoration-axis hover:underline-offset-4">
+      <IdPill code={id} className="relative -top-px" /><span className="min-w-0">{children ?? x.name}</span>
     </button>
   );
 }

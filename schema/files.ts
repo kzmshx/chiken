@@ -34,7 +34,7 @@ export const Export = z.object({
   out: z.string(),
   release: z.object({ name: z.string(), title: z.string(), version: z.string() }).optional(),
   contexts: strs,
-  start: z.enum(['sources', 'problems']).optional(),
+  start: z.enum(['sources', 'problems']).optional().meta({ description: 'ホームの中身（ADR-0031）。sources はまとまりの表紙、problems は 4 つの場面の要約。既定は、sources を絞ったら sources' }),
   lang: Lang.optional().meta({ description: 'このエクスポートの画面とレポートの言葉（ADR-0028）。既定は chiken.yaml の lang。本文の見出しは変えない' }),
 });
 
