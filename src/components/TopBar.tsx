@@ -36,13 +36,14 @@ export function TopBar() {
   const scene = sceneOf(mode);
   const scenes: Opt<Scene>[] = [
     { v: 'home', label: L.nav.home, title: L.nav.homeTitle, icon: <House {...ICON} /> },
-    ...(m.d.milestones.length ? [{ v: 'plan' as const, label: L.nav.plan, title: L.nav.planTitle, icon: <CalendarRange {...ICON} /> }] : []),
+    // 計画は Goal を立てるところから始まるので、マイルストーンがなくても出す（ADR-0036）
+    { v: 'plan' as const, label: L.nav.plan, title: L.nav.planSceneTitle, icon: <CalendarRange {...ICON} /> },
     ...(m.d.actions.length ? [{ v: 'now' as const, label: L.nav.now, title: L.nav.nowTitle, icon: <Play {...ICON} /> }] : []),
     { v: 'map', label: L.nav.map, title: L.nav.mapTitle(p.front.map), icon: <MapIcon {...ICON} /> },
     ...(m.sources.length ? [{ v: 'library' as const, label: L.nav.library, title: L.nav.libraryTitle(p.front.library), icon: <Library {...ICON} /> }] : []),
   ];
   // 場面を移って戻ったときは、その場面で最後に開いていたページと表示に戻す
-  const last = useRef<Record<Scene, Mode>>({ home: 'home', plan: 'plan', now: 'now', map: 'pboard', library: 'sources' });
+  const last = useRef<Record<Scene, Mode>>({ home: 'home', plan: m.d.milestones.length ? 'plan' : 'goals', now: 'now', map: 'pboard', library: 'sources' });
   useEffect(() => { last.current[scene] = mode; }, [scene, mode]);
   return (
     <header className="flex h-[56px] items-center gap-4 border-b border-hair bg-surface px-5">

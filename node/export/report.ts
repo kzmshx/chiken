@@ -17,6 +17,7 @@ import { catalogOf, type Lang } from '../../schema/i18n';
 import { buildTree } from '../../schema/tree';
 import { indexInsightLinks } from '../../schema/insights';
 import { weighProblems } from '../../schema/priority';
+import { strategyAims } from '../../schema/goals';
 
 
 export function writeReport(out: string, d: MapData, summaries: Summary[], lang?: Lang) {
@@ -155,6 +156,16 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
   fs.writeFileSync(path.join(out, 'data', 'map.json'), JSON.stringify(d, null, 1));
   fs.writeFileSync(path.join(out, 'data', 'schema.json'), JSON.stringify(z.toJSONSchema(MapSchema, { unrepresentable: 'any' }), null, 1));
 
+  // 構想と Goal（ADR-0036）。構想の知見ごとに、目指す理由として結ばれた Goal と、Goal に束ねていない課題
+  const aimsMd = () => {
+    const aims = strategyAims(d);
+    if (!aims.length) return [];
+    return [`## ${R.aims}`, '', R.aimsLead, '', ...aims.flatMap((a) => [
+      `- ${I.get(a.insight)?.text ?? a.insight}${c.fmt.paren(a.insight)}`,
+      ...(a.goals.length ? a.goals.map((l) => `    - ${R.aimGoal}: ${pref(l.to)}${l.reason ? `: ${l.reason}` : ''}`) : [`    - ${R.aimNoGoal}`]),
+      ...(a.unbound.length ? [`    - ${R.aimUnbound}: ${a.unbound.map(pref).join(', ')}`] : []),
+    ]), ''];
+  };
   const summaryMd = summaries.flatMap((summary) => [`## ${summary.title}`, '', summary.lead, '', ...summary.themes.flatMap((t) => [`### ${t.name}`, '', t.sum, '', ...t.items.map((c) => `- **${c.name}** : ${c.sum}`), ''])]);
   const report = [
     `# ${d.title}`, '',
@@ -162,6 +173,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
     `## ${R.howToRead}`, '',
     ...R.howToReadLines.map((t) => `- ${t}`), '',
     ...summaryMd,
+    ...aimsMd(),
     ...(d.goals.length ? [`## ${R.goals}`, '', ...d.goals.map((g) => goalMd(g.id, '###')), ''] : []),
     `## ${R.problems}`, '',
     ...d.areas.flatMap((ar) => [`### ${ar.name}`, '', ar.sum, '', ...d.problems.filter((p) => p.area === ar.id).map((p) => problemMd(p.id, '####')), '']),

@@ -1,4 +1,4 @@
-// 計画の場面（ADR-0031）。マイルストーンを選び（既定は今のもの）、上限・Goal への割り当て・残りと、入れた SP・済んだ SP・使った時間を帯に出す。
+// 計画の場面のマイルストーンのページ（ADR-0031、ADR-0036）。マイルストーンを選び（既定は今のもの）、上限・Goal への割り当て・残りと、入れた SP・済んだ SP・使った時間を帯に出す。
 // その下に Goal ごとの列を置き、工数と入れた SP、入れたアクション（アプローチか課題でまとめる）、まだ入れていない候補を並べる。最後に Goal の外の列。
 // 帳簿は schema/tree.ts の ledgerOf だけから読み、点検と CLI（milestone ls）と同じ数を出す。配るエクスポートでは、外したあとのデータで計算する
 
@@ -9,7 +9,7 @@ import type { Action, Goal, Milestone } from '../../schema/types';
 import { currentMilestone, ledgerOf, type Ledger } from '../../schema/tree';
 import { L } from '../model/i18n';
 import { ActionLine } from '../components/ActionRow';
-import { ApLink, GLink, PLink } from '../components/blocks';
+import { ApLink, GLink, PageSwitch, PLink } from '../components/blocks';
 import { Badge, cx, ICON, IconButton, PageToolbar, StatusBadge } from '../components/ui';
 
 const OPEN = new Set(['idea', 'doing']);
@@ -19,7 +19,12 @@ export function PlanView() {
   const list = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
   const cur = currentMilestone(list, today);
   const ms = list.find((x) => x.id === milestone) ?? cur ?? list[list.length - 1];
-  if (!ms) return <p className="p-8 text-ink2">{L.plan.noMilestones}</p>;
+  if (!ms) return (
+    <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
+      <PageToolbar><PageSwitch /></PageToolbar>
+      <p className="p-8 text-ink2">{L.plan.noMilestones}</p>
+    </div>
+  );
   const led = ledgerOf(m.d, ms.id, m.tree);
   const inLedger = new Set(led.goals.map((g) => g.id));
   // このマイルストーンに工数もアクションもないが、まだ閉じていない Goal も並べる（候補を入れる先として）
@@ -27,6 +32,7 @@ export function PlanView() {
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
       <PageToolbar>
+        <PageSwitch />
         <MilestonePicker list={list} value={ms} current={cur} onChange={setMilestone} />
         <span className="text-[12px] tabular-nums text-ink2">{L.plan.range(ms.start, ms.end)}</span>
       </PageToolbar>

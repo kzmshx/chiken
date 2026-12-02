@@ -1,7 +1,7 @@
 // 詳細の欄・アクションの詳細・セッションの一覧で共通に使う表示。知見の一覧と、課題へのリンク。
 
 import type { ReactNode } from 'react';
-import { ExternalLink, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
+import { CalendarRange, ExternalLink, Flag, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
 import { pageOf, sceneOf, useStore, viewOf, type Page } from '../state';
 import { type SourceGroup } from '../model/map';
 import { L } from '../model/i18n';
@@ -12,7 +12,7 @@ import { useEdit } from '../edit';
 import type { InsightTo } from '../../schema/vocab';
 import { InsightTags, RemoveButton } from './EditControls';
 
-// 場面の中のページの切り替え（ADR-0031）。地図は課題とアクション（表示を引き継ぐ）、ライブラリはインプットと知見。ページのツールバーの先頭に置く
+// 場面の中のページの切り替え（ADR-0031）。計画は Goal を立てるページとマイルストーン（ADR-0036）、地図は課題とアクション（表示を引き継ぐ）、ライブラリはインプットと知見。ページのツールバーの先頭に置く
 export function PageSwitch() {
   const { p, m, mode, setMode } = useStore();
   const page = pageOf(mode);
@@ -22,6 +22,15 @@ export function PageSwitch() {
       <Segmented<Page> label={L.nav.pages} value={page} onChange={(v) => setMode(`${v === 'problems' ? 'p' : 'a'}${view}`)} options={[
         { v: 'problems', label: L.noun.problems, title: L.nav.problemsTitle, icon: <LayoutGrid {...ICON} /> },
         { v: 'actions', label: L.noun.actions, title: L.nav.actionsTitle, icon: <ListChecks {...ICON} /> },
+      ]} />
+    );
+  }
+  // 計画は Goal を立てるページとマイルストーンのページ（ADR-0036）
+  if (sceneOf(mode) === 'plan') {
+    return (
+      <Segmented<Page> label={L.nav.pages} value={page} onChange={(v) => setMode(v as 'goals' | 'plan')} options={[
+        { v: 'goals', label: L.nav.goals, title: L.nav.goalsTitle, icon: <Flag {...ICON} /> },
+        { v: 'plan', label: L.nav.milestones, title: L.nav.planTitle, icon: <CalendarRange {...ICON} /> },
       ]} />
     );
   }

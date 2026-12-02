@@ -10,8 +10,8 @@
 
 | ID | 決める作業 | どんなとき | 前に済んでいるもの | 今の場面 | 関わる判断 |
 | :- | :- | :- | :- | :- | :- |
-| S01 | Goal を立てる | 上の構想と、強く感じている課題から、次に目指す姿を決めたいとき | — | **空き** | [ADR-0034](adr/0034-%E7%9F%A5%E8%A6%8B%E3%81%AE%E3%81%A4%E3%81%AA%E3%81%8C%E3%82%8A%E3%82%92%E3%81%A9%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB%E3%81%AB%E3%82%82%E7%90%86%E7%94%B1%E3%81%A4%E3%81%8D%E3%81%A7%E7%B5%90%E3%81%B9%E3%82%8B1%E3%81%A4%E3%81%AE%E5%BD%A2%E3%81%AB%E3%81%99%E3%82%8B.md) |
-| S02 | 課題を Goal に束ねる | Goal を立てたあとに、その障壁になっている課題を集めるとき | S01 | 地図 | — |
+| S01 | Goal を立てる | 上の構想と、強く感じている課題から、次に目指す姿を決めたいとき | — | 計画 | [ADR-0034](adr/0034-%E7%9F%A5%E8%A6%8B%E3%81%AE%E3%81%A4%E3%81%AA%E3%81%8C%E3%82%8A%E3%82%92%E3%81%A9%E3%81%AE%E3%83%A2%E3%83%87%E3%83%AB%E3%81%AB%E3%82%82%E7%90%86%E7%94%B1%E3%81%A4%E3%81%8D%E3%81%A7%E7%B5%90%E3%81%B9%E3%82%8B1%E3%81%A4%E3%81%AE%E5%BD%A2%E3%81%AB%E3%81%99%E3%82%8B.md)<br>[ADR-0036](adr/0036-Goal%E3%82%92%E7%AB%8B%E3%81%A6%E3%82%8B%E3%83%9A%E3%83%BC%E3%82%B8%E3%82%92%E8%A8%88%E7%94%BB%E3%81%AE%E5%A0%B4%E9%9D%A2%E3%81%AB%E7%BD%AE%E3%81%8D%E6%A7%8B%E6%83%B3%E3%81%8B%E3%82%89Goal%E3%81%A8%E8%AA%B2%E9%A1%8C%E3%81%B8%E7%B7%9A%E3%81%A7%E3%81%A4%E3%81%AA%E3%81%90.md) |
+| S02 | 課題を Goal に束ねる | Goal を立てたあとに、その障壁になっている課題を集めるとき | S01 | 計画 | [ADR-0036](adr/0036-Goal%E3%82%92%E7%AB%8B%E3%81%A6%E3%82%8B%E3%83%9A%E3%83%BC%E3%82%B8%E3%82%92%E8%A8%88%E7%94%BB%E3%81%AE%E5%A0%B4%E9%9D%A2%E3%81%AB%E7%BD%AE%E3%81%8D%E6%A7%8B%E6%83%B3%E3%81%8B%E3%82%89Goal%E3%81%A8%E8%AA%B2%E9%A1%8C%E3%81%B8%E7%B7%9A%E3%81%A7%E3%81%A4%E3%81%AA%E3%81%90.md) |
 | S03 | 課題の優先を決める | 課題どうしの前後を俯瞰して、どれから解くかを決めたいとき | S02 | 地図 | [ADR-0035](adr/0035-%E8%AA%B2%E9%A1%8C%E3%81%AE%E5%84%AA%E5%85%88%E3%82%92%E6%B1%BA%E3%82%81%E3%82%8B%E6%9D%90%E6%96%99%E3%82%92%E3%81%A4%E3%81%AA%E3%81%8C%E3%82%8A%E3%81%8B%E3%82%89%E5%87%BA%E3%81%97%E6%A7%8B%E6%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%97%E3%83%83%E3%83%88%E3%81%AB%E5%8D%B0%E3%82%92%E4%BB%98%E3%81%91%E3%82%8B.md) |
 | S04 | 課題を解く重さを見積もる | 優先を決めるのに、課題の中のアプローチとアクションの大きさが要るとき | — | 地図 | — |
 | S05 | アクションをマイルストーンに入れる | 着手する Goal が決まったあとに、その中のアクションを検討してマイルストーンに振るとき | S03、S04 | 計画 | — |
@@ -25,7 +25,7 @@
 
 | ID | 見るもの | まとめ方 | 判断の材料 | 見せないもの |
 | :- | :- | :- | :- | :- |
-| S01 | Goal（`Goal`）<br>課題（`Problem`）<br>知見（`Insight`）<br>知見のつながり（`InsightLink`） | 領域（`Area`） | 課題の気にしていること（`Problem.concern`）<br>知見の本文（`Insight.text`）<br>知見のつながりの理由（`InsightLink.reason`） | アクション（`Action`）<br>アクションのつながり（`ActionLink`） |
+| S01 | Goal（`Goal`）<br>課題（`Problem`）<br>知見（`Insight`）<br>知見のつながり（`InsightLink`）<br>Goal のつながり（`GoalLink`） | インプット（`Source`） | インプットの役割（`Source.role`）<br>知見の本文（`Insight.text`）<br>知見のつながりの理由（`InsightLink.reason`）<br>課題の気にしていること（`Problem.concern`）<br>Goal のつながりの理由（`GoalLink.reason`） | アクション（`Action`）<br>アクションのつながり（`ActionLink`） |
 | S02 | Goal（`Goal`）<br>課題（`Problem`）<br>Goal のつながり（`GoalLink`）<br>課題のつながり（`ProblemLink`） | Goal（`Goal`） | Goal のつながりの理由（`GoalLink.reason`）<br>課題のつながりの種類（`ProblemLink.kind`） | アクションのつながり（`ActionLink`） |
 | S03 | 課題（`Problem`）<br>課題のつながり（`ProblemLink`） | Goal（`Goal`） | 知見のつながりの理由（`InsightLink.reason`）<br>インプットの役割（`Source.role`）<br>課題のつながりの種類（`ProblemLink.kind`）<br>アクションの見積もり（SP）（`Action.sp`） | アクションのつながり（`ActionLink`） |
 | S04 | 課題（`Problem`）<br>アプローチ（`Approach`）<br>アクション（`Action`）<br>アクションのつながり（`ActionLink`） | 課題（`Problem`） | アクションの見積もり（SP）（`Action.sp`）<br>アプローチの効きそうな理由（`Approach.why`） | — |
@@ -40,13 +40,14 @@
 
 今それを支える場面がないストーリー。
 
-- S01 Goal を立てる
+なし
 
 ## どのストーリーからも参照されないもの
 
 ドメインモデルにあるが、どのストーリーも見ない・材料にしないもの。ストーリーが足りないか、モデルに要らないものがあるかを見る。
 
 - コンテキスト（`Context`）
+- 領域（`Area`）
 - アプローチのつながり（`ApproachLink`）
 - セッション（`Session`）
 - 資料（`Slide`）

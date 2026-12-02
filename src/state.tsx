@@ -7,16 +7,16 @@ import type { Action, ActionKind, Origin, Payload } from '../schema/types';
 import type { Scene } from '../schema/vocab';
 
 // 場面 > ページ > 表示（ADR-0031）。場面はホーム・計画・着手・地図・ライブラリで、上部のバーに 1 行で並べる。
-// 地図は課題とアクションのページ、ライブラリはインプットと知見のページを持つ。課題とアクションのページは、どちらもリスト・ボード・マップの 3 つの表示を持つ（ADR-0008。p は課題、a はアクション）。
+// 計画は Goal を立てるページとマイルストーンのページ（ADR-0036）、地図は課題とアクションのページ、ライブラリはインプットと知見のページを持つ。課題とアクションのページは、どちらもリスト・ボード・マップの 3 つの表示を持つ（ADR-0008。p は課題、a はアクション）。
 // Mode は表示の単位で、ページと場面はそこから決まる
 export type View = 'list' | 'board' | 'map';
-export type Mode = 'home' | 'plan' | 'now' | 'sources' | 'insights' | `p${View}` | `a${View}`;
-export type Page = 'home' | 'plan' | 'now' | 'sources' | 'insights' | 'problems' | 'actions';
+export type Mode = 'home' | 'plan' | 'now' | 'sources' | 'insights' | 'goals' | `p${View}` | `a${View}`;
+export type Page = 'home' | 'plan' | 'now' | 'sources' | 'insights' | 'goals' | 'problems' | 'actions';
 export type { Scene };
 const VIEW_SET = new Set(['list', 'board', 'map']);
 export const pageOf = (m: Mode): Page => (VIEW_SET.has(m.slice(1)) ? (m[0] === 'p' ? 'problems' : 'actions') : (m as Page));
 export const viewOf = (m: Mode): View | null => (VIEW_SET.has(m.slice(1)) ? (m.slice(1) as View) : null);
-export const sceneOf = (m: Mode): Scene => (m === 'home' || m === 'plan' || m === 'now' ? m : m === 'sources' || m === 'insights' ? 'library' : 'map');
+export const sceneOf = (m: Mode): Scene => (m === 'home' || m === 'plan' || m === 'now' ? m : m === 'goals' ? 'plan' : m === 'sources' || m === 'insights' ? 'library' : 'map');
 export type Sel =
   | { k: 'root' }
   | { k: 'goal'; id: string }
@@ -27,11 +27,11 @@ export type Sel =
   | { k: 'session'; id: string; insight?: string }
   | { k: 'source'; id: string; insight?: string }; // セッションでないインプット（調べたこと・記事など）。insight は、知見から開いたときのその知見
 
-const MODES: Mode[] = ['home', 'plan', 'now', 'sources', 'insights', 'plist', 'pboard', 'pmap', 'alist', 'aboard', 'amap'];
+const MODES: Mode[] = ['home', 'plan', 'now', 'sources', 'insights', 'goals', 'plist', 'pboard', 'pmap', 'alist', 'aboard', 'amap'];
 const W_KEY = 'chiken.panelWidths';
 
 // 詳細の欄の幅の既定。詳細の Markdown を読むアクションは広く、一覧を見渡す課題とセッションはそれより狭くする
-const W_DEFAULT: Record<Page, number> = { home: 0.32, plan: 0.38, now: 0.38, sources: 0.36, insights: 0.32, problems: 0.38, actions: 0.42 };
+const W_DEFAULT: Record<Page, number> = { home: 0.32, plan: 0.38, now: 0.38, sources: 0.36, insights: 0.32, goals: 0.38, problems: 0.38, actions: 0.42 };
 const W_MIN = 320;
 const defaultWidth = (pg: Page) => Math.round(Math.min(Math.max(window.innerWidth * W_DEFAULT[pg], W_MIN), 760));
 const G_KEY = 'chiken.grouped';
