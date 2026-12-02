@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildTree, currentMilestone, derivedStatus, ledgerOf, levelOf, nowOf } from '../schema/tree';
+import { buildTree, currentMilestone, derivedStatus, ledgerOf, levelOf, localDate, nowOf } from '../schema/tree';
 import { readRoot } from '../node/root/read';
 import { check } from '../node/root/check';
 import { fixture, inproc } from './helpers';
@@ -42,6 +42,17 @@ test('アプローチの状態は下のアクションから決まり、今の�
   assert.equal(currentMilestone(ms, '2027-02-10')?.id, 'q1');
   assert.equal(currentMilestone(ms, '2026-12-01')?.id, 'q1'); // 始まる前は、次に始まるもの
   assert.equal(currentMilestone(ms, '2027-07-01'), undefined);
+});
+
+test('今日の日付は手元の時刻で決める（UTC では日本の 0〜9 時に前の日になる）', () => {
+  const tz = process.env.TZ;
+  process.env.TZ = 'Asia/Tokyo';
+  try {
+    assert.equal(localDate(new Date('2026-12-02T16:00:00Z')), '2026-12-03');
+    assert.equal(localDate(new Date('2026-12-02T14:59:59Z')), '2026-12-02');
+  } finally {
+    if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz;
+  }
 });
 
 test('着手: 今始められるもの・前に要るものが済んでいないもの・進行中・記録のない済みを分ける', (t) => {

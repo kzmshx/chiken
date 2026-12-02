@@ -6,6 +6,7 @@ import { ACTION_STATUS, PROBLEM_STATUS } from './model/source';
 
 // 課題の状態の絞り込みの既定。アーカイブした課題は追わないと決めたものなので、既定では出さない（ADR-0039）
 export const PSTATUS_SHOWN = PROBLEM_STATUS.filter((s) => s !== 'archived');
+import { localDate } from '../schema/tree';
 import type { Action, ActionKind, Origin, Payload } from '../schema/types';
 import type { Scene } from '../schema/vocab';
 
@@ -144,7 +145,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   // URL に表示がなければ、ホームから始める
   const [mode, setModeRaw] = useState<Mode>(init.mode ?? 'home');
   const scene = sceneOf(mode);
-  const today = useMemo(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }, []);
+  const today = useMemo(() => localDate(), []);
   const [milestone, setMilestone] = useState<string | null>(null);
   const [sel, setSel] = useState<Sel>(() => selOf(m, init.id));
   const quiet = useRef(true); // 次の URL の更新を履歴に積まない（最初の 1 回、戻る・進む、スクロールに合わせた選択）
