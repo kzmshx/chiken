@@ -9,6 +9,7 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: chore(deps)
+  # uses: の版を上げるとき、.github/workflows/actions.lock の行も同じ PR で書き直す。漏れは check の actions-lock が落とす
   - package-ecosystem: github-actions
     directory: /
     schedule:
