@@ -231,12 +231,14 @@ export const ops = {
     editInsight(tx, v, ref, (it) => { if (Array.isArray(v2) ? v2.length : v2) it[field] = v2; else delete it[field]; });
     return { id: ref, field, value };
   },
-  newProblem(tx: Tx, v: Root, a: { name: string; area: string; now: string[]; why?: string; origin?: string }) {
+  // goal を渡すと、同じ書き換えでその Goal に束ねる（ADR-0037。Goal のつながりは課題の goals に書く）
+  newProblem(tx: Tx, v: Root, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string } }) {
     if (!a.now.length) fail('the current state (now) is required');
+    if (a.goal && !v.map.goals.some((g) => g.id === a.goal!.id)) notFound(`no such goal: ${a.goal.id}`, a.goal.id);
     const id = nextId(v, 'problem');
     const file = path.join(v.root, LAYOUT.problems, `${id} ${safeName(a.name)}.md`);
     const H = headingsOf(v.config).problem;
-    tx.writeRaw(file, newMd({ id, area: a.area, origin: a.origin ?? 'ai', updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`));
+    tx.writeRaw(file, newMd({ id, area: a.area, origin: a.origin ?? 'ai', goals: a.goal ? [a.goal] : undefined, updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`));
     return { id, file: path.relative(v.root, file) };
   },
   // 主の親（problem・approach・goal）は 1 つ。アプローチと維持の Goal の直下では、効きそうな理由の節を書かない（理由はアプローチが持つか、要らない）

@@ -1,6 +1,8 @@
 // Goal を立てる材料（ADR-0036）: 構想の知見ごとの Goal と束ねていない課題、束ねていない課題の並び、CLI の旗、AI の手順。
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import { strategyAims, unboundProblems, type AimInput } from '../schema/goals';
 import { weighProblems, type WeighInput } from '../schema/priority';
@@ -47,4 +49,43 @@ test('CLI: insight ls --strategy・problem ls --unbound・goal ls の目指す�
   assert.ok(g1.insights.includes('article1#1'));
   assert.ok(g1.origin);
   assert.match((await cli('agents', 'goal')).out, /goal add/);
+});
+
+test('goal add --grounds: 作った Goal を同じ書き換えで知見に結ぶ。ない知見なら Goal も作らない（ADR-0037）', async (t) => {
+  const { cli, json } = inproc(fixture(t));
+  const before = (await json('goal', 'ls') as unknown[]).length;
+  const r = await cli('goal', 'add', '--name', '出したい日に出せる', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1');
+  assert.ok(r.ok, r.out);
+  const id = /created: (G\d+)/.exec(r.out)![1];
+  assert.ok(((await json('show', 'conf/talk1#1')).to as { id: string }[]).some((x) => x.id === id));
+  assert.equal((await cli('goal', 'add', '--name', '結べない', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#99')).ok, false);
+  assert.equal((await json('goal', 'ls') as unknown[]).length, before + 1);
+  assert.match((await cli('check')).out, /^0 errors/m);
+});
+
+test('書き出し: 課題をまだ束ねていない Goal も出す。下の課題がすべて外れた Goal は配るエクスポートで外す', async (t) => {
+  const d = fixture(t);
+  const { root, cli } = inproc(d);
+  const made = await cli('goal', 'add', '--name', '立てたばかり', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1');
+  const id = /created: (G\d+)/.exec(made.out)![1];
+  assert.ok((await cli('build')).ok);
+  const payloadOf = (name: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(root, 'exports', `${name}.html`), 'utf8'))![1]);
+  const goals = (name: string) => (payloadOf(name).map.goals as { id: string }[]).map((g) => g.id);
+  assert.ok(goals('all-self').includes(id));
+  assert.ok(goals('conf-team').includes(id));
+});
+
+test('problem add --goal: 作った課題を同じ書き換えで Goal に束ねる。理由がないか、ない Goal なら作らない（ADR-0037）', async (t) => {
+  const { cli, json } = inproc(fixture(t));
+  const area = (await json('area', 'ls') as { areas: { id: string }[] }).areas[0].id;
+  const before = (await json('problem', 'ls') as unknown[]).length;
+  const add = (...xs: string[]) => cli('problem', 'add', '--name', '決めた理由が残らない', '--area', area, '--now', '議論がチャットに流れる', '--origin', 'self', ...xs);
+  assert.equal((await add('--goal', 'G01')).ok, false);
+  assert.equal((await add('--goal', 'G99', '--reason', '理由')).ok, false);
+  const r = await add('--goal', 'G01', '--reason', '理由が残らないと、出す日を選べない');
+  assert.ok(r.ok, r.out);
+  const id = /created: (P\d+)/.exec(r.out)![1];
+  assert.deepEqual((await json('show', 'G01')).problems.find((x: { id: string }) => x.id === id)?.reason, '理由が残らないと、出す日を選べない');
+  assert.equal((await json('problem', 'ls') as unknown[]).length, before + 1);
+  assert.match((await cli('check')).out, /^0 errors/m);
 });

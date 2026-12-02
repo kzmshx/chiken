@@ -89,7 +89,7 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
     ...x, name: fix(x.name), why: x.why && fix(x.why), also: x.also?.filter((y) => keep.has(y)),
   }));
   const apk = new Set(approaches.map((x) => x.id));
-  // Goal: グループで外さないもの。下に残る課題かアクションがないものは、あとで外す
+  // Goal: グループで外さないもの。下の課題とアクションがすべて外れたものは、あとで外す。もとから下に何もない Goal（立てたばかりのもの）は残す
   const goalCands = new Set(src.goals.filter((g) => keepGroups(g.groups)).map((g) => g.id));
   const parentKept = (a: { problem?: string; approach?: string; goal?: string }) => (a.problem !== undefined ? keep.has(a.problem) : a.approach !== undefined ? apk.has(a.approach) : a.goal !== undefined && goalCands.has(a.goal));
   const actions = candidates
@@ -101,7 +101,8 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
     }));
   const ak = new Set(actions.map((a) => a.id));
   const goalLinks = src.goalLinks.filter((l) => keep.has(l.problem) && goalCands.has(l.goal)).map((l) => ({ ...l, reason: fix(l.reason) }));
-  const goals = src.goals.filter((g) => goalLinks.some((l) => l.goal === g.id) || actions.some((a) => a.goal === g.id))
+  const hadBelow = (id: string) => src.goalLinks.some((l) => l.goal === id) || src.actions.some((a) => a.goal === id);
+  const goals = src.goals.filter((g) => goalCands.has(g.id) && (goalLinks.some((l) => l.goal === g.id) || actions.some((a) => a.goal === g.id) || !hadBelow(g.id)))
     .map((g) => ({ ...g, name: fix(g.name), state: g.state && redactDoc(g.state), unknown: g.unknown && redactDoc(g.unknown) }));
   // 主の Goal が外れた課題は、残った Goal の最初を主にする
   for (const pid of new Set(goalLinks.map((l) => l.problem))) goalLinks.filter((l) => l.problem === pid).forEach((l, i) => { l.main = i === 0; });

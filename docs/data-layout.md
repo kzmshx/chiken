@@ -364,8 +364,8 @@ exports:
 
 | 命令 | すること |
 | :- | :- |
-| `problem add --name … --area … --now … --origin self\|ai [--why …]` | 課題を足す。`--now` はカンマ区切りで複数 |
-| `goal add --name … --kind improve\|keep --origin self\|ai [--state …] [--unknown …]` | Goal を足す。本文の「目指す姿」「まだ分からないこと」を書く |
+| `problem add --name … --area … --now … --origin self\|ai [--goal <Goal> --reason …] [--why …]` | 課題を足す。`--now` はカンマ区切りで複数。`--goal` は同じ書き換えでその Goal に束ね、`--reason` に障壁である理由を書く |
+| `goal add --name … --kind improve\|keep --origin self\|ai [--grounds <知見>,…] [--state …] [--unknown …]` | Goal を足す。本文の「目指す姿」「まだ分からないこと」を書く。`--grounds` は目指す理由になる知見（構想の知見など）で、その知見の `to` に書く |
 | `approach add --name … --problem … --origin self\|ai [--grounds <知見>,…] [--also …] [--why …]` | アプローチを足す。本文の「効きそうな理由」を書く。`--grounds` は根拠の知見で、その知見の `to` に書く |
 | `action add --name … (--problem … \| --approach … \| --goal …) --kind … --origin self\|ai [--sp …] [--milestone …] [--grounds <知見>,…] [--also …] [--verify …] [--until …] [--why …]` | アクションを足す。主の親は 1 つ。本文の「確かめること」「終わりの条件」と、課題の直下なら「効きそうな理由」を書く |
 | `milestone add --id … --start … --end … [--capacity …]`・`milestone set <ID> start\|end\|capacity <値>`・`milestone rm <ID>`・`milestone ls` | `chiken.yaml` の `milestones` を、コメントと書き方を残して直す。ID の形・日付・始まりと終わりの順・重なり・上限の数は書く前に止め、アクションか Goal の工数が使っているものは消さない。上限は空にすると外す。`ls` は始まりの順に、期間・今のマイルストーンか・上限・Goal への割り当ての合計と残り・入れたアクションの SP（済んだ分）と使った時間・Goal ごとの SP と工数・Goal の外のアクションの SP を並べる |
@@ -419,7 +419,7 @@ exports:
 
 ### 編集モード
 
-`chiken serve --edit` で、画面を手元（127.0.0.1）で開く。詳細の欄で、課題の領域・出どころ、アクションの種類・主な課題・あわせて進む課題、つながり、知見の結ぶ先（外すのはどの行き先も、足すのは課題だけ。ほかの行き先は `chiken tag` で結ぶ）を付け外しし、名前を変えられる。画面は書き換えを CLI と同じ引数の並び（`["problem", "set", "P01", "status", "resolved"]`）で送り、サーバーは CLI と同じ命令の表で確かめて、同じトランザクション（バックアップ、書き換え、点検、止まったら戻す）で流す。文章は「ファイルを開く」で OS の既定のエディタで開く。サーバーは起動するたびにトークンを作り、127.0.0.1 か localhost で開いたときだけ答える。
+`chiken serve --edit` で、画面を手元（127.0.0.1）で開く。詳細の欄で、課題の領域・出どころ、アクションの種類・主な課題・あわせて進む課題、つながり、知見の結ぶ先（外すのはどの行き先も、足すのは課題だけ。ほかの行き先は `chiken tag` で結ぶ）を付け外しし、名前を変えられる。計画の場面の Goal を立てるページでは、構想と Goal のカードの取っ手から線を伸ばし、構想から Goal を立てる・構想を Goal に結ぶ・Goal に課題を足す・束ねる。理由は行き先のカードの横で書き、Goal と課題の理由は必須。Goal から課題を外すのは Goal の詳細の欄で行う（[ADR-0037](adr/0037-編集モードのGoalのページで線を伸ばしてGoalを立て課題を束ねる.md)）。画面は書き換えを CLI と同じ引数の並び（`["problem", "set", "P01", "status", "resolved"]`）で送り、サーバーは CLI と同じ命令の表で確かめて、同じトランザクション（バックアップ、書き換え、点検、止まったら戻す）で流す。文章は「ファイルを開く」で OS の既定のエディタで開く。サーバーは起動するたびにトークンを作り、127.0.0.1 か localhost で開いたときだけ答える。
 
 ## 点検（chiken check）
 

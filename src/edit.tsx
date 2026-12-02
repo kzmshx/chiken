@@ -7,6 +7,7 @@ import { L } from './model/i18n';
 
 export interface Edit {
   run: (argv: string[]) => Promise<boolean>; // CLI と同じ引数の並び（chiken を除く）。サーバーが CLI の命令の表で流す
+  exec: (argv: string[]) => Promise<{ ok: boolean; result?: unknown }>; // run と同じで、命令の結果（作った項目の ID など）も返す
   busy: boolean;
   message: { ok: boolean; text: string } | null;
   clear: () => void;
@@ -36,30 +37,31 @@ export function EditRoot({ children }: { children: (p: Payload) => ReactNode }) 
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
-  const run = useCallback(async (argv: string[]) => {
+  const exec = useCallback(async (argv: string[]) => {
     setBusy(true);
     try {
       const r = await fetch('/api/op', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ argv }) });
-      const body = await r.json() as { ok?: boolean; error?: string; errors?: string[] };
+      const body = await r.json() as { ok?: boolean; result?: unknown; error?: string; errors?: string[] };
       if (!r.ok || !body.ok) {
         setMessage({ ok: false, text: body.error ?? L.edit.rolledBack((body.errors ?? []).join(' / ')) });
-        return false;
+        return { ok: false };
       }
       setMessage({ ok: true, text: L.edit.written });
       await load();
-      return true;
+      return { ok: true, result: body.result };
     } catch (e) {
       setMessage({ ok: false, text: L.edit.unreachable((e as Error).message) });
-      return false;
+      return { ok: false };
     } finally {
       setBusy(false);
     }
   }, [load]);
+  const run = useCallback(async (argv: string[]) => (await exec(argv)).ok, [exec]);
   if (failed) return <p className="p-8 text-ink2">{L.edit.loadFailed(failed)}</p>;
   if (!p) return <p className="p-8 text-ink2">{L.edit.loading}</p>;
   const info = p.edit;
   const value: Edit | null = info ? {
-    run, busy, message, clear: () => setMessage(null),
+    run, exec, busy, message, clear: () => setMessage(null),
     open: (id) => { void fetch('/api/open', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ id }) }); },
     file: (id) => info.files[id],
   } : null;

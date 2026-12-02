@@ -73,13 +73,13 @@ const withInsights = <R extends { id: string }>(refs: string[] | undefined, make
 
 export const ITEMS: Record<string, Cmd> = {
   'goal add': writeCmd({
-    usage: '--name … --kind improve|keep --origin self|ai [--state …] [--unknown …]',
-    about: 'Add a goal: the next state that several problems are bound to, drawn when you decide what to start (ADR-0029). improve closes a gap with today; keep holds a good state (only a keep goal can hold actions without a problem). Assigns an ID and writes the "state" (and "unknown") sections of the body. Bind problems with link --from <goal> --to <problem> --reason …',
-    flags: ['name', 'kind', 'origin', 'state', 'unknown'],
+    usage: '--name … --kind improve|keep --origin self|ai [--grounds <insight>,…] [--state …] [--unknown …]',
+    about: 'Add a goal: the next state that several problems are bound to, drawn when you decide what to start (ADR-0029). improve closes a gap with today; keep holds a good state (only a keep goal can hold actions without a problem). Assigns an ID and writes the "state" (and "unknown") sections of the body. --grounds links the insights it aims for (such as strategy insights) to it in the same write. Bind problems with link --from <goal> --to <problem> --reason …',
+    flags: ['name', 'kind', 'origin', 'grounds', 'state', 'unknown'],
     examples: ['chiken goal add --name "Releases need no hand-run DDL" --kind improve --origin self --state "Anyone can release on any day"'],
     write: (a) => {
       const x = { name: a.need('name', 'name'), kind: a.need('kind', 'improve|keep'), state: a.flag('state'), unknown: a.flag('unknown'), origin: originOf(a) };
-      return { op: (tx, v) => ops.newGoal(tx, v, x), human: made };
+      return { op: withInsights(list(a.flag('grounds')), (tx, v) => ops.newGoal(tx, v, x)), human: made };
     },
   }),
   'goal ls': {
@@ -103,12 +103,13 @@ export const ITEMS: Record<string, Cmd> = {
   'goal rm': rmCmd('goal'),
 
   'problem add': writeCmd({
-    usage: '--name … --area <area> --now …(comma-separated) --origin self|ai [--why …]',
-    about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body',
-    flags: ['name', 'area', 'now', 'why', 'origin'],
+    usage: '--name … --area <area> --now …(comma-separated) --origin self|ai [--goal <goal> --reason …] [--why …]',
+    about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal',
+    flags: ['name', 'area', 'now', 'why', 'origin', 'goal', 'reason'],
     examples: ['chiken problem add --name "We cannot choose the release day" --area release --now "We can ship only once a week" --origin self'],
     write: (a) => {
-      const x = { name: a.need('name', 'name'), area: a.need('area', 'area'), now: list(a.need('now', 'current state; comma-separated')), why: a.flag('why'), origin: originOf(a) };
+      const goal = a.flag('goal');
+      const x = { name: a.need('name', 'name'), area: a.need('area', 'area'), now: list(a.need('now', 'current state; comma-separated')), why: a.flag('why'), origin: originOf(a), goal: goal ? { id: goal, reason: a.need('reason', 'why the problem stands in the way of the goal') } : undefined };
       return { op: (tx, v) => ops.newProblem(tx, v, x), human: made };
     },
   }),

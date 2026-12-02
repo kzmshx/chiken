@@ -475,6 +475,23 @@ export const ja = {
     unreachable: (msg: string) => `サーバーに届かない: ${msg}`,
     loading: '読み込んでいる…',
     loadFailed: (msg: string) => `データを読めなかった（${msg}）。chiken serve が動いているか確かめて、開き直す。`,
+    // Goal のページで線を伸ばして結ぶ（ADR-0037）
+    setGoal: 'Goal を立てる（線を伸ばす）',
+    bindProblems: '課題を束ねる（線を伸ばす）',
+    reachHint: '行き先のカードで離すか、行き先を押す。Esc でやめる',
+    newGoal: '新しい Goal',
+    newGoalDrop: 'ここで離すと、新しい Goal を書く',
+    newProblem: '新しい課題',
+    newProblemDrop: 'ここで離すと、新しい課題を書いて束ねる',
+    problemName: '課題の名前（必須）',
+    problemNow: '今の状態（必須）',
+    goalName: 'Goal の名前（必須）',
+    goalState: '目指す姿',
+    aimReason: '構想と結ぶ理由（任意）',
+    bindReason: 'この課題が Goal の障壁である理由（必須）',
+    create: '立てる',
+    bind: '結ぶ',
+    unbind: 'この Goal から外す',
   },
 
   // ---- レポート（node/export/report.ts） ----
