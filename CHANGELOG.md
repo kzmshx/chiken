@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/kzmshx/chiken/compare/v0.8.0...v0.9.0) (2026-12-02)
+
+
+### Features
+
+* add milestone commands to add, change, remove and list milestones ([#79](https://github.com/kzmshx/chiken/issues/79)) ([d3ef5c5](https://github.com/kzmshx/chiken/commit/d3ef5c587ec25424dfc914fe90fce0769c2b6ab1))
+
 ## [0.8.0](https://github.com/kzmshx/chiken/compare/v0.7.1...v0.8.0) (2026-12-02)
 
 
