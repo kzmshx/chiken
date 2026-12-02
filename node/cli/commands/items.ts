@@ -7,6 +7,7 @@ import { currentList, ofKind, originOf, relOf, writeCmd, type Cmd, type Kind } f
 import { buildTree, currentMilestone, ledgerOf, problemOfAction } from '../../../schema/tree';
 import { indexInsightLinks } from '../../../schema/insights';
 import { weighProblems } from '../../../schema/priority';
+import { reviewProblems } from '../../../schema/review';
 
 const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
@@ -114,22 +115,24 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'problem ls': {
-    usage: '[--area <area>] [--status open|resolved] [--goal <goal> | --unbound] [--sort strategy|downstream|upstream|sp]',
-    about: 'List problems with what to weigh when choosing which to solve first (ADR-0035): strategy = insights from strategy sources (source set <ID> role strategy) linked to it, downstream / upstream = problems after / before it, followed through indirect links (similar is not followed), SP = SP of the actions under it that are not done or dropped, + the number of those without SP. --sort orders by one of them, largest first. --unbound lists only the problems bound to no goal',
+    usage: '[--area <area>] [--status open|resolved] [--goal <goal> | --unbound] [--sort strategy|downstream|upstream|sp|unreasoned]',
+    about: 'List problems with what to weigh when choosing which to solve first (ADR-0035): strategy = insights from strategy sources (source set <ID> role strategy) linked to it, downstream / upstream = problems after / before it, followed through indirect links (similar is not followed), SP = SP of the actions under it that are not done or dropped, + the number of those without SP. grounds = insights linked to it with a reason (clues) / all its insights, to see which problems have been reviewed (ADR-0038). --sort orders by one of them, largest first (unreasoned = insights without a reason). --unbound lists only the problems bound to no goal',
     flags: ['area', 'status', 'goal', 'sort', 'unbound'],
     run: (a, c) => {
       const m = c.v().map;
       const w = weighProblems(m);
+      const rv = reviewProblems(m);
       const sort = a.flag('sort');
-      if (sort && !['strategy', 'downstream', 'upstream', 'sp'].includes(sort)) usage('--sort takes strategy, downstream, upstream or sp');
-      const key = (id: string) => { const x = w.get(id)!; return sort === 'sp' ? x.sp : x[sort as 'strategy' | 'downstream' | 'upstream'].length; };
+      if (sort && !['strategy', 'downstream', 'upstream', 'sp', 'unreasoned'].includes(sort)) usage('--sort takes strategy, downstream, upstream, sp or unreasoned');
+      const key = (id: string) => { const x = w.get(id)!; return sort === 'sp' ? x.sp : sort === 'unreasoned' ? rv.get(id)!.loose.length : x[sort as 'strategy' | 'downstream' | 'upstream'].length; };
       const xs = m.problems.filter((p) => (!a.flag('area') || p.area === a.flag('area')) && (!a.flag('status') || p.status === a.flag('status')) && (!a.flag('goal') || m.goalLinks.some((l) => l.problem === p.id && l.goal === a.flag('goal'))) && (!a.has('unbound') || !m.goalLinks.some((l) => l.problem === p.id)));
       if (sort) xs.sort((p, q) => key(q.id) - key(p.id) || p.id.localeCompare(q.id));
       const rows = xs.map(({ id, area, origin, status, name }) => {
         const x = w.get(id)!;
-        return { id, area, origin, status, name, strategy: x.strategy.map((l) => l.insight), downstream: x.downstream, upstream: x.upstream, goals: x.goals, sp: x.sp, unsized: x.unsized };
+        const r = rv.get(id)!;
+        return { id, area, origin, status, name, strategy: x.strategy.map((l) => l.insight), downstream: x.downstream, upstream: x.upstream, goals: x.goals, sp: x.sp, unsized: x.unsized, grounds: r.grounds.map((l) => l.insight), unreasoned: r.loose.length };
       });
-      c.out(['# ID  area  status  strategy  downstream  upstream  SP(+unsized)  origin (AI = AI suggestion)  name', ...rows.map((p) => `${p.id}  ${p.area.padEnd(8)} ${p.status.padEnd(8)} ${String(p.strategy.length).padStart(2)}  ${String(p.downstream.length).padStart(2)}  ${String(p.upstream.length).padStart(2)}  ${`${p.sp}${p.unsized ? `+${p.unsized}` : ''}`.padStart(5)}  ${p.origin === 'ai' ? 'AI  ' : '    '}${p.name}`)].join('\n'), rows);
+      c.out(['# ID  area  status  strategy  downstream  upstream  SP(+unsized)  grounds(/all)  origin (AI = AI suggestion)  name', ...rows.map((p) => `${p.id}  ${p.area.padEnd(8)} ${p.status.padEnd(8)} ${String(p.strategy.length).padStart(2)}  ${String(p.downstream.length).padStart(2)}  ${String(p.upstream.length).padStart(2)}  ${`${p.sp}${p.unsized ? `+${p.unsized}` : ''}`.padStart(5)}  ${`${p.grounds.length}/${p.grounds.length + p.unreasoned}`.padStart(7)}  ${p.origin === 'ai' ? 'AI  ' : '    '}${p.name}`)].join('\n'), rows);
     },
   },
   'problem set': setCmd('problem', ['chiken problem set P03 status resolved', 'chiken problem set P03 groups private']),
@@ -264,15 +267,17 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'insight ls': {
-    usage: '[--to <goal|problem|approach|action>] [--source <source>] [--strategy]',
-    about: 'List insights. --to lists the ones that support that item. --strategy lists only the insights from strategy sources (source set <ID> role strategy), to see which aims of the strategy have a goal yet (ADR-0036)',
-    flags: ['to', 'source', 'strategy'],
+    usage: '[--to <goal|problem|approach|action> [--unreasoned]] [--source <source>] [--strategy]',
+    about: 'List insights. --to lists the ones that support that item; with --unreasoned, only those linked to it without a reason, the ones to review (ADR-0038). --strategy lists only the insights from strategy sources (source set <ID> role strategy), to see which aims of the strategy have a goal yet (ADR-0036)',
+    flags: ['to', 'source', 'strategy', 'unreasoned'],
     run: (a, c) => {
       const m = c.v().map;
       const L = indexInsightLinks(m.insightLinks);
       const strategic = new Set(m.sources.filter((s) => s.role === 'strategy').map((s) => s.id));
-      const xs = m.insights.filter((i) => (!a.flag('to') || L.targets(i.id).includes(a.flag('to')!)) && (!a.flag('source') || i.source === a.flag('source')) && (!a.has('strategy') || strategic.has(i.source)));
-      c.out(['# insight  [to]  text', ...xs.map((i) => `${i.id}  [${L.targets(i.id).join(',')}]  ${i.text.slice(0, 60)}`)].join('\n'), xs.map((i) => ({ ...i, to: L.from(i.id).map(({ to, reason }) => ({ id: to, ...(reason ? { reason } : {}) })) })));
+      const to = a.flag('to');
+      if (a.has('unreasoned') && !to) usage('--unreasoned needs --to <item>');
+      const xs = m.insights.filter((i) => (!to || L.targets(i.id).includes(to)) && (!a.has('unreasoned') || !L.from(i.id).find((l) => l.to === to)?.reason) && (!a.flag('source') || i.source === a.flag('source')) && (!a.has('strategy') || strategic.has(i.source)));
+      c.out(['# insight  [to]  text', ...xs.map((i) => `${i.id}  [${L.targets(i.id).join(',')}]  ${i.text.slice(0, 60)}`)].join('\n'), xs.map((i) => ({ ...i, to: L.from(i.id).map(({ to, reason, by }) => ({ id: to, ...(reason ? { reason } : {}), ...(by ? { by } : {}) })) })));
     },
   },
   'insight set': writeCmd({

@@ -53,10 +53,11 @@ function editInsight(tx: Tx, v: Root, ref: string, fn: (it: Fm, list: Fm[]) => v
     fm.insights = list;
   });
 }
-// 知見の to（ADR-0034）。理由のないものは ID だけ、理由のあるものは {id, reason} で書く
-type ToEntry = string | { id: string; reason: string };
+// 知見の to（ADR-0034）。理由のないものは ID だけ、理由のあるものは {id, reason} で書く。AI が書いた理由には by: ai（ADR-0038）
+type ToEntry = string | { id: string; reason: string; by?: 'ai' };
 const toId = (t: ToEntry) => (typeof t === 'string' ? t : String(t.id));
-const toEntry = (id: string, reason?: string): ToEntry => (reason ? { id, reason } : id);
+const toEntry = (id: string, reason?: string, by?: 'ai'): ToEntry => (reason ? (by ? { id, reason, by } : { id, reason }) : id);
+const reasonOf = (t: ToEntry | undefined) => (t && typeof t !== 'string' ? { reason: t.reason, by: t.by } : undefined);
 // 行き先 target を指す知見のつながりを、into に付け替える（null なら外す）。付け替え先をすでに指していれば、理由のある方を残す
 function retargetInsights(tx: Tx, v: Root, target: string, into: string | null): string[] {
   const touched = [...new Set(v.map.insightLinks.filter((l) => l.to === target).map((l) => l.insight))];
@@ -67,8 +68,8 @@ function retargetInsights(tx: Tx, v: Root, target: string, into: string | null):
       let out = list.filter((t) => toId(t) !== target);
       if (into) {
         const cur = out.find((t) => toId(t) === into);
-        const reason = (cur && typeof cur !== 'string' ? cur.reason : undefined) ?? (old && typeof old !== 'string' ? old.reason : undefined);
-        out = cur ? out.map((t) => (t === cur ? toEntry(into, reason) : t)) : [...out, toEntry(into, reason)];
+        const r = reasonOf(cur) ?? reasonOf(old);
+        out = cur ? out.map((t) => (t === cur ? toEntry(into, r?.reason, r?.by) : t)) : [...out, toEntry(into, r?.reason, r?.by)];
       }
       if (out.length) it.to = out;
       else delete it.to;
@@ -180,8 +181,10 @@ export const ops = {
     return { from, to, kind, field: 'refs' };
   },
   // 知見を Goal・課題・アプローチ・アクションに結ぶ・外す（ADR-0034）。reason を渡すと、add のすべてに理由を書く（すでに結んでいれば理由を書き換える）。
-  // 理由を渡さずに結び直しても、書いてある理由は残す。created は、同じトランザクションで作ったばかりの項目の ID
-  tag(tx: Tx, v: Root, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = []) {
+  // 理由を渡さずに結び直しても、書いてある理由（と書き手）は残す。created は、同じトランザクションで作ったばかりの項目の ID。
+  // by は理由の書き手で、AI が書くときだけ ai。理由を渡して by を渡さなければ本人の理由になり、AI の印は外れる（ADR-0038）
+  tag(tx: Tx, v: Root, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = [], by?: 'ai') {
+    if (by && !reason) fail('--by ai marks a reason written by AI; give the reason with --reason');
     const known = new Set([...v.map.goals, ...v.map.problems, ...v.map.approaches, ...v.map.actions].map((x) => x.id).concat(created));
     for (const t of add) if (!known.has(t)) notFound(`no such Goal, problem, approach or action: ${t}`, t);
     let out: ToEntry[] = [];
@@ -189,8 +192,8 @@ export const ops = {
       out = ((it.to as ToEntry[] | undefined) ?? []).filter((t) => !remove.includes(toId(t)));
       for (const t of add) {
         const i = out.findIndex((x) => toId(x) === t);
-        const keep = i >= 0 && typeof out[i] !== 'string' ? (out[i] as { reason: string }).reason : undefined;
-        const next = toEntry(t, reason ?? keep);
+        const keep = i >= 0 ? reasonOf(out[i]) : undefined;
+        const next = reason ? toEntry(t, reason, by) : toEntry(t, keep?.reason, keep?.by);
         if (i >= 0) out[i] = next;
         else out.push(next);
       }

@@ -108,6 +108,7 @@ classDiagram
     行き先
     行き先のモデル : Goal / Problem / Approach / Action
     理由?
+    理由の書き手?
   }
   class Action["アクション"] {
     種類 : study / try / change

@@ -94,10 +94,11 @@ export const CollectionFile = z.object({
 }).meta({ title: 'まとまりの _index.md の frontmatter' });
 
 // 知見のつながり（ADR-0034）。理由のないものは ID だけ、理由のあるものは {id, reason}
-export const InsightToEntry = z.union([z.string(), z.object({ id: z.string(), reason: z.string() })]);
+// by: ai は、AI が書いた理由（ADR-0038）。本人が書いた理由には付けない
+export const InsightToEntry = z.union([z.string(), z.object({ id: z.string(), reason: z.string(), by: z.literal('ai').optional() })]);
 export const InsightEntry = z.object({
   n: z.number().int(), text: z.string(), kind: InsightKind, author: Author, who: z.string().optional(),
-  to: z.array(InsightToEntry).optional().meta({ description: '支える Goal・課題・アプローチ・アクション。ID か {id, reason}' }),
+  to: z.array(InsightToEntry).optional().meta({ description: '支える Goal・課題・アプローチ・アクション。ID か {id, reason}。AI が書いた理由には by: ai' }),
   verify: z.string().optional(), scope: z.string().optional(), cite: z.string().optional(), groups,
 });
 

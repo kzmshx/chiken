@@ -301,6 +301,18 @@ const STEPS: Step[] = [
       return done;
     },
   },
+  {
+    from: 6,
+    to: 7,
+    title: 'a reason of an insight link can carry by: ai, marking a reason written by AI (ADR-0038); nothing to move',
+    run(tx, root) {
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 7);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      return [`${LAYOUT.config}: wrote format: 7`];
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

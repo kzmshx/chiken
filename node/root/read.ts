@@ -381,9 +381,10 @@ export function readRoot(root: string): Root {
       for (const t of Array.isArray(i.to) ? (i.to as unknown[]) : []) {
         const to = String(typeof t === 'object' && t ? (t as Fm).id : t);
         const reason = typeof t === 'object' && t && (t as Fm).reason ? String((t as Fm).reason) : undefined;
+        const by = reason && (t as Fm).by === 'ai' ? 'ai' as const : undefined;
         const toEntity = entityOf.get(to);
         if (!toEntity) { issues.push({ level: 'error', code: 'missing_ref', msg: `${ins.id}: to points to a missing Goal, problem, approach or action: ${to}` }); continue; }
-        insightLinks.push({ insight: ins.id, to, toEntity, ...(reason ? { reason } : {}) });
+        insightLinks.push({ insight: ins.id, to, toEntity, ...(reason ? { reason } : {}), ...(by ? { by } : {}) });
       }
       const ig = arr(i.groups);
       if (ig?.length) ins.groups = ig;
