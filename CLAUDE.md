@@ -62,6 +62,7 @@ templates/ dist/      npm に出す前に pnpm package が作る（画面の雛�
 
 - **リポジトリに実データを入れない。** 自分や勤め先の知見・課題・書き出した HTML・写真をコミットしない。例は架空の名前（Acme、Example Conf）で書く。`pnpm leaks` と pre-commit の hook が、手元の `.leakwords` の語を止める
 - **データフォルダの構造は使う人との約束。** 変えるときは ADR を書き、[docs/data-layout.md](docs/data-layout.md) と `test/fixtures/root` を直し、移し替えの手順を用意する
+- **GitHub Actions の action は `.github/workflows/actions.lock` で固定する。** `uses:` には版のタグを書き、SHA は書かない。action を足す・上げるときは `gh actions-lock` を流して lock を書き直す。check が `gh actions-lock --verify` でずれを落とす
 - **配るエクスポートは人に見せる。** グループでの除外、言い換え、外す語、止める語は `chiken.yaml` の `rules` と `node/export/scope.ts` が持つ（ADR-0011）。規則の当て方を変えたら `test/export.test.ts` の除外の確かめも直す
 
 ## Local Context
