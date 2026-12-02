@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.13.0](https://github.com/kzmshx/chiken/compare/v0.12.0...v0.13.0) (2026-12-02)
+
+
+### Features
+
+* link insights to any model with an optional reason (format 5) ([#91](https://github.com/kzmshx/chiken/issues/91)) ([bf7cec7](https://github.com/kzmshx/chiken/commit/bf7cec79ec2d19a875909c42cbb76b0fa4bba4f9))
+
+
+### Refactoring
+
+* **arch:** move the architecture model to TypeScript and add stories in domain-model terms (ADR-0033) ([#89](https://github.com/kzmshx/chiken/issues/89)) ([561fb54](https://github.com/kzmshx/chiken/commit/561fb54b790bff6fadfc9e17b826f2ddaf11b4d8))
+
 ## [0.12.0](https://github.com/kzmshx/chiken/compare/v0.11.0...v0.12.0) (2026-12-02)
 
 
