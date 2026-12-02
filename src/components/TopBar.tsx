@@ -76,14 +76,18 @@ export function TopBar() {
 // 地図の場面のツールバー。ページ（課題・アクション）と表示の切り替え、絞り込み、インプットでの絞り込みのチップ
 export function ProblemToolbar() {
   const { p, m, mode, setMode, srcFilter, setSrcFilter } = useStore();
-  const page = pageOf(mode) as 'problems' | 'actions';
-  const view = viewOf(mode)!;
+  const page = pageOf(mode) as 'goals' | 'problems' | 'actions';
+  const view = viewOf(mode);
   const filterName = srcFilter ? (p.collections.find((b) => b.id === srcFilter)?.name ?? m.sourceById.get(srcFilter)?.title ?? m.sourceById.get(srcFilter)?.label ?? srcFilter) : null;
   return (
     <PageToolbar>
       <PageSwitch />
-      <Segmented label={L.view.label} value={view} onChange={(v) => setMode(`${page === 'problems' ? 'p' : 'a'}${v}`)} options={views(page)} />
-      <FilterMenu />
+      {page !== 'goals' && view && (
+        <>
+          <Segmented label={L.view.label} value={view} onChange={(v) => setMode(`${page === 'problems' ? 'p' : 'a'}${v}`)} options={views(page)} />
+          <FilterMenu />
+        </>
+      )}
       {filterName && (
         <span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]" title={L.filter.srcTitle}>
           <span className="truncate">{L.filter.src(filterName)}</span>

@@ -6,6 +6,7 @@ import { ICON } from './components/ui';
 import { ProblemBoardView } from './views/ProblemBoardView';
 import { ProblemMapView } from './views/ProblemMapView';
 import { ActionBoardView, ActionListView } from './views/ActionsView';
+import { GoalListView } from './views/GoalListView';
 import { ProblemListView } from './views/ProblemListView';
 import { ActionMapView } from './views/ActionMapView';
 import { SourcesView } from './views/SourcesView';
@@ -57,6 +58,7 @@ function Main() {
         <div className="relative min-h-0">
           {mode === 'plan' && <PlanView />}
           {mode === 'now' && <NowView />}
+          {mode === 'goals' && <GoalListView />}
           {mode === 'plist' && <ProblemListView />}
           {mode === 'pboard' && <ProblemBoardView />}
           {mode === 'pmap' && <ProblemMapView />}

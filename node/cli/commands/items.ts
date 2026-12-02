@@ -84,7 +84,7 @@ export const ITEMS: Record<string, Cmd> = {
   }),
   'goal ls': {
     usage: '[--status idea|doing|done|dropped] [--milestone <milestone>]',
-    about: 'List goals with their problems and the SP of the actions under them (summed along the main parents). --milestone sums only the actions in that milestone and shows its budget',
+    about: 'List goals with their problems, the insights linked to them as reasons to aim for them, and the SP of the actions under them (summed along the main parents). A goal with status idea is a proposal; the user decides by setting it to doing. --milestone sums only the actions in that milestone and shows its budget',
     flags: ['status', 'milestone'],
     run: (a, c) => {
       const m = c.v().map;
@@ -93,8 +93,9 @@ export const ITEMS: Record<string, Cmd> = {
       const xs = m.goals.filter((g) => !a.flag('status') || g.status === a.flag('status')).map((g) => ({
         id: g.id, kind: g.kind, status: g.status, origin: g.origin, name: g.name, budget: g.budget ?? {},
         problems: m.goalLinks.filter((l) => l.goal === g.id).map((l) => l.problem), sp: t.spOf(g.id, ms), hours: t.hoursOf(g.id, ms),
+        insights: m.insightLinks.filter((l) => l.to === g.id).map((l) => l.insight),
       }));
-      c.out(['# ID  kind  status  SP' + (ms ? `/budget(${ms})` : '') + '  problems  name', ...xs.map((g) => `${g.id}  ${g.kind.padEnd(7)} ${g.status.padEnd(7)} ${ms ? `${g.sp}/${g.budget[ms] ?? '-'}` : g.sp}  ${g.problems.join(',') || '-'}  ${g.name}`)].join('\n'), xs);
+      c.out(['# ID  kind  status  origin  SP' + (ms ? `/budget(${ms})` : '') + '  insights  problems  name', ...xs.map((g) => `${g.id}  ${g.kind.padEnd(7)} ${g.status.padEnd(7)} ${g.origin.padEnd(4)}  ${ms ? `${g.sp}/${g.budget[ms] ?? '-'}` : g.sp}  ${g.insights.length}  ${g.problems.join(',') || '-'}  ${g.name}`)].join('\n'), xs);
     },
   },
   'goal set': setCmd('goal', ['chiken goal set G01 status doing', 'chiken goal set G01 budget 2027Q1:12,2027Q2:8']),
@@ -112,16 +113,16 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'problem ls': {
-    usage: '[--area <area>] [--status open|resolved] [--goal <goal>] [--sort strategy|downstream|upstream|sp]',
-    about: 'List problems with what to weigh when choosing which to solve first (ADR-0035): strategy = insights from strategy sources (source set <ID> role strategy) linked to it, downstream / upstream = problems after / before it, followed through indirect links (similar is not followed), SP = SP of the actions under it that are not done or dropped, + the number of those without SP. --sort orders by one of them, largest first',
-    flags: ['area', 'status', 'goal', 'sort'],
+    usage: '[--area <area>] [--status open|resolved] [--goal <goal> | --unbound] [--sort strategy|downstream|upstream|sp]',
+    about: 'List problems with what to weigh when choosing which to solve first (ADR-0035): strategy = insights from strategy sources (source set <ID> role strategy) linked to it, downstream / upstream = problems after / before it, followed through indirect links (similar is not followed), SP = SP of the actions under it that are not done or dropped, + the number of those without SP. --sort orders by one of them, largest first. --unbound lists only the problems bound to no goal',
+    flags: ['area', 'status', 'goal', 'sort', 'unbound'],
     run: (a, c) => {
       const m = c.v().map;
       const w = weighProblems(m);
       const sort = a.flag('sort');
       if (sort && !['strategy', 'downstream', 'upstream', 'sp'].includes(sort)) usage('--sort takes strategy, downstream, upstream or sp');
       const key = (id: string) => { const x = w.get(id)!; return sort === 'sp' ? x.sp : x[sort as 'strategy' | 'downstream' | 'upstream'].length; };
-      const xs = m.problems.filter((p) => (!a.flag('area') || p.area === a.flag('area')) && (!a.flag('status') || p.status === a.flag('status')) && (!a.flag('goal') || m.goalLinks.some((l) => l.problem === p.id && l.goal === a.flag('goal'))));
+      const xs = m.problems.filter((p) => (!a.flag('area') || p.area === a.flag('area')) && (!a.flag('status') || p.status === a.flag('status')) && (!a.flag('goal') || m.goalLinks.some((l) => l.problem === p.id && l.goal === a.flag('goal'))) && (!a.has('unbound') || !m.goalLinks.some((l) => l.problem === p.id)));
       if (sort) xs.sort((p, q) => key(q.id) - key(p.id) || p.id.localeCompare(q.id));
       const rows = xs.map(({ id, area, origin, status, name }) => {
         const x = w.get(id)!;
@@ -262,13 +263,14 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'insight ls': {
-    usage: '[--to <goal|problem|approach|action>] [--source <source>]',
-    about: 'List insights. --to lists the ones that support that item',
-    flags: ['to', 'source'],
+    usage: '[--to <goal|problem|approach|action>] [--source <source>] [--strategy]',
+    about: 'List insights. --to lists the ones that support that item. --strategy lists only the insights from strategy sources (source set <ID> role strategy), to see which aims of the strategy have a goal yet (ADR-0036)',
+    flags: ['to', 'source', 'strategy'],
     run: (a, c) => {
       const m = c.v().map;
       const L = indexInsightLinks(m.insightLinks);
-      const xs = m.insights.filter((i) => (!a.flag('to') || L.targets(i.id).includes(a.flag('to')!)) && (!a.flag('source') || i.source === a.flag('source')));
+      const strategic = new Set(m.sources.filter((s) => s.role === 'strategy').map((s) => s.id));
+      const xs = m.insights.filter((i) => (!a.flag('to') || L.targets(i.id).includes(a.flag('to')!)) && (!a.flag('source') || i.source === a.flag('source')) && (!a.has('strategy') || strategic.has(i.source)));
       c.out(['# insight  [to]  text', ...xs.map((i) => `${i.id}  [${L.targets(i.id).join(',')}]  ${i.text.slice(0, 60)}`)].join('\n'), xs.map((i) => ({ ...i, to: L.from(i.id).map(({ to, reason }) => ({ id: to, ...(reason ? { reason } : {}) })) })));
     },
   },

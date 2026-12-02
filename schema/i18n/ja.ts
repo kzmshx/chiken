@@ -118,6 +118,7 @@ export const ja = {
     logoLabel: (title: string) => `chiken: ${title}。ホームへ`,
     sourcesTitle: '取り込んだ登壇・記事・動画・文書・メモ',
     insightsTitle: 'すべての知見を、言葉や書き手で絞って一覧する',
+    goalsTitle: '構想と Goal と、どの Goal にも束ねていない課題を並べて、次に目指す姿を決める',
     problemsTitle: '課題を、リスト・ボード・マップで見る',
     actionsTitle: '課題に対して次にやること',
   },
@@ -393,6 +394,23 @@ export const ja = {
   },
 
   // ---- 画面: 課題とアクションのページ ----
+  glist: {
+    aims: '構想と Goal',
+    aimsNote: '構想のインプットの知見ごとに、目指す理由として結ばれた Goal と、手がかりとして結ばれた課題を並べる。Goal のない知見は、まだ次の姿に落とせていない構想にあたる',
+    aimsEmpty: '構想のインプットがない。組織の方針などのインプットに chiken source set <ID> role strategy で印を付けると、ここに並ぶ。',
+    insight: '構想の知見',
+    goals: 'Goal',
+    unbound: 'Goal に束ねていない課題',
+    noGoal: 'まだ Goal がない',
+    goalList: 'Goal',
+    goalNote: '候補（Goal proposal）は、AI か自分が出した次の姿の案。決めたら進行中にする',
+    reasons: (n: number) => `目指す理由 ${n}`,
+    problems: (n: number) => `課題 ${n}`,
+    noGoals: 'Goal はまだない。',
+    loose: 'どの Goal にも束ねていない課題',
+    looseNote: '向き合っている課題のうち、どの Goal にも束ねていないもの。構想の知見の多い順、後ろに続く課題の多い順',
+    looseNone: 'ない。向き合っている課題はすべて、どれかの Goal に束ねている。',
+  },
   plist: {
     insightsTitle: '手がかりになる知見の数',
     actionsTitle: 'アクションの数（あわせて進むものを含む）',

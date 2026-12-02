@@ -1,7 +1,7 @@
 // 詳細の欄・アクションの詳細・セッションの一覧で共通に使う表示。知見の一覧と、課題へのリンク。
 
 import type { ReactNode } from 'react';
-import { ExternalLink, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
+import { ExternalLink, Flag, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
 import { pageOf, sceneOf, useStore, viewOf, type Page } from '../state';
 import { type SourceGroup } from '../model/map';
 import { L } from '../model/i18n';
@@ -12,14 +12,15 @@ import { useEdit } from '../edit';
 import type { InsightTo } from '../../schema/vocab';
 import { InsightTags, RemoveButton } from './EditControls';
 
-// 場面の中のページの切り替え（ADR-0031）。地図は課題とアクション（表示を引き継ぐ）、ライブラリはインプットと知見。ページのツールバーの先頭に置く
+// 場面の中のページの切り替え（ADR-0031）。地図は Goal・課題・アクション（課題とアクションは表示を引き継ぐ。ADR-0036）、ライブラリはインプットと知見。ページのツールバーの先頭に置く
 export function PageSwitch() {
   const { p, m, mode, setMode } = useStore();
   const page = pageOf(mode);
   if (sceneOf(mode) === 'map') {
     const view = viewOf(mode) ?? 'board';
     return (
-      <Segmented<Page> label={L.nav.pages} value={page} onChange={(v) => setMode(`${v === 'problems' ? 'p' : 'a'}${view}`)} options={[
+      <Segmented<Page> label={L.nav.pages} value={page} onChange={(v) => setMode(v === 'goals' ? 'goals' : `${v === 'problems' ? 'p' : 'a'}${view}`)} options={[
+        { v: 'goals', label: L.noun.goals, title: L.nav.goalsTitle, icon: <Flag {...ICON} /> },
         { v: 'problems', label: L.noun.problems, title: L.nav.problemsTitle, icon: <LayoutGrid {...ICON} /> },
         { v: 'actions', label: L.noun.actions, title: L.nav.actionsTitle, icon: <ListChecks {...ICON} /> },
       ]} />
