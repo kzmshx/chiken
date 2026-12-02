@@ -1,33 +1,26 @@
-// 構造のモデル（architecture/*.cue）とコードの実際の姿を突き合わせ、図・表・ADR の索引を書き出す。
+// 構造のモデル（architecture/chiken.ts）とストーリー（architecture/stories.ts）を、コードの実際の姿とドメインモデルに突き合わせ、
+// 図・表・ADR の索引・ストーリーの表を書き出す（ADR-0001、ADR-0033）。
 //
-//   pnpm arch                 検査して、docs/architecture.md と docs/adr/README.md を書き直す
+//   pnpm arch                 検査して、docs/architecture.md・docs/adr/README.md・docs/stories.md を書き直す
 //   pnpm arch why <ファイル>   そのファイルが入る構成要素と、そこに関わる判断（ADR）を出す
 //
-// コードの実際の姿（どのファイルがどの構成要素に入るか、どこを import しているか、ADR がどの構成要素を指すか）を
-// facts に集め、architecture/check.cue の規則で検査する。規則は CUE の側にだけ書く。
+// コードの実際の姿（どのファイルがどの構成要素に入るか、どこを import しているか、ADR がどの構成要素を指すか）を集め、
+// 下の violations の決まりで検査する。
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { components, externals } from '../architecture/chiken';
+import { ADR_STATUS, type Adr, type Component, type External } from '../architecture/model';
+import { stories, SYNONYMS, type Entity, type Ref, type Story } from '../architecture/stories';
+import { ENTITIES } from '../schema/model';
+import { ja } from '../schema/i18n/ja';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCAN = ['src', 'node', 'tools', 'test', 'schema', 'architecture'];
-const EXT = /\.(tsx?|mjs|cue|css)$/;
+const EXT = /\.(tsx?|mjs|css)$/;
 
-interface Flow { to: string; label: string; dir: 'in' | 'out' }
-interface Component { id: string; kind: 'system' | 'container' | 'component'; name: string; sum: string; parent?: string; paths: string[]; dependsOn: string[]; flows?: Flow[] }
-interface External { id: string; name: string; sum: string; links?: { to: string; label: string }[] }
-interface Adr { id: string; file: string; title: string; status: string; date: string; components: string[]; commits: string[]; supersededBy?: string }
-
-function cue(args: string[]): string {
-  try { return execFileSync('cue', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); }
-  catch (e) {
-    const err = e as { code?: string; stderr?: string };
-    if (err.code === 'ENOENT') return execFileSync('mise', ['exec', '--', 'cue', ...args], { cwd: ROOT, encoding: 'utf8' });
-    throw new Error(`cue が止まった:\n${err.stderr ?? e}`);
-  }
-}
 
 function walk(dir: string): string[] {
   const abs = path.join(ROOT, dir);
@@ -51,7 +44,7 @@ function readAdrs(): Adr[] {
     };
     return {
       id: `ADR-${file.slice(0, 4)}`, file, title: raw.match(/^# (.+)$/m)?.[1] ?? file,
-      status: scalar('status') ?? '', date: scalar('date') ?? '', components: list('components'), commits: list('commits'),
+      status: scalar('status') ?? '', date: scalar('date') ?? '', components: list('components'), stories: list('stories'), commits: list('commits'),
       supersededBy: scalar('superseded-by'),
     };
   });
@@ -64,9 +57,7 @@ function resolveImport(from: string, spec: string, files: Set<string>): string |
 }
 
 function load() {
-  const components = JSON.parse(cue(['export', './architecture/', '-e', 'components', '--out', 'json'])) as Component[];
-  const externals = JSON.parse(cue(['export', './architecture/', '-e', 'externals', '--out', 'json'])) as External[];
-  const byId = new Map(components.map((c) => [c.id, c]));
+  const byId = new Map<string, Component>(components.map((c) => [c.id, c]));
   const files = SCAN.flatMap(walk).sort();
   const fileSet = new Set(files);
   const owners = (f: string) => components.filter((c) => c.paths.some((g) => path.matchesGlob(f, g))).map((c) => c.id);
@@ -87,7 +78,7 @@ function load() {
     }
   }
   const adrs = readAdrs();
-  return { components, externals, byId, files, ownerOf, imports, adrs };
+  return { components: components as Component[], externals: externals as External[], byId, files, ownerOf, imports, adrs };
 }
 
 // 構成要素と、その先祖（ADR はコンテナを指せば子にも効く）
@@ -97,31 +88,103 @@ function lineage(byId: Map<string, Component>, id: string): string[] {
   return out;
 }
 
+// 構造のモデルとコードの実際の姿の、ずれの一覧。空でなければ検査は止まる
+function violations(s: ReturnType<typeof load>): string[] {
+  const { components, externals, byId, files, ownerOf, imports, adrs } = s;
+  const ids = new Set(components.map((c) => c.id));
+  const out: string[] = [];
+  // 構成要素: ID が重ならない。親と依存先が実在する
+  for (const [i, c] of components.entries()) if (components.findIndex((x) => x.id === c.id) !== i) out.push(`構成要素 ${c.id}: 2 回書かれている`);
+  for (const c of components) if (c.parent && !ids.has(c.parent)) out.push(`構成要素 ${c.id}: 親 ${c.parent} がない`);
+  for (const c of components) for (const d of c.dependsOn) if (!ids.has(d)) out.push(`構成要素 ${c.id}: 依存先 ${d} がない`);
+  // 構成要素: 範囲を持つのはコンポーネントか、子を持たないコンテナ
+  for (const c of components) if (c.paths.length) for (const k of components) if (k.parent === c.id) out.push(`構成要素 ${c.id}: 子（${k.id}）を持つのに範囲を持っている`);
+  // ファイル: どのファイルも、ちょうど 1 つの構成要素に入る
+  for (const f of files) {
+    const own = ownerOf.get(f) ?? [];
+    if (!own.length) out.push(`${f}: どの構成要素にも入っていない`);
+    if (own.length > 1) out.push(`${f}: ${own.length} 個の構成要素に入っている（${own.join(', ')}）`);
+  }
+  // import: 構成要素をまたぐ import は、依存してよい先に限る
+  for (const i of imports) if (!byId.get(i.from)?.dependsOn.includes(i.to)) out.push(`${i.file}: ${i.from} から ${i.to} を import しているが、${i.from} の依存してよい先にない`);
+  // やりとり: 相手の外部が実在する
+  const ext = new Set(externals.map((e) => e.id));
+  for (const c of components) for (const f of c.flows ?? []) if (!ext.has(f.to)) out.push(`構成要素 ${c.id}: 外部 ${f.to} がない`);
+  // ADR: frontmatter の値の形と、指す構成要素・ストーリーが実在する
+  const storyIds = new Set(stories.map((x) => x.id));
+  for (const a of adrs) {
+    if (!(ADR_STATUS as readonly string[]).includes(a.status)) out.push(`${a.id}: status が ${ADR_STATUS.join(' / ')} のどれでもない（${a.status || 'ない'}）`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) out.push(`${a.id}: date が YYYY-MM-DD でない（${a.date || 'ない'}）`);
+    if (a.supersededBy && !/^ADR-\d{4}$/.test(a.supersededBy)) out.push(`${a.id}: superseded-by が ADR-NNNN でない（${a.supersededBy}）`);
+    for (const c of a.components) if (!ids.has(c)) out.push(`${a.id}: 構成要素 ${c} がない`);
+    for (const x of a.stories) if (!storyIds.has(x)) out.push(`${a.id}: ストーリー ${x} がない`);
+  }
+  return [...out, ...storyViolations()];
+}
+
+// ---- ストーリー ----
+
+const titleOf = (e: Entity) => (ENTITIES[e].meta()?.title as string | undefined) ?? e;
+const entityOf = (r: Ref) => r.split('.')[0] as Entity;
+const refsOf = (x: Story): Ref[] => [...x.sees, ...(x.groupBy ? [x.groupBy] : []), ...x.weighs, ...x.avoid];
+const EMBED = /\{([^{}]*)\}/g;
+
+// 地の文の {Problem} を、モデルの表示名に置き換える。表示名が英字（Goal）なら、前後の日本語との間に半角スペースを入れる
+function prose(text: string): string {
+  return text.replace(EMBED, (_, name: string, at: number) => {
+    const t = titleOf(name as Entity);
+    if (!/^[\x20-\x7e]+$/.test(t)) return t;
+    const before = at > 0 && !/[\s「（『]/.test(text[at - 1]) ? ' ' : '';
+    const next = text[at + name.length + 2];
+    const after = next !== undefined && !/[\s、。）」』・]/.test(next) ? ' ' : '';
+    return `${before}${t}${after}`;
+  });
+}
+
+// 型で確かめられないもの: ID の形と重なり、地の文に埋め込んだ語、言い換え、前に済んでいるストーリーの実在と輪
+function storyViolations(): string[] {
+  const out: string[] = [];
+  const ids = new Set(stories.map((x) => x.id));
+  for (const [i, x] of stories.entries()) {
+    if (!/^S\d{2}$/.test(x.id)) out.push(`ストーリー ${x.id}: ID が S と 2 桁の数でない`);
+    if (stories.findIndex((y) => y.id === x.id) !== i) out.push(`ストーリー ${x.id}: 2 回書かれている`);
+    for (const [key, text] of [['name', x.name], ['when', x.when]] as const) {
+      for (const m of text.matchAll(EMBED)) if (!(m[1] in ENTITIES)) out.push(`ストーリー ${x.id} の ${key}: {${m[1]}} はドメインモデル（schema/model.ts）にない`);
+      const bare = text.replace(EMBED, '');
+      for (const [e, words] of Object.entries(SYNONYMS)) for (const w of words ?? []) if (bare.includes(w)) out.push(`ストーリー ${x.id} の ${key}: 「${w}」でなく {${e}} と書く`);
+    }
+    for (const n of x.needs) if (!ids.has(n)) out.push(`ストーリー ${x.id}: 前に済んでいるストーリー ${n} がない`);
+  }
+  const byId = new Map(stories.map((x) => [x.id, x]));
+  const loops = (from: string, at: string, seen: Set<string>): boolean => (byId.get(at)?.needs ?? []).some((n) => n === from || (!seen.has(n) && (seen.add(n), loops(from, n, seen))));
+  for (const x of stories) if (loops(x.id, x.id, new Set())) out.push(`ストーリー ${x.id}: 前に済んでいるストーリーをたどると、自分に戻る`);
+  return out;
+}
+
+// どのストーリーからも参照されないもの（止めはしない）
+function unreferenced(): Entity[] {
+  const used = new Set(stories.flatMap((x) => [...refsOf(x), ...[...`${x.name}${x.when}`.matchAll(EMBED)].map((m) => m[1] as Ref)]).map(entityOf));
+  return (Object.keys(ENTITIES) as Entity[]).filter((e) => !used.has(e));
+}
+
 function check() {
   const s = load();
-  const facts = {
-    files: s.files.map((f) => ({ path: f, components: s.ownerOf.get(f) ?? [] })),
-    imports: s.imports,
-    adrs: s.adrs.map(({ id, title, status, date, components, supersededBy }) => ({ id, title, status, date, components, ...(supersededBy ? { supersededBy } : {}) })),
-  };
-  const tmp = path.join(ROOT, '.cache', 'arch-facts.cue');
-  fs.mkdirSync(path.dirname(tmp), { recursive: true });
-  fs.writeFileSync(tmp, `package arch\n\nfacts: ${JSON.stringify(facts, null, 1)}\n`);
-  const cueFiles = ['./architecture/model.cue', './architecture/chiken.cue', './architecture/check.cue', tmp];
-  cue(['vet', '-c', ...cueFiles]);
-  const violations = JSON.parse(cue(['export', ...cueFiles, '-e', 'violations', '--out', 'json'])) as string[];
+  const found = violations(s);
   for (const a of s.adrs) {
     for (const h of a.commits) {
       try { execFileSync('git', ['cat-file', '-e', `${h}^{commit}`], { cwd: ROOT, stdio: 'ignore' }); }
-      catch { violations.push(`${a.id}: コミット ${h} がない`); }
+      catch { found.push(`${a.id}: コミット ${h} がない`); }
     }
   }
-  if (violations.length) {
-    console.error(`構造のモデルとコードがずれている（${violations.length}）:\n${violations.map((v) => `- ${v}`).join('\n')}`);
+  if (found.length) {
+    console.error(`構造のモデルとコードがずれている（${found.length}）:\n${found.map((v) => `- ${v}`).join('\n')}`);
     process.exit(1);
   }
   writeDocs(s);
-  console.log(`構成要素 ${s.components.length}、ファイル ${s.files.length}、構成要素をまたぐ import ${s.imports.length}、ADR ${s.adrs.length}。ずれはない。図と索引を書き直した`);
+  writeStories(s);
+  const loose = unreferenced();
+  console.log(`構成要素 ${s.components.length}、ファイル ${s.files.length}、構成要素をまたぐ import ${s.imports.length}、ADR ${s.adrs.length}、ストーリー ${stories.length}。ずれはない。図と索引を書き直した`);
+  if (loose.length) console.log(`どのストーリーからも参照されないもの: ${loose.join(', ')}`);
 }
 
 function why(target: string) {
@@ -213,6 +276,37 @@ function writeDocs(s: ReturnType<typeof load>) {
     ['| 番号 | 判断 | 状態 | 日付 | 関わる構成要素 |', '| :- | :- | :- | :- | :- |',
       ...adrs.map((a) => `| [${a.id}](${encodeURI(a.file)}) | ${a.title} | ${a.status}${a.supersededBy ? `（→ ${a.supersededBy}）` : ''} | ${a.date} | ${a.components.map((x) => byId.get(x)?.name ?? x).join('、')} |`)].join('\n'),
     '# ADR\n',
+  );
+}
+
+// ストーリーの表。決める順に並べ、今それを支える場面と、空き（支える場面がない）を出す
+function writeStories(s: ReturnType<typeof load>) {
+  const ref = (r: Ref) => {
+    const [e, f] = r.split('.') as [Entity, string | undefined];
+    const field = f ? (ENTITIES[e].shape as Record<string, { meta(): { title?: string } | undefined }>)[f]?.meta()?.title ?? f : undefined;
+    return `${field ? prose(`{${e}}の${field}`) : titleOf(e)}（\`${r}\`）`;
+  };
+  const refs = (rs: Ref[]) => rs.map(ref).join('<br>') || '—';
+  const scene = (x: Story) => (x.scene ? ja.nav[x.scene] : '**空き**');
+  const adrsOf = (x: Story) => s.adrs.filter((a) => a.stories.includes(x.id)).map((a) => `[${a.id}](adr/${encodeURI(a.file)})`).join('<br>') || '—';
+  const gaps = stories.filter((x) => !x.scene);
+  const loose = unreferenced();
+  replaceBetween(
+    path.join(ROOT, 'docs', 'stories.md'),
+    '<!-- stories:start（pnpm arch が書く。手で直さない） -->', '<!-- stories:end -->',
+    [
+      '## 一覧', '',
+      '| ID | 決める作業 | どんなとき | 前に済んでいるもの | 今の場面 | 関わる判断 |', '| :- | :- | :- | :- | :- | :- |',
+      ...stories.map((x) => `| ${x.id} | ${prose(x.name)} | ${prose(x.when)} | ${x.needs.join('、') || '—'} | ${scene(x)} | ${adrsOf(x)} |`), '',
+      '## 見るものと判断の材料', '',
+      '| ID | 見るもの | まとめ方 | 判断の材料 | 見せないもの |', '| :- | :- | :- | :- | :- |',
+      ...stories.map((x) => `| ${x.id} | ${refs(x.sees)} | ${x.groupBy ? ref(x.groupBy) : '—'} | ${refs(x.weighs)} | ${refs(x.avoid)} |`), '',
+      '## 空き', '', '今それを支える場面がないストーリー。', '',
+      ...(gaps.length ? gaps.map((x) => `- ${x.id} ${prose(x.name)}`) : ['なし']), '',
+      '## どのストーリーからも参照されないもの', '', 'ドメインモデルにあるが、どのストーリーも見ない・材料にしないもの。ストーリーが足りないか、モデルに要らないものがあるかを見る。', '',
+      ...(loose.length ? loose.map((e) => `- ${titleOf(e)}（\`${e}\`）`) : ['なし']),
+    ].join('\n'),
+    '# ストーリー\n',
   );
 }
 

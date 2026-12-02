@@ -25,6 +25,7 @@
     "node",
     "tools",
     "test",
-    "schema"
+    "schema",
+    "architecture"
   ]
 }

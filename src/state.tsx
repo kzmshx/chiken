@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { buildModel, type Model } from './model/map';
 import { ACTION_STATUS, PROBLEM_STATUS } from './model/source';
 import type { Action, ActionKind, Origin, Payload } from '../schema/types';
+import type { Scene } from '../schema/vocab';
 
 // 場面 > ページ > 表示（ADR-0031）。場面はホーム・計画・着手・地図・ライブラリで、上部のバーに 1 行で並べる。
 // 地図は課題とアクションのページ、ライブラリはインプットと知見のページを持つ。課題とアクションのページは、どちらもリスト・ボード・マップの 3 つの表示を持つ（ADR-0008。p は課題、a はアクション）。
@@ -11,7 +12,7 @@ import type { Action, ActionKind, Origin, Payload } from '../schema/types';
 export type View = 'list' | 'board' | 'map';
 export type Mode = 'home' | 'plan' | 'now' | 'sources' | 'insights' | `p${View}` | `a${View}`;
 export type Page = 'home' | 'plan' | 'now' | 'sources' | 'insights' | 'problems' | 'actions';
-export type Scene = 'home' | 'plan' | 'now' | 'map' | 'library';
+export type { Scene };
 const VIEW_SET = new Set(['list', 'board', 'map']);
 export const pageOf = (m: Mode): Page => (VIEW_SET.has(m.slice(1)) ? (m[0] === 'p' ? 'problems' : 'actions') : (m as Page));
 export const viewOf = (m: Mode): View | null => (VIEW_SET.has(m.slice(1)) ? (m.slice(1) as View) : null);

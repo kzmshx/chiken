@@ -2,7 +2,7 @@
 
 ## 手元で動かす
 
-clone して動かすときは、[mise](https://mise.jdx.dev/)（Node と、構造のモデルの検査に使う CUE を入れる）と pnpm を使う。構成は [CLAUDE.md](CLAUDE.md) にある。例のデータフォルダは [examples/acme](examples/acme)（テストに使う最小の例は `test/fixtures/root`）。
+clone して動かすときは、[mise](https://mise.jdx.dev/)（Node を入れる）と pnpm を使う。構成は [CLAUDE.md](CLAUDE.md) にある。例のデータフォルダは [examples/acme](examples/acme)（テストに使う最小の例は `test/fixtures/root`）。
 
 ```sh
 mise install && pnpm install
