@@ -196,6 +196,8 @@ export const ja = {
   // ---- 画面: 計画と着手の場面（ADR-0031） ----
   plan: {
     milestone: 'マイルストーン',
+    prev: '前のマイルストーン',
+    next: '次のマイルストーン',
     current: '今',
     range: (start: string, end: string) => `${start} 〜 ${end}`,
     capacity: '上限',

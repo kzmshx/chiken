@@ -3,14 +3,14 @@
 // 帳簿は schema/tree.ts の ledgerOf だけから読み、点検と CLI（milestone ls）と同じ数を出す。配るエクスポートでは、外したあとのデータで計算する
 
 import type { ReactNode } from 'react';
-import { TriangleAlert } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
 import { useStore } from '../state';
-import type { Action, Goal } from '../../schema/types';
+import type { Action, Goal, Milestone } from '../../schema/types';
 import { currentMilestone, ledgerOf, type Ledger } from '../../schema/tree';
 import { L } from '../model/i18n';
 import { ActionLine } from '../components/ActionRow';
 import { ApLink, GLink, PLink } from '../components/blocks';
-import { Badge, cx, PageToolbar, Segmented, StatusBadge } from '../components/ui';
+import { Badge, cx, ICON, IconButton, PageToolbar, StatusBadge } from '../components/ui';
 
 const OPEN = new Set(['idea', 'doing']);
 
@@ -27,7 +27,7 @@ export function PlanView() {
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
       <PageToolbar>
-        <Segmented<string> label={L.plan.milestone} value={ms.id} onChange={setMilestone} options={list.map((x) => ({ v: x.id, label: x.id === cur?.id ? `${x.id}（${L.plan.current}）` : x.id, title: L.plan.range(x.start, x.end), icon: null }))} />
+        <MilestonePicker list={list} value={ms} current={cur} onChange={setMilestone} />
         <span className="text-[12px] tabular-nums text-ink2">{L.plan.range(ms.start, ms.end)}</span>
       </PageToolbar>
       <div className="min-h-0 overflow-y-auto px-8 pb-16 pt-6">
@@ -61,6 +61,25 @@ export function PlanView() {
         </div>
       </div>
     </div>
+  );
+}
+
+// マイルストーンの選び方。前後へ 1 つずつ送るボタンと、全部を始まりの順に並べた一覧。
+// マイルストーンは使われていると消せず、四半期ごとに増え続けるので、数によらず幅が変わらない形にする
+function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]; value: Milestone; current?: Milestone; onChange: (id: string) => void }) {
+  const i = list.findIndex((x) => x.id === value.id);
+  const name = (x: Milestone) => (x.id === current?.id ? `${x.id}（${L.plan.current}）` : x.id);
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1">
+      <IconButton label={L.plan.prev} disabled={i <= 0} onClick={() => onChange(list[i - 1].id)}><ChevronLeft {...ICON} /></IconButton>
+      <span className="relative inline-flex">
+        <select aria-label={L.plan.milestone} title={L.plan.milestone} value={value.id} onChange={(e) => onChange(e.target.value)} className="h-7 appearance-none rounded-lg border border-hair bg-surface pl-3 pr-8 text-[14px] font-semibold tabular-nums text-ink hover:border-axis">
+          {list.map((x) => <option key={x.id} value={x.id}>{name(x)}</option>)}
+        </select>
+        <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink2" aria-hidden="true" />
+      </span>
+      <IconButton label={L.plan.next} disabled={i >= list.length - 1} onClick={() => onChange(list[i + 1].id)}><ChevronRight {...ICON} /></IconButton>
+    </span>
   );
 }
 

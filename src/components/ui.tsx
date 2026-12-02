@@ -9,15 +9,16 @@ export const ICON = { size: 15, strokeWidth: 2 } as const;
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
-export function IconButton({ children, onClick, label, className, pressed }: { children: ReactNode; onClick: () => void; label: string; className?: string; pressed?: boolean }) {
+export function IconButton({ children, onClick, label, className, pressed, disabled }: { children: ReactNode; onClick: () => void; label: string; className?: string; pressed?: boolean; disabled?: boolean }) {
   return (
     <button
       type="button"
       title={label}
       aria-label={label}
       aria-pressed={pressed}
+      disabled={disabled}
       onClick={onClick}
-      className={cx('grid size-7 shrink-0 place-items-center rounded-lg border transition-colors', pressed ? 'border-ink bg-ink text-surface' : 'border-hair bg-surface text-ink2 hover:border-axis hover:text-ink', className)}
+      className={cx('grid size-7 shrink-0 place-items-center rounded-lg border transition-colors disabled:opacity-40', pressed ? 'border-ink bg-ink text-surface' : 'border-hair bg-surface text-ink2 hover:border-axis hover:text-ink', className)}
     >
       {children}
     </button>

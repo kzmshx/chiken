@@ -190,6 +190,8 @@ export const en: Catalog = {
   },
   plan: {
     milestone: 'Milestone',
+    prev: 'Previous milestone',
+    next: 'Next milestone',
     current: 'now',
     range: (start, end) => `${start} – ${end}`,
     capacity: 'Capacity',
