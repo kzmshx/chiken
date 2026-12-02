@@ -1,9 +1,9 @@
-// Goal のページ（ストーリー S01「Goal を立てる」、ADR-0036）。地図の場面の 1 ページで、全幅の 3 列に 構想 → Goal → 課題 を並べ、つながりを線で引く。
+// Goal を立てるページ（ストーリー S01、ADR-0036）。計画の場面の 1 ページで、全幅の 3 列に 構想 → Goal → 課題 を並べ、つながりを線で引く。
 // - 構想: 構想のインプット（role: strategy）の知見。押すと全文を出す
 // - Goal: 状態の順（候補 → 進行中 → 達した → やめた）。押すと詳細の欄
 // - 課題: Goal に束ねた課題（Goal の順）→ 構想とだけ結ばれた課題 → ほかの課題（畳む）。どの Goal にも束ねていない課題には印を付ける
 // 線は、構想 → Goal（知見のつながり）と Goal → 課題（Goal のつながり）をふだん引く。構想から課題へ直に結んだつながりは、構想のカードに寄せたか開いたときだけ破線で引く。
-// 寄せたカードにつながるものだけを濃くする。線の座標は描いたカードの位置から決める（列の高さが中身で変わるため、ビルドのときには決めない）
+// 寄せたカードにつながるものだけを濃くする。列は 240px より狭くせず、足りなければ横に送る。線の座標は描いたカードの位置から決める（列の高さが中身で変わるため、ビルドのときには決めない）
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowRightFromLine, ChevronDown, ChevronRight, Compass } from 'lucide-react';
@@ -11,7 +11,8 @@ import { useStore } from '../state';
 import { strategyAims } from '../../schema/goals';
 import { GOAL_STATUS } from '../../schema/vocab';
 import { L } from '../model/i18n';
-import { AiMark, Badge, CodePill, cx, IdPill, StatusBadge } from '../components/ui';
+import { AiMark, Badge, CodePill, cx, IdPill, PageToolbar, StatusBadge } from '../components/ui';
+import { PageSwitch } from '../components/blocks';
 
 type Edge = { from: string; to: string; direct?: boolean };
 type Line = Edge & { d: string };
@@ -46,6 +47,8 @@ export function GoalListView() {
     .flatMap((x) => aims[aimIx.get(x)!].problems.map((l) => ({ from: x, to: l.to, direct: true })));
   const shown = new Set([...bound, ...aimed, ...(rest ? others : [])]);
   const all = [...edges, ...direct].filter((e) => !m.problems.has(e.to) || shown.has(e.to));
+  // 濃くするものは、引いていない直のつながりもたどる（課題を選んだとき、直に結ばれた構想も濃くする）
+  const reach = [...edges, ...aims.flatMap((a) => a.problems.map((l) => ({ from: a.insight, to: l.to })))];
 
   // 寄せたもの（なければ選んだもの）につながるものを濃くする
   const focus = hover ?? (sel.k === 'goal' || sel.k === 'problem' ? sel.id : null);
@@ -53,7 +56,7 @@ export function GoalListView() {
     if (!focus) return null;
     const s = new Set([focus]);
     const walk = (id: string, dir: 'down' | 'up') => {
-      for (const e of all) {
+      for (const e of reach) {
         const [a, b] = dir === 'down' ? [e.from, e.to] : [e.to, e.from];
         if (a === id && !s.has(b)) { s.add(b); walk(b, dir); }
       }
@@ -61,7 +64,7 @@ export function GoalListView() {
     walk(focus, 'down');
     walk(focus, 'up');
     return s;
-  }, [focus, all]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focus, m]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const box = useRef<HTMLDivElement>(null);
   const [lines, setLines] = useState<Line[]>([]);
@@ -92,9 +95,11 @@ export function GoalListView() {
   const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   return (
-    <div className="absolute inset-0 overflow-y-auto px-6 pb-16 pt-5">
+    <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
+    <PageToolbar><PageSwitch /></PageToolbar>
+    <div className="relative min-h-0 overflow-auto px-6 pb-16 pt-5">
       <p className="mb-4 max-w-[900px] text-[12px] leading-[1.6] text-ink2">{L.glist.lead}</p>
-      <div ref={box} className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-[72px]">
+      <div ref={box} className="relative grid min-w-[840px] grid-cols-[repeat(3,minmax(240px,1fr))] gap-x-[64px]">
         <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
           {lines.map((l) => {
             const on = !!lit && lit.has(l.from) && lit.has(l.to);
@@ -116,7 +121,7 @@ export function GoalListView() {
                 onMouseEnter={() => setHover(a.insight)}
                 onMouseLeave={() => setHover(null)}
                 title={full ? L.glist.collapse : L.glist.expand}
-                className={cx('relative grid gap-1 rounded-xl border bg-surface px-3.5 py-2.5 text-left transition-[opacity,border-color]', full ? 'border-ink' : 'border-hair hover:border-axis', dim(a.insight) && 'opacity-50')}
+                className={cx('relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 rounded-xl border bg-surface px-3.5 py-2.5 text-left transition-[opacity,border-color]', full ? 'border-ink' : 'border-hair hover:border-axis', dim(a.insight) && 'opacity-50')}
               >
                 <span className="flex items-center gap-1.5 text-[12px] text-ink2">
                   <Compass size={12} aria-hidden /><span className="min-w-0 truncate">{src?.title ?? src?.label}{i?.cite ? `${L.fmt.sep}${i.cite}` : ''}</span>
@@ -139,7 +144,7 @@ export function GoalListView() {
                 onClick={() => select({ k: 'goal', id: g.id })}
                 onMouseEnter={() => setHover(g.id)}
                 onMouseLeave={() => setHover(null)}
-                className={cx('grid gap-1.5 rounded-xl border bg-surface px-3.5 py-2.5 text-left transition-[opacity,border-color,box-shadow]', g.origin === 'self' ? 'border-solid' : 'border-dashed', active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : 'border-axis/70 hover:border-ink', dim(g.id) && 'opacity-50')}
+                className={cx('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 rounded-xl border bg-surface px-3.5 py-2.5 text-left transition-[opacity,border-color,box-shadow]', g.origin === 'self' ? 'border-solid' : 'border-dashed', active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : 'border-axis/70 hover:border-ink', dim(g.id) && 'opacity-50')}
               >
                 <span className="flex flex-wrap items-center gap-1.5"><IdPill code={g.id} /><Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>{g.status === 'idea' ? <Badge dashed>{L.goalStatus.idea}</Badge> : <StatusBadge status={g.status} goal />}{g.origin === 'ai' && <AiMark />}</span>
                 <span className="text-[14px] font-semibold leading-[1.5]">{g.name}</span>
@@ -159,12 +164,13 @@ export function GoalListView() {
         </Column>
       </div>
     </div>
+    </div>
   );
 }
 
 function Column({ title, count, children }: { title: string; count: number; children: ReactNode }) {
   return (
-    <section className="grid content-start gap-2.5">
+    <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-2.5">
       <h2 className="flex items-baseline gap-2 text-[14px] font-bold">{title}<span className="text-[12px] font-normal tabular-nums text-ink2">{L.fmt.count(count)}</span></h2>
       {children}
     </section>

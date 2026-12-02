@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { ArrowRight, ArrowRightFromLine, CalendarRange, Compass, Library, Map as MapIcon, Play } from 'lucide-react';
 import { useStore, type Mode } from '../state';
 import { currentMilestone, ledgerOf, nowOf } from '../../schema/tree';
+import { strategyAims } from '../../schema/goals';
 import { dayOf, mediumOf } from '../model/source';
 import { L } from '../model/i18n';
 import { ActionLine } from '../components/ActionRow';
@@ -23,7 +24,7 @@ export function SummaryView() {
           {m.d.lead && <p className="mt-2 max-w-[860px] text-[14px] leading-[1.85] text-ink2">{m.d.lead}</p>}
         </header>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(440px,1fr))] items-start gap-4">
-          {m.d.milestones.length > 0 && <PlanCard />}
+          <PlanCard />
           {m.d.actions.length > 0 && <NowCard />}
           <MapCard />
           {m.sources.length > 0 && <LibraryCard />}
@@ -69,7 +70,30 @@ function Stats({ cells }: { cells: [string, ReactNode][] }) {
   );
 }
 
+// 計画の要約。Goal を立てる材料（構想のうち Goal のないもの、Goal の候補）と、マイルストーンがあればその帳簿（ADR-0036）
 function PlanCard() {
+  const { m, setMode } = useStore();
+  const aims = strategyAims(m.d);
+  const idea = m.d.goals.filter((g) => g.status === 'idea').length;
+  const goalStats = (
+    <Stats cells={[
+      ...(aims.length ? [[L.home.aims, aims.length] as [string, ReactNode], [L.home.aimsWithoutGoal, aims.filter((a) => !a.goals.length).length] as [string, ReactNode]] : []),
+      [L.home.goalIdeas, idea],
+      [L.home.goalsDoing, m.d.goals.filter((g) => g.status === 'doing').length],
+    ]} />
+  );
+  if (!m.d.milestones.length) {
+    return (
+      <Card icon={<CalendarRange {...ICON} />} title={L.nav.plan} to="goals">
+        {goalStats}
+        <button type="button" onClick={() => setMode('goals')} className="justify-self-start text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.home.openGoals}</button>
+      </Card>
+    );
+  }
+  return <LedgerCard goals={goalStats} />;
+}
+
+function LedgerCard({ goals }: { goals: ReactNode }) {
   const { m, today, setMode, select, setMilestone } = useStore();
   const ms = currentMilestone(m.d.milestones, today) ?? [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start)).at(-1)!;
   const led = ledgerOf(m.d, ms.id, m.tree);
@@ -100,6 +124,10 @@ function PlanCard() {
           ))}
         </ul>
       )}
+      <div className="grid gap-2 border-t border-hair pt-3">
+        {goals}
+        <button type="button" onClick={() => setMode('goals')} className="justify-self-start text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.home.openGoals}</button>
+      </div>
     </Card>
   );
 }

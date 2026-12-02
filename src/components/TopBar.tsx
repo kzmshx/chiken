@@ -36,13 +36,14 @@ export function TopBar() {
   const scene = sceneOf(mode);
   const scenes: Opt<Scene>[] = [
     { v: 'home', label: L.nav.home, title: L.nav.homeTitle, icon: <House {...ICON} /> },
-    ...(m.d.milestones.length ? [{ v: 'plan' as const, label: L.nav.plan, title: L.nav.planTitle, icon: <CalendarRange {...ICON} /> }] : []),
+    // 計画は Goal を立てるところから始まるので、マイルストーンがなくても出す（ADR-0036）
+    { v: 'plan' as const, label: L.nav.plan, title: L.nav.planSceneTitle, icon: <CalendarRange {...ICON} /> },
     ...(m.d.actions.length ? [{ v: 'now' as const, label: L.nav.now, title: L.nav.nowTitle, icon: <Play {...ICON} /> }] : []),
     { v: 'map', label: L.nav.map, title: L.nav.mapTitle(p.front.map), icon: <MapIcon {...ICON} /> },
     ...(m.sources.length ? [{ v: 'library' as const, label: L.nav.library, title: L.nav.libraryTitle(p.front.library), icon: <Library {...ICON} /> }] : []),
   ];
   // 場面を移って戻ったときは、その場面で最後に開いていたページと表示に戻す
-  const last = useRef<Record<Scene, Mode>>({ home: 'home', plan: 'plan', now: 'now', map: 'pboard', library: 'sources' });
+  const last = useRef<Record<Scene, Mode>>({ home: 'home', plan: m.d.milestones.length ? 'plan' : 'goals', now: 'now', map: 'pboard', library: 'sources' });
   useEffect(() => { last.current[scene] = mode; }, [scene, mode]);
   return (
     <header className="flex h-[56px] items-center gap-4 border-b border-hair bg-surface px-5">
@@ -76,18 +77,14 @@ export function TopBar() {
 // 地図の場面のツールバー。ページ（課題・アクション）と表示の切り替え、絞り込み、インプットでの絞り込みのチップ
 export function ProblemToolbar() {
   const { p, m, mode, setMode, srcFilter, setSrcFilter } = useStore();
-  const page = pageOf(mode) as 'goals' | 'problems' | 'actions';
-  const view = viewOf(mode);
+  const page = pageOf(mode) as 'problems' | 'actions';
+  const view = viewOf(mode)!;
   const filterName = srcFilter ? (p.collections.find((b) => b.id === srcFilter)?.name ?? m.sourceById.get(srcFilter)?.title ?? m.sourceById.get(srcFilter)?.label ?? srcFilter) : null;
   return (
     <PageToolbar>
       <PageSwitch />
-      {page !== 'goals' && view && (
-        <>
-          <Segmented label={L.view.label} value={view} onChange={(v) => setMode(`${page === 'problems' ? 'p' : 'a'}${v}`)} options={views(page)} />
-          <FilterMenu />
-        </>
-      )}
+      <Segmented label={L.view.label} value={view} onChange={(v) => setMode(`${page === 'problems' ? 'p' : 'a'}${v}`)} options={views(page)} />
+      <FilterMenu />
       {filterName && (
         <span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]" title={L.filter.srcTitle}>
           <span className="truncate">{L.filter.src(filterName)}</span>

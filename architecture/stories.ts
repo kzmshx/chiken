@@ -47,7 +47,7 @@ export const stories: Story[] = [
     groupBy: 'Source',
     weighs: ['Source.role', 'Insight.text', 'InsightLink.reason', 'Problem.concern', 'GoalLink.reason'],
     needs: [],
-    scene: 'map',
+    scene: 'plan',
     avoid: ['Action', 'ActionLink'],
   },
   {
@@ -58,7 +58,7 @@ export const stories: Story[] = [
     groupBy: 'Goal',
     weighs: ['GoalLink.reason', 'ProblemLink.kind'],
     needs: ['S01'],
-    scene: 'map',
+    scene: 'plan',
     avoid: ['ActionLink'],
   },
   {
