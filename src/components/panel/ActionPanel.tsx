@@ -9,7 +9,7 @@ import { ApLink, GLink, InsightList, InsightsBehind, PLink } from '../blocks';
 import { AiMark, Badge, SectionTitle, StatusBadge } from '../ui';
 import { dayOf } from '../../model/source';
 import { L } from '../../model/i18n';
-import { ActionEditBar, ActionLinkAdder, AlsoAdder, RemoveButton } from '../EditControls';
+import { ActionLinkAdder, AlsoAdder, EditableTitle, OpenFile, Pick, RemoveButton } from '../EditControls';
 import { useEdit } from '../../edit';
 
 export function actionMarkdown(a: Action): string {
@@ -30,6 +30,24 @@ function wikiLinks(md: string): string {
   return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => label ?? target.split('/').pop() ?? target);
 }
 
+// 大きさとマイルストーン（ADR-0029）を、表示の値のまま選べるようにする。工数は結果の記録で書くので、ここでは出すだけ
+const NONE = '-';
+function PlanPicks({ a }: { a: Action }) {
+  const { m } = useStore();
+  const edit = useEdit();
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1">
+      <Pick label={L.action.sp} value={a.sp === undefined ? NONE : String(a.sp)} options={[[NONE, L.plan.unsized], ['1', L.plan.sp(1)], ['2', L.plan.sp(2)], ['3', L.plan.sp(3)]]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'sp', v === NONE ? '' : v])}>
+        {a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized}
+      </Pick>
+      {m.d.milestones.length > 0 && (<>{L.fmt.sep}<Pick label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, L.action.noMilestone], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'milestone', v === NONE ? '' : v])}>
+        {a.milestone ?? L.action.noMilestone}
+      </Pick></>)}
+      {a.hours !== undefined && <>{L.fmt.sep}{L.plan.hoursOf(a.hours)}</>}
+    </span>
+  );
+}
+
 export function ActionPanel({ a }: { a: Action }) {
   const { m, select, setMode } = useStore();
   const edit = useEdit();
@@ -40,24 +58,32 @@ export function ActionPanel({ a }: { a: Action }) {
     <>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
-        <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
-        <StatusBadge status={a.status} />
+        <Pick label={L.edit.kind} value={a.kind} options={Object.entries(L.actionKind)} onChange={(v) => void edit?.run(['action', 'set', a.id, 'kind', v])}>
+          <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
+        </Pick>
+        <Pick label={L.edit.status} value={a.status} options={Object.entries(L.actionStatus)} onChange={(v) => void edit?.run(['action', 'set', a.id, 'status', v === 'idea' ? '' : v])}>
+          <StatusBadge status={a.status} always={!!edit} />
+        </Pick>
         {a.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[a.origin]}</Badge>}
         {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
+        <OpenFile id={a.id} />
       </div>
-      <h2 className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]">{a.name}</h2>
-      {__EDIT__ && <ActionEditBar id={a.id} />}
+      <EditableTitle id={a.id} name={a.name} className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]" />
       <dl className="m-0 grid grid-cols-[minmax(0,1fr)] gap-y-1 rounded-xl bg-sunken px-4 py-3 [&>dd]:mb-2 [&>dd:last-child]:mb-0">
-        {m.problemOf(a) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.problem}</dt>
-        <dd className="m-0"><PLink id={m.problemOf(a)!} /></dd></>)}
+        {/* 主の親を課題にすると、アプローチと Goal は外れる（ADR-0029）。アプローチか Goal の下のものは、ここでは付け替えない */}
+        {(m.problemOf(a) || (edit && !a.approach && !a.goal)) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.problem}</dt>
+        <dd className="m-0 flex items-start gap-1">
+          {m.problemOf(a) && <PLink id={m.problemOf(a)!} />}
+          {!a.approach && !a.goal && <Pick label={L.action.problem} value={a.problem ?? ''} options={[...(a.problem ? [] : [['', L.edit.change(L.action.problem), true] as [string, string, boolean]]), ...m.order.map((r): [string, string] => [r.p.id, `${r.p.id} ${r.p.name}`])]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'problem', v])} caret><span className="h-[22px]" /></Pick>}
+        </dd></>)}
         {a.approach && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.approach}</dt>
         <dd className="m-0"><ApLink id={a.approach} /></dd></>)}
         {a.goal && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
         <dd className="m-0"><GLink id={a.goal} /></dd></>)}
         {!a.goal && m.tree.goalOf(a.id) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
         <dd className="m-0"><GLink id={m.tree.goalOf(a.id)!} /></dd></>)}
-        {(a.sp !== undefined || a.milestone || a.hours !== undefined) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.plan}</dt>
-        <dd className="m-0 text-[14px] tabular-nums">{[a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized, a.milestone, a.hours !== undefined ? L.plan.hoursOf(a.hours) : undefined].filter(Boolean).join(L.fmt.sep)}</dd></>)}
+        {(a.sp !== undefined || a.milestone || a.hours !== undefined || edit) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.plan}</dt>
+        <dd className="m-0 text-[14px] tabular-nums">{edit ? <PlanPicks a={a} /> : [a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized, a.milestone, a.hours !== undefined ? L.plan.hoursOf(a.hours) : undefined].filter(Boolean).join(L.fmt.sep)}</dd></>)}
         {a.also?.length || edit ? (
           <>
             <dt className="text-[12px] font-semibold text-ink2">{L.action.also}</dt>

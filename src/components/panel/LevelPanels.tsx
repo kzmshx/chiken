@@ -9,10 +9,10 @@ import { L } from '../../model/i18n';
 import { ActionRow } from '../ActionRow';
 import { InsightsBehind, PLink } from '../blocks';
 import { Markdown } from '../Markdown';
-import { GoalEditBar, RemoveButton } from '../EditControls';
+import { EditableTitle, OpenFile, Pick, RemoveButton } from '../EditControls';
 import { useEdit } from '../../edit';
 import { AiMark, Badge, IdPill, SectionTitle, StatusBadge } from '../ui';
-import { Title } from './parts';
+import { TITLE } from './parts';
 
 function Origin({ origin }: { origin: 'self' | 'ai' }) {
   return origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[origin]}</Badge>;
@@ -31,13 +31,17 @@ export function GoalPanel({ g }: { g: Goal }) {
     <>
       <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
         <IdPill code={g.id} />
-        <Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>
-        <StatusBadge status={g.status} goal />
+        <Pick label={L.edit.kind} value={g.kind} options={Object.entries(L.goalKind)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'kind', v])}>
+          <Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>
+        </Pick>
+        <Pick label={L.edit.status} value={g.status} options={Object.entries(L.goalStatus)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'status', v === 'idea' ? '' : v])}>
+          <StatusBadge status={g.status} goal always={!!edit} />
+        </Pick>
         <Origin origin={g.origin} />
         {g.groups?.map((x) => <Badge key={x} dashed>{x}</Badge>)}
+        <OpenFile id={g.id} />
       </div>
-      <Title>{g.name}</Title>
-      {__EDIT__ && <GoalEditBar id={g.id} />}
+      <EditableTitle id={g.id} name={g.name} className={TITLE} />
       {g.state && (<><SectionTitle>{L.sections.goal.state}</SectionTitle><Markdown src={g.state} compact /></>)}
       {g.unknown && (<><SectionTitle>{L.sections.goal.unknown}</SectionTitle><Markdown src={g.unknown} compact /></>)}
       {(main.length > 0 || also.length > 0) && (
@@ -117,8 +121,9 @@ export function ApproachPanel({ x }: { x: Approach }) {
         <span title={L.approach.status}><StatusBadge status={status} /></span>
         <Origin origin={x.origin} />
         {x.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
+        <OpenFile id={x.id} />
       </div>
-      <Title>{x.name}</Title>
+      <EditableTitle id={x.id} name={x.name} className={TITLE} />
       <dl className="m-0 grid grid-cols-[minmax(0,1fr)] gap-y-1 rounded-xl bg-sunken px-4 py-3 [&>dd]:mb-2 [&>dd:last-child]:mb-0">
         <dt className="text-[12px] font-semibold text-ink2">{L.approach.problem}</dt>
         <dd className="m-0"><PLink id={x.problem} /></dd>

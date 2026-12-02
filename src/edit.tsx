@@ -37,6 +37,21 @@ export function EditRoot({ children }: { children: (p: Payload) => ReactNode }) 
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
+  // 撮る道具（tools/shots.ts）が待つ印。データを読んだら data-ready を上げ、書き戻しの間は data-busy を付ける
+  useEffect(() => { if (p) { const el = document.documentElement; el.dataset.ready = String(Number(el.dataset.ready ?? 0) + 1); } }, [p]);
+  useEffect(() => { document.documentElement.toggleAttribute('data-busy', busy); }, [busy]);
+  // serve --watch のとき、画面を組み立て直したら読み直す
+  useEffect(() => {
+    if (!document.querySelector('meta[name="chiken-watch"]')) return;
+    let first: number | null = null;
+    const t = window.setInterval(async () => {
+      const v = await fetch('/api/version', { headers }).then((r) => r.json() as Promise<{ version: number }>).then((x) => x.version).catch(() => null);
+      if (v === null) return;
+      if (first === null) first = v;
+      else if (v !== first) location.reload();
+    }, 700);
+    return () => window.clearInterval(t);
+  }, []);
   const exec = useCallback(async (argv: string[]) => {
     setBusy(true);
     try {

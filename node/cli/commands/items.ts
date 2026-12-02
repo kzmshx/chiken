@@ -115,7 +115,7 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'problem ls': {
-    usage: '[--area <area>] [--status open|resolved] [--goal <goal> | --unbound] [--sort strategy|downstream|upstream|sp|unreasoned]',
+    usage: '[--area <area>] [--status open|resolved|archived] [--goal <goal> | --unbound] [--sort strategy|downstream|upstream|sp|unreasoned]',
     about: 'List problems with what to weigh when choosing which to solve first (ADR-0035): strategy = insights from strategy sources (source set <ID> role strategy) linked to it, downstream / upstream = problems after / before it, followed through indirect links (similar is not followed), SP = SP of the actions under it that are not done or dropped, + the number of those without SP. grounds = insights linked to it with a reason (clues) / all its insights, to see which problems have been reviewed (ADR-0038). --sort orders by one of them, largest first (unreasoned = insights without a reason). --unbound lists only the problems bound to no goal',
     flags: ['area', 'status', 'goal', 'sort', 'unbound'],
     run: (a, c) => {

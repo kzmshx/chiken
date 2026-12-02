@@ -1,17 +1,16 @@
-// 編集モードの部品。詳細の欄の中に置き、つながりと種類を付け外しする。編集モードでないときは何も描かない。
-// 文章は画面では直さず、「ファイルを開く」でデータフォルダのファイルを OS の既定のエディタで開く。
+// 編集モードの部品。詳細の欄の表示の上に置き、表示からそのまま直す（ADR-0039）。編集モードでないときは表示だけを描くか、何も描かない。
+// 本文の節は画面では直さず、「ファイルを開く」でデータフォルダのファイルを OS の既定のエディタで開く。
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ExternalLink, Pencil, Plus, X } from 'lucide-react';
+import { ChevronDown, ExternalLink, Pencil, Plus, X } from 'lucide-react';
 import { useEdit } from '../edit';
 import { useStore } from '../state';
 import { L } from '../model/i18n';
 import { AiMark, cx, REASON_LINE, ReasonLine } from './ui';
 import { levelOf } from '../../schema/tree';
+import { PROBLEM_STATUS, type ProblemStatus } from '../../schema/vocab';
 
 const SELECT = 'h-7 min-w-0 max-w-full rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50';
-// 選択で「外す」を表す値。select の空の値は選んでいない扱いになるため
-const NONE = '-';
 const INPUT = 'h-7 min-w-0 flex-1 rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink placeholder:text-ink2';
 
 export function Select<T extends string>({ value, options, onChange, label, placeholder, className }: { value: T | ''; options: [T, string][]; onChange: (v: T) => void; label: string; placeholder?: string; className?: string }) {
@@ -32,25 +31,6 @@ export function RemoveButton({ label, onClick }: { label: string; onClick: () =>
     <button type="button" title={label} aria-label={label} disabled={e.busy} onClick={onClick} className="ml-1 inline-grid size-5 shrink-0 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink disabled:opacity-50">
       <X size={12} strokeWidth={2.5} />
     </button>
-  );
-}
-
-// 編集のバー。種類や領域の切り替え、名前の変更、データフォルダのファイルを開く
-export function EditBar({ id, name, children }: { id: string; name: string; children?: ReactNode }) {
-  const e = useEdit();
-  if (!e) return null;
-  const file = e.file(id);
-  const rename = () => {
-    const next = window.prompt(L.edit.renamePrompt, name);
-    if (next && next.trim() && next.trim() !== name) void e.run([levelOf(id) ?? 'action', 'rename', id, next.trim(), '--force']);
-  };
-  return (
-    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-axis px-3 py-2">
-      <span className="text-[12px] font-semibold text-ink2">{L.edit.label}</span>
-      {children}
-      <button type="button" onClick={rename} disabled={e.busy} className="inline-flex h-7 items-center gap-1 rounded-lg border border-hair px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50"><Pencil size={12} />{L.edit.rename}</button>
-      {file && e.open && <button type="button" title={file} onClick={() => e.open?.(id)} className="ml-auto inline-flex h-7 items-center gap-1 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink"><ExternalLink size={12} />{L.edit.openFile}</button>}
-    </div>
   );
 }
 
@@ -86,21 +66,6 @@ export function LinkAdder({ label, options, kinds, onAdd }: { label: string; opt
   );
 }
 
-// 課題の編集のバー
-export function ProblemEditBar({ id }: { id: string }) {
-  const e = useEdit();
-  const { m } = useStore();
-  const r = m.problems.get(id);
-  if (!e || !r) return null;
-  return (
-    <EditBar id={id} name={r.p.name}>
-      <Select label={L.edit.area} value={r.area.id} options={m.d.areas.map((a) => [a.id, a.name])} onChange={(v) => void e.run(['problem', 'set', id, 'area', v])} />
-      <Select label={L.edit.origin} value={r.p.origin} options={Object.entries(L.origin)} onChange={(v) => void e.run(['problem', 'set', id, 'origin', v])} />
-      <Select label={L.edit.status} value={r.p.status} options={Object.entries(L.problemStatus)} onChange={(v) => void e.run(['problem', 'set', id, 'status', v === 'open' ? '' : v])} />
-    </EditBar>
-  );
-}
-
 // 課題の「前にある課題」を足す（前後のつながりは後の課題の側に書く）
 export function ProblemLinkAdder({ id }: { id: string }) {
   const e = useEdit();
@@ -108,38 +73,6 @@ export function ProblemLinkAdder({ id }: { id: string }) {
   if (!e) return null;
   const options: [string, string][] = m.order.filter((r) => r.p.id !== id).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`]);
   return <LinkAdder label={L.edit.addUp} options={options} kinds={Object.entries(L.linkKind)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
-}
-
-// アクションの編集のバー
-export function ActionEditBar({ id }: { id: string }) {
-  const e = useEdit();
-  const { m } = useStore();
-  const a = m.actionById.get(id);
-  if (!e || !a) return null;
-  return (
-    <EditBar id={id} name={a.name}>
-      <Select label={L.edit.kind} value={a.kind} options={Object.entries(L.actionKind)} onChange={(v) => void e.run(['action', 'set', id, 'kind', v])} />
-      <Select label={L.edit.status} value={a.status} options={Object.entries(L.actionStatus)} onChange={(v) => void e.run(['action', 'set', id, 'status', v === 'idea' ? '' : v])} />
-      {/* 主の親を課題にすると、アプローチと Goal は外れる（ADR-0029）。アプローチか Goal の下のものは、ここでは付け替えない */}
-      {!a.approach && !a.goal && <Select label={L.action.problem} value={a.problem ?? ''} options={m.order.map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'problem', v])} />}
-      <Select label={L.action.sp} value={a.sp === undefined ? NONE : String(a.sp) as '1'} options={[[NONE, L.plan.unsized], ['1', L.plan.sp(1)], ['2', L.plan.sp(2)], ['3', L.plan.sp(3)]]} onChange={(v) => void e.run(['action', 'set', id, 'sp', v === NONE ? '' : v])} />
-      {m.d.milestones.length > 0 && <Select label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, `${L.action.milestone}: ${L.action.noMilestone}`], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void e.run(['action', 'set', id, 'milestone', v === NONE ? '' : v])} />}
-    </EditBar>
-  );
-}
-
-// Goal の編集のバー。種類と状態
-export function GoalEditBar({ id }: { id: string }) {
-  const e = useEdit();
-  const { m } = useStore();
-  const g = m.goalById.get(id);
-  if (!e || !g) return null;
-  return (
-    <EditBar id={id} name={g.name}>
-      <Select label={L.edit.kind} value={g.kind} options={Object.entries(L.goalKind)} onChange={(v) => void e.run(['goal', 'set', id, 'kind', v])} />
-      <Select label={L.edit.status} value={g.status} options={Object.entries(L.goalStatus)} onChange={(v) => void e.run(['goal', 'set', id, 'status', v === 'idea' ? '' : v])} />
-    </EditBar>
-  );
 }
 
 // あわせて進む課題を足す
@@ -183,57 +116,127 @@ export function InsightTags({ id, targets }: { id: string; targets: string[] }) 
   );
 }
 
-// 知見のつながりの理由を書く・直す欄（ADR-0038）。理由を書くと、その知見はその項目の手がかりになる。
-// 書いてある理由は、行そのものを押すと同じ位置・同じ文字の大きさのまま書き直せる。Enter で書き、Esc でやめ、欄の外へ移ると書く。
-// 理由がなければ「理由を書く」を出す。--by を付けずに書くので、AI が書いた理由も、ここで書けば（そのままでも）本人の理由になる
-export function InsightReason({ insight, target, now, ai }: { insight: string; target: string; now?: string; ai?: boolean }) {
+// その場で書き直す欄（ADR-0038・ADR-0039）。押す前の表示と同じ位置・同じ文字の形のまま欄になる。ボタンは置かず、
+// Enter で書き、Esc でやめ、欄の外へ移ると書く。空のときと、変えなかったとき（force でなければ）は書かない。
+// className は押す前の表示と同じものを渡す。prefix と after は欄の前後にそのまま残すもの（「理由:」の前置き、AI の印）
+export function InlineText({ value, onSave, onClose, label, className, prefix, after, force }: { value: string; onSave: (next: string) => Promise<boolean>; onClose: () => void; label: string; className?: string; prefix?: ReactNode; after?: ReactNode; force?: boolean }) {
   const e = useEdit();
-  const [open, setOpen] = useState(false);
-  const [reason, setReason] = useState(now ?? '');
+  const [text, setText] = useState(value);
   const ref = useRef<HTMLTextAreaElement>(null);
   const done = useRef(false); // Enter・Esc で済ませたあとの blur で、もう一度書かない
-  // 中身に合わせて高さを変え、行のときと同じ高さで書き始める
-  useLayoutEffect(() => { const t = ref.current; if (t) { t.style.height = '0'; t.style.height = `${t.scrollHeight}px`; } }, [open, reason]);
-  if (!e) return now ? <ReasonLine reason={now} ai={ai} /> : null;
-  const begin = () => { done.current = false; setReason(now ?? ''); setOpen(true); };
-  if (!open) {
-    if (now) return <ReasonLine reason={now} ai={ai} onEdit={begin} />;
-    return (
-      <button type="button" onClick={begin} className="mt-1 inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] text-ink2 hover:bg-sunken hover:text-ink">
-        <Pencil size={12} aria-hidden />{L.edit.writeReason}
-      </button>
-    );
-  }
+  // 中身に合わせて高さを変え、押す前と同じ高さで書き始める
+  useLayoutEffect(() => { const t = ref.current; if (t) { t.style.height = '0'; t.style.height = `${t.scrollHeight}px`; } }, [text]);
   const finish = async (write: boolean) => {
     if (done.current) return;
     done.current = true;
-    const r = reason.trim();
-    // 空のときと、本人の理由を変えなかったときは書かない
-    if (!write || !r || (r === now && !ai)) { setOpen(false); return; }
-    if (await e.run(['tag', insight, target, `--reason=${r}`])) setOpen(false);
+    const next = text.trim();
+    if (!write || !next || (next === value && !force)) { onClose(); return; }
+    if (await onSave(next)) onClose();
     else { done.current = false; ref.current?.focus(); }
   };
   return (
-    <label className={cx(REASON_LINE, 'flex items-start rounded-r-md border-ink bg-sunken')}>
-      <span className="shrink-0 whitespace-pre">{L.insight.reasonLine('')}</span>
+    <label className={cx(className, 'flex items-start rounded-md bg-sunken')}>
+      {prefix && <span className="shrink-0 whitespace-pre">{prefix}</span>}
       <textarea
         ref={ref}
         autoFocus
         rows={1}
-        value={reason}
-        disabled={e.busy}
-        aria-label={L.edit.reasonFor}
-        placeholder={L.edit.reasonFor}
-        onChange={(ev) => setReason(ev.target.value)}
+        value={text}
+        disabled={e?.busy}
+        aria-label={label}
+        placeholder={label}
+        onFocus={(ev) => { const t = ev.currentTarget; t.setSelectionRange(t.value.length, t.value.length); }}
+        onChange={(ev) => setText(ev.target.value)}
         onKeyDown={(ev) => {
-          if (ev.key === 'Escape') { ev.preventDefault(); void finish(false); }
+          if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); void finish(false); }
           if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) { ev.preventDefault(); void finish(true); }
         }}
         onBlur={() => void finish(true)}
-        className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent p-0 text-[13px] leading-[1.7] text-ink outline-none placeholder:text-ink2"
+        className="min-w-0 flex-1 resize-none overflow-hidden bg-transparent p-0 text-inherit outline-none [font:inherit] placeholder:font-normal placeholder:text-ink2"
       />
-      {ai && <AiMark className="ml-1.5 mt-[3px]" />}
+      {after}
     </label>
+  );
+}
+
+// 題（名前）。編集モードでは押すとその場で書き直す。本人が書いた課題・アクションの名前も、本人が直すので --force で流す
+export function EditableTitle({ id, name, className }: { id: string; name: string; className: string }) {
+  const e = useEdit();
+  const [open, setOpen] = useState(false);
+  if (!e) return <h2 className={className}>{name}</h2>;
+  if (open) return <h2 className={cx(className, 'font-bold')}><InlineText value={name} label={L.edit.rename} onClose={() => setOpen(false)} onSave={(next) => e.run([levelOf(id) ?? 'action', 'rename', id, next, '--force'])} /></h2>;
+  return (
+    <h2 className={className}>
+      <button type="button" title={L.edit.rename} onClick={() => setOpen(true)} className="w-full rounded-md text-left [font:inherit] hover:bg-sunken focus-visible:bg-sunken">{name}</button>
+    </h2>
+  );
+}
+
+// 表示のバッジや値を、そのまま選択の入口にする。押すとその位置で選択肢が開く。編集モードでないときは表示だけ。
+// 見え方は表示と変えず、寄せたときに地の色を濃くするだけにする。caret は、表示に値がなく入口が見えないところ（リンクの横など）にだけ付ける
+export function Pick<T extends string>({ label, value, options, onChange, children, caret }: { label: string; value: T; options: [T, string, boolean?][]; onChange: (v: T) => void; children: ReactNode; caret?: boolean }) {
+  const e = useEdit();
+  if (!e) return <>{children}</>;
+  return (
+    <span title={L.edit.change(label)} className="relative inline-flex max-w-full cursor-pointer items-center rounded-md hover:bg-sunken hover:shadow-[0_0_0_3px_var(--sunken)] has-[:focus-visible]:shadow-[0_0_0_2px_var(--ink)]">
+      {children}
+      {caret && <ChevronDown size={14} className="shrink-0 text-ink2" aria-hidden />}
+      <select aria-label={L.edit.change(label)} value={value} disabled={e.busy} onChange={(ev) => { if (ev.target.value !== value) onChange(ev.target.value as T); }} className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0">
+        {options.map(([v, t, off]) => <option key={v} value={v} disabled={off}>{t}</option>)}
+      </select>
+    </span>
+  );
+}
+
+// 課題の状態（ADR-0039）。作った時点で向き合っている課題なので、選ぶのではなく、閉じる操作と戻す操作を並べる
+export function ProblemStatusPick({ id, status, children }: { id: string; status: ProblemStatus; children: ReactNode }) {
+  const e = useEdit();
+  const ops = PROBLEM_STATUS.filter((s) => s !== status).map((s): [ProblemStatus, string] => [s, L.edit.problemOps[s]]);
+  return (
+    <Pick<ProblemStatus> label={L.edit.status} value={status} options={[[status, L.edit.now(L.problemStatus[status]), true], ...ops]} onChange={(v) => void e?.run(['problem', 'set', id, 'status', v === 'open' ? '' : v])}>
+      {children}
+    </Pick>
+  );
+}
+
+// データフォルダのファイルを開く。詳細の欄の上の行の右端に、印だけで置く（語は指先を寄せると出す）
+export function OpenFile({ id }: { id: string }) {
+  const e = useEdit();
+  const file = e?.file(id);
+  if (!e?.open || !file) return null;
+  return (
+    <button type="button" title={`${L.edit.openFile}\n${file}`} aria-label={L.edit.openFile} onClick={() => e.open?.(id)} className="ml-auto inline-grid size-6 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink">
+      <ExternalLink size={14} aria-hidden />
+    </button>
+  );
+}
+
+// 知見のつながりの理由を書く・直す欄（ADR-0038）。理由を書くと、その知見はその項目の手がかりになる。
+// 書いてある理由は、行そのものを押すとその場で書き直す。理由がなければ「理由を書く」を出す。
+// --by を付けずに書くので、AI が書いた理由も、ここで書けば（そのままでも）本人の理由になる
+export function InsightReason({ insight, target, now, ai }: { insight: string; target: string; now?: string; ai?: boolean }) {
+  const e = useEdit();
+  const [open, setOpen] = useState(false);
+  if (!e) return now ? <ReasonLine reason={now} ai={ai} /> : null;
+  if (open) {
+    return (
+      <InlineText
+        value={now ?? ''}
+        force={ai}
+        label={L.edit.reasonFor}
+        className={cx(REASON_LINE, 'rounded-l-none border-ink')}
+        prefix={L.insight.reasonLine('')}
+        after={ai && <AiMark className="ml-1.5 mt-[3px]" />}
+        onClose={() => setOpen(false)}
+        onSave={(next) => e.run(['tag', insight, target, `--reason=${next}`])}
+      />
+    );
+  }
+  if (now) return <ReasonLine reason={now} ai={ai} onEdit={() => setOpen(true)} />;
+  return (
+    <button type="button" onClick={() => setOpen(true)} className="mt-1 inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] text-ink2 hover:bg-sunken hover:text-ink">
+      <Pencil size={12} aria-hidden />{L.edit.writeReason}
+    </button>
   );
 }
 

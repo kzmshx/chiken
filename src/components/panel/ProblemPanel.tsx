@@ -1,7 +1,7 @@
 // 課題の詳細。束ねる Goal・優先を決める材料・レビューの要約・今の状態・見立て・前後の課題・アプローチ・アクション・手がかりになる知見
 
-import type { ReactNode } from 'react';
-import { ArrowRightFromLine, ArrowRightToLine, Check, Compass, Minus, Repeat2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { ArrowRightFromLine, ArrowRightToLine, ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, Compass, Repeat2 } from 'lucide-react';
 import { useStore } from '../../state';
 import { type PRef } from '../../model/map';
 import { L } from '../../model/i18n';
@@ -9,9 +9,9 @@ import type { ProblemLink } from '../../../schema/types';
 import { useEdit } from '../../edit';
 import { ActionRow } from '../ActionRow';
 import { ApLink, Bullets, GLink, InsightsBehind, PLink } from '../blocks';
-import { ProblemEditBar, ProblemLinkAdder, RemoveButton } from '../EditControls';
+import { EditableTitle, OpenFile, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../EditControls';
 import { AiMark, Badge, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../ui';
-import { Title } from './parts';
+import { TITLE } from './parts';
 
 function Links({ title, icon, list, other, adder }: { title: string; icon: ReactNode; list: ProblemLink[]; other: (e: ProblemLink) => string; adder?: ReactNode }) {
   const edit = useEdit();
@@ -77,35 +77,68 @@ function Weigh({ pid }: { pid: string }) {
   );
 }
 
-// レビューの要約（ADR-0038）。Goal に束ねているか、課題と見た理由があるか、理由のある手がかりがいくつあるか。
-// Goal と理由そのものは上に出しているので、ここは有無と数だけにし、手がかりの節へ移れるようにする
+// レビューの要約（ADR-0038）。確かめることを 3 つ並べ、済んだものは印を緑にして打ち消し線を引く。
+// 手がかりの理由が AI のものだけなら、本人が確かめるのを待つ印にする。3 つとも済んだら 1 行に畳む（押すと開く）
+type Check = 'ok' | 'wait' | 'todo';
+const CHECK_ICON = { ok: CircleCheck, wait: CircleDot, todo: Circle } as const;
+const CHECK_COLOR = { ok: 'text-ok', wait: 'text-wait', todo: 'text-ink2' } as const;
 function Review({ pid }: { pid: string }) {
   const { m } = useStore();
   const rv = m.review(pid);
   const ai = rv.grounds.filter((l) => l.by === 'ai').length;
   const all = rv.grounds.length + rv.loose.length;
-  const Mark = ({ ok }: { ok: boolean }) => (ok ? <Check size={14} className="mt-[3px] shrink-0 text-ink" aria-hidden /> : <Minus size={14} className="mt-[3px] shrink-0 text-ink2" aria-hidden />);
-  const rows: [boolean, ReactNode][] = [
-    [rv.goals.length > 0, rv.goals.length ? L.problem.reviewGoal(rv.goals.map((l) => l.goal).join(', ')) : L.problem.reviewNoGoal],
-    [rv.why, rv.why ? L.problem.reviewWhy : L.problem.reviewNoWhy],
-    [rv.grounds.length > 0, <>{L.problem.reviewGrounds(rv.grounds.length, all)}{ai > 0 && <span className="ml-2 inline-flex items-center gap-1 text-ink2"><AiMark />{L.problem.reviewAi(ai)}</span>}</>],
+  const rows: { state: Check; text: string; detail?: ReactNode }[] = [
+    { state: rv.goals.length ? 'ok' : 'todo', text: L.problem.checkGoal, detail: rv.goals.length > 0 && rv.goals.map((l) => l.goal).join(', ') },
+    { state: rv.why ? 'ok' : 'todo', text: L.problem.checkWhy },
+    {
+      state: rv.grounds.length > ai ? 'ok' : ai ? 'wait' : 'todo',
+      text: L.problem.checkGrounds,
+      detail: <>{L.problem.groundsOf(rv.grounds.length, all)}{ai > 0 && <span className="ml-2 inline-flex items-center gap-1"><AiMark />{L.problem.reviewAi(ai)}</span>}</>,
+    },
   ];
+  const done = rows.filter((r) => r.state === 'ok').length;
+  const allDone = done === rows.length;
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const open = !allDone || openFor === pid;
+  const Head = allDone ? CircleCheck : CircleDot;
   return (
-    <section aria-label={L.problem.review}>
-      <SectionTitle>{L.problem.review}</SectionTitle>
-      <ul className="m-0 grid list-none gap-1.5 p-0 text-[14px] leading-[1.6]">
-        {rows.map(([ok, text], i) => <li key={i} className={cx('flex items-start gap-2', !ok && 'text-ink2')}><Mark ok={ok} /><span className="min-w-0">{text}</span></li>)}
-      </ul>
-      {all > 0 && (
-        <button type="button" onClick={() => document.getElementById(`ib-${pid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="mt-2 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.problem.toGrounds}</button>
+    <section aria-label={L.problem.review} className="mt-6 overflow-hidden rounded-xl border border-hair">
+      <button type="button" aria-expanded={open} onClick={() => setOpenFor(open ? null : pid)} className={cx('flex w-full items-center gap-2 px-4 py-2.5 text-left hover:bg-sunken', open && 'border-b border-hair')}>
+        <Head size={16} className={cx('shrink-0', allDone ? 'text-ok' : 'text-wait')} aria-hidden />
+        <span className="text-[14px] font-semibold">{allDone ? L.problem.reviewDone : L.problem.review}</span>
+        <span className="text-[12px] tabular-nums text-ink2">{L.problem.reviewCount(done, rows.length)}</span>
+        {open ? <ChevronDown size={14} className="ml-auto text-ink2" aria-hidden /> : <ChevronRight size={14} className="ml-auto text-ink2" aria-hidden />}
+      </button>
+      {open && (
+        <div className="px-4 py-3">
+          <ul className="m-0 grid list-none gap-2 p-0 text-[14px] leading-[1.6]">
+            {rows.map((r) => {
+              const Icon = CHECK_ICON[r.state];
+              return (
+                <li key={r.text} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
+                  <Icon size={16} className={cx('mt-[3px]', CHECK_COLOR[r.state])} aria-label={L.problem.checkState[r.state]} role="img" />
+                  <span className="min-w-0">
+                    <span className={cx(r.state === 'ok' && 'text-ink2 line-through decoration-axis')}>{r.text}</span>
+                    {r.detail && <span className="ml-2 text-[12px] tabular-nums text-ink2">{r.detail}</span>}
+                    {r.state === 'wait' && <span className="block text-[12px] leading-[1.6] text-wait">{L.problem.checkAiOnly}</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          {all > 0 && (
+            <button type="button" onClick={() => document.getElementById(`ib-${pid}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="mt-3 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.problem.toGrounds}</button>
+          )}
+          <p className="mt-2 text-[12px] leading-[1.6] text-ink2">{L.problem.reviewNote}</p>
+        </div>
       )}
-      <p className="mt-2 text-[12px] leading-[1.6] text-ink2">{L.problem.reviewNote}</p>
     </section>
   );
 }
 
 export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
   const { m, scene, setMode } = useStore();
+  const edit = useEdit();
   const pr = r.p;
   const goals = m.goalLinksOf(pr.id);
   const aps = m.approachesOf(pr.id);
@@ -119,15 +152,19 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
     <>
       <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
         <CodePill code={pr.id} ci={r.ci} />
-        <span className="inline-flex items-center gap-1.5"><Dot ci={r.ci} className="size-2.5 rounded-[3px]" />{r.area.name}</span>
-        {pr.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[pr.origin]}</Badge>}
-        <StatusBadge status={pr.status} />
+        <Pick label={L.edit.area} value={r.area.id} options={m.d.areas.map((a) => [a.id, a.name])} onChange={(v) => void edit?.run(['problem', 'set', pr.id, 'area', v])}>
+          <span className="inline-flex items-center gap-1.5"><Dot ci={r.ci} className="size-2.5 rounded-[3px]" />{r.area.name}</span>
+        </Pick>
+        <Pick label={L.edit.origin} value={pr.origin} options={Object.entries(L.origin)} onChange={(v) => void edit?.run(['problem', 'set', pr.id, 'origin', v])}>
+          {pr.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[pr.origin]}</Badge>}
+        </Pick>
+        <ProblemStatusPick id={pr.id} status={pr.status}><StatusBadge status={pr.status} always={!!edit} /></ProblemStatusPick>
+        <OpenFile id={pr.id} />
       </div>
-      <Title>{pr.name}</Title>
+      <EditableTitle id={pr.id} name={pr.name} className={TITLE} />
       {scene !== 'map' && (
         <button type="button" onClick={() => setMode('pboard')} className="-mt-2 mb-3 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.problem.openBoard}</button>
       )}
-      {__EDIT__ && <ProblemEditBar id={pr.id} />}
       {foundName && <p className="text-[14px] text-ink2">{found?.session ? L.problem.foundSession(foundName) : L.problem.foundSource(foundName)}</p>}
       {goals.length > 0 && (
         <ul className="m-0 mb-3 grid list-none gap-2 p-0" aria-label={L.problem.goals}>

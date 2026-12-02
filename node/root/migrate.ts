@@ -304,7 +304,7 @@ const STEPS: Step[] = [
   {
     from: 6,
     to: 7,
-    title: 'a reason of an insight link can carry by: ai, marking a reason written by AI (ADR-0038); nothing to move',
+    title: 'a reason of an insight link can carry by: ai, marking a reason written by AI (ADR-0038), and a problem can be archived (ADR-0039); nothing to move',
     run(tx, root) {
       const cfgFile = path.join(root, LAYOUT.config);
       const doc = YAML.parseDocument(tx.read(cfgFile));

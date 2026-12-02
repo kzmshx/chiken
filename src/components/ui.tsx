@@ -1,7 +1,7 @@
 // 画面の部品。余白・文字の大きさ・アイコンと文字の間隔は、ここで決めたものだけを使う。
 
 import type { CSSProperties, ReactNode } from 'react';
-import { Check, ChevronDown, ChevronRight, CircleCheck, CircleDot, CircleSlash, Pencil, Search, Sparkles, X } from 'lucide-react';
+import { Archive, Check, ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, CircleSlash, Pencil, Search, Sparkles, X } from 'lucide-react';
 import { col } from '../model/color';
 import { L } from '../model/i18n';
 
@@ -91,10 +91,10 @@ export function IdPill({ code, className }: { code: string; className?: string }
 }
 
 // 状態のバッジ（ADR-0015）。書かなかったときの状態（候補・向き合っている）は出さない。アイコンと語を並べ、色だけで区別しない
-const STATUS_ICON: Record<string, typeof CircleCheck> = { doing: CircleDot, done: CircleCheck, dropped: CircleSlash, resolved: CircleCheck };
-// goal は Goal の状態（値はアクションと同じで、済みを「達した」と呼ぶ）
-export function StatusBadge({ status, goal }: { status: string; goal?: boolean }) {
-  const Icon = STATUS_ICON[status];
+const STATUS_ICON: Record<string, typeof CircleCheck> = { doing: CircleDot, done: CircleCheck, dropped: CircleSlash, resolved: CircleCheck, archived: Archive };
+// goal は Goal の状態（値はアクションと同じで、済みを「達した」と呼ぶ）。always は、書かなかったときの状態も出す（編集モードで状態を変える入口にする）
+export function StatusBadge({ status, goal, always }: { status: string; goal?: boolean; always?: boolean }) {
+  const Icon = STATUS_ICON[status] ?? (always ? Circle : undefined);
   const label = goal ? (L.goalStatus as Record<string, string>)[status] : (L.actionStatus as Record<string, string>)[status] ?? (L.problemStatus as Record<string, string>)[status];
   if (!Icon || !label) return null;
   return (
