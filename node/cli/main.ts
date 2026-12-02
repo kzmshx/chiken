@@ -12,7 +12,7 @@ import { LAYOUT, readRoot } from '../root/read';
 import { transact } from '../root/tx';
 import { Args, GLOBAL, parseWords, usage, type Flags } from './args';
 import { isWrite, type Change, type Cmd, type Ctx, type Executed, type Planned } from './command';
-import { CMDS, HELP, NOUNS, helpOf, resolve, verbsOf } from './commands';
+import { CMDS, NOUNS, helpFor, resolve } from './commands';
 
 // JSON の封筒の版。形を壊すときだけ上げる（2: show のアクションのつながりを、課題と同じ before・after にした。ADR-0027）
 const VERSION = 2;
@@ -184,11 +184,9 @@ export async function main(argv: string[]) {
       const c = cloneCommit();
       return o.out(c ? `${pkg.version} (clone ${c.commit}${c.dirty ? ', with local changes' : ''})` : pkg.version, { version: pkg.version, ...(c ?? {}) });
     }
-    if (!pos.length || pos[0] === 'help') return console.log(HELP());
-    if (NOUNS.includes(pos[0]) && !pos[1]) return console.log(verbsOf(pos[0]).map(helpOf).join('\n\n'));
+    if (!pos.length || pos[0] === 'help' || (NOUNS.includes(pos[0]) && !pos[1]) || flags.has('help')) return console.log(helpFor(pos));
     const r = resolve(pos);
     const c = CMDS[r.key];
-    if (flags.has('help')) return console.log(helpOf(r.key));
     const a = new Args(r.args, flags);
     validate(r.key, c, a);
     const ctx = context(flags, o);

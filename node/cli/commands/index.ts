@@ -36,6 +36,13 @@ Exit codes: 0 success, 1 wrong usage or value, 2 not found, 3 stopped by the che
 When working with an AI tool, start with chiken agents (the guide for AI tools).
 See "CLI" in docs/data-layout.md for details.`;
 
+// 位置引数に合うヘルプ。引数なしと help は全体、名詞だけならその名詞の動詞すべて、ほかは命令 1 つ。ない命令は使い方の誤りにする
+export function helpFor(pos: string[]): string {
+  if (!pos.length || pos[0] === 'help') return HELP();
+  if (NOUNS.includes(pos[0]) && !pos[1]) return verbsOf(pos[0]).map(helpOf).join('\n\n');
+  return helpOf(resolve(pos).key);
+}
+
 export const helpOf = (key: string) => {
   const c = CMDS[key];
   return [`chiken ${key} ${c.usage}`.trim(), '', c.about, ...(c.examples?.length ? ['', 'Examples:', ...c.examples.map((e) => `  ${e}`)] : [])].join('\n');
