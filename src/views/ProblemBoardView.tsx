@@ -22,12 +22,12 @@ export function ProblemBoardView() {
       <div className="mx-auto max-w-[1440px]">
         <ViewBar
           count={<span className="text-[12px] tabular-nums text-ink2">{m.order.filter((r) => visible(r.p.id)).length} 件</span>}
-          onFold={() => setFolded('ba:', m.d.problemAreas.map((a) => `ba:${a.id}`))}
+          onFold={() => setFolded('ba:', m.d.areas.map((a) => `ba:${a.id}`))}
           onOpen={() => setFolded('ba:', [])}
           foldLabel="領域ごとにすべて畳む"
         />
         <div className="mt-6" style={{ columnWidth: 300, columnGap: 24 }}>
-        {m.d.problemAreas.map((f, ci) => {
+        {m.d.areas.map((f, ci) => {
           const list = m.order.filter((r) => r.area.id === f.id && visible(r.p.id));
           if (!list.length) return null;
           const open = !folded.has(`ba:${f.id}`);

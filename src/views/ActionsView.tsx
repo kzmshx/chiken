@@ -17,7 +17,7 @@ const COLS = 'grid grid-cols-[40px_64px_minmax(0,1fr)_32px_32px] items-start gap
 // 領域 > 主な課題 > アクション の並び。絞り込みで空になった領域と課題は出さない
 function useGroups() {
   const { m, visible, keepAction: keep } = useStore();
-  return m.d.problemAreas.map((area, ci) => {
+  return m.d.areas.map((area, ci) => {
     const problems = m.order.filter((r) => r.area.id === area.id && visible(r.p.id)).map((r) => ({ r, actions: m.actionsOf(r.p.id).filter(keep) })).filter((x) => x.actions.length);
     return { area, ci, problems, actions: problems.flatMap((x) => x.actions) };
   }).filter((g) => g.problems.length);

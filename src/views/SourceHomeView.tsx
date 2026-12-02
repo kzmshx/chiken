@@ -4,7 +4,7 @@
 import { useStore } from '../state';
 import { TAKEN, collectionsWord, dayOf, firsthand, mediumCounts, mediumOf } from '../model/source';
 import { VocabTag } from '../components/VocabIcon';
-import type { CollectionInfo, InsightSource } from '../../schema/types';
+import type { CollectionInfo, Source } from '../../schema/types';
 import { CodePill, Dot } from '../components/ui';
 
 function Tiles({ cells }: { cells: [string, number | string][] }) {
@@ -125,7 +125,7 @@ function Library() {
   const byMedium = mediumCounts(m.d.vocab, m.sources.map((s) => s.medium));
   const recent = [...m.sources].filter((s) => dayOf(s)).sort((a, b) => (b.takenAt ?? b.at ?? '').localeCompare(a.takenAt ?? a.at ?? '')).slice(0, 8);
   const cw = collectionsWord(p.collections.map((b) => b.kind), m.d.vocab);
-  const openSource = (s: InsightSource) => { setMode('sources'); select(s.session ? { k: 'session', id: s.session } : { k: 'source', id: s.id }); };
+  const openSource = (s: Source) => { setMode('sources'); select(s.session ? { k: 'session', id: s.session } : { k: 'source', id: s.id }); };
   return (
     <>
       <header>

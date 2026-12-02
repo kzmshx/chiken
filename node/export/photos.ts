@@ -73,7 +73,7 @@ export async function preparePhotos(v: Root): Promise<Map<string, Photo[]>> {
   const photoOf = new Map<string, Photo[]>();
   for (const b of v.collections.filter((x) => x.photos)) {
     const dir = path.resolve(v.root, b.dir, b.photos!);
-    const sessions = v.map.sessions.filter((s) => v.sourceOf.get(v.map.insightSources.find((x) => x.session === s.id)?.id ?? '') === b.id);
+    const sessions = v.map.sessions.filter((s) => v.sourceOf.get(v.map.sources.find((x) => x.session === s.id)?.id ?? '') === b.id);
     const assigned = await assignPhotos(dir, b, sessions);
     for (const [sid, files] of Object.entries(assigned)) photoOf.set(sid, await photosFor(path.join(dir, 'thumbs'), files));
   }

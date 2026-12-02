@@ -56,14 +56,14 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
   // インプット: 範囲（sources に書いたまとまりかインプット）の外と、グループで外すものは出さない
   const want = e.sources?.length ? new Set(e.sources) : null;
   const inRange = (sid: string) => !want || want.has(sid) || want.has(v.sourceOf.get(sid) ?? '');
-  const hiddenSrc = new Set(src.insightSources.filter((x) => !inRange(x.id) || !keepGroups(x.groups)).map((x) => x.id));
+  const hiddenSrc = new Set(src.sources.filter((x) => !inRange(x.id) || !keepGroups(x.groups)).map((x) => x.id));
   // 自分で受け取っていないインプット（資料や要約だけのもの）の知見は出さない。説明できるのは自分で聴いた・観た・読んだものだけなので
-  const unseenSrc = new Set(e.firsthand ? src.insightSources.filter((x) => !firsthand(x.taken)).map((x) => x.id) : []);
+  const unseenSrc = new Set(e.firsthand ? src.sources.filter((x) => !firsthand(x.taken)).map((x) => x.id) : []);
   const srcOf = new Map(src.insights.map((i) => [i.id, i.source]));
   const onlyUnseen = (basis?: string[]) => !!basis?.length && basis.every((b) => unseenSrc.has(srcOf.get(b) ?? ''));
   const shownInsights = src.insights.filter((i) => !unseenSrc.has(i.source) && !hiddenSrc.has(i.source) && keepGroups(i.groups));
   // 課題: グループとコンテキストで外す。problems: linked なら、残る知見か、残る知見を根拠にするアクションが指す課題だけにする
-  const ctxAreas = e.contexts?.length ? new Set(src.problemAreas.filter((a) => a.context && e.contexts!.includes(a.context)).map((a) => a.id)) : null;
+  const ctxAreas = e.contexts?.length ? new Set(src.areas.filter((a) => a.context && e.contexts!.includes(a.context)).map((a) => a.id)) : null;
   let problemList = src.problems.filter((p) => keepGroups(p.groups) && (!ctxAreas || ctxAreas.has(p.area)));
   const candidates = src.actions.filter((a) => keepGroups(a.groups) && !onlyUnseen(a.basis));
   if (e.problems === 'linked') {
@@ -97,19 +97,19 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
   const usedSrc = new Set(insights.map((i) => i.source));
   const problemLinks = src.problemLinks.filter((e) => keep.has(e.up) && keep.has(e.down)).map((e) => ({ ...e, reason: fix(e.reason) }));
   const f = (ids: string[]) => ids.filter((id) => keep.has(id));
-  const insightSources = src.insightSources.filter((x) => !hiddenSrc.has(x.id) && (x.session || !unseenSrc.has(x.id) || usedSrc.has(x.id))).map((x) => ({ ...x, label: fix(x.label), title: x.title && fix(x.title), sum: x.sum && !leaks(fix(x.sum)) ? fix(x.sum) : undefined, points: x.points?.map(fix).filter((t) => !leaks(t)), links: x.links?.map((l) => ({ ...l, label: fix(l.label) })), body: e.body === false || !x.body ? undefined : redactBody(x.body) }));
+  const sources = src.sources.filter((x) => !hiddenSrc.has(x.id) && (x.session || !unseenSrc.has(x.id) || usedSrc.has(x.id))).map((x) => ({ ...x, label: fix(x.label), title: x.title && fix(x.title), sum: x.sum && !leaks(fix(x.sum)) ? fix(x.sum) : undefined, points: x.points?.map(fix).filter((t) => !leaks(t)), links: x.links?.map((l) => ({ ...l, label: fix(l.label) })), body: e.body === false || !x.body ? undefined : redactBody(x.body) }));
   // 気づいたインプットが範囲の外なら、指さない
-  const shown = new Set(insightSources.map((x) => x.id));
+  const shown = new Set(sources.map((x) => x.id));
   for (const p of problems) if (p.found && !shown.has(p.found)) delete p.found;
   // 結果を記録したアクションが範囲の外なら、指さない
-  for (const x of insightSources) if (x.action && !ak.has(x.action)) delete x.action;
+  for (const x of sources) if (x.action && !ak.has(x.action)) delete x.action;
   if (rules || e.firsthand) log(`${e.name}: insights dropped by rules ${dropped}, insights from sources seen only as slides or summaries ${src.insights.filter((i) => unseenSrc.has(i.source)).length}, actions based only on those ${src.actions.filter((a) => onlyUnseen(a.basis)).length}`);
   return structuredClone({
     title: e.title,
     lead: r.lead ?? src.lead,
     priorityNote: src.priorityNote && { up: f(src.priorityNote.up), down: f(src.priorityNote.down), text: (r.priorityText ?? src.priorityNote.text).map(fix) },
     contexts: src.contexts.map((c) => ({ ...c, name: fix(c.name), sum: c.sum && fix(c.sum) })),
-    problemAreas: src.problemAreas.filter((a) => problems.some((p) => p.area === a.id)).map((a) => ({ ...a, sum: fix(r.areaSum?.[a.id] ?? a.sum) })),
+    areas: src.areas.filter((a) => problems.some((p) => p.area === a.id)).map((a) => ({ ...a, sum: fix(r.areaSum?.[a.id] ?? a.sum) })),
     problems,
     problemLinks,
     // セッションの文章にも言い換えを当て、外す語を含む文章は外す。グループで外したインプットのセッションは出さない
@@ -120,7 +120,7 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
         notes: s.notes?.map(fix).filter((t) => !leaks(t)), points: s.points?.map(fix).filter((t) => !leaks(t)), slides: s.slides?.map((x) => ({ ...x, label: fix(x.label) })),
       };
     }),
-    insightSources,
+    sources,
     insights,
     actions,
     actionLinks: src.actionLinks.filter((l) => ak.has(l.from) && ak.has(l.to)).map((l) => ({ ...l, reason: fix(l.reason) })),

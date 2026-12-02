@@ -14,14 +14,14 @@ export function ProblemListView() {
   useEffect(() => {
     if (focus) document.getElementById(`pl-${focus}`)?.scrollIntoView({ block: 'nearest' });
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
-  const groups = m.d.problemAreas.map((area, ci) => ({ area, ci, list: m.order.filter((r) => r.area.id === area.id && visible(r.p.id)) })).filter((g) => g.list.length);
+  const groups = m.d.areas.map((area, ci) => ({ area, ci, list: m.order.filter((r) => r.area.id === area.id && visible(r.p.id)) })).filter((g) => g.list.length);
   const total = groups.reduce((n, g) => n + g.list.length, 0);
   return (
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-4">
       <div className="mx-auto grid max-w-[980px] gap-8">
         <ViewBar
           count={<span className="text-[12px] tabular-nums text-ink2">{total} 件</span>}
-          onFold={() => setFolded('ba:', m.d.problemAreas.map((a) => `ba:${a.id}`))}
+          onFold={() => setFolded('ba:', m.d.areas.map((a) => `ba:${a.id}`))}
           onOpen={() => setFolded('ba:', [])}
           foldLabel="領域ごとにすべて畳む"
         />

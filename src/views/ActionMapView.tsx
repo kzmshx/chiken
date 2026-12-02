@@ -34,11 +34,11 @@ export function ActionMapView() {
       const cross = m.actionById.get(l.from)!.problem !== m.actionById.get(l.to)!.problem;
       return { from: l.from, to: l.to, kind: l.kind, title: `${l.from} → ${l.to}（${ACTION_LINK_KIND[l.kind]}${cross ? '、課題をまたぐ' : ''}）: ${l.reason}` };
     });
-  const areaCi = new Map(m.d.problemAreas.map((a, i) => [a.id, i]));
+  const areaCi = new Map(m.d.areas.map((a, i) => [a.id, i]));
 
   const renderFrame = (f: FlowFrame) => {
     if (f.kind === 'area') {
-      const a = m.d.problemAreas.find((x) => x.id === f.id);
+      const a = m.d.areas.find((x) => x.id === f.id);
       return (
         <div className="fl-area size-full rounded-2xl border" style={{ '--c': col(areaCi.get(f.id) ?? 0) } as CSSProperties}>
           <div className="flex h-[44px] items-center gap-2 px-4 text-[14px] font-bold"><Dot ci={areaCi.get(f.id) ?? 0} className="size-3 rounded-[4px]" />{a?.name}</div>

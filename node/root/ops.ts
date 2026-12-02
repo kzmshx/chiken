@@ -256,7 +256,7 @@ export const ops = {
   // 領域を足す。areas.md の areas の最後に置く（並びの順が画面の並びと色の順になる）。コメントと書き方は残す
   addArea(tx: Tx, v: Root, a: { id: string; name: string; sum: string; context?: string }) {
     if (!/^[a-z]+$/.test(a.id)) fail(`--id takes lowercase letters only: ${a.id}`);
-    if (v.map.problemAreas.some((x) => x.id === a.id)) fail(`duplicate area ID: ${a.id}`, 'exists');
+    if (v.map.areas.some((x) => x.id === a.id)) fail(`duplicate area ID: ${a.id}`, 'exists');
     if (a.context && !v.map.contexts.some((c) => c.id === a.context)) notFound(`no such context: ${a.context} (contexts in areas.md: ${v.map.contexts.map((c) => c.id).join(', ') || 'none'})`, a.context);
     const file = path.join(v.root, LAYOUT.areas);
     editFmDoc(tx, file, (doc) => {
@@ -273,7 +273,7 @@ export const ops = {
       editFm(tx, v, a.id, (fm) => { fm.basis = ((fm.basis as string[]) ?? []).map(swap).filter((x): x is string => !!x); });
       touched.push(a.id);
     }
-    for (const s of v.map.insightSources.filter((x) => x.id !== id && v.map.sourceLinks.some((l) => l.from === x.id && l.to === id))) {
+    for (const s of v.map.sources.filter((x) => x.id !== id && v.map.sourceLinks.some((l) => l.from === x.id && l.to === id))) {
       editFm(tx, v, s.id, (fm) => { fm.refs = ((fm.refs as { id: string }[] | undefined) ?? []).flatMap((r) => (r.id === id ? (to ? [{ ...r, id: to }] : []) : [r])); });
       touched.push(s.id);
     }

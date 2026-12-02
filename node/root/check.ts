@@ -33,9 +33,9 @@ export function check(v: Root): Finding[] {
   const P = new Set(m.problems.map((p) => p.id));
   const A = new Set(m.actions.map((a) => a.id));
   const I = new Set(m.insights.map((i) => i.id));
-  const areas = new Set(m.problemAreas.map((a) => a.id));
+  const areas = new Set(m.areas.map((a) => a.id));
   const ctx = new Set(m.contexts.map((c) => c.id));
-  for (const a of m.problemAreas) if (a.context && !ctx.has(a.context)) err('missing_ref', `area ${a.id}: no such context: ${a.context} (contexts in areas.md)`, a.id);
+  for (const a of m.areas) if (a.context && !ctx.has(a.context)) err('missing_ref', `area ${a.id}: no such context: ${a.context} (contexts in areas.md)`, a.id);
   for (const p of m.problems) {
     if (!areas.has(p.area)) err('missing_ref', `${p.id}: no such area: ${p.area}`, p.id);
   }
@@ -51,7 +51,7 @@ export function check(v: Root): Finding[] {
   }
   for (const l of m.actionLinks) { if (!A.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing action: ${l.from}`, l.to); }
   // 結果の記録（ADR-0015）。アクションを指すのはメモ（記録）だけ
-  for (const s of m.insightSources) {
+  for (const s of m.sources) {
     if (!s.action) continue;
     if (!A.has(s.action)) err('missing_ref', `${s.id}: action points to a missing action: ${s.action}`, s.id);
     if (m.vocab.medium.find((e) => e.id === (s.medium ?? 'article'))?.base !== 'note' || s.noteType !== 'record') warn('record_not_note', `${s.id} has action but is not a record note (medium: note, type: record)`, s.id);
@@ -71,7 +71,7 @@ export function check(v: Root): Finding[] {
     for (const p of i.problems) if (!P.has(p)) err('missing_ref', `${i.id}: problems lists a missing problem: ${p}`, i.id);
   }
   // グループ（ADR-0011）。名前は英小文字・数字・ハイフン
-  const groupsOf: [string, string[] | undefined][] = [...m.problems.map((p) => [p.id, p.groups] as [string, string[] | undefined]), ...m.actions.map((a) => [a.id, a.groups] as [string, string[] | undefined]), ...m.insightSources.map((x) => [x.id, x.groups] as [string, string[] | undefined]), ...m.insights.map((i) => [i.id, i.groups] as [string, string[] | undefined])];
+  const groupsOf: [string, string[] | undefined][] = [...m.problems.map((p) => [p.id, p.groups] as [string, string[] | undefined]), ...m.actions.map((a) => [a.id, a.groups] as [string, string[] | undefined]), ...m.sources.map((x) => [x.id, x.groups] as [string, string[] | undefined]), ...m.insights.map((i) => [i.id, i.groups] as [string, string[] | undefined])];
   // エクスポートの設定。規則の名前とグループの綴りを確かめる（綴りを誤ると、外すつもりのものが出てしまう）
   const used = new Set(groupsOf.flatMap(([, gs]) => gs ?? []));
   for (const e of v.config.exports ?? []) {

@@ -71,17 +71,17 @@ flowchart TB
   shell["骨組み"]
   state["画面の状態"]
   model["データの読み方"]
-  issues["課題の側の表示"]
+  problems["課題の側の表示"]
   sources["インプットの側の表示"]
   panel["詳細の欄"]
   blocks["共通の表示"]
   edit["編集の部品"]
   parts["部品"]
   shell --> panel
-  shell --> issues
+  shell --> problems
   shell --> sources
   state --> model
-  issues --> blocks
+  problems --> blocks
   sources --> blocks
   panel --> blocks
   blocks --> edit

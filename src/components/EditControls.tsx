@@ -91,7 +91,7 @@ export function ProblemEditBar({ id }: { id: string }) {
   if (!e || !r) return null;
   return (
     <EditBar id={id} name={r.p.name}>
-      <Select label="領域" value={r.area.id} options={m.d.problemAreas.map((a) => [a.id, a.name])} onChange={(v) => void e.run(['problem', 'set', id, 'area', v])} />
+      <Select label="領域" value={r.area.id} options={m.d.areas.map((a) => [a.id, a.name])} onChange={(v) => void e.run(['problem', 'set', id, 'area', v])} />
       <Select label="出どころ" value={r.p.origin} options={Object.entries(ORIGIN) as [string, string][]} onChange={(v) => void e.run(['problem', 'set', id, 'origin', v])} />
       <Select label="状態" value={r.p.status} options={Object.entries(PROBLEM_STATUS) as [string, string][]} onChange={(v) => void e.run(['problem', 'set', id, 'status', v === 'open' ? '' : v])} />
     </EditBar>

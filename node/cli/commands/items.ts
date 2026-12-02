@@ -126,7 +126,7 @@ export const ITEMS: Record<string, Cmd> = {
     flags: ['collection', 'medium'],
     run: (a, c) => {
       const v = c.v();
-      const xs = v.map.insightSources.filter((s) => (!a.flag('collection') || s.collection === a.flag('collection')) && (!a.flag('medium') || s.medium === a.flag('medium')))
+      const xs = v.map.sources.filter((s) => (!a.flag('collection') || s.collection === a.flag('collection')) && (!a.flag('medium') || s.medium === a.flag('medium')))
         .map((s) => ({ id: s.id, collection: s.collection ?? null, medium: s.medium ?? null, at: s.at ?? null, session: !!s.session, insights: v.map.insights.filter((i) => i.source === s.id).length, file: relOf(v, s.id) }));
       c.out(['# source  insights  file', ...xs.map((s) => `${s.id.padEnd(32)} ${String(s.insights).padStart(3)}  ${s.file}`)].join('\n'), xs);
     },
@@ -222,7 +222,7 @@ export const ITEMS: Record<string, Cmd> = {
     about: 'List contexts and areas',
     run: (_a, c) => {
       const m = c.v().map;
-      const data = { contexts: m.contexts, areas: m.problemAreas.map((x) => ({ ...x, problems: m.problems.filter((p) => p.area === x.id).length })) };
+      const data = { contexts: m.contexts, areas: m.areas.map((x) => ({ ...x, problems: m.problems.filter((p) => p.area === x.id).length })) };
       c.out([...m.contexts.map((x) => `context ${x.id}  ${x.name}`), ...data.areas.map((x) => `${x.id.padEnd(12)} ${String(x.problems).padStart(3)}  ${x.name}${x.context ? ` (${x.context})` : ''}`)].join('\n'), data);
     },
   },

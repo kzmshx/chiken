@@ -21,14 +21,14 @@ export async function makePayload(v: Root, e: ExportConf, photoOf: Map<string, P
   });
   m.flow = await flowLayouts(m); // エクスポートごとに課題とアクションが違うので、絞ったあとのデータで座標を決める
   // 範囲に入るまとまり。インプットが 1 つも残らないまとまりは出さない
-  const used = new Set(m.insightSources.map((s) => s.collection).filter(Boolean));
+  const used = new Set(m.sources.map((s) => s.collection).filter(Boolean));
   const collections = v.collections.filter((b) => (!e.sources || e.sources.includes(b.id)) && used.has(b.id)).map((b) => ({
     id: b.id, name: b.name, kind: b.kind, type: b.type, dates: b.dates, kindLabel: collectionLabel(m.vocab, b.kind, b.type),
     summary: toSummary(b.summary, rules),
   }));
   // 課題の側の名前。エクスポートに入る領域が 1 つのコンテキストだけに属するなら、そのコンテキストの名前を付ける
-  const ctxIds = [...new Set(m.problemAreas.map((a) => a.context).filter(Boolean))];
-  const ctx = ctxIds.length === 1 && m.problemAreas.every((a) => a.context === ctxIds[0]) ? m.contexts.find((c) => c.id === ctxIds[0]) : undefined;
+  const ctxIds = [...new Set(m.areas.map((a) => a.context).filter(Boolean))];
+  const ctx = ctxIds.length === 1 && m.areas.every((a) => a.context === ctxIds[0]) ? m.contexts.find((c) => c.id === ctxIds[0]) : undefined;
   const payload: Payload = {
     title: e.title,
     map: m,

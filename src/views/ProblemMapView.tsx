@@ -31,11 +31,11 @@ export function ProblemMapView() {
   const edges: GraphEdge[] = m.d.problemLinks
     .filter((e) => visible(e.up) && visible(e.down))
     .map((e) => ({ from: e.up, to: e.down, kind: e.kind, title: `${e.up} → ${e.down}（${LINK_KIND[e.kind]}）: ${e.reason}` }));
-  const areaCi = new Map(m.d.problemAreas.map((a, i) => [a.id, i]));
+  const areaCi = new Map(m.d.areas.map((a, i) => [a.id, i]));
 
   const renderFrame = (f: FlowFrame) => {
     if (f.kind === 'note') return <div className="text-[12px] font-semibold tracking-wide text-ink2">ほかの課題とつながらない課題</div>;
-    const a = m.d.problemAreas.find((x) => x.id === f.id);
+    const a = m.d.areas.find((x) => x.id === f.id);
     return (
       <div className="fl-area size-full rounded-2xl border" style={{ '--c': col(areaCi.get(f.id) ?? 0) } as CSSProperties}>
         <div className="flex h-[44px] items-center gap-2 px-4 text-[14px] font-bold"><Dot ci={areaCi.get(f.id) ?? 0} className="size-3 rounded-[4px]" />{a?.name}</div>
