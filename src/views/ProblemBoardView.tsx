@@ -5,6 +5,7 @@ import { useStore } from '../state';
 import { ProblemCard } from '../components/ProblemCard';
 import { Dot, FoldHead } from '../components/ui';
 import { ViewBar } from '../components/ViewBar';
+import { L } from '../model/i18n';
 
 export function ProblemBoardView() {
   const { m, sel, visible, folded, toggleFold, setFolded } = useStore();
@@ -21,10 +22,10 @@ export function ProblemBoardView() {
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-4">
       <div className="mx-auto max-w-[1440px]">
         <ViewBar
-          count={<span className="text-[12px] tabular-nums text-ink2">{m.order.filter((r) => visible(r.p.id)).length} 件</span>}
+          count={<span className="text-[12px] tabular-nums text-ink2">{L.fmt.count(m.order.filter((r) => visible(r.p.id)).length)}</span>}
           onFold={() => setFolded('ba:', m.d.areas.map((a) => `ba:${a.id}`))}
           onOpen={() => setFolded('ba:', [])}
-          foldLabel="領域ごとにすべて畳む"
+          foldLabel={L.fold.byArea}
         />
         <div className="mt-6" style={{ columnWidth: 300, columnGap: 24 }}>
         {m.d.areas.map((f, ci) => {
@@ -33,7 +34,7 @@ export function ProblemBoardView() {
           const open = !folded.has(`ba:${f.id}`);
           return (
             <section key={f.id} aria-labelledby={`f-${f.id}`} className="mb-8 break-inside-avoid">
-              <FoldHead open={open} onToggle={() => toggleFold(`ba:${f.id}`)} label={f.name} count={<span className="shrink-0 text-[12px] font-normal tabular-nums text-ink2">{list.length} 件</span>} className="-ml-2 text-[16px] font-bold">
+              <FoldHead open={open} onToggle={() => toggleFold(`ba:${f.id}`)} label={f.name} count={<span className="shrink-0 text-[12px] font-normal tabular-nums text-ink2">{L.fmt.count(list.length)}</span>} className="-ml-2 text-[16px] font-bold">
                 <span id={`f-${f.id}`} className="inline-flex items-center gap-2"><Dot ci={ci} className="size-3 rounded-[4px]" />{f.name}</span>
               </FoldHead>
               {open && <p className="mb-3 mt-1 text-[14px] leading-[1.6] text-ink2">{f.sum}</p>}

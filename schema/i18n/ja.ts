@@ -1,0 +1,392 @@
+// 日本語のカタログ（ADR-0028）。鍵の正本で、英語のカタログ（en.ts）は同じ鍵をすべて持つ（足りなければ型の誤りになる）。
+// 値の一覧の表示名、本文の見出しの既定、雛形の文、画面とレポートの決まった言葉を持つ。使う人が書いたもの（題・名前・領域・規則・vocab の表示名）は訳さない。
+// 画面の bundle に入るので zod を読まない
+
+import type { ActionKind, ActionLinkKind, ActionStatus, Author, CollectionKind, InsightKind, LinkKind, Medium, NoteType, Origin, ProblemStatus, SectionKey, SourceGroup, SourceLinkKind, Taken } from '../vocab';
+
+type Labels<K extends string> = Record<K, string>;
+
+export const ja = {
+  lang: 'ja',
+
+  // ---- 値の一覧の表示名（ADR-0005・ADR-0015・ADR-0016）。画面とレポートとどのエクスポートでも同じ語にする ----
+  medium: {
+    talk: '登壇', article: '記事', video: '動画', podcast: 'ポッドキャスト', book: '本', paper: '論文', doc: '組織の文書', note: 'メモ', interview: 'インタビュー', meeting: '会議',
+  } satisfies Labels<Medium>,
+  taken: { live: 'その場で聴いた', watched: '録画を観た', read: '全文を読んだ', skimmed: '資料や要約だけ' } satisfies Labels<Taken>,
+  collection: { event: 'イベント', series: '連載', book: '本' } satisfies Labels<CollectionKind>,
+  noteType: { research: '調べたこと', plan: '構想のメモ', record: '記録' } satisfies Labels<NoteType>,
+  actionStatus: { idea: '候補', doing: '進行中', done: '済み', dropped: 'やめた' } satisfies Labels<ActionStatus>,
+  problemStatus: { open: '向き合っている', resolved: '片付いた', parked: '寝かせている' } satisfies Labels<ProblemStatus>,
+  origin: { self: '自分が感じている', ai: 'AI の提案' } satisfies Labels<Origin>,
+  author: { self: '自分', external: '登壇・資料・記事', ai: 'AI の提案' } satisfies Labels<Author>,
+  insightKind: { fact: '事実', impression: '所感' } satisfies Labels<InsightKind>,
+  actionKind: { study: '調べる', try: '試す', change: '変える' } satisfies Labels<ActionKind>,
+  linkKind: { pre: '前提になる', ease: '進めると楽になる', same: '似た構造' } satisfies Labels<LinkKind>,
+  actionLinkKind: { pre: '前に要る', alt: 'どちらか' } satisfies Labels<ActionLinkKind>,
+  sourceLinkKind: { refer: '参照している', same: '同じ話題' } satisfies Labels<SourceLinkKind>,
+  // イベントの種別（_index.md の type）。ここにない値はそのまま出す
+  eventType: { conference: 'カンファレンス', meetup: 'ミートアップ', study: '勉強会', webinar: 'ウェビナー' } as Record<string, string>,
+  // 値の一覧にない値
+  other: 'その他',
+  // インプットの並びの区分（src/model/map.ts）
+  sourceGroup: {
+    firsthand: '聴いた・読んだセッション', slides: '資料だけのセッション', talk: '登壇', research: '調べたこと', plan: '構想のメモ', record: '記録',
+    article: '記事', video: '動画', podcast: 'ポッドキャスト', book: '本', paper: '論文', doc: '組織の文書', interview: 'インタビュー', meeting: '会議', other: 'その他',
+  } satisfies Labels<SourceGroup>,
+
+  // ---- 本文の見出しの既定（ADR-0013）。データフォルダの lang で選び、chiken.yaml の sections で変えられる ----
+  sections: {
+    problem: { now: '今の状態', concern: '気にしていること', own: '自分の見立て', why: 'なぜ課題と見たか' } satisfies Labels<SectionKey<'problem'>>,
+    action: { verify: '確かめること', until: '終わりの条件', why: '効きそうな理由', steps: '手順' } satisfies Labels<SectionKey<'action'>>,
+  },
+
+  // ---- 雛形（chiken init） ----
+  init: {
+    lead: '拾った知見と、向き合っている課題、次にやるアクションをつないだ地図。',
+    context: '自分の仕事',
+    area: '全般',
+    areaSum: 'まだ分けていない課題。',
+    areasTitle: '領域',
+    areasText: 'コンテキスト（課題が属する組織やプロジェクト）と、課題を分ける領域を frontmatter に書く。',
+  },
+
+  // ---- 書き方 ----
+  fmt: {
+    sep: '・', // 短い語を並べる
+    gap: '　', // 名前と登壇者のように、別の項目を 1 行に並べる
+    comma: '、', // ID や課題を並べる
+    paren: (s: string) => `（${s}）`,
+    withCount: (label: string, n: number) => `${label}（${n}）`,
+    count: (n: number) => `${n} 件`,
+    countOf: (n: number, total: number) => `${n} / ${total} 件`,
+    day: (n: number) => `${n} 日目`,
+    dayTime: (n: number, time: string) => `${n} 日目 ${time}`,
+    month: (ym: string) => ym.replace(/^(\d+)-0?(\d+)$/, '$1 年 $2 月'),
+    range: (from: string, to: string) => `${from}〜${to}`,
+    including: (list: string) => `（${list} を含む）`,
+  },
+
+  // ---- 書き出しが決める名前（node/export/payload.ts） ----
+  side: {
+    library: 'ライブラリ',
+    problems: '課題',
+    problemsOf: (context: string) => `${context} の課題`,
+  },
+
+  // ---- 画面: 数え方 ----
+  count: {
+    insights: (n: number) => `知見 ${n}`,
+    actions: (n: number) => `アクション ${n}`,
+    links: (n: number) => `つながり ${n}`,
+    photos: (n: number) => `写真 ${n}`,
+    sources: (n: number) => `インプット ${n}`,
+    docs: (n: number) => `詳細あり ${n}`,
+  },
+  noun: { problems: '課題', actions: 'アクション', insights: '知見', sources: 'インプット', sessions: 'セッション' },
+  common: { close: '閉じる', none: 'ない。', noneYet: 'まだない。' },
+
+  // ---- 画面: 上部のバーとページ ----
+  nav: {
+    pages: 'ページ',
+    home: 'ホーム',
+    homeTitle: 'この地図の入口',
+    toHome: (title: string) => `${title}（ホームへ）`,
+    logoLabel: (title: string) => `chiken: ${title}。ホームへ`,
+    sourcesTitle: (side: string) => `${side}: 取り込んだ登壇・記事・動画・文書・メモ`,
+    insightsTitle: (side: string) => `${side}: すべての知見を、言葉や書き手で絞って一覧する`,
+    problemsTitle: (side: string) => `${side}: リスト・ボード・マップで見る`,
+    actionsTitle: (side: string) => `${side}: 課題に対して次にやること`,
+  },
+  view: {
+    label: '表示',
+    list: 'リスト',
+    board: 'ボード',
+    map: 'マップ',
+    problemsList: '課題を領域ごとに 1 行ずつ並べる',
+    problemsBoard: '課題のカードを領域ごとに並べる',
+    problemsMap: 'どの課題がどの課題の前にあるかを線で結ぶ',
+    actionsList: 'アクションを領域と課題ごとに 1 行ずつ並べる',
+    actionsBoard: 'アクションのカードを課題ごとにまとめて並べる',
+    actionsMap: 'どのアクションがどのアクションの前に要るかを線で結ぶ。課題をまたぐものも出す',
+  },
+  theme: { label: '表示の色', auto: 'OS の設定に合わせる', light: 'ライト', dark: 'ダーク' },
+
+  // ---- 画面: 絞り込みと探す欄 ----
+  filter: {
+    label: '絞り込み',
+    title: '出どころや種類で絞る',
+    by: (what: string) => `${what}で絞る`,
+    problemOrigin: '課題の出どころ',
+    problemStatus: '課題の状態',
+    actionStatus: 'アクションの状態',
+    actionKind: 'アクションの種類',
+    doc: '詳細の有無',
+    reset: 'すべて表示に戻す',
+    // 切り替えのチップのツールチップ。what は「自分が感じている課題」のように、何を出すか
+    problemsWith: (label: string) => `${label}課題`,
+    actionsWith: (label: string) => `${label}アクション`,
+    docActions: (label: string) => `${label}のアクション`,
+    shown: (what: string) => `${what}を表示している。押すと隠す（最後の 1 つは外せない）`,
+    hidden: (what: string) => `${what}を隠している。押すと戻す`,
+    src: (name: string) => `${name} の知見がある課題`,
+    srcTitle: 'このインプットの知見がある課題だけを出している',
+    srcClear: 'インプットでの絞り込みを外す',
+    all: (what: string) => `${what}すべて`,
+    medium: '媒体',
+    taken: '受け取り方',
+    author: '書き手',
+    clear: '消す',
+  },
+  doc: { yes: '詳細あり', no: '詳細なし', title: '手順や構成図を書いた詳細がある', has: '詳細の有無', short: '詳細' },
+  fold: {
+    fold: '畳む',
+    open: '開く',
+    foldWhat: (what: string) => `${what}を畳む`,
+    openWhat: (what: string) => `${what}を開く`,
+    openAll: 'すべて開く',
+    byArea: '領域ごとにすべて畳む',
+    byProblem: '課題ごとにすべて畳む',
+  },
+
+  // ---- 画面: マップの図 ----
+  graph: {
+    help: '凡例と使い方',
+    helpClose: '凡例と使い方を閉じる',
+    zoomOut: '縮小',
+    zoomIn: '拡大',
+    fit: '幅に合わせる',
+    group: '領域の枠でまとめる（領域ごとに見渡せる）',
+    ungroup: '領域の枠を外す（つながりを追いやすくなる）',
+    focusClear: (focus: string) => `${focus}何もないところを押すか Esc で外す。`,
+    controls: '図はドラッグで動かし、2 本指のスクロールかピンチで拡大縮小する。領域・課題の枠やカードをダブルクリックすると、そこに寄る。',
+    edge: (from: string, to: string, kind: string, reason: string) => `${from} → ${to}（${kind}）: ${reason}`,
+    actionEdge: (from: string, to: string, kind: string, cross: boolean, reason: string) => `${from} → ${to}（${kind}${cross ? '、課題をまたぐ' : ''}）: ${reason}`,
+    loose: 'ほかの課題とつながらない課題',
+    problemsGrouped: '領域の枠の中に課題を置き、領域の中では前にある課題ほど左に並べている。領域をまたぐつながりは枠を越える線で引く。',
+    problemsFlat: '前にある課題ほど左に、後に続く課題ほど右に置いている。ほかとつながらない課題は下にまとめている。',
+    problemsFocus: '課題を押すかポインターを重ねると、前にある課題と後に続く課題を、間接のものまで含めて強調する。',
+    problemFrames: '実線の枠は自分が感じている課題、破線の枠は AI が提案した課題',
+    actionNeeds: '前に要る（矢印の元を先にやる）',
+    actionCross: '課題をまたいで前に要る',
+    actionsGrouped: '領域の枠の中に課題の枠、その中にアクションを置いている。課題の中のつながりは左から右へ並べ、課題をまたぐつながりは枠を越える線で引く。',
+    actionsFlat: '枠を外し、つながるアクションを左から右へ、つながらないものを下に詰めて並べている。右上の ID は主な課題。',
+    actionsFocus: 'アクションを押すかポインターを重ねると、前に要るものと後に続くものを、間接のものまで含めて強調する。',
+  },
+
+  // ---- 画面: 詳細の欄 ----
+  panel: {
+    open: '詳細の欄を開く',
+    collapse: '詳細の欄を畳む',
+    close: '選択を外して閉じる',
+    resize: '詳細の欄の幅を変える',
+    resizeTitle: '引いて幅を変える',
+    missing: '選んだものが見つからない。',
+  },
+  problem: {
+    openBoard: '課題の側のボードで開く',
+    foundSession: (name: string) => `${name} のセッションで気づいた課題。`,
+    foundSource: (name: string) => `「${name}」で気づいた課題。`,
+    now: '今の状態',
+    concern: '気にしていること',
+    own: '見立て',
+    ups: 'この課題の前にある課題',
+    downs: 'この課題の後に続く課題',
+    alsoNote: 'ほかの課題が主で、この課題もあわせて進むもの',
+    insightsTitle: (n: number) => `手がかりになる知見 ${n} 件`,
+    actionsTitle: (n: number) => `アクション ${n} 件`,
+    upTitle: (n: number) => `この課題の前にある課題 ${n} 件（間接のものも含む）`,
+    upLabel: (n: number) => `前にある課題 ${n} 件`,
+    downTitle: (n: number) => `この課題の後に続く課題 ${n} 件（間接のものも含む）`,
+    downLabel: (n: number) => `後に続く課題 ${n} 件`,
+  },
+  action: {
+    problem: '主な課題',
+    also: 'あわせて進む課題',
+    links: 'ほかのアクションとのつながり',
+    linkBefore: 'この前に要る',
+    linkAfter: 'この後に続く',
+    results: '結果',
+    noResults: '分かったこと（知見）はまだない。',
+    basis: '根拠の知見',
+    basisCount: '根拠の知見の数',
+    linkCount: 'ほかのアクションとのつながりの数',
+  },
+  insight: {
+    none: '取り込んだインプットには見つからなかった。',
+    openSource: 'このインプットを開く',
+    openOriginal: '元を開く',
+    verify: '確かめられること',
+    verifyLine: (v: string) => `確かめられること: ${v}`,
+    problems: '手がかりになる課題',
+    problemTitle: (name: string) => `手がかりになる課題: ${name}`,
+  },
+  source: {
+    refers: '参照しているインプット',
+    referredBy: '参照されているインプット',
+    same: '同じ話題のインプット',
+    cellInsights: 'この課題の手がかりになる知見',
+    original: '元のページ',
+    slides: '資料',
+    byProblem: '課題で絞る',
+    // 太字の課題の名前を挟む前と後
+    onlyFor: ['', ' の手がかりになる知見だけを出している'] as [string, string],
+    showAll: 'すべて出す',
+    noInsights: 'このインプットから拾った知見はない。',
+    // アクションへのリンクを挟む前と後
+    resultOf: ['', ' を試した結果の記録'] as [string, string],
+    tabs: 'ノートと知見',
+    note: 'ノート',
+    take: '持ち帰ったこと',
+    summary: '要約',
+    photos: '会場の写真',
+    links: 'つながるインプット',
+  },
+  photo: {
+    open: '写真を大きく見る',
+    alt: (title: string, n: number) => `${title} の会場の写真 ${n}`,
+    prev: '前の写真',
+    next: '次の写真',
+  },
+
+  // ---- 画面: インプットの側 ----
+  sources: {
+    search: '題・会社・登壇者で探す',
+    searchLabel: 'インプットを題・会社・登壇者で探す',
+    outside: (word: string) => `${word}に入っていないもの`,
+    none: '当てはまるものはない。',
+    open: (title: string) => `${title} の詳細を開く`,
+    photosTitle: '会場の写真。開くと詳細の欄に出る',
+    cellTitle: (area: string, n: number) => `${area}: このセッションの知見 ${n} 件`,
+    slidesNote: '聴いていないセッション。公開された資料へのリンクと要点',
+    hasSlides: '資料あり',
+    loose: 'そのほかのインプット',
+    undated: '日付のないインプット',
+    looseKind: '記事・動画・文書・メモ',
+  },
+  insights: {
+    search: '知見を言葉で探す',
+    searchLabel: '知見を言葉で探す（スペースで区切ると、すべてを含むもの）',
+    loose: '課題に結ばれていないもの',
+    none: '当てはまる知見はない。',
+    more: (n: number) => `残り ${n} 件も出す`,
+  },
+  home: {
+    related: '関係する課題',
+    relatedNote: (n: number) => `ここで拾った知見が手がかりになる課題 ${n} 件。押すと課題の側で、この範囲の知見がある課題に絞って開く`,
+    relatedAll: 'すべて課題の側で見る',
+    notes: '調べたことなどのメモ',
+    libraryLead: '取り込んだインプット（イベントの登壇、記事、動画、文書、調べたこと）と、そこから拾った知見。',
+    firsthand: (n: number) => `（自分で聴いた・観た・読んだもの ${n}）`,
+    recent: '最近のインプット',
+    origins: (n: number, self: number, ai: number) => `課題 ${n} 件のうち、自分が感じているもの ${self}、AI の提案 ${ai}。`,
+    byArea: '領域ごとの課題',
+    priority: 'どこから手を付けるか（AI の提案）',
+    loose: '課題に結ばれていない知見',
+    // 太字の数の後に続ける
+    looseText: (_n: number) => ' 件。どの課題の手がかりにもなっていない知見で、新しい課題の芽か、結び忘れかもしれない。',
+    looseOpen: '知見のページで見る',
+    looseNone: 'ない。取り込んだ知見はすべて、どれかの課題に結ばれている。',
+  },
+
+  // ---- 画面: 課題とアクションのページ ----
+  plist: {
+    insightsTitle: '手がかりになる知見の数',
+    actionsTitle: 'アクションの数（あわせて進むものを含む）',
+    ups: '前の課題',
+    upsTitle: 'この課題の前にある課題の数（間接のものも含む）',
+    downs: '後の課題',
+    downsTitle: 'この課題の後に続く課題の数（間接のものも含む）',
+  },
+  actions: {
+    empty: 'この絞り込みに当てはまるアクションはない。上の絞り込みを戻すと出る。',
+    boardBy: 'ボードの分け方',
+    byProblem: '課題ごと',
+    byProblemTitle: '領域と主な課題ごとにまとめる',
+    byStatus: '状態ごと',
+    byStatusTitle: '候補・進行中・済み・やめた の列に分ける',
+    kind: '種類',
+  },
+
+  // ---- 編集モード ----
+  edit: {
+    title: 'chiken（編集モード）',
+    mode: '編集モード',
+    busy: '（書き戻し中）',
+    label: '編集',
+    rename: '名前',
+    renamePrompt: '新しい名前（本文の見出しとファイル名が変わる。ID は変わらない）',
+    openFile: 'ファイルを開く',
+    linkTo: 'つなぐ先',
+    linkToPick: 'つなぐ先を選ぶ',
+    kind: '種類',
+    reason: 'つなぐ理由',
+    reasonPlaceholder: 'つなぐ理由（必須）',
+    add: '足す',
+    cancel: 'やめる',
+    area: '領域',
+    origin: '出どころ',
+    status: '状態',
+    unlink: 'このつながりを外す',
+    addUp: '前にある課題を足す',
+    addAlso: 'あわせて進む課題を足す',
+    addAlsoPlaceholder: '＋ あわせて進む課題',
+    removeAlso: 'あわせて進む課題から外す',
+    addNeeds: '前に要るアクションを足す',
+    removeBasis: '根拠から外す',
+    tagged: '結ぶ課題',
+    tag: '課題に結ぶ',
+    tagPlaceholder: '＋ 課題',
+    untag: (id: string) => `${id} から外す`,
+    written: '書き戻した',
+    rolledBack: (errors: string) => `点検で止まったので戻した: ${errors}`,
+    unreachable: (msg: string) => `サーバーに届かない: ${msg}`,
+    loading: '読み込んでいる…',
+    loadFailed: (msg: string) => `データを読めなかった（${msg}）。chiken serve が動いているか確かめて、開き直す。`,
+  },
+
+  // ---- レポート（node/export/report.ts） ----
+  report: {
+    problemsOf: (ids: string) => `（手がかりになる課題: ${ids}）`,
+    who: '会社・登壇者',
+    firsthand: '聴いた・読んだ',
+    slidesOnly: '資料だけ',
+    slides: '資料',
+    points: '資料の要点',
+    take: '持ち帰ったこと',
+    insights: '知見',
+    area: '領域',
+    origin: '出どころ',
+    now: '今の状態',
+    concern: '気にしていること',
+    own: '見立て',
+    ups: '前にある課題',
+    downs: '後にある課題',
+    actions: 'アクション',
+    mainIs: (id: string) => `、主な課題は ${id}`,
+    clues: '手がかりになる知見',
+    kind: '種類',
+    problem: '主な課題',
+    also: 'あわせて進む課題',
+    links: 'ほかのアクションとのつながり',
+    basis: '根拠の知見',
+    howToRead: 'このレポートの読み方',
+    howToReadLines: [
+      '受け取ったインプット（イベントの登壇、記事など）の知見を、課題に結び付けたもの',
+      '「AI の提案」と書いた課題・アクション・つながりは、記録を突き合わせて AI が挙げたもので、まだ検討していない',
+      '同じ中身を、セッション・課題・アクションごとのファイル（sessions/・problems/・actions/）と、構造化データ（data/map.json、形は data/schema.json）でも置いている',
+    ],
+    problems: '課題',
+    priority: 'どこから手を付けるか（AI の提案）',
+    sessions: 'セッションと知見',
+    readme: [
+      '- `index.html` : 人が読むための地図（ブラウザで開く）',
+      '- `report.md` : 全部を 1 本にまとめたレポート。AI に読ませるならまずこれ',
+      '- `sessions/` `problems/` `actions/` : セッション・課題・アクションごとの Markdown',
+      '- `data/map.json` : 同じ中身の構造化データ（形は `data/schema.json` の JSON Schema）',
+    ],
+    readmeExample: 'AI に渡すときの例: 「report.md を読んで、P03 に関係する知見と、試せるアクションを説明して」',
+  },
+};
+
+export type Catalog = typeof ja;

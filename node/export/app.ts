@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Payload } from '../../schema/types';
+import { langOf, type Lang } from '../../schema/i18n';
 import { CACHE, FROM_SOURCE, REPO } from '../lib/paths';
 
 export type Variant = 'view' | 'view-mermaid' | 'edit';
@@ -24,7 +25,8 @@ async function template(v: Variant): Promise<string> {
   return built.get(v)!;
 }
 
-export async function buildApp(opts: { payload: Payload | null; edit?: boolean; title: string }): Promise<string> {
+// lang は html の lang 属性。編集モードはデータを後から読むので、読む前の言葉（読み込み中の文）もここで決める
+export async function buildApp(opts: { payload: Payload | null; edit?: boolean; title: string; lang?: Lang }): Promise<string> {
   const { payload, edit = false } = opts;
   const v: Variant = edit ? 'edit' : payload?.map.actions.some((a) => a.doc?.includes('```mermaid')) ? 'view-mermaid' : 'view';
   const html = await template(v);
@@ -32,5 +34,6 @@ export async function buildApp(opts: { payload: Payload | null; edit?: boolean; 
   const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   // データに </script> が入っても script が途中で切れないよう、< をエスケープする（JSON としては同じ値）
   const data = payload ? `<script id="chiken-data" type="application/json">${JSON.stringify(payload).replace(/</g, '\\u003c')}</script>` : '';
-  return html.replace(MARK, () => data).replace('<title>chiken</title>', () => `<title>${esc(opts.title)}</title>`);
+  const lang = langOf(opts.lang ?? payload?.lang);
+  return html.replace(MARK, () => data).replace('<title>chiken</title>', () => `<title>${esc(opts.title)}</title>`).replace(/<html lang="[a-z]+">/, `<html lang="${lang}">`);
 }

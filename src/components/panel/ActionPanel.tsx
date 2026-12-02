@@ -7,7 +7,8 @@ import type { Action, Insight } from '../../../schema/types';
 import { Markdown } from '../Markdown';
 import { InsightList, PLink } from '../blocks';
 import { AiMark, Badge, SectionTitle, StatusBadge } from '../ui';
-import { ACTION_KIND, ACTION_LINK_KIND, ORIGIN, dayOf } from '../../model/source';
+import { dayOf } from '../../model/source';
+import { L } from '../../model/i18n';
 import { ActionEditBar, ActionLinkAdder, AlsoAdder, RemoveButton } from '../EditControls';
 import { useEdit } from '../../edit';
 
@@ -18,9 +19,9 @@ export function actionMarkdown(a: Action): string {
     if (!body || (Array.isArray(body) && !body.length)) return;
     out.push(`## ${h}`, '', Array.isArray(body) ? body.map((t, i) => `${ordered ? `${i + 1}.` : '-'} ${t}`).join('\n') : body, '');
   };
-  sec('確かめること', a.verify);
-  sec('終わりの条件', a.until);
-  sec('効きそうな理由', a.why);
+  sec(L.sections.action.verify, a.verify);
+  sec(L.sections.action.until, a.until);
+  sec(L.sections.action.why, a.why);
   return out.join('\n');
 }
 
@@ -32,30 +33,29 @@ function wikiLinks(md: string): string {
 export function ActionPanel({ a }: { a: Action }) {
   const { m, select, setMode } = useStore();
   const edit = useEdit();
-  const ol = ORIGIN;
   const basis = (a.basis ?? []).map((id) => m.insightById.get(id)).filter((x): x is Insight => !!x);
   const links = m.actionLinksOf(a.id);
   const results = m.resultsOf(a.id);
-  const linkText = (l: (typeof links)[number]) => (l.kind === 'alt' ? 'どちらか' : l.from === a.id ? 'この後に続く' : 'この前に要る');
+  const linkText = (l: (typeof links)[number]) => (l.kind === 'alt' ? L.actionLinkKind.alt : l.from === a.id ? L.action.linkAfter : L.action.linkBefore);
   return (
     <>
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
-        <Badge strong={a.kind === 'change'}>{ACTION_KIND[a.kind]}</Badge>
+        <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
         <StatusBadge status={a.status} />
-        {a.origin === 'ai' ? <AiMark withLabel /> : <Badge>{ol[a.origin]}</Badge>}
+        {a.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[a.origin]}</Badge>}
         {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
       </div>
       <h2 className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]">{a.name}</h2>
       {__EDIT__ && <ActionEditBar id={a.id} />}
       <dl className="m-0 grid grid-cols-[minmax(0,1fr)] gap-y-1 rounded-xl bg-sunken px-4 py-3 [&>dd]:mb-2 [&>dd:last-child]:mb-0">
-        <dt className="text-[12px] font-semibold text-ink2">主な課題</dt>
+        <dt className="text-[12px] font-semibold text-ink2">{L.action.problem}</dt>
         <dd className="m-0"><PLink id={a.problem} /></dd>
         {a.also?.length || edit ? (
           <>
-            <dt className="text-[12px] font-semibold text-ink2">あわせて進む課題</dt>
+            <dt className="text-[12px] font-semibold text-ink2">{L.action.also}</dt>
             <dd className="m-0 grid gap-1">
-              {(a.also ?? []).map((id) => <span key={id} className="inline-flex max-w-full items-start"><PLink id={id} /><RemoveButton label="あわせて進む課題から外す" onClick={() => void edit?.run(['action', 'set', a.id, 'also', id, '--remove'])} /></span>)}
+              {(a.also ?? []).map((id) => <span key={id} className="inline-flex max-w-full items-start"><PLink id={id} /><RemoveButton label={L.edit.removeAlso} onClick={() => void edit?.run(['action', 'set', a.id, 'also', id, '--remove'])} /></span>)}
               {__EDIT__ && <span><AlsoAdder id={a.id} /></span>}
             </dd>
           </>
@@ -64,7 +64,7 @@ export function ActionPanel({ a }: { a: Action }) {
       <div className="mt-6"><Markdown src={wikiLinks(actionMarkdown(a))} compact /></div>
       {(links.length > 0 || edit) && (
         <>
-          <SectionTitle>ほかのアクションとのつながり</SectionTitle>
+          <SectionTitle>{L.action.links}</SectionTitle>
           <ul className="m-0 grid list-none gap-2 p-0">
             {links.map((l, i) => {
               const other = m.actionById.get(l.from === a.id ? l.to : l.from);
@@ -74,8 +74,8 @@ export function ActionPanel({ a }: { a: Action }) {
                   <button type="button" onClick={() => select({ k: 'action', id: other.id })} className="text-left hover:underline hover:decoration-axis hover:underline-offset-4">
                     <Badge dashed={l.kind === 'alt'}>{linkText(l)}</Badge> <span className="font-semibold">{other.name}</span>
                   </button>
-                  <RemoveButton label="このつながりを外す" onClick={() => void edit?.run(['unlink', '--from', l.from, '--to', l.to])} />
-                  <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{ACTION_LINK_KIND[l.kind]}: {l.reason}</p>
+                  <RemoveButton label={L.edit.unlink} onClick={() => void edit?.run(['unlink', '--from', l.from, '--to', l.to])} />
+                  <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{L.actionLinkKind[l.kind]}: {l.reason}</p>
                 </li>
               );
             })}
@@ -85,7 +85,7 @@ export function ActionPanel({ a }: { a: Action }) {
       )}
       {results.length > 0 && (
         <>
-          <SectionTitle>結果</SectionTitle>
+          <SectionTitle>{L.action.results}</SectionTitle>
           <div className="grid gap-4">
             {results.map((r) => (
               <div key={r.id}>
@@ -93,13 +93,13 @@ export function ActionPanel({ a }: { a: Action }) {
                   {dayOf(r) && <span className="shrink-0 text-[12px] tabular-nums text-ink2">{dayOf(r)}</span>}
                   <span className="min-w-0 text-[14px] font-semibold">{r.title ?? r.label}</span>
                 </button>
-                {m.insightsFrom(r.id).length ? <InsightList list={m.insightsFrom(r.id)} flat withProblems inSource /> : <p className="text-[14px] text-ink2">分かったこと（知見）はまだない。</p>}
+                {m.insightsFrom(r.id).length ? <InsightList list={m.insightsFrom(r.id)} flat withProblems inSource /> : <p className="text-[14px] text-ink2">{L.action.noResults}</p>}
               </div>
             ))}
           </div>
         </>
       )}
-      <SectionTitle>根拠の知見（{basis.length}）</SectionTitle>
+      <SectionTitle>{L.fmt.withCount(L.action.basis, basis.length)}</SectionTitle>
       <InsightList list={basis} onRemove={edit ? (id) => void edit.run(['action', 'set', a.id, 'basis', id, '--remove']) : undefined} />
     </>
   );

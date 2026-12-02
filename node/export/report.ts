@@ -6,17 +6,19 @@
 //   actions/<id>.md    アクションごと（確かめること・終わりの条件・根拠の知見）
 //   data/map.json      同じ中身の構造化データ。形は data/schema.json（JSON Schema）
 //
-// 範囲と規則を当てた中身（scope.ts の redact を通したもの）を渡す。
+// 範囲と規則を当てた中身（scope.ts の redact を通したもの）を渡す。決まった言葉は lang のカタログで書く（ADR-0028）。
 
 import fs from 'node:fs';
 import { z } from 'zod';
 import { MapData as MapSchema } from '../../schema/model';
 import path from 'node:path';
 import type { Action, Insight, MapData, Summary } from '../../schema/types';
-import { ACTION_KIND, ACTION_LINK_KIND, AUTHOR, INSIGHT_KIND, LINK_KIND, ORIGIN } from '../../schema/vocab';
+import { catalogOf, type Lang } from '../../schema/i18n';
 
 
-export function writeReport(out: string, d: MapData, summaries: Summary[]) {
+export function writeReport(out: string, d: MapData, summaries: Summary[], lang?: Lang) {
+  const c = catalogOf(lang);
+  const R = c.report;
   fs.rmSync(out, { recursive: true, force: true });
   for (const sub of ['sessions', 'problems', 'actions', 'data']) fs.mkdirSync(path.join(out, sub), { recursive: true });
   const P = new Map(d.problems.map((p) => [p.id, p]));
@@ -28,9 +30,9 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
   const pref = (id: string) => `${id} ${P.get(id)?.name ?? ''}`;
   const srcName = (i: Insight) => { const s = src.get(i.source); return s ? (s.session ? S.get(s.session)?.name ?? s.label : s.label) : ''; };
   const insightLine = (i: Insight, withProblems: boolean) => {
-    const meta = [srcName(i), i.who && i.who !== srcName(i) ? i.who : null, i.kind === 'impression' ? INSIGHT_KIND.impression : null, AUTHOR[i.author]].filter(Boolean).join('・');
-    const probs = withProblems && i.problems.length ? `（手がかりになる課題: ${i.problems.join('、')}）` : '';
-    return `- ${i.text}　[${meta}]${probs}`;
+    const meta = [srcName(i), i.who && i.who !== srcName(i) ? i.who : null, i.kind === 'impression' ? c.insightKind.impression : null, c.author[i.author]].filter(Boolean).join(c.fmt.sep);
+    const probs = withProblems && i.problems.length ? R.problemsOf(i.problems.join(c.fmt.comma)) : '';
+    return `- ${i.text}${c.fmt.gap}[${meta}]${probs}`;
   };
 
   const sessionMd = (sid: string, h = '#') => {
@@ -38,13 +40,13 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
     const ins = d.insights.filter((i) => src.get(i.source)?.session === sid);
     return [
       `${h} ${s.title ?? s.name}`, '',
-      `- 会社・登壇者: ${[s.name, s.who].filter(Boolean).join('　')}`,
-      `- ${s.day} 日目 ${s.time}（${s.firsthand ? '聴いた・読んだ' : '資料だけ'}）`, '',
+      `- ${R.who}: ${[s.name, s.who].filter(Boolean).join(c.fmt.gap)}`,
+      `- ${c.fmt.dayTime(s.day, s.time)}${c.fmt.paren(s.firsthand ? R.firsthand : R.slidesOnly)}`, '',
       ...(s.sum ? [s.sum, ''] : []),
-      ...(s.slides?.length ? [`${h}# 資料`, '', ...s.slides.map((x) => `- [${x.label}](${x.url})（${x.host}）`), ''] : []),
-      ...(s.points?.length ? [`${h}# 資料の要点`, '', ...s.points.map((t) => `- ${t}`), ''] : []),
-      ...(s.take ? [`${h}# 持ち帰ったこと`, '', s.take, ''] : []),
-      ...(ins.length ? [`${h}# 知見`, '', ...ins.map((i) => insightLine(i, true)), ''] : []),
+      ...(s.slides?.length ? [`${h}# ${R.slides}`, '', ...s.slides.map((x) => `- [${x.label}](${x.url})${c.fmt.paren(x.host)}`), ''] : []),
+      ...(s.points?.length ? [`${h}# ${R.points}`, '', ...s.points.map((t) => `- ${t}`), ''] : []),
+      ...(s.take ? [`${h}# ${R.take}`, '', s.take, ''] : []),
+      ...(ins.length ? [`${h}# ${R.insights}`, '', ...ins.map((i) => insightLine(i, true)), ''] : []),
     ].join('\n');
   };
 
@@ -56,16 +58,16 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
     const ins = d.insights.filter((i) => i.problems.includes(pid));
     return [
       `${h} ${p.id} ${p.name}`, '',
-      `- 領域: ${area.get(p.area)?.name ?? p.area}`,
-      `- 出どころ: ${ORIGIN[p.origin]}`, '',
+      `- ${R.area}: ${area.get(p.area)?.name ?? p.area}`,
+      `- ${R.origin}: ${c.origin[p.origin]}`, '',
       ...(p.why ? [p.why, ''] : []),
-      `${h}# 今の状態`, '', ...p.now.map((t) => `- ${t}`), '',
-      ...(p.concern?.length ? [`${h}# 気にしていること`, '', ...p.concern.map((t) => `- ${t}`), ''] : []),
-      ...(p.own?.length ? [`${h}# 見立て`, '', ...p.own.map((t) => `- ${t}`), ''] : []),
-      ...(ups.length ? [`${h}# 前にある課題`, '', ...ups.map((e) => `- ${pref(e.up)}（${LINK_KIND[e.kind]}）: ${e.reason}`), ''] : []),
-      ...(downs.length ? [`${h}# 後にある課題`, '', ...downs.map((e) => `- ${pref(e.down)}（${LINK_KIND[e.kind]}）: ${e.reason}`), ''] : []),
-      ...(acts.length ? [`${h}# アクション`, '', ...acts.map((a) => `- ${a.id} ${a.name}（${ACTION_KIND[a.kind]}${a.problem !== pid ? '、主な課題は ' + a.problem : ''}）`), ''] : []),
-      ...(ins.length ? [`${h}# 手がかりになる知見`, '', ...ins.map((i) => insightLine(i, false)), ''] : []),
+      `${h}# ${R.now}`, '', ...p.now.map((t) => `- ${t}`), '',
+      ...(p.concern?.length ? [`${h}# ${R.concern}`, '', ...p.concern.map((t) => `- ${t}`), ''] : []),
+      ...(p.own?.length ? [`${h}# ${R.own}`, '', ...p.own.map((t) => `- ${t}`), ''] : []),
+      ...(ups.length ? [`${h}# ${R.ups}`, '', ...ups.map((e) => `- ${pref(e.up)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
+      ...(downs.length ? [`${h}# ${R.downs}`, '', ...downs.map((e) => `- ${pref(e.down)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
+      ...(acts.length ? [`${h}# ${R.actions}`, '', ...acts.map((a) => `- ${a.id} ${a.name}${c.fmt.paren(`${c.actionKind[a.kind]}${a.problem !== pid ? R.mainIs(a.problem) : ''}`)}`), ''] : []),
+      ...(ins.length ? [`${h}# ${R.clues}`, '', ...ins.map((i) => insightLine(i, false)), ''] : []),
     ].join('\n');
   };
 
@@ -73,19 +75,19 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
     const links = d.actionLinks.filter((l) => l.from === a.id || l.to === a.id);
     const basis = (a.basis ?? []).map((id) => I.get(id)).filter((x): x is Insight => !!x);
     const body = a.doc ?? [
-      a.verify && `${h}# 確かめること\n\n${a.verify}\n`,
-      a.until && `${h}# 終わりの条件\n\n${a.until}\n`,
-      a.why && `${h}# 効きそうな理由\n\n${a.why}\n`,
+      a.verify && `${h}# ${c.sections.action.verify}\n\n${a.verify}\n`,
+      a.until && `${h}# ${c.sections.action.until}\n\n${a.until}\n`,
+      a.why && `${h}# ${c.sections.action.why}\n\n${a.why}\n`,
     ].filter(Boolean).join('\n');
     return [
       `${h} ${a.id} ${a.name}`, '',
-      `- 種類: ${ACTION_KIND[a.kind]}`,
-      `- 出どころ: ${ORIGIN[a.origin]}`,
-      `- 主な課題: ${pref(a.problem)}`,
-      ...(a.also?.length ? [`- あわせて進む課題: ${a.also.map(pref).join('、')}`] : []), '',
+      `- ${R.kind}: ${c.actionKind[a.kind]}`,
+      `- ${R.origin}: ${c.origin[a.origin]}`,
+      `- ${R.problem}: ${pref(a.problem)}`,
+      ...(a.also?.length ? [`- ${R.also}: ${a.also.map(pref).join(c.fmt.comma)}`] : []), '',
       a.doc ? body.replace(/^## /gm, `${h}# `) : body, '',
-      ...(links.length ? [`${h}# ほかのアクションとのつながり`, '', ...links.map((l) => `- ${ACTION_LINK_KIND[l.kind]}: ${l.from === a.id ? l.to : l.from} ${A.get(l.from === a.id ? l.to : l.from)?.name ?? ''} — ${l.reason}`), ''] : []),
-      ...(basis.length ? [`${h}# 根拠の知見`, '', ...basis.map((i) => insightLine(i, false)), ''] : []),
+      ...(links.length ? [`${h}# ${R.links}`, '', ...links.map((l) => `- ${c.actionLinkKind[l.kind]}: ${l.from === a.id ? l.to : l.from} ${A.get(l.from === a.id ? l.to : l.from)?.name ?? ''} — ${l.reason}`), ''] : []),
+      ...(basis.length ? [`${h}# ${R.basis}`, '', ...basis.map((i) => insightLine(i, false)), ''] : []),
     ].join('\n');
   };
 
@@ -99,27 +101,22 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
   const report = [
     `# ${d.title}`, '',
     d.lead, '',
-    '## このレポートの読み方', '',
-    '- 受け取ったインプット（イベントの登壇、記事など）の知見を、課題に結び付けたもの',
-    '- 「AI の提案」と書いた課題・アクション・つながりは、記録を突き合わせて AI が挙げたもので、まだ検討していない',
-    '- 同じ中身を、セッション・課題・アクションごとのファイル（sessions/・problems/・actions/）と、構造化データ（data/map.json、形は data/schema.json）でも置いている', '',
+    `## ${R.howToRead}`, '',
+    ...R.howToReadLines.map((t) => `- ${t}`), '',
     ...summaryMd,
-    '## 課題', '',
+    `## ${R.problems}`, '',
     ...d.areas.flatMap((ar) => [`### ${ar.name}`, '', ar.sum, '', ...d.problems.filter((p) => p.area === ar.id).map((p) => problemMd(p.id, '####')), '']),
-    ...(d.priorityNote ? ['## どこから手を付けるか（AI の提案）', '', ...d.priorityNote.text.map((t) => `- ${t}`), ''] : []),
-    '## アクション', '',
+    ...(d.priorityNote ? [`## ${R.priority}`, '', ...d.priorityNote.text.map((t) => `- ${t}`), ''] : []),
+    `## ${R.actions}`, '',
     ...d.actions.map((a) => actionMd(a, '###')),
-    '## セッションと知見', '',
+    `## ${R.sessions}`, '',
     ...d.sessions.filter((s) => s.firsthand).map((s) => sessionMd(s.id, '###')),
     ...d.sessions.filter((s) => !s.firsthand).map((s) => sessionMd(s.id, '###')),
   ].join('\n');
   fs.writeFileSync(path.join(out, 'report.md'), report);
   fs.writeFileSync(path.join(out, 'README.md'), [
     `# ${d.title}`, '',
-    '- `index.html` : 人が読むための地図（ブラウザで開く）',
-    '- `report.md` : 全部を 1 本にまとめたレポート。AI に読ませるならまずこれ',
-    '- `sessions/` `problems/` `actions/` : セッション・課題・アクションごとの Markdown',
-    '- `data/map.json` : 同じ中身の構造化データ（形は `data/schema.json` の JSON Schema）', '',
-    'AI に渡すときの例: 「report.md を読んで、P03 に関係する知見と、試せるアクションを説明して」', '',
+    ...R.readme, '',
+    R.readmeExample, '',
   ].join('\n'));
 }

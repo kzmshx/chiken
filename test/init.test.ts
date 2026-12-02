@@ -30,3 +30,36 @@ test('init で作った雛形は点検を通り、AI が手順へ辿れる AGENT
   // もう一度流しても何も変えない
   assert.deepEqual([initJson().files, initJson().appended], [[], []]);
 });
+
+test('init --lang en は chiken.yaml に lang: en を書き、雛形の文を英語で書く。英語のデータフォルダは英語の見出しで本文を書き、読む', (t) => {
+  const dir = tempDir(t, 'init-en');
+  const { run, exec } = runner(null);
+  const { run: inDir, json } = runner(dir);
+  run('init', dir, '--lang', 'en');
+  const yml = fs.readFileSync(path.join(dir, 'chiken.yaml'), 'utf8');
+  assert.match(yml, /^lang: en$/m);
+  assert.match(yml, /^lead: A map that connects/m);
+  const areas = fs.readFileSync(path.join(dir, 'areas.md'), 'utf8');
+  assert.match(areas, /name: My work/);
+  assert.match(areas, /name: General/);
+  assert.match(areas, /^# Areas$/m);
+  assert.doesNotMatch(yml + areas, /[\u3040-\u30ff\u4e00-\u9fff]/);
+  assert.match(inDir('check'), /^0 errors/m);
+  // 本文の見出しの既定は、データフォルダの lang の言葉
+  const p = json('problem', 'add', '--name', 'Slow releases', '--area', 'general', '--now', 'a', '--why', 'b', '--origin', 'self');
+  assert.match(fs.readFileSync(path.join(dir, p.file), 'utf8'), /## Now\n\n- a\n\n## Why it is a problem\n\nb/);
+  const a = json('action', 'add', '--name', 'Try a release train', '--problem', p.id, '--kind', 'try', '--verify', 'v', '--until', 'u', '--why', 'w', '--origin', 'self');
+  assert.match(fs.readFileSync(path.join(dir, a.file), 'utf8'), /## What to verify\n\nv\n\n## Done when\n\nu\n\n## Why it may work\n\nw/);
+  assert.equal(json('show', a.id).verify, 'v');
+  assert.deepEqual(json('show', p.id).now, ['a']);
+  assert.doesNotMatch(inDir('check'), /does not read the heading/);
+  // 日本語の雛形は、今までどおり日本語で書き、lang: ja を書く
+  const jaDir = tempDir(t, 'init-ja');
+  run('init', jaDir);
+  assert.match(fs.readFileSync(path.join(jaDir, 'chiken.yaml'), 'utf8'), /^lang: ja$/m);
+  assert.match(fs.readFileSync(path.join(jaDir, 'areas.md'), 'utf8'), /name: 全般/);
+  // 知らない言葉は止める
+  const fr = exec('init', tempDir(t, 'init-fr'), '--lang', 'fr');
+  assert.equal(fr.status, 1);
+  assert.match(fr.err, /--lang must be one of: ja, en/);
+});

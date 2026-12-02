@@ -6,6 +6,7 @@ import type React from 'react';
 import { PanelRightClose, X } from 'lucide-react';
 import { useStore, type Sel } from '../../state';
 import { ICON, IconButton } from '../ui';
+import { L } from '../../model/i18n';
 import { ActionPanel } from './ActionPanel';
 import { ProblemPanel } from './ProblemPanel';
 import { CellPanel, InputPanel } from './SourcePanels';
@@ -36,16 +37,16 @@ export function Panel() {
       <div
         role="separator"
         aria-orientation="vertical"
-        aria-label="詳細の欄の幅を変える"
-        title="引いて幅を変える"
+        aria-label={L.panel.resize}
+        title={L.panel.resizeTitle}
         onPointerDown={startResize}
         onDoubleClick={() => setPanelWidth(0)}
         className="absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize hover:bg-axis/40"
       />
       <aside ref={ref} className="h-full min-h-0 overflow-y-auto bg-surface px-7 pb-10 text-[14px] leading-[1.85]">
         <div className="sticky top-0 z-10 -mx-7 flex justify-end gap-1 bg-surface/70 px-4 pb-4 pt-3 backdrop-blur-md [mask-image:linear-gradient(to_bottom,black_75%,transparent)]">
-          <IconButton label="選択を外して閉じる" onClick={() => select({ k: 'root' })}><X {...ICON} /></IconButton>
-          <IconButton label="詳細の欄を畳む" onClick={() => setPanel(false)}><PanelRightClose {...ICON} /></IconButton>
+          <IconButton label={L.panel.close} onClick={() => select({ k: 'root' })}><X {...ICON} /></IconButton>
+          <IconButton label={L.panel.collapse} onClick={() => setPanel(false)}><PanelRightClose {...ICON} /></IconButton>
         </div>
         <Body sel={sel} />
       </aside>
@@ -64,6 +65,6 @@ function Body({ sel }: { sel: Sel }) {
   if (sel.k === 'session' && m.sourceOfSession(sel.id)) return <InputPanel key={sel.id} id={m.sourceOfSession(sel.id)!.id} />;
   if (sel.k === 'source' && m.sourceById.has(sel.id)) return <InputPanel key={sel.id} id={sel.id} />;
   // 選んだものがデータフォルダから消えたとき（編集モードで消した直後など）
-  return <p className="pt-2 text-[14px] text-ink2">選んだものが見つからない。</p>;
+  return <p className="pt-2 text-[14px] text-ink2">{L.panel.missing}</p>;
 }
 

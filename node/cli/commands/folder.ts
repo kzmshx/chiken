@@ -7,6 +7,7 @@ import { buildExports } from '../../export/build';
 import { releaseZip } from '../../export/release';
 import { runCheck } from '../../root/check';
 import { initRoot } from '../../root/init';
+import { LANGS, isLang } from '../../../schema/i18n';
 import { migrate } from '../../root/migrate';
 import { serve } from '../../serve';
 import { usage } from '../args';
@@ -43,13 +44,15 @@ export const FOLDER: Record<string, Cmd> = {
     }),
   }),
   init: {
-    usage: '[<folder>] [--title …]',
-    about: 'Place the data folder scaffold (chiken.yaml, areas.md, empty folders, and AGENTS.md and CLAUDE.md for AI tools). In an existing data folder, place only what is missing',
-    flags: ['title'],
+    usage: '[<folder>] [--title …] [--lang ja|en]',
+    about: 'Place the data folder scaffold (chiken.yaml, areas.md, empty folders, and AGENTS.md and CLAUDE.md for AI tools). --lang is the language the data folder is written in (default ja). In an existing data folder, place only what is missing',
+    flags: ['title', 'lang'],
     max: 1,
     run: (a, c) => {
       const dir = path.resolve(a.args[0] ?? '.');
-      const r = initRoot(dir, a.flag('title'));
+      const lang = a.flag('lang') ?? 'ja';
+      if (!isLang(lang)) return usage(`--lang must be one of: ${LANGS.join(', ')}`);
+      const r = initRoot(dir, a.flag('title'), lang);
       const lines = [...r.made.map((f) => `  placed: ${f}`), ...r.appended.map((f) => `  appended the pointer to chiken: ${f}`)];
       const data = { dir, created: r.created, files: r.made, appended: r.appended };
       if (!r.created) return c.out(lines.length ? `existing data folder: ${dir}\n${lines.join('\n')}` : `existing data folder: ${dir}\nthe scaffold is complete; nothing to place`, data);

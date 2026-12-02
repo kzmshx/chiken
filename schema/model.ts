@@ -5,7 +5,12 @@
 // hint は CLI と点検の誤りの文に添える英語の形の説明（形の決まった値に付ける）
 
 import { z } from 'zod';
-import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, ICONS, INSIGHT_KIND, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN, keys } from './vocab';
+import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, ICONS, INSIGHT_KIND, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './vocab';
+import { LANGS } from './i18n';
+import { ja } from './i18n/ja';
+
+// 説明（description）は日本語の文書と JSON Schema に出すので、表示名は日本語のカタログから引く
+const described = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${v}（${k}）`).join('・');
 
 // ---- ID と値 ----
 export const ContextId = z.string().regex(/^[a-z][a-z0-9]*$/).meta({ description: '英小文字で始まる英小文字と数字', hint: 'a lowercase letter, then lowercase letters and digits' });
@@ -21,22 +26,24 @@ export const Group = z.string().regex(/^[a-z0-9][a-z0-9-]*$/).meta({ description
 const groups = z.array(Group).optional().meta({ title: 'グループ' });
 
 // 出どころ: 自分が感じたもの（self）か、AI の提案（ai）か
-export const Origin = z.enum(keys(ORIGIN)).meta({ description: '自分（self）か AI の提案（ai）か' });
-export const LinkKind = z.enum(keys(LINK_KIND)).meta({ description: '前提になる（pre）・進めると楽になる（ease）・似た構造（same）' });
-export const ActionKind = z.enum(keys(ACTION_KIND)).meta({ description: '踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える）' });
-export const Author = z.enum(keys(AUTHOR)).meta({ description: '自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）' });
-export const InsightKind = z.enum(keys(INSIGHT_KIND)).meta({ description: '事実（fact）か所感（impression）か' });
-export const SourceLinkKind = z.enum(keys(SOURCE_LINK_KIND)).meta({ description: '参照している（refer、向きがある）・同じ話題（same、向きを持たない）' });
-export const ActionLinkKind = z.enum(keys(ACTION_LINK_KIND)).meta({ description: '前に要る（pre）・どちらか（alt）。alt は向きを持たない' });
+export const Origin = z.enum(ORIGIN).meta({ description: '自分（self）か AI の提案（ai）か' });
+export const LinkKind = z.enum(LINK_KIND).meta({ description: '前提になる（pre）・進めると楽になる（ease）・似た構造（same）' });
+export const ActionKind = z.enum(ACTION_KIND).meta({ description: '踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える）' });
+export const Author = z.enum(AUTHOR).meta({ description: '自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）' });
+export const InsightKind = z.enum(INSIGHT_KIND).meta({ description: '事実（fact）か所感（impression）か' });
+export const SourceLinkKind = z.enum(SOURCE_LINK_KIND).meta({ description: '参照している（refer、向きがある）・同じ話題（same、向きを持たない）' });
+export const ActionLinkKind = z.enum(ACTION_LINK_KIND).meta({ description: '前に要る（pre）・どちらか（alt）。alt は向きを持たない' });
 // 媒体とまとまりの種類は、核の値（chiken が持つ）に、chiken.yaml の vocab で値を足せる（ADR-0016）
-export const ActionStatus = z.enum(keys(ACTION_STATUS)).meta({ description: Object.entries(ACTION_STATUS).map(([k, v]) => `${v}（${k}）`).join('・') });
-export const ProblemStatus = z.enum(keys(PROBLEM_STATUS)).meta({ description: Object.entries(PROBLEM_STATUS).map(([k, v]) => `${v}（${k}）`).join('・') });
-export const CoreMedium = z.enum(keys(MEDIUM)).meta({ description: Object.entries(MEDIUM).map(([k, v]) => `${v}（${k}）`).join('・') });
-export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核の媒体（${Object.entries(MEDIUM).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値`, hint: 'lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml' });
-export const Taken = z.enum(keys(TAKEN)).meta({ description: Object.entries(TAKEN).map(([k, v]) => `${v}（${k}）`).join('・') });
-export const NoteType = z.enum(keys(NOTE_TYPE)).meta({ description: Object.entries(NOTE_TYPE).map(([k, v]) => `${v}（${k}）`).join('・') });
-export const CoreCollectionKind = z.enum(keys(COLLECTION)).meta({ description: Object.entries(COLLECTION).map(([k, v]) => `${v}（${k}）`).join('・') });
-export const CollectionKind = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核のまとまりの種類（${Object.entries(COLLECTION).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値`, hint: 'lowercase letters, digits and hyphens: a core collection kind or one added in vocab.collection of chiken.yaml' });
+export const ActionStatus = z.enum(ACTION_STATUS).meta({ description: described(ja.actionStatus) });
+export const ProblemStatus = z.enum(PROBLEM_STATUS).meta({ description: described(ja.problemStatus) });
+export const CoreMedium = z.enum(MEDIUM).meta({ description: described(ja.medium) });
+export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核の媒体（${Object.entries(ja.medium).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値`, hint: 'lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml' });
+export const Taken = z.enum(TAKEN).meta({ description: described(ja.taken) });
+export const NoteType = z.enum(NOTE_TYPE).meta({ description: described(ja.noteType) });
+export const CoreCollectionKind = z.enum(COLLECTION).meta({ description: described(ja.collection) });
+export const CollectionKind = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核のまとまりの種類（${Object.entries(ja.collection).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値`, hint: 'lowercase letters, digits and hyphens: a core collection kind or one added in vocab.collection of chiken.yaml' });
+// 言葉（ADR-0028）。データフォルダを書く言葉と、画面とレポートの言葉
+export const Lang = z.enum(LANGS).meta({ description: '日本語（ja）か英語（en）か' });
 export const Icon = z.enum(ICONS).meta({ description: '値の一覧のアイコン（Lucide の名前）' });
 // 日時（ADR-0016）。ISO 8601 の日付か、時差つきの日時。時刻が分からなければ日付だけにし、偽の時刻は書かない
 export const At = z.string()

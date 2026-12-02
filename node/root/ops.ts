@@ -143,7 +143,7 @@ export const ops = {
     const media = v.map.vocab.medium.map((e) => e.id);
     if (!media.includes(a.medium)) fail(`medium must be one of: ${media.join(', ')} (to add one, use vocab.medium in chiken.yaml)`);
     const note = baseOf(v.map.vocab.medium, a.medium) === 'note';
-    if (!note && !a.taken) fail(`--taken is required (${Object.keys(TAKEN).join(', ')})`);
+    if (!note && !a.taken) fail(`--taken is required (${TAKEN.join(', ')})`);
     if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id takes lowercase letters, digits and hyphens: ${a.id}`);
     if (a.action && (!note || a.type !== 'record')) fail('--action goes on a record note (source add note --type record)');
     if (a.action && !v.map.actions.some((x) => x.id === a.action)) notFound(`no such action: ${a.action}`);

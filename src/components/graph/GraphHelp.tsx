@@ -1,14 +1,15 @@
 // マップの図の凡例と使い方。線の見本と、並べ方・強調のしかた・操作の説明を並べる。
 
 import type { ReactNode } from 'react';
+import { L } from '../../model/i18n';
 
 export function GraphHelp({ lines, text, focus }: { lines: ReactNode; text: string; focus: string }) {
   return (
     <>
       <div className="grid gap-1.5">{lines}</div>
       <p className="m-0">{text}</p>
-      <p className="m-0">{focus}何もないところを押すか Esc で外す。</p>
-      <p className="m-0">図はドラッグで動かし、2 本指のスクロールかピンチで拡大縮小する。領域・課題の枠やカードをダブルクリックすると、そこに寄る。</p>
+      <p className="m-0">{L.graph.focusClear(focus)}</p>
+      <p className="m-0">{L.graph.controls}</p>
     </>
   );
 }

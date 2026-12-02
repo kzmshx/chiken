@@ -13,8 +13,11 @@ import { HomeView } from './views/HomeView';
 import { InsightsView } from './views/InsightsView';
 import { EditToast } from './components/EditControls';
 import type { Payload } from '../schema/types';
+import { L, setLang } from './model/i18n';
 
 export function App({ p }: { p: Payload }) {
+  // 描く前に画面の言葉を決める。編集モードでデータを読み直して言葉が変わっても、ここで差し替わる
+  setLang(p.lang);
   return (
     <StoreProvider p={p}>
       <Shell />
@@ -62,7 +65,7 @@ function Main() {
       </div>
       {!open ? null : !panel ? (
         <div className="border-l border-hair bg-surface pt-3">
-          <button type="button" onClick={() => setPanel(true)} title="詳細の欄を開く" aria-label="詳細の欄を開く" className="mx-auto grid size-7 place-items-center rounded-lg border border-hair text-ink2 hover:border-axis hover:text-ink">
+          <button type="button" onClick={() => setPanel(true)} title={L.panel.open} aria-label={L.panel.open} className="mx-auto grid size-7 place-items-center rounded-lg border border-hair text-ink2 hover:border-axis hover:text-ink">
             <PanelRightOpen {...ICON} />
           </button>
         </div>

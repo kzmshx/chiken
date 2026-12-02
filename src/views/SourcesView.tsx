@@ -5,7 +5,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state';
 import { CodePill, Count, cx, FilterSelect, PageToolbar, SearchBox } from '../components/ui';
-import { GROUP_ORDER, SOURCE_GROUP, type Model } from '../model/map';
+import { GROUP_ORDER, type Model } from '../model/map';
+import { L } from '../model/i18n';
 import { TAKEN, collectionsWord, dayOf, mediumMatch, mediumOf, mediumOptions, type Taken } from '../model/source';
 import { VocabTag } from '../components/VocabIcon';
 import type { Source, Payload, Session } from '../../schema/types';
@@ -65,14 +66,14 @@ export function SourcesView() {
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
       <PageToolbar>
-        <SearchBox value={q} onChange={setQ} placeholder="題・会社・登壇者で探す" label="インプットを題・会社・登壇者で探す" />
-        {media.length > 1 && <FilterSelect label="媒体" all="媒体すべて" value={medium} onChange={setMedium} options={media} />}
-        <FilterSelect label="受け取り方" all="受け取り方すべて" value={taken} onChange={setTaken} options={(Object.keys(TAKEN) as Taken[]).filter((k) => m.sources.some((x) => x.taken === k)).map((k) => [k, TAKEN[k]])} />
-        {(p.collections.length > 1 || m.sources.some((x) => !x.collection)) && <FilterSelect label={cw} all={`${cw}すべて`} value={coll} onChange={setColl} options={[...p.collections.map((b) => [b.id, b.name] as [string, string]), ['_none', `${cw}に入っていないもの`]]} />}
+        <SearchBox value={q} onChange={setQ} placeholder={L.sources.search} label={L.sources.searchLabel} />
+        {media.length > 1 && <FilterSelect label={L.filter.medium} all={L.filter.all(L.filter.medium)} value={medium} onChange={setMedium} options={media} />}
+        <FilterSelect label={L.filter.taken} all={L.filter.all(L.filter.taken)} value={taken} onChange={setTaken} options={TAKEN.filter((k) => m.sources.some((x) => x.taken === k)).map((k): [Taken, string] => [k, L.taken[k]])} />
+        {(p.collections.length > 1 || m.sources.some((x) => !x.collection)) && <FilterSelect label={cw} all={L.filter.all(cw)} value={coll} onChange={setColl} options={[...p.collections.map((b) => [b.id, b.name] as [string, string]), ['_none', L.sources.outside(cw)]]} />}
         <Count n={filtered ? total : allTotal} total={allTotal} />
       </PageToolbar>
     <div ref={box} className="min-h-0 overflow-y-auto px-8 pb-12 pt-6">
-      {!groups.length && <p className="mx-auto max-w-[1100px] rounded-xl border border-dashed border-axis p-6 text-center text-ink2">当てはまるものはない。</p>}
+      {!groups.length && <p className="mx-auto max-w-[1100px] rounded-xl border border-dashed border-axis p-6 text-center text-ink2">{L.sources.none}</p>}
       {groups.map((g) => {
         const S = g.sessions.filter((s) => s.firsthand);
         const slides = g.sessions.filter((s) => !s.firsthand);
@@ -80,7 +81,7 @@ export function SourcesView() {
         return (
           <div key={g.id} className="mx-auto mb-14 max-w-[1100px]">
             {groups.length > 1 && g.month && g.month !== groups[groups.indexOf(g) - 1]?.month && (
-              <div className="mb-4 text-[14px] font-bold tabular-nums text-ink2">{g.month.replace('-', ' 年 ').replace(/^(\d+ 年 )0?(\d+)$/, '$1$2 月')}</div>
+              <div className="mb-4 text-[14px] font-bold tabular-nums text-ink2">{L.fmt.month(g.month)}</div>
             )}
             {groups.length > 1 && (
               <header className="mb-5 border-b border-hair pb-3">
@@ -90,7 +91,7 @@ export function SourcesView() {
             )}
       {days.map((day) => (
         <section key={day} className="mx-auto mb-9 max-w-[1100px]">
-          <h3 className="mb-3.5 text-[16px] font-bold tracking-wide text-ink2">{day} 日目</h3>
+          <h3 className="mb-3.5 text-[16px] font-bold tracking-wide text-ink2">{L.fmt.day(day)}</h3>
           <div className="grid gap-4">
             {S.filter((s) => s.day === day).map((s) => {
               const id = s.id;
@@ -106,15 +107,15 @@ export function SourcesView() {
                   onKeyDown={(e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); pick(id); } }}
                   tabIndex={0}
                   role="button"
-                  aria-label={`${s.title ?? s.name} の詳細を開く`}
+                  aria-label={L.sources.open(s.title ?? s.name)}
                   className={cx('grid scroll-mt-3 cursor-pointer grid-cols-[64px_1fr] gap-x-5 rounded-2xl border bg-surface px-6 py-5 transition-colors', active ? 'border-ink' : 'border-hair hover:border-axis')}
                 >
-                  <div className="pt-0.5 text-[14px] tabular-nums text-ink2">{s.time}{photos.length > 0 && <span className="mt-1 block text-[12px]" title="会場の写真。開くと詳細の欄に出る">写真 {photos.length}</span>}</div>
+                  <div className="pt-0.5 text-[14px] tabular-nums text-ink2">{s.time}{photos.length > 0 && <span className="mt-1 block text-[12px]" title={L.sources.photosTitle}>{L.count.photos(photos.length)}</span>}</div>
                   <div className="min-w-0">
                     <h3 className="text-[16px] font-bold leading-snug">{s.title ?? s.name}</h3>
                     <div className="mb-3 mt-1 flex flex-wrap items-center gap-x-3 text-[12px] text-ink2">
                       {src && src.medium !== 'talk' && <VocabTag e={mediumOf(m.d.vocab, src.medium)} />}
-                      <span>{[s.name, s.who].filter(Boolean).join('　')}</span>
+                      <span>{[s.name, s.who].filter(Boolean).join(L.fmt.gap)}</span>
                     </div>
                     {s.sum && <p className="mb-3 text-[14px] leading-[1.85]">{s.sum}</p>}
                     {its.length > 0 && (
@@ -123,7 +124,7 @@ export function SourcesView() {
                           <button
                             key={r.p.id}
                             type="button"
-                            title={`${r.area.name}: このセッションの知見 ${m.insightsAt(src!.id, r.p.id).length} 件`}
+                            title={L.sources.cellTitle(r.area.name, m.insightsAt(src!.id, r.p.id).length)}
                             onClick={(e) => { e.stopPropagation(); select({ k: 'cell', src: src!.id, p: r.p.id }); }}
                             className="inline-flex h-7 items-center gap-1.5 rounded-[10px] border border-hair bg-page pl-1 pr-3 text-[12px] hover:border-axis"
                           >
@@ -142,8 +143,8 @@ export function SourcesView() {
       ))}
       {slides.length > 0 && (
         <section className="mx-auto mb-9 max-w-[1100px]">
-          <h3 className="mb-1 text-[16px] font-bold tracking-wide text-ink2">資料だけのセッション</h3>
-          <p className="mb-4 text-[14px] text-ink2">聴いていないセッション。公開された資料へのリンクと要点</p>
+          <h3 className="mb-1 text-[16px] font-bold tracking-wide text-ink2">{L.sourceGroup.slides}</h3>
+          <p className="mb-4 text-[14px] text-ink2">{L.sources.slidesNote}</p>
           <div className="grid gap-2">
             {slides.map((s) => {
               const src = m.sourceOfSession(s.id);
@@ -157,9 +158,9 @@ export function SourcesView() {
                   onClick={() => pick(s.id)}
                   className={cx('grid scroll-mt-3 grid-cols-[96px_1fr_auto] items-center gap-x-4 rounded-xl border bg-surface px-4 py-3 text-left transition-colors', active ? 'border-ink' : 'border-hair hover:border-axis')}
                 >
-                  <span className="text-[12px] tabular-nums text-ink2">{s.day} 日目　{s.time}</span>
+                  <span className="text-[12px] tabular-nums text-ink2">{L.fmt.dayTime(s.day, s.time)}</span>
                   <span className="min-w-0"><span className="flex min-w-0 items-center gap-2 text-[14px] font-semibold"><span className="truncate">{s.name}</span>{src && src.medium !== 'talk' && <VocabTag e={mediumOf(m.d.vocab, src.medium)} className="text-[12px] font-normal text-ink2" />}</span>{s.title && <span className="block truncate text-[12px] text-ink2">{s.title}</span>}</span>
-                  <span className="whitespace-nowrap text-[12px] tabular-nums text-ink2">{n > 0 ? `知見 ${n}` : s.slides?.length ? '資料あり' : ''}</span>
+                  <span className="whitespace-nowrap text-[12px] tabular-nums text-ink2">{n > 0 ? L.count.insights(n) : s.slides?.length ? L.sources.hasSlides : ''}</span>
                 </button>
               );
             })}
@@ -182,14 +183,14 @@ type Group = { id: string; name: string; kindLabel: string; month: string; sessi
 function groupSources(m: Model, p: Payload): Group[] {
   const sessionOf = (s: Session) => m.sourceOfSession(s.id);
   const out: Group[] = p.collections.map((b) => ({
-    id: b.id, name: b.name, kindLabel: [b.kindLabel, b.dates?.length ? (b.dates.length > 1 ? `${b.dates[0]}〜${b.dates.at(-1)!.slice(5)}` : b.dates[0]) : ''].filter(Boolean).join('・'), month: b.dates?.[0]?.slice(0, 7) ?? '',
+    id: b.id, name: b.name, kindLabel: [b.kindLabel, b.dates?.length ? (b.dates.length > 1 ? L.fmt.range(b.dates[0], b.dates.at(-1)!.slice(5)) : b.dates[0]) : ''].filter(Boolean).join(L.fmt.sep), month: b.dates?.[0]?.slice(0, 7) ?? '',
     sessions: m.d.sessions.filter((s) => sessionOf(s)?.collection === b.id),
     others: m.sources.filter((x) => x.collection === b.id && !x.session),
   }));
   const loose = m.sources.filter((x) => (!x.collection || !p.collections.some((b) => b.id === x.collection)) && !x.session);
   const months = [...new Set(loose.map((x) => dayOf(x)?.slice(0, 7) ?? ''))];
   for (const mo of months) {
-    out.push({ id: `_loose-${mo}`, name: mo ? 'そのほかのインプット' : '日付のないインプット', kindLabel: '記事・動画・文書・メモ', month: mo, sessions: [], others: loose.filter((x) => (dayOf(x)?.slice(0, 7) ?? '') === mo) });
+    out.push({ id: `_loose-${mo}`, name: mo ? L.sources.loose : L.sources.undated, kindLabel: L.sources.looseKind, month: mo, sessions: [], others: loose.filter((x) => (dayOf(x)?.slice(0, 7) ?? '') === mo) });
   }
   // 月の新しい順。日付のないものは最後。同じ月では、まとまりを先に置く
   return out.filter((g) => g.sessions.length || g.others.length)
@@ -205,7 +206,7 @@ function SourceRows({ list }: { list: Source[] }) {
     <>
       {order.filter((g) => list.some((x) => m.groupOf(x) === g)).map((g) => (
         <section key={g} className="mb-9">
-          <h3 className="mb-3 text-[16px] font-bold tracking-wide text-ink2">{SOURCE_GROUP[g]}</h3>
+          <h3 className="mb-3 text-[16px] font-bold tracking-wide text-ink2">{L.sourceGroup[g]}</h3>
           <div className="grid gap-2">
             {list.filter((x) => m.groupOf(x) === g).map((x) => {
               const n = m.insightsFrom(x.id).length;
@@ -226,7 +227,7 @@ function SourceRows({ list }: { list: Source[] }) {
                       {x.title && x.label !== x.title && <span className="truncate">{x.label}</span>}
                     </span>
                   </span>
-                  <span className="whitespace-nowrap text-[12px] tabular-nums text-ink2">{n > 0 ? `知見 ${n}` : ''}</span>
+                  <span className="whitespace-nowrap text-[12px] tabular-nums text-ink2">{n > 0 ? L.count.insights(n) : ''}</span>
                 </button>
               );
             })}
