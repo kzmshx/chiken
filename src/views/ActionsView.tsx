@@ -157,7 +157,7 @@ export function ActionBoardView() {
             </section>
           );
         })}
-        {loose.length > 0 && <section><NoProblemHead list={loose} /><div className="mt-3 grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(296px, 1fr))' }}>{loose.map((a) => <ActionRow key={a.id} a={a} />)}</div></section>}
+        {loose.length > 0 && <section><NoProblemHead list={loose} /><div className="mt-3" style={{ columnWidth: 320, columnGap: 24 }}><div className="mb-6 grid break-inside-avoid gap-3 pl-9">{loose.map((a) => <ActionRow key={a.id} a={a} />)}</div></div></section>}
       </div>
     </div>
   );
