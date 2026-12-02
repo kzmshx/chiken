@@ -31,7 +31,7 @@ export function ActionMapView() {
   const edges: GraphEdge[] = m.d.actionLinks
     .filter((l) => keep(m.actionById.get(l.from)) && keep(m.actionById.get(l.to)))
     .map((l) => {
-      const cross = m.actionById.get(l.from)!.problem !== m.actionById.get(l.to)!.problem;
+      const cross = m.problemOf(m.actionById.get(l.from)!) !== m.problemOf(m.actionById.get(l.to)!);
       return { from: l.from, to: l.to, kind: l.kind, title: L.graph.actionEdge(l.from, l.to, L.actionLinkKind[l.kind], cross, l.reason) };
     });
   const areaCi = new Map(m.d.areas.map((a, i) => [a.id, i]));
@@ -59,7 +59,8 @@ export function ActionMapView() {
   const renderCard = (id: string, style: CSSProperties) => {
     const a = m.actionById.get(id);
     if (!a) return null;
-    const r = m.problems.get(a.problem)!;
+    const pid = m.problemOf(a);
+    const r = pid ? m.problems.get(pid) : undefined;
     const shown = keep(a);
     const active = sel.k === 'action' && sel.id === id;
     const dim = !shown || (!!focus && !chain.has(id));
@@ -85,7 +86,7 @@ export function ActionMapView() {
           <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
           {a.origin === 'ai' && <AiMark />}
           {a.doc && <span title={L.doc.yes} aria-label={L.doc.yes} className="text-ink2"><FileText size={14} strokeWidth={2} /></span>}
-          {!grouped.actions && <span className="ml-auto" title={`${r.p.id} ${r.p.name}`}><CodePill code={r.p.id} ci={r.ci} /></span>}
+          {!grouped.actions && r && <span className="ml-auto" title={`${r.p.id} ${r.p.name}`}><CodePill code={r.p.id} ci={r.ci} /></span>}
         </span>
         <span className="line-clamp-3 text-[14px] leading-[1.5] [word-break:auto-phrase]" title={a.name}>{a.name}</span>
       </button>

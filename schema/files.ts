@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from './vocab';
 import { ja } from './i18n/ja';
 import { en } from './i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Group, Icon, InsightKind, Lang, LinkKind, Medium, NoteType, Origin, ProblemStatus, Taken } from './model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, GoalKind, GoalStatus, Group, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, Sp, Taken } from './model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -39,10 +39,12 @@ export const Export = z.object({
 });
 
 const sectionsOf = <K extends keyof typeof SECTION_KEYS>(kind: K) => z.object(Object.fromEntries(SECTION_KEYS[kind].map((k) => [k, z.string().optional().meta({ description: `既定は「${(ja.sections[kind] as Record<string, string>)[k]}」（lang: en では「${(en.sections[kind] as Record<string, string>)[k]}」）` })])));
+const GoalSectionsFile = sectionsOf('goal');
 const ProblemSectionsFile = sectionsOf('problem');
+const ApproachSectionsFile = sectionsOf('approach');
 const ActionSectionsFile = sectionsOf('action');
-const SectionsFile = z.object({ problem: ProblemSectionsFile.optional(), action: ActionSectionsFile.optional() })
-  .meta({ description: '本文の見出しの言葉（ADR-0013・ADR-0027）。problem は now・concern・own・why、action は verify・until・why・steps（手順。あると本文全体を詳細として出す）' });
+const SectionsFile = z.object({ goal: GoalSectionsFile.optional(), problem: ProblemSectionsFile.optional(), approach: ApproachSectionsFile.optional(), action: ActionSectionsFile.optional() })
+  .meta({ description: '本文の見出しの言葉（ADR-0013・ADR-0027・ADR-0029）。goal は state・unknown、problem は now・concern・own・why、approach は why、action は verify・until・why・steps（手順。あると本文全体を詳細として出す）' });
 const VocabEntryFile = z.object({ id: z.string(), label: z.string(), icon: Icon.optional(), base: z.string().optional() });
 const VocabFile = z.object({ medium: z.array(VocabEntryFile).optional(), collection: z.array(VocabEntryFile).optional() }).meta({ description: '媒体とまとまりの種類に足す値（ADR-0016）' });
 
@@ -56,6 +58,7 @@ export const ConfigFile = z.object({
   rules: z.record(z.string(), Rules).optional(),
   vocab: VocabFile.optional(),
   sections: SectionsFile.optional(),
+  milestones: z.array(Milestone).optional().meta({ description: 'アクションが入る期間（ADR-0029）。id と start・end（YYYY-MM-DD）' }),
   exports: z.array(Export),
 }).meta({ title: 'chiken.yaml' });
 
@@ -65,12 +68,24 @@ export const AreasFile = z.object({ contexts: z.array(ContextEntry).optional(), 
 
 const link = <K extends z.ZodType>(kind: K) => z.array(z.object({ id: z.string(), kind, reason: z.string() })).optional();
 
+export const GoalFile = z.object({
+  id: z.string(), kind: GoalKind, origin: Origin, status: GoalStatus.optional(), budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ hint: 'milestone:SP, comma-separated, e.g. 2027Q1:12' }), groups, updated: z.string().optional(),
+}).meta({ title: 'Goal のノートの frontmatter' });
+
 export const ProblemFile = z.object({
-  id: z.string(), area: z.string(), origin: Origin, status: ProblemStatus.optional(), before: link(LinkKind), groups, found: z.string().optional(), updated: z.string().optional(),
+  id: z.string(), area: z.string(), origin: Origin, status: ProblemStatus.optional(), goals: z.array(z.object({ id: z.string(), reason: z.string() })).optional().meta({ description: '束ねる Goal と、それがその Goal の障壁である理由。最初が主の Goal' }),
+  before: link(LinkKind), groups, found: z.string().optional(), updated: z.string().optional(),
 }).meta({ title: '課題のノートの frontmatter' });
 
+export const ApproachFile = z.object({
+  id: z.string(), origin: Origin, problem: z.string(), also: strs, needs: link(ActionLinkKind), basis: strs, groups, updated: z.string().optional(),
+}).meta({ title: 'アプローチのノートの frontmatter' });
+
+// 主の親は problem・approach・goal のどれか 1 つ（ADR-0029）
 export const ActionFile = z.object({
-  id: z.string(), kind: ActionKind, origin: Origin, status: ActionStatus.optional(), problem: z.string(), also: strs, needs: link(ActionLinkKind), basis: strs, groups, updated: z.string().optional(),
+  id: z.string(), kind: ActionKind, origin: Origin, status: ActionStatus.optional(),
+  problem: z.string().optional(), approach: z.string().optional(), goal: z.string().optional(), also: strs, needs: link(ActionLinkKind), basis: strs,
+  sp: Sp.optional(), hours: Hours.optional(), milestone: MilestoneId.optional(), groups, updated: z.string().optional(),
 }).meta({ title: 'アクションのノートの frontmatter' });
 
 export const CollectionFile = z.object({
@@ -95,8 +110,8 @@ export const SourceFile = z.object({
 // 点検が使う項目名の一覧
 const keysOf = (o: z.ZodObject) => Object.keys(o.shape);
 export const KEYS = {
-  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), problemSections: keysOf(ProblemSectionsFile), actionSections: keysOf(ActionSectionsFile), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
-  problem: keysOf(ProblemFile), action: keysOf(ActionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
+  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), goalSections: keysOf(GoalSectionsFile), problemSections: keysOf(ProblemSectionsFile), approachSections: keysOf(ApproachSectionsFile), actionSections: keysOf(ActionSectionsFile), milestone: keysOf(Milestone), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
+  goal: keysOf(GoalFile), problem: keysOf(ProblemFile), approach: keysOf(ApproachFile), action: keysOf(ActionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
 };
 
 export type Config = z.infer<typeof ConfigFile>;
@@ -106,11 +121,13 @@ export type Rules = z.infer<typeof Rules>;
 // ---- set で変える項目 ----
 // 種類ごとに、set で変えられる項目。文章は本文で直し、つながりは link と tag で、ID は rename・mv で変える。
 // 値の決まりは、上のファイルの定義をそのまま使う
-const SHAPES = { problem: ProblemFile.shape, action: ActionFile.shape, source: SourceFile.shape, insight: InsightEntry.shape };
+const SHAPES = { goal: GoalFile.shape, problem: ProblemFile.shape, approach: ApproachFile.shape, action: ActionFile.shape, source: SourceFile.shape, insight: InsightEntry.shape };
 export type SetKind = keyof typeof SHAPES;
 export const SETTABLE = {
+  goal: ['kind', 'origin', 'status', 'budget', 'groups'],
   problem: ['area', 'origin', 'status', 'groups', 'found'],
-  action: ['kind', 'origin', 'status', 'problem', 'also', 'basis', 'groups'],
+  approach: ['origin', 'problem', 'also', 'basis', 'groups'],
+  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'basis', 'sp', 'hours', 'milestone', 'groups'],
   source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take'],
   insight: ['kind', 'author', 'text', 'who', 'verify', 'groups'],
 } as const satisfies { [K in SetKind]: readonly (keyof (typeof SHAPES)[K])[] };
@@ -128,8 +145,22 @@ export const settable = (k: SetKind, f: string) => (SETTABLE[k] as readonly stri
 export const isList = (k: SetKind, f: string) => def(fieldOf(k, f)).type === 'array';
 export const listFields = (k: SetKind) => SETTABLE[k].filter((f) => isList(k, f));
 
+// CLI の文字の値を、ファイルに書く値にする。数の項目（sp・hours）は数に、鍵と値の項目（budget）は「鍵:数」のカンマ区切りから組む。
+// 読めない値はそのまま返し、fieldError に知らせてもらう
+export type FieldValue = string | string[] | number | Record<string, number> | undefined;
+export function fieldValue(k: SetKind, f: string, value: string | string[] | undefined): FieldValue {
+  if (value === undefined || value === '' || Array.isArray(value)) return value;
+  const t = def(fieldOf(k, f)).type;
+  if ((t === 'number' || t === 'union') && /^\d+(\.\d+)?$/.test(value.trim())) return Number(value.trim());
+  if (t === 'record') {
+    const pairs = value.split(',').map((x) => x.trim()).filter(Boolean).map((x) => /^([^:\s]+)\s*:\s*(\d+(?:\.\d+)?)$/.exec(x));
+    return pairs.every(Boolean) ? Object.fromEntries(pairs.map((m) => [m![1], Number(m![2])])) : value;
+  }
+  return value;
+}
+
 // 値がファイルの定義に合うか。合わなければ、直し方の分かる文を返す。空の値（外す）は確かめない
-export function fieldError(k: SetKind, f: string, value: string | string[] | undefined): string | undefined {
+export function fieldError(k: SetKind, f: string, value: FieldValue): string | undefined {
   if (value === undefined || value === '' || (Array.isArray(value) && !value.length)) return undefined;
   const s = fieldOf(k, f);
   if (s.safeParse(value).success) return undefined;
@@ -137,7 +168,8 @@ export function fieldError(k: SetKind, f: string, value: string | string[] | und
   const d = def(one);
   if (d.type === 'enum') return `${f} must be one of: ${Object.keys(d.entries!).join(', ')}`;
   const hint = metaOf(rawOf(k, f)).hint ?? metaOf(one).hint;
-  return `${f} has a wrong value: ${Array.isArray(value) ? value.join(',') : value}${hint ? ` (${hint})` : ''}`;
+  const shown = Array.isArray(value) ? value.join(',') : typeof value === 'object' ? Object.entries(value).map(([a, b]) => `${a}:${b}`).join(',') : String(value);
+  return `${f} has a wrong value: ${shown}${hint ? ` (${hint})` : ''}`;
 }
 
 // ヘルプに出す項目の一覧。決まった値のある項目は値を、名前の分かりにくい項目は英語の hint を添える

@@ -5,7 +5,7 @@
 // hint は CLI と点検の誤りの文に添える英語の形の説明（形の決まった値に付ける）
 
 import { z } from 'zod';
-import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, ICONS, INSIGHT_KIND, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './vocab';
+import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './vocab';
 import { LANGS } from './i18n';
 import { ja } from './i18n/ja';
 
@@ -17,6 +17,11 @@ export const ContextId = z.string().regex(/^[a-z][a-z0-9]*$/).meta({ description
 export const AreaId = z.string().regex(/^[a-z]+$/).meta({ description: '英小文字だけ', hint: 'lowercase letters only' });
 export const ProblemId = z.string().regex(/^P[0-9]{2,}$/).meta({ description: 'P と 2 桁以上の数', hint: 'P and 2 or more digits, e.g. P03' });
 export const ActionId = z.string().regex(/^A[0-9]{3,}$/).meta({ description: 'A と 3 桁以上の数', hint: 'A and 3 or more digits, e.g. A012' });
+export const GoalId = z.string().regex(/^G[0-9]{2,}$/).meta({ description: 'G と 2 桁以上の数', hint: 'G and 2 or more digits, e.g. G01' });
+// アクションの A と 3 桁の数とは、形で分かれる
+export const ApproachId = z.string().regex(/^AP[0-9]{2,}$/).meta({ description: 'AP と 2 桁以上の数', hint: 'AP and 2 or more digits, e.g. AP01' });
+// マイルストーン（四半期など）の ID。chiken.yaml の milestones に並べる
+export const MilestoneId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/).meta({ description: '英数字とハイフン（2027Q1 など）', hint: 'letters, digits and hyphens, e.g. 2027Q1' });
 // セッションの ID はインプットの ID と同じ（まとまり/短い名前）
 export const SessionId = z.string().regex(/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)*$/).meta({ hint: '<collection>/<short name> in lowercase letters, digits and hyphens' });
 export const SourceId = z.string();
@@ -36,6 +41,12 @@ export const ActionLinkKind = z.enum(ACTION_LINK_KIND).meta({ description: '前�
 // 媒体とまとまりの種類は、核の値（chiken が持つ）に、chiken.yaml の vocab で値を足せる（ADR-0016）
 export const ActionStatus = z.enum(ACTION_STATUS).meta({ description: described(ja.actionStatus) });
 export const ProblemStatus = z.enum(PROBLEM_STATUS).meta({ description: described(ja.problemStatus) });
+export const GoalStatus = z.enum(GOAL_STATUS).meta({ description: described(ja.goalStatus) });
+export const GoalKind = z.enum(GOAL_KIND).meta({ description: '改善（improve、今との差を埋める）か維持（keep、今のよい状態を保つ）か' });
+// 見積もり（ADR-0029）。1 SP は約 4 時間、2 SP は約 8 時間、3 SP は約 16 時間
+export const Sp = z.union([z.literal(1), z.literal(2), z.literal(3)]).meta({ description: '1・2・3（約 4・8・16 時間）', hint: '1, 2 or 3 (about 4, 8 or 16 hours)' });
+export const Hours = z.number().min(0).meta({ description: '0 以上の数', hint: 'a number of hours, 0 or more' });
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((x) => !Number.isNaN(Date.parse(x))).meta({ hint: 'YYYY-MM-DD' });
 export const CoreMedium = z.enum(MEDIUM).meta({ description: described(ja.medium) });
 export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核の媒体（${Object.entries(ja.medium).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値`, hint: 'lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml' });
 export const Taken = z.enum(TAKEN).meta({ description: described(ja.taken) });
@@ -66,6 +77,24 @@ export const Area = z.object({
   context: ContextId.optional().meta({ title: 'コンテキスト', ref: 'Context' }),
 }).meta({ title: '領域', description: '課題の分類。アーキテクチャと API、データベースなど' });
 
+export const Milestone = z.object({
+  id: MilestoneId,
+  start: Day.meta({ title: '始まり' }),
+  end: Day.meta({ title: '終わり' }),
+}).meta({ title: 'マイルストーン', description: 'アクションが入る期間（四半期など）。chiken.yaml の milestones に並べる' });
+
+export const Goal = z.object({
+  id: GoalId,
+  kind: GoalKind.meta({ title: '種類' }),
+  origin: Origin.meta({ title: '出どころ' }),
+  status: GoalStatus.meta({ title: '状態', description: '書かなければ候補（idea）' }),
+  name: z.string().meta({ title: '名前' }),
+  state: z.string().optional().meta({ title: '目指す姿' }),
+  unknown: z.string().optional().meta({ title: 'まだ分からないこと' }),
+  budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: '工数', description: 'マイルストーンごとの SP。そのマイルストーンのアクションの SP の和と比べる', ref: 'Milestone' }),
+  groups,
+}).meta({ title: 'Goal', description: '着手を決めるときに、いくつかの課題を束ねて置く次の姿。究極の理想ではない（ADR-0029）' });
+
 export const Problem = z.object({
   id: ProblemId,
   area: AreaId.meta({ title: '領域', ref: 'Area' }),
@@ -86,6 +115,13 @@ export const ProblemLink = z.object({
   kind: LinkKind.meta({ title: '種類' }),
   reason: z.string().meta({ title: '理由' }),
 }).meta({ title: '課題のつながり', description: '課題どうしの前後の関係。AI が推論したつながりも、採ったものとして扱う' });
+
+export const GoalLink = z.object({
+  goal: GoalId.meta({ title: 'Goal', ref: 'Goal' }),
+  problem: ProblemId.meta({ title: '課題', ref: 'Problem' }),
+  reason: z.string().meta({ title: '理由', description: 'なぜその課題がこの Goal の障壁なのか' }),
+  main: z.boolean().meta({ title: '主か', description: '課題の goals の最初が主の Goal。ほかは「あわせて」' }),
+}).meta({ title: 'Goal のつながり', description: '課題を Goal に束ねる。課題の側の goals に理由つきで書く' });
 
 export const Slide = z.object({
   label: z.string().meta({ title: '題' }),
@@ -140,6 +176,24 @@ export const Insight = z.object({
   groups,
 }).meta({ title: '知見', description: 'インプットから受け取ったもの。事実・事例・数字（fact）と、自分の受け止め（impression、所感）がある' });
 
+export const Approach = z.object({
+  id: ApproachId,
+  origin: Origin.meta({ title: '出どころ' }),
+  name: z.string().meta({ title: '名前' }),
+  why: z.string().optional().meta({ title: '効きそうな理由' }),
+  problem: ProblemId.meta({ title: '主な課題', ref: 'Problem' }),
+  also: z.array(ProblemId).optional().meta({ title: 'あわせて進む課題', ref: 'Problem' }),
+  basis: z.array(InsightId).optional().meta({ title: '根拠の知見', ref: 'Insight' }),
+  groups,
+}).meta({ title: 'アプローチ', description: '課題を前に進めるはずのやり方。仮説として持ち、下のアクションの結果で確かめる。2 つ以上のアクションが同じ仮説を共有するときに置く。状態と SP は下のアクションから決める（ADR-0029）' });
+
+export const ApproachLink = z.object({
+  from: ApproachId.meta({ title: '前のアプローチ', ref: 'Approach' }),
+  to: ApproachId.meta({ title: '後のアプローチ', ref: 'Approach' }),
+  kind: ActionLinkKind.meta({ title: '種類' }),
+  reason: z.string().meta({ title: '理由' }),
+}).meta({ title: 'アプローチのつながり', description: 'アクションのつながりと同じ形。やり方の分岐は「どちらか」（alt）で表す' });
+
 export const Action = z.object({
   id: ActionId,
   kind: ActionKind.meta({ title: '種類' }),
@@ -147,14 +201,19 @@ export const Action = z.object({
   status: ActionStatus.meta({ title: '状態', description: '書かなければ候補（idea）' }),
   name: z.string().meta({ title: '名前' }),
   why: z.string().optional().meta({ title: '効きそうな理由' }),
-  problem: ProblemId.meta({ title: '主な課題', ref: 'Problem' }),
+  problem: ProblemId.optional().meta({ title: '主な課題', description: '主の親。課題・アプローチ・Goal（維持のものだけ）のどれか 1 つ', ref: 'Problem' }),
+  approach: ApproachId.optional().meta({ title: 'アプローチ', description: '主の親', ref: 'Approach' }),
+  goal: GoalId.optional().meta({ title: 'Goal', description: '主の親。維持の Goal だけ', ref: 'Goal' }),
   also: z.array(ProblemId).optional().meta({ title: 'あわせて進む課題', ref: 'Problem' }),
   basis: z.array(InsightId).optional().meta({ title: '根拠の知見', ref: 'Insight' }),
+  sp: Sp.optional().meta({ title: '見積もり（SP）' }),
+  hours: Hours.optional().meta({ title: '使った時間' }),
+  milestone: MilestoneId.optional().meta({ title: 'マイルストーン', ref: 'Milestone' }),
   verify: z.string().optional().meta({ title: '確かめること' }),
   until: z.string().optional().meta({ title: '終わりの条件' }),
   groups,
   doc: z.string().optional().meta({ title: '詳細' }),
-}).meta({ title: 'アクション', description: '課題に対して次にやること。調べる・試す・変える' });
+}).meta({ title: 'アクション', description: '着手可能な単位（PBI）。課題に対して次にやること。調べる・試す・変える' });
 
 export const ActionLink = z.object({
   from: ActionId.meta({ title: '前のアクション', ref: 'Action' }),
@@ -193,8 +252,13 @@ export const MapData = z.object({
   priorityNote: PriorityNote.optional().meta({ description: 'どこから手を付けるか（AI の提案）' }),
   contexts: z.array(Context),
   areas: z.array(Area),
+  milestones: z.array(Milestone),
+  goals: z.array(Goal),
+  goalLinks: z.array(GoalLink),
   problems: z.array(Problem),
   problemLinks: z.array(ProblemLink),
+  approaches: z.array(Approach),
+  approachLinks: z.array(ApproachLink),
   sessions: z.array(Session),
   sources: z.array(Source),
   insights: z.array(Insight),
@@ -205,4 +269,4 @@ export const MapData = z.object({
 }).meta({ title: '地図', description: 'すべてをまとめる' });
 
 // 図と表に出すもの（この順に並べる）
-export const ENTITIES = { Context, Area, Problem, ProblemLink, Session, Slide, Source, Insight, Action, ActionLink, SourceLink, VocabEntry } as const;
+export const ENTITIES = { Context, Area, Milestone, Goal, GoalLink, Problem, ProblemLink, Approach, ApproachLink, Session, Slide, Source, Insight, Action, ActionLink, SourceLink, VocabEntry } as const;

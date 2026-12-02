@@ -59,7 +59,8 @@ test('受け取り方のないインプットと、知らないオプション�
 test('アクションと課題の状態を変え、試した結果をメモの記録に残せる', async (t) => {
   const { cli, json } = inproc(fixture(t));
   assert.ok((await cli('action', 'set', 'A001', 'status', 'done')).ok);
-  assert.ok((await cli('problem', 'set', 'P01', 'status', 'parked')).ok);
+  assert.ok((await cli('problem', 'set', 'P01', 'status', 'resolved')).ok);
+  assert.equal((await cli('problem', 'set', 'P02', 'status', 'parked')).ok, false); // 寝かせている（parked）は形式 4 でなくした
   assert.equal((await cli('action', 'set', 'A001', 'status', 'resolved')).ok, false);
   assert.equal((await cli('source', 'add', 'article', '--id', 'r0', '--title', '結果', '--taken', 'read', '--action', 'A001')).ok, false);
   assert.equal((await cli('source', 'add', 'note', '--id', 'r0', '--title', '結果', '--type', 'record', '--action', 'A999')).ok, false);

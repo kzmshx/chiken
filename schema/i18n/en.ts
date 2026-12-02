@@ -15,7 +15,9 @@ export const en: Catalog = {
   collection: { event: 'Event', series: 'Series', book: 'Book' },
   noteType: { research: 'Research', plan: 'Plan', record: 'Record' },
   actionStatus: { idea: 'Idea', doing: 'In progress', done: 'Done', dropped: 'Dropped' },
-  problemStatus: { open: 'Open', resolved: 'Resolved', parked: 'Parked' },
+  problemStatus: { open: 'Open', resolved: 'Resolved' },
+  goalStatus: { idea: 'Idea', doing: 'In progress', done: 'Achieved', dropped: 'Dropped' },
+  goalKind: { improve: 'Improve', keep: 'Keep' },
   origin: { self: 'Mine', ai: 'AI suggestion' },
   author: { self: 'Me', external: 'Speaker or source', ai: 'AI suggestion' },
   insightKind: { fact: 'Fact', impression: 'Impression' },
@@ -31,6 +33,8 @@ export const en: Catalog = {
   },
 
   sections: {
+    goal: { state: 'Target state', unknown: 'Still unknown' },
+    approach: { why: 'Why it may work' },
     problem: { now: 'Now', concern: 'Concerns', own: 'My view', why: 'Why it is a problem' },
     action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps' },
   },
@@ -190,6 +194,8 @@ export const en: Catalog = {
   },
   action: {
     problem: 'Main problem',
+    approach: 'Approach',
+    goal: 'Goal',
     also: 'Also moves',
     links: 'Links to other actions',
     linkBefore: 'Needed before this',
@@ -289,6 +295,7 @@ export const en: Catalog = {
     byStatus: 'By status',
     byStatusTitle: 'One column each for Idea, In progress, Done and Dropped',
     kind: 'Kind',
+    noProblem: 'Actions with no problem (directly under a keep goal)',
   },
 
   edit: {
@@ -351,6 +358,20 @@ export const en: Catalog = {
     also: 'Also moves',
     links: 'Links to other actions',
     basis: 'Basis insights',
+    goals: 'Goals',
+    goal: 'Main goal',
+    alsoGoals: 'Also bound to',
+    goalKind: 'Kind',
+    status: 'Status',
+    budget: 'Budget',
+    boundProblems: 'Problems',
+    approaches: 'Approaches',
+    approach: 'Approach',
+    approachOf: (id) => `, approach ${id}`,
+    sp: 'Estimate (SP)',
+    hours: 'Hours spent',
+    milestone: 'Milestone',
+    spSum: (sp) => `${sp} SP`,
     howToRead: 'How to read this report',
     howToReadLines: [
       'The insights from the sources taken in (event talks, articles and so on), linked to problems',

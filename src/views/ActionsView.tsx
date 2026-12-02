@@ -23,6 +23,14 @@ function useGroups() {
     return { area, ci, problems, actions: problems.flatMap((x) => x.actions) };
   }).filter((g) => g.problems.length);
 }
+// 課題を持たないアクション（維持の Goal の直下。ADR-0029）。領域の並びの後にまとめて出す
+function useNoProblem() {
+  const { m, keepAction: keep } = useStore();
+  return m.d.actions.filter((a) => !m.problemOf(a) && keep(a));
+}
+function NoProblemHead({ list }: { list: Action[] }) {
+  return <h2 className="flex items-center gap-2 text-[16px] font-bold">{L.actions.noProblem}<Counts list={list} /></h2>;
+}
 
 // 詳細の欄で別のアクションに移ったら、そのアクションが見えるところまで寄せる
 function useReveal() {
@@ -70,12 +78,13 @@ function ProblemHead({ r, list, open }: { r: PRef; list: Action[]; open: boolean
 export function ActionListView() {
   const { folded, toggleFold } = useStore();
   const groups = useGroups();
+  const loose = useNoProblem();
   useReveal();
   return (
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-4">
       <div className="mx-auto grid max-w-[980px] gap-8">
-        <Bar all={groups.flatMap((g) => g.actions)} />
-        {!groups.length && <Empty />}
+        <Bar all={[...groups.flatMap((g) => g.actions), ...loose]} />
+        {!groups.length && !loose.length && <Empty />}
         {groups.map(({ area, ci, problems, actions }) => {
           const open = !folded.has(`a:${area.id}`);
           return (
@@ -99,6 +108,7 @@ export function ActionListView() {
             </section>
           );
         })}
+        {loose.length > 0 && <section><NoProblemHead list={loose} /><ActionTable list={loose} /></section>}
       </div>
     </div>
   );
@@ -109,8 +119,9 @@ export function ActionBoardView() {
   const groups = useGroups();
   const [by, setByRaw] = useState<BoardBy>(readBy);
   const setBy = (v: BoardBy) => { setByRaw(v); try { localStorage.setItem(BY_KEY, v); } catch { /* 保存できなくても表示は切り替える */ } };
+  const loose = useNoProblem();
   useReveal();
-  const all = groups.flatMap((g) => g.actions);
+  const all = [...groups.flatMap((g) => g.actions), ...loose];
   const switcher = (
     <Segmented<BoardBy> label={L.actions.boardBy} value={by} onChange={setBy} options={[
       { v: 'problem', label: L.actions.byProblem, icon: <LayoutGrid {...ICON} />, title: L.actions.byProblemTitle },
@@ -122,7 +133,7 @@ export function ActionBoardView() {
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-4">
       <div className="mx-auto grid max-w-[1440px] gap-8">
         <Bar all={all} extra={switcher} />
-        {!groups.length && <Empty />}
+        {!all.length && <Empty />}
         {groups.map(({ area, ci, problems, actions }) => {
           const open = !folded.has(`a:${area.id}`);
           return (
@@ -146,6 +157,7 @@ export function ActionBoardView() {
             </section>
           );
         })}
+        {loose.length > 0 && <section><NoProblemHead list={loose} /><div className="mt-3" style={{ columnWidth: 320, columnGap: 24 }}><div className="mb-6 grid break-inside-avoid gap-3 pl-9">{loose.map((a) => <ActionRow key={a.id} a={a} />)}</div></div></section>}
       </div>
     </div>
   );

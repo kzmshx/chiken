@@ -15,7 +15,7 @@ test('一覧と中身が読める', async (t) => {
 test('CLI のプロセスは、JSON の封筒を標準出力に、誤りの文を標準エラーに出し、約束どおりの終了コードで終わる', (t) => {
   const { cli, exec } = runner(fixture(t));
   const env = JSON.parse(exec('--json', 'problem', 'ls').out);
-  assert.equal(env.version, 2);
+  assert.equal(env.version, 3);
   assert.equal(env.ok, true);
   assert.ok(Array.isArray(env.data));
   const nf = exec('--json', 'show', 'P99');

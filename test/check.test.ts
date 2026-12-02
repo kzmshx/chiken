@@ -47,7 +47,7 @@ test('本文の見出しの言葉を chiken.yaml の sections で変えられ、
   const act = JSON.parse(await run('--json', 'action', 'add', '--name', '英語のアクション', '--problem', made.id, '--kind', 'try', '--verify', 'v', '--until', 'u', '--why', 'w', '--origin', 'self')).data;
   assert.match(fs.readFileSync(path.join(d, act.file), 'utf8'), /## Verify\n\nv\n\n## Until\n\nu\n\n## Why it may work\n\nw/);
   const shown = JSON.parse(await run('--json', 'show', act.id));
-  assert.equal(shown.version, 2);
+  assert.equal(shown.version, 3);
   assert.equal(shown.data.verify, 'v');
   assert.deepEqual(shown.data.before, []);
 });

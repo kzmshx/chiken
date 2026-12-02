@@ -2,7 +2,7 @@
 // 値の一覧の表示名、本文の見出しの既定、雛形の文、画面とレポートの決まった言葉を持つ。使う人が書いたもの（題・名前・領域・規則・vocab の表示名）は訳さない。
 // 画面の bundle に入るので zod を読まない
 
-import type { ActionKind, ActionLinkKind, ActionStatus, Author, CollectionKind, InsightKind, LinkKind, Medium, NoteType, Origin, ProblemStatus, SectionKey, SourceGroup, SourceLinkKind, Taken } from '../vocab';
+import type { ActionKind, ActionLinkKind, ActionStatus, Author, GoalKind, GoalStatus, CollectionKind, InsightKind, LinkKind, Medium, NoteType, Origin, ProblemStatus, SectionKey, SourceGroup, SourceLinkKind, Taken } from '../vocab';
 
 type Labels<K extends string> = Record<K, string>;
 
@@ -17,7 +17,10 @@ export const ja = {
   collection: { event: 'イベント', series: '連載', book: '本' } satisfies Labels<CollectionKind>,
   noteType: { research: '調べたこと', plan: '構想のメモ', record: '記録' } satisfies Labels<NoteType>,
   actionStatus: { idea: '候補', doing: '進行中', done: '済み', dropped: 'やめた' } satisfies Labels<ActionStatus>,
-  problemStatus: { open: '向き合っている', resolved: '片付いた', parked: '寝かせている' } satisfies Labels<ProblemStatus>,
+  problemStatus: { open: '向き合っている', resolved: '解消した' } satisfies Labels<ProblemStatus>,
+  // Goal の状態はアクションと同じ値で、表示名だけを変える（ADR-0029）
+  goalStatus: { idea: '候補', doing: '進行中', done: '達した', dropped: 'やめた' } satisfies Labels<GoalStatus>,
+  goalKind: { improve: '改善', keep: '維持' } satisfies Labels<GoalKind>,
   origin: { self: '自分が感じている', ai: 'AI の提案' } satisfies Labels<Origin>,
   author: { self: '自分', external: '登壇・資料・記事', ai: 'AI の提案' } satisfies Labels<Author>,
   insightKind: { fact: '事実', impression: '所感' } satisfies Labels<InsightKind>,
@@ -37,6 +40,8 @@ export const ja = {
 
   // ---- 本文の見出しの既定（ADR-0013）。データフォルダの lang で選び、chiken.yaml の sections で変えられる ----
   sections: {
+    goal: { state: '目指す姿', unknown: 'まだ分からないこと' } satisfies Labels<SectionKey<'goal'>>,
+    approach: { why: '効きそうな理由' } satisfies Labels<SectionKey<'approach'>>,
     problem: { now: '今の状態', concern: '気にしていること', own: '自分の見立て', why: 'なぜ課題と見たか' } satisfies Labels<SectionKey<'problem'>>,
     action: { verify: '確かめること', until: '終わりの条件', why: '効きそうな理由', steps: '手順' } satisfies Labels<SectionKey<'action'>>,
   },
@@ -202,6 +207,8 @@ export const ja = {
   },
   action: {
     problem: '主な課題',
+    approach: 'アプローチ',
+    goal: 'Goal',
     also: 'あわせて進む課題',
     links: 'ほかのアクションとのつながり',
     linkBefore: 'この前に要る',
@@ -306,6 +313,7 @@ export const ja = {
     byStatus: '状態ごと',
     byStatusTitle: '候補・進行中・済み・やめた の列に分ける',
     kind: '種類',
+    noProblem: '課題を持たないアクション（維持の Goal の直下）',
   },
 
   // ---- 編集モード ----
@@ -370,6 +378,20 @@ export const ja = {
     also: 'あわせて進む課題',
     links: 'ほかのアクションとのつながり',
     basis: '根拠の知見',
+    goals: 'Goal',
+    goal: '主な Goal',
+    alsoGoals: 'あわせて束ねる Goal',
+    goalKind: '種類',
+    status: '状態',
+    budget: '工数',
+    boundProblems: '束ねる課題',
+    approaches: 'アプローチ',
+    approach: 'アプローチ',
+    approachOf: (id: string) => `、アプローチ ${id}`,
+    sp: '見積もり（SP）',
+    hours: '使った時間',
+    milestone: 'マイルストーン',
+    spSum: (sp: number) => `SP ${sp}`,
     howToRead: 'このレポートの読み方',
     howToReadLines: [
       '受け取ったインプット（イベントの登壇、記事など）の知見を、課題に結び付けたもの',

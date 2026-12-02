@@ -2,6 +2,7 @@
 
 import type { Action, ActionLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink } from '../../schema/types';
 import type { SourceGroup } from '../../schema/vocab';
+import { problemOfAction } from '../../schema/tree';
 
 // インプットの並びの区分。イベントのセッションは聴いた・読んだものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
 // 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）。表示名はカタログの sourceGroup
@@ -30,6 +31,7 @@ export interface Model {
   insightsAt: (src: string, pid: string) => Insight[];
   insightsFrom: (src: string) => Insight[];
   actionById: Map<string, Action>;
+  problemOf: (a: Action) => string | undefined; // アクションが向き合う課題（アプローチを通したものも含む。ADR-0029）
   sourceOfSession: (sid: string) => Source | undefined;
   resultsOf: (aid: string) => Source[]; // アクションの結果を記録したメモ（ADR-0015）
   sourceLinksOf: (sid: string) => SourceLink[]; // インプットのつながり（両向き。ADR-0018）
@@ -89,7 +91,8 @@ export function buildModel(d: MapData): Model {
     for (const x of xs) for (const k of keys(x)) (g.get(k) ?? g.set(k, []).get(k)!).push(x);
     return g;
   };
-  const byProblem = group(d.actions, (a) => [a.problem]);
+  const problemOf = (a: Action) => problemOfAction(d.approaches, a);
+  const byProblem = group(d.actions, (a) => { const p = problemOf(a); return p ? [p] : []; });
   const byAlso = group(d.actions, (a) => a.also ?? []);
   const linksOfAction = group(d.actionLinks, (l) => [l.from, l.to]);
   const upsOf = group(dir, (e) => [e.down]);
@@ -126,6 +129,7 @@ export function buildModel(d: MapData): Model {
     insightsAt: (src, pid) => (bySrc.get(src) ?? []).filter((i) => i.problems.includes(pid)),
     insightsFrom: (src) => bySrc.get(src) ?? [],
     actionById: new Map(d.actions.map((a) => [a.id, a])),
+    problemOf,
     sourceOfSession: (sid) => sourceOfSession.get(sid),
     resultsOf: (aid) => results.get(aid) ?? [],
     sourceLinksOf: (sid) => linksOfSource.get(sid) ?? [],

@@ -123,10 +123,10 @@ test('書き換えは、frontmatter のコメントと書き方を残し、変�
   const { root, run } = inproc(fixture(t));
   const pf = path.join(root, 'problems', fs.readdirSync(path.join(root, 'problems')).find((f) => f.startsWith('P01'))!);
   fs.writeFileSync(pf, fs.readFileSync(pf, 'utf8').replace(/^id: P01$/m, 'id: P01 # 最初の課題'));
-  await run('problem', 'set', 'P01', 'status', 'parked');
+  await run('problem', 'set', 'P01', 'status', 'resolved');
   const after = fs.readFileSync(pf, 'utf8');
   assert.match(after, /^id: P01 # 最初の課題$/m);
-  assert.match(after, /^status: parked$/m);
+  assert.match(after, /^status: resolved$/m);
   // 知見を足しても、ほかの知見の 1 行の書き方は変えない
   const tf = path.join(root, TALK1);
   await run('insight', 'add', 'conf/talk1', '--text', '足した知見', '--kind', 'fact', '--author', 'ai');

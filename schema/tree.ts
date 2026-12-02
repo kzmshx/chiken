@@ -1,0 +1,100 @@
+// 段の木（ADR-0029）。Goal → 課題 → アプローチ → アクションを、主の親でたどる 1 本の木として読む。
+// 点検（node/root/check.ts）、レポート（node/export/report.ts）、画面（src/）が同じ答えを出すように、木の読み方はここにだけ置く。
+// SP と使った時間は主の親の木で足し、「あわせて」（also、課題の goals の 2 つ目から）は足さない。
+// 画面の bundle に入るので zod を読まない
+
+import type { Action, Approach, Goal, GoalLink, Milestone, Problem } from './types';
+import type { ActionStatus } from './vocab';
+
+export type Level = 'goal' | 'problem' | 'approach' | 'action';
+// ID の形から段を引く。ID の頭の 1 文字で決めない（アプローチの AP とアクションの A が重なるため）
+export function levelOf(id: string): Level | undefined {
+  if (/^G[0-9]{2,}$/.test(id)) return 'goal';
+  if (/^P[0-9]{2,}$/.test(id)) return 'problem';
+  if (/^AP[0-9]{2,}$/.test(id)) return 'approach';
+  if (/^A[0-9]{3,}$/.test(id)) return 'action';
+  return undefined;
+}
+
+// アクションの主の親。problem・approach・goal のうち書いてあるもの（2 つ以上あれば点検が止める。ここでは approach、problem、goal の順に見る）
+export const parentOfAction = (a: Pick<Action, 'problem' | 'approach' | 'goal'>): string | undefined => a.approach ?? a.problem ?? a.goal;
+// アクションが向き合う課題。直に持つか、アプローチを通して持つ。維持の Goal の直下のアクションは持たない
+export const problemOfAction = (approaches: Pick<Approach, 'id' | 'problem'>[], a: Pick<Action, 'problem' | 'approach'>): string | undefined =>
+  a.problem ?? (a.approach ? approaches.find((x) => x.id === a.approach)?.problem : undefined);
+
+// アプローチの状態は、下のアクションから決める。下がなければ候補。すべてやめた → やめた。どれか進行中 → 進行中。済みがあって残り（候補）がない → 済み
+export function derivedStatus(children: Pick<Action, 'status'>[]): ActionStatus {
+  if (!children.length) return 'idea';
+  if (children.every((a) => a.status === 'dropped')) return 'dropped';
+  if (children.some((a) => a.status === 'doing')) return 'doing';
+  if (children.every((a) => a.status === 'done' || a.status === 'dropped')) return 'done';
+  return 'idea';
+}
+
+// 今日を含むマイルストーン。なければ、まだ始まっていないうちで最も早いもの
+export function currentMilestone(ms: Milestone[], today: string): Milestone | undefined {
+  return ms.find((m) => m.start <= today && today <= m.end) ?? [...ms].filter((m) => m.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];
+}
+
+export interface TreeInput {
+  goals: Goal[];
+  goalLinks: GoalLink[];
+  problems: Problem[];
+  approaches: Approach[];
+  actions: Action[];
+}
+
+export interface Tree {
+  parentOf(id: string): string | undefined;
+  childrenOf(id: string): string[];
+  // 主の親の木で、その下にあるアクション（間接も含む）。アクションならそれ自身
+  actionsUnder(id: string): Action[];
+  problemOf(a: Action): string | undefined;
+  // 木をたどった先の Goal
+  goalOf(id: string): string | undefined;
+  // 主の親の木で足した SP と使った時間。milestone を渡すと、そのマイルストーンのアクションだけを足す
+  spOf(id: string, milestone?: string): number;
+  hoursOf(id: string, milestone?: string): number;
+  approachStatus(id: string): ActionStatus;
+}
+
+export function buildTree(m: TreeInput): Tree {
+  const parent = new Map<string, string>();
+  for (const a of m.actions) { const p = parentOfAction(a); if (p) parent.set(a.id, p); }
+  for (const x of m.approaches) parent.set(x.id, x.problem);
+  for (const l of m.goalLinks) if (l.main) parent.set(l.problem, l.goal);
+  const children = new Map<string, string[]>();
+  for (const [c, p] of parent) (children.get(p) ?? children.set(p, []).get(p)!).push(c);
+  const actionById = new Map(m.actions.map((a) => [a.id, a]));
+  const under = (id: string): Action[] => {
+    const a = actionById.get(id);
+    if (a) return [a];
+    const out: Action[] = [];
+    const seen = new Set<string>();
+    const st = [...(children.get(id) ?? [])];
+    while (st.length) {
+      const x = st.pop()!;
+      if (seen.has(x)) continue;
+      seen.add(x);
+      const y = actionById.get(x);
+      if (y) out.push(y);
+      else st.push(...(children.get(x) ?? []));
+    }
+    return out;
+  };
+  const sum = (id: string, f: (a: Action) => number | undefined, ms?: string) => under(id).filter((a) => !ms || a.milestone === ms).reduce((n, a) => n + (f(a) ?? 0), 0);
+  return {
+    parentOf: (id) => parent.get(id),
+    childrenOf: (id) => children.get(id) ?? [],
+    actionsUnder: under,
+    problemOf: (a) => problemOfAction(m.approaches, a),
+    goalOf: (id) => {
+      let x: string | undefined = id;
+      for (let i = 0; x && i < 5; i++) { if (levelOf(x) === 'goal') return x; x = parent.get(x); }
+      return undefined;
+    },
+    spOf: (id, ms) => sum(id, (a) => a.sp, ms),
+    hoursOf: (id, ms) => sum(id, (a) => a.hours, ms),
+    approachStatus: (id) => derivedStatus((children.get(id) ?? []).map((c) => actionById.get(c)).filter((a): a is Action => !!a)),
+  };
+}

@@ -194,7 +194,8 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     return !!r && origins.has(r.p.origin) && pstatus.has(r.p.status) && (!fromSrc || fromSrc.has(pid));
   }, [m, origins, pstatus, fromSrc]);
 
-  const keepAction = useCallback((a: Action) => kinds.has(a.kind) && astatus.has(a.status) && docs.has(a.doc ? 'yes' : 'no') && visible(a.problem), [kinds, astatus, docs, visible]);
+  // 課題を持たないアクション（維持の Goal の直下。ADR-0029）は、課題の絞り込みでは隠さない
+  const keepAction = useCallback((a: Action) => { const pid = m.problemOf(a); return kinds.has(a.kind) && astatus.has(a.status) && docs.has(a.doc ? 'yes' : 'no') && (pid === undefined || visible(pid)); }, [m, kinds, astatus, docs, visible]);
 
   // 絞り込みで選んだ課題が隠れたら、選択を外す
   useEffect(() => {

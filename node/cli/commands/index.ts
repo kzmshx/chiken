@@ -8,7 +8,7 @@ import { ITEMS } from './items';
 import { LINKS } from './links';
 
 export const CMDS: Record<string, Cmd> = { ...ITEMS, ...LINKS, ...FOLDER };
-export const NOUNS = ['problem', 'action', 'source', 'insight', 'collection', 'area', 'skill'];
+export const NOUNS = ['goal', 'problem', 'approach', 'action', 'source', 'insight', 'collection', 'area', 'skill'];
 export const verbsOf = (n: string) => Object.keys(CMDS).filter((k) => k.startsWith(`${n} `));
 
 // 位置引数から命令を決める。名詞と動詞、種類をまたぐ命令の順に見る

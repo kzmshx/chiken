@@ -49,6 +49,7 @@ flowchart LR
   cli -.->|コードを使う| schema
   devtools -.->|コードを使う| build
   devtools -.->|コードを使う| cli
+  devtools -.->|コードを使う| data
   devtools -.->|コードを使う| lib
   devtools -.->|コードを使う| schema
 ```
@@ -113,7 +114,7 @@ flowchart TB
 ## 今の数字
 
 - 構成要素 18（コンテナ 8、コンポーネント 9）、外部 4
-- 検査したファイル 98、構成要素をまたぐ import 156
+- 検査したファイル 100、構成要素をまたぐ import 160
 - ADR 29（有効 25）
 
 <!-- arch:end -->

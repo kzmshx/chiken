@@ -69,7 +69,7 @@ function main() {
   const out = path.join(ROOT, 'schema', 'json');
   fs.mkdirSync(out, { recursive: true });
   const schemas: Record<string, z.ZodType> = {
-    'map.schema.json': MapData, 'chiken.yaml.schema.json': F.ConfigFile, 'areas.schema.json': F.AreasFile, 'problem.schema.json': F.ProblemFile,
+    'map.schema.json': MapData, 'chiken.yaml.schema.json': F.ConfigFile, 'areas.schema.json': F.AreasFile, 'goal.schema.json': F.GoalFile, 'problem.schema.json': F.ProblemFile, 'approach.schema.json': F.ApproachFile,
     'action.schema.json': F.ActionFile, 'collection.schema.json': F.CollectionFile, 'source.schema.json': F.SourceFile,
   };
   for (const [f, s] of Object.entries(schemas)) fs.writeFileSync(path.join(out, f), `${JSON.stringify(z.toJSONSchema(s, { unrepresentable: 'any' }), null, 2)}\n`);
