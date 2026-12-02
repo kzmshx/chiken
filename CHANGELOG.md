@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.1](https://github.com/kzmshx/chiken/compare/v0.13.0...v0.13.1) (2026-12-02)
+
+
+### Performance
+
+* **photos:** cache shot times in thumbs/shots.json so serve and build stop rereading every photo ([#92](https://github.com/kzmshx/chiken/issues/92)) ([1611b3d](https://github.com/kzmshx/chiken/commit/1611b3d15ad3cb98381bb2bcad8e8079c4269a07))
+
 ## [0.13.0](https://github.com/kzmshx/chiken/compare/v0.12.0...v0.13.0) (2026-12-02)
 
 
