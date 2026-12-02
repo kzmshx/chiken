@@ -1,4 +1,4 @@
-// 課題のレビュー（ADR-0038）: 理由のあるつながりを手がかり、ないものをまだ確かめていない知見と読む。AI の理由の印（by: ai）の付け外し、CLI の旗、配るエクスポートでの扱い、形式 6 からの移し替え。
+// 課題のレビュー（ADR-0038）と課題の状態（ADR-0039）: 理由のあるつながりを手がかり、ないものをまだ確かめていない知見と読む。AI の理由の印（by: ai）の付け外し、CLI の旗、配るエクスポートでの扱い、形式 6 からの移し替え。
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -101,4 +101,18 @@ test('形式 6 から 7 への移し替えは、format を書き換えるだけ'
   assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 7/m);
   assert.deepEqual(snapshot(), before);
   assert.match((await cli('check')).out, /^0 errors/m);
+});
+
+test('課題の状態: アーカイブして戻せ、アーカイブした課題の下の進行中のアクションは点検が知らせる', async (t) => {
+  const { cli, json, run } = inproc(fixture(t));
+  type Row = { id: string; status: string };
+  await run('problem', 'set', 'P01', 'status', 'archived');
+  assert.deepEqual(((await json('problem', 'ls', '--status', 'archived')) as Row[]).map((r) => r.id), ['P01']);
+  // P01 の下で進行中のアクションを作ると、点検が知らせる
+  await run('action', 'set', 'A001', 'status', 'doing');
+  assert.match((await cli('check')).out, /A001 is in progress under P01, which is archived/);
+  // 戻す（状態を消すと向き合っている）
+  await run('problem', 'set', 'P01', 'status', '');
+  assert.equal(((await json('problem', 'ls')) as Row[]).find((r) => r.id === 'P01')?.status, 'open');
+  assert.equal((await cli('problem', 'set', 'P01', 'status', 'parked')).ok, false);
 });

@@ -24,7 +24,7 @@ For each insight, say one of:
 - unlink: it does not support this problem (it is about something else, or it only shares a word). Say why in a few words
 - keep without a reason: it is related but you cannot say why it supports the problem; leave it for the user
 
-Order the clues by how much they support the problem, strongest first. Say whether the problem still looks important in light of the strategy and its goals, and what is missing (no "why it is a problem", no strategy insight, no goal). Do not change anything yet.
+Order the clues by how much they support the problem, strongest first. Say whether the problem still looks important in light of the strategy and its goals, and what is missing (no "why it is a problem", no strategy insight, no goal). If it no longer looks worth following (merged into another problem, or not a problem after all), you may propose archiving it (`chiken problem set <problem> status archived`); the user decides. Do not change anything yet.
 
 ## 3. Write only what the user takes
 
@@ -32,6 +32,7 @@ Write the rows the user takes as commands, one per line, in a file, and check it
 
 - `["tag", "<insight>", "<problem>", "--reason", …, "--by", "ai"]` for each clue
 - `["untag", "<insight>", "<problem>"]` for each insight to unlink
+- `["problem", "set", "<problem>", "status", "archived"]` only if the user takes archiving the problem
 
 If the user rewrites a reason, write their words without `--by ai`. Their reason replaces the mark.
 

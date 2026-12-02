@@ -298,7 +298,8 @@
             "type": "string",
             "enum": [
               "open",
-              "resolved"
+              "resolved",
+              "archived"
             ],
             "description": "書かなければ向き合っている（open）",
             "title": "状態"

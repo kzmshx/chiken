@@ -93,7 +93,7 @@ export function check(v: Root): Finding[] {
     if (a.status === 'doing') {
       const pid = tree.problemOf(a);
       const p = pid ? m.problems.find((x) => x.id === pid) : undefined;
-      if (p?.status === 'resolved') warn('active_under_closed', `${a.id} is in progress under ${p.id}, which is resolved`, a.id);
+      if (p?.status === 'resolved' || p?.status === 'archived') warn('active_under_closed', `${a.id} is in progress under ${p.id}, which is ${p.status}`, a.id);
       const g = G.get(tree.goalOf(a.id) ?? '');
       if (g && (g.status === 'done' || g.status === 'dropped')) warn('active_under_closed', `${a.id} is in progress under ${g.id}, which is ${g.status}`, a.id);
     }

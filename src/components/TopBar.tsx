@@ -5,7 +5,7 @@
 import type React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { CalendarRange, House, Library, List, ListFilter, Map as MapIcon, Network, Play, Sparkles, SquareKanban, X } from 'lucide-react';
-import { pageOf, sceneOf, useStore, viewOf, type DocState, type Mode, type Scene, type View } from '../state';
+import { pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type DocState, type Mode, type Scene, type View } from '../state';
 import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../model/source';
 import { L } from '../model/i18n';
 import { cx, ICON, PageToolbar, Segmented, ToggleChip } from './ui';
@@ -109,7 +109,7 @@ function FilterMenu() {
     window.addEventListener('keydown', key);
     return () => { window.removeEventListener('pointerdown', down); window.removeEventListener('keydown', key); };
   }, [open]);
-  const hidden = (ORIGIN.length - origins.size) + (PROBLEM_STATUS.length - pstatus.size) + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (ACTION_STATUS.length - astatus.size) : 0);
+  const hidden = (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (ACTION_STATUS.length - astatus.size) : 0);
   const visibleActions = m.d.actions;
   return (
     <div ref={ref} className="relative">

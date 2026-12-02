@@ -37,7 +37,7 @@ classDiagram
   }
   class Problem["課題"] {
     出どころ : self / ai
-    状態 : open / resolved
+    状態 : open / resolved / archived
     名前
     今の状態 : 一覧
     気にしていること? : 一覧
@@ -194,7 +194,7 @@ classDiagram
 | Goal | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
 | Goal | 状態 | `idea` / `doing` / `done` / `dropped` | 書かなければ候補（idea） |
 | 課題 | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
-| 課題 | 状態 | `open` / `resolved` | 書かなければ向き合っている（open） |
+| 課題 | 状態 | `open` / `resolved` / `archived` | 書かなければ向き合っている（open） |
 | 課題のつながり | 種類 | `pre` / `ease` / `same` | 前提になる（pre）・進めると楽になる（ease）・似た構造（same） |
 | アプローチ | 出どころ | `self` / `ai` | 自分（self）か AI の提案（ai）か |
 | アプローチのつながり | 種類 | `pre` / `alt` | 前に要る（pre）・どちらか（alt）。alt は向きを持たない |

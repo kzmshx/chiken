@@ -4,8 +4,9 @@ import { useState, type ReactNode } from 'react';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { cx } from '../ui';
 
+export const TITLE = 'mb-3 mt-1 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]';
 export function Title({ children }: { children: ReactNode }) {
-  return <h2 className="mb-3 mt-1 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]">{children}</h2>;
+  return <h2 className={TITLE}>{children}</h2>;
 }
 
 

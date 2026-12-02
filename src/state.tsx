@@ -3,6 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildModel, type Model } from './model/map';
 import { ACTION_STATUS, PROBLEM_STATUS } from './model/source';
+
+// 課題の状態の絞り込みの既定。アーカイブした課題は追わないと決めたものなので、既定では出さない（ADR-0039）
+export const PSTATUS_SHOWN = PROBLEM_STATUS.filter((s) => s !== 'archived');
 import type { Action, ActionKind, Origin, Payload } from '../schema/types';
 import type { Scene } from '../schema/vocab';
 
@@ -149,7 +152,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const [origins, setOrigins] = useState<Set<Origin>>(() => new Set<Origin>(['self', 'ai']));
   const [kinds, setActionKinds] = useState<Set<ActionKind>>(() => new Set<ActionKind>(['study', 'try', 'change']));
   const [docs, setDocs] = useState<Set<DocState>>(() => new Set<DocState>(['yes', 'no']));
-  const [pstatus, setPStatus] = useState<Set<string>>(() => new Set(PROBLEM_STATUS));
+  const [pstatus, setPStatus] = useState<Set<string>>(() => new Set(PSTATUS_SHOWN));
   const [astatus, setAStatus] = useState<Set<string>>(() => new Set(ACTION_STATUS));
   const [grouped, setGroupedRaw] = useState(readGrouped);
   const setGrouped = useCallback((view: keyof Grouped, on: boolean) => {
@@ -212,11 +215,12 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   // 課題を持たないアクション（維持の Goal の直下。ADR-0029）は、課題の絞り込みでは隠さない
   const keepAction = useCallback((a: Action) => { const pid = m.problemOf(a); return kinds.has(a.kind) && astatus.has(a.status) && docs.has(a.doc ? 'yes' : 'no') && (pid === undefined || visible(pid)); }, [m, kinds, astatus, docs, visible]);
 
-  // 絞り込みで選んだ課題が隠れたら、選択を外す
+  // 絞り込みを変えて選んだ課題が隠れたら、選択を外す。データが変わったとき（編集モードで課題をアーカイブしたときなど）は外さず、
+  // 詳細の欄を開いたままにして、その場で戻せるようにする（ADR-0039）
   useEffect(() => {
     const pid = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : null;
     if (pid && !visible(pid)) setSel({ k: 'root' });
-  }, [visible, sel]);
+  }, [origins, pstatus, srcFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const h = hashOf(mode, sel);
@@ -246,7 +250,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     docs, toggleDoc: (d) => setDocs((s) => toggle(s, d)),
     pstatus, togglePStatus: (x) => setPStatus((s) => toggle(s, x)),
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
-    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PROBLEM_STATUS)); setAStatus(new Set(ACTION_STATUS)); },
+    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); },
     grouped, setGrouped, folded, toggleFold, setFolded, psort, setPSort,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
   };
