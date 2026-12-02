@@ -14,7 +14,7 @@ import { readRoot } from '../root/read';
 import { check } from '../root/check';
 import { ChikenError } from '../root/errors';
 import { releaseDir } from './release';
-import { leaked } from './scope';
+import { assertClean } from './scope';
 import { makePayload } from './payload';
 import { preparePhotos } from './photos';
 import { buildApp } from './app';
@@ -24,14 +24,8 @@ import { buildApp } from './app';
 
 async function buildOne(payload: Payload, name: string, outFile: string, forbid: string[], log: (s: string) => void): Promise<string> {
   const html = await buildApp({ payload, title: payload.title });
-  if (forbid.length) {
-    const text = html.replace(/data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]+/g, '');
-    const leak = leaked(forbid, text);
-    if (leak.length) {
-      const where = leak.map((w) => { const i = text.toLowerCase().indexOf(w.toLowerCase()); return `${w}: …${text.slice(Math.max(0, i - 80), i + 40)}…`; });
-      throw new Error(`forbidden words remain in the HTML (${name}):\n${where.join('\n')}`);
-    }
-  }
+  // 埋め込んだ画像（base64）の中は探さない
+  assertClean(forbid, html.replace(/data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]+/g, ''), `the HTML (${name})`);
   fs.writeFileSync(outFile, html);
   log(`${path.basename(outFile)}  ${(html.length / 1024 / 1024).toFixed(1)} MB`);
   return html;
@@ -58,14 +52,8 @@ export async function buildExports(root: string, only?: string, log: (s: string)
     fs.mkdirSync(outDir, { recursive: true });
     // 写真は HTML からの相対パスで読む
     const { payload, map: m, used } = await makePayload(v, e, photoOf, (abs) => path.relative(outDir, abs), log);
-    if (forbid.length) {
-      const probe = JSON.stringify({ ...payload, map: { ...m, sessions: m.sessions.map((s) => ({ ...s, photos: [] })) } });
-      const leak = leaked(forbid, probe);
-      if (leak.length) {
-        const where = leak.map((w) => { const i = w.startsWith('(?i)') ? probe.search(new RegExp(w.slice(4), 'i')) : probe.toLowerCase().indexOf(w.toLowerCase()); return `${w}: …${probe.slice(Math.max(0, i - 60), i + 40)}…`; });
-        throw new Error(`forbidden words remain in the data (${e.name}):\n${where.join('\n')}`);
-      }
-    }
+    // 写真のパスは除いて探す
+    assertClean(forbid, JSON.stringify({ ...payload, map: { ...m, sessions: m.sessions.map((s) => ({ ...s, photos: [] })) } }), `the data (${e.name})`);
     const html = await buildOne(payload, e.name, out, forbid, log);
     const b: Built = { name: e.name, out: path.relative(root, out), bytes: html.length };
     built.push(b);
@@ -76,8 +64,7 @@ export async function buildExports(root: string, only?: string, log: (s: string)
       writeReport(dir, { ...m, flow: undefined, sessions: m.sessions.map(({ photos: _p, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])));
       // data/schema.json は chiken のデータの定義（どのデータフォルダでも同じ文）なので、止める語を探さない
       const text = fs.readdirSync(dir, { recursive: true }).filter((f) => (String(f).endsWith('.md') || String(f).endsWith('.json')) && String(f) !== path.join('data', 'schema.json')).map((f) => fs.readFileSync(path.join(dir, String(f)), 'utf8')).join('\n');
-      const leak = leaked(forbid, text);
-      if (leak.length) throw new Error(`forbidden words remain in the report (${e.name}): ${leak.join(', ')}`);
+      assertClean(forbid, text, `the report (${e.name})`);
       let site = html;
       fs.mkdirSync(path.join(dir, 'assets'), { recursive: true });
       for (const f of used) {
