@@ -4,6 +4,7 @@ import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insigh
 import type { SourceGroup } from '../../schema/vocab';
 import { buildTree, problemOfAction, type Tree } from '../../schema/tree';
 import { indexInsightLinks, type InsightLinks } from '../../schema/insights';
+import { weighProblems, type ProblemWeight } from '../../schema/priority';
 
 // インプットの並びの区分。イベントのセッションは聴いた・読んだものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
 // 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）。表示名はカタログの sourceGroup
@@ -42,8 +43,10 @@ export interface Model {
   ups: (pid: string) => ProblemLink[];
   downs: (pid: string) => ProblemLink[];
   sames: (pid: string) => ProblemLink[];
+  // 後ろに続く課題・前にある課題（間接も含む）。優先を決める材料（weight）と同じたどり方
   below: (pid: string) => Set<string>;
   above: (pid: string) => Set<string>;
+  weight: (pid: string) => ProblemWeight; // 優先を決める材料（ADR-0035）
   actionLinksOf: (aid: string) => ActionLink[];
   // 前に要るアクションをたどった先（間接も含む）。つながりの図で、選んだアクションの経路を強調するのに使う
   actionAbove: (aid: string) => Set<string>;
@@ -115,6 +118,10 @@ export function buildModel(d: MapData): Model {
   const goalLinksTo = group(d.goalLinks, (l) => [l.goal]);
   const approachesOf = group(d.approaches, (x) => [x.problem]);
   const approachLinksOf = group(d.approachLinks, (l) => [l.from, l.to]);
+  const tree = buildTree(d);
+  const weights = weighProblems(d, tree);
+  const none: ProblemWeight = { id: '', downstream: [], upstream: [], strategy: [], goals: [], sp: 0, unsized: 0 };
+  const weight = (pid: string) => weights.get(pid) ?? none;
   const memo = <T,>(f: (k: string) => T) => { const c = new Map<string, T>(); return (k: string) => (c.has(k) ? c.get(k)! : (c.set(k, f(k)), c.get(k)!)); };
   const walk = (start: string, next: (id: string) => string[]) => {
     const seen = new Set<string>();
@@ -151,12 +158,13 @@ export function buildModel(d: MapData): Model {
     ups: (pid) => upsOf.get(pid) ?? [],
     downs: (pid) => downsOf.get(pid) ?? [],
     sames: (pid) => samesOf.get(pid) ?? [],
-    below: memo((pid) => walk(pid, (id) => (downsOf.get(id) ?? []).map((e) => e.down))),
-    above: memo((pid) => walk(pid, (id) => (upsOf.get(id) ?? []).map((e) => e.up))),
+    below: memo((pid) => new Set(weight(pid).downstream)),
+    above: memo((pid) => new Set(weight(pid).upstream)),
+    weight,
     actionLinksOf: (aid) => linksOfAction.get(aid) ?? [],
     actionAbove: memo((aid) => walk(aid, (id) => (preUp.get(id) ?? []).map((e) => e.up))),
     actionBelow: memo((aid) => walk(aid, (id) => (preDown.get(id) ?? []).map((e) => e.down))),
-    tree: buildTree(d),
+    tree,
     goalById: new Map(d.goals.map((g) => [g.id, g])),
     approachById: new Map(d.approaches.map((x) => [x.id, x])),
     goalLinksOf: (pid) => goalLinksOf.get(pid) ?? [],

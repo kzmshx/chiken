@@ -49,7 +49,6 @@ export function check(v: Root): Finding[] {
     if (!areas.has(p.area)) err('missing_ref', `${p.id}: no such area: ${p.area}`, p.id);
   }
   for (const p of m.problems) if (p.found && !v.sourceOf.has(p.found)) err('missing_ref', `${p.id}: found points to a missing source: ${p.found}`, p.id);
-  for (const id of [...(m.priorityNote?.up ?? []), ...(m.priorityNote?.down ?? [])]) if (!P.has(id)) err('missing_ref', `priority.md lists a missing problem: ${id}`);
   for (const l of m.problemLinks) { if (!P.has(l.up)) err('missing_ref', `${l.down}: before lists a missing problem: ${l.up}`, l.down); }
   // 段（ADR-0029）。マイルストーン、Goal、課題から Goal へのつながり、アプローチ
   for (const x of m.milestones) if (x.start > x.end) err('invalid_value', `milestone ${x.id}: start ${x.start} is after end ${x.end}`);

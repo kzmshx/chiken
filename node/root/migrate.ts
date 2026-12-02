@@ -278,6 +278,29 @@ const STEPS: Step[] = [
       return done;
     },
   },
+  {
+    from: 5,
+    to: 6,
+    title: 'drop up and down from priority.md: the screen now works out what comes before and after from the problem links (ADR-0035)',
+    run(tx, root) {
+      const done: string[] = [];
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 6);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      done.push(`${LAYOUT.config}: wrote format: 6`);
+      const prio = path.join(root, LAYOUT.priority);
+      let gone: string[] = [];
+      if (fs.existsSync(prio) && editFm(tx, prio, (fm) => {
+        gone = ['up', 'down'].filter((k) => fm[k] !== undefined).map((k) => `${k}: [${(Array.isArray(fm[k]) ? fm[k] : [fm[k]]).join(', ')}]`);
+        if (!gone.length) return false;
+        delete fm.up;
+        delete fm.down;
+        return true;
+      })) done.push(`${LAYOUT.priority}: dropped ${gone.join(' and ')}`);
+      return done;
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

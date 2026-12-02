@@ -5,7 +5,7 @@
 // hint は CLI と点検の誤りの文に添える英語の形の説明（形の決まった値に付ける）
 
 import { z } from 'zod';
-import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './vocab';
+import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './vocab';
 import { LANGS } from './i18n';
 import { ja } from './i18n/ja';
 
@@ -52,6 +52,7 @@ export const CoreMedium = z.enum(MEDIUM).meta({ description: described(ja.medium
 export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核の媒体（${Object.entries(ja.medium).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値`, hint: 'lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml' });
 export const Taken = z.enum(TAKEN).meta({ description: described(ja.taken) });
 export const NoteType = z.enum(NOTE_TYPE).meta({ description: described(ja.noteType) });
+export const SourceRole = z.enum(SOURCE_ROLE).meta({ description: described(ja.sourceRole) });
 export const CoreCollectionKind = z.enum(COLLECTION).meta({ description: described(ja.collection) });
 export const CollectionKind = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `核のまとまりの種類（${Object.entries(ja.collection).map(([k, v]) => `${v} ${k}`).join('・')}）か、chiken.yaml の vocab で足した値`, hint: 'lowercase letters, digits and hyphens: a core collection kind or one added in vocab.collection of chiken.yaml' });
 // 言葉（ADR-0028）。データフォルダを書く言葉と、画面とレポートの言葉
@@ -155,6 +156,7 @@ export const Source = z.object({
   medium: Medium.optional().meta({ title: '媒体' }),
   taken: Taken.optional().meta({ title: '受け取り方' }),
   noteType: NoteType.optional().meta({ title: 'メモの種別' }),
+  role: SourceRole.optional().meta({ title: '役割', description: '構想（組織の方針など、課題と Goal を選ぶ拠り所）なら strategy。その知見が課題に結ばれていると、課題の「構想への効き」に数える（ADR-0035）' }),
   at: At.optional().meta({ title: '日時', description: 'インプットそのものの日時（登壇なら開始、記事なら公開）' }),
   takenAt: At.optional().meta({ title: '受け取った日', description: '書かなければ日時と同じ' }),
   sum: z.string().optional().meta({ title: '概要' }),
@@ -248,9 +250,8 @@ export const Vocab = z.object({
   collection: z.array(VocabEntry),
 }).meta({ title: '値の一覧', description: '核の値を先に、足した値を書いた順に並べる' });
 
+// どこから手を付けるかの AI の見立て（priority.md）。前後のつながりから読めることは画面がデータから出すので、ここには前後で表せないこと（緊急度など）を書く（ADR-0035）
 export const PriorityNote = z.object({
-  up: z.array(ProblemId),
-  down: z.array(ProblemId),
   text: z.array(z.string()),
 });
 

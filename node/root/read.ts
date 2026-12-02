@@ -348,6 +348,7 @@ export function readRoot(root: string): Root {
     if (isSession) src.session = sid;
     if (b) src.collection = String(b[1].id);
     if (mBase === 'note' && fm.type) src.noteType = String(fm.type) as Source['noteType'];
+    if (fm.role) src.role = String(fm.role) as Source['role'];
     if (fm.taken) src.taken = String(fm.taken) as Source['taken'];
     if (at) src.at = at;
     if (fm.takenAt) src.takenAt = String(fm.takenAt);
@@ -417,7 +418,7 @@ export function readRoot(root: string): Root {
   const map: MapData = {
     title: config.title,
     lead: config.lead,
-    priorityNote: prio ? { up: arr(prio.up) ?? [], down: arr(prio.down) ?? [], text: arr(prio.text) ?? [] } : undefined,
+    priorityNote: prio ? { text: arr(prio.text) ?? [] } : undefined,
     contexts, areas, milestones, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, sourceLinks, vocab,
   };
   return { root, config, collections, map, issues, sourceOf, files };

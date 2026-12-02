@@ -2,7 +2,7 @@
 // 値の一覧の表示名、本文の見出しの既定、雛形の文、画面とレポートの決まった言葉を持つ。使う人が書いたもの（題・名前・領域・規則・vocab の表示名）は訳さない。
 // 画面の bundle に入るので zod を読まない
 
-import type { ActionKind, ActionLinkKind, ActionStatus, Author, GoalKind, GoalStatus, CollectionKind, InsightKind, InsightTo, LinkKind, Medium, NoteType, Origin, ProblemStatus, SectionKey, SourceGroup, SourceLinkKind, Taken } from '../vocab';
+import type { ActionKind, ActionLinkKind, ActionStatus, Author, GoalKind, GoalStatus, CollectionKind, InsightKind, InsightTo, LinkKind, Medium, NoteType, Origin, ProblemStatus, SectionKey, SourceGroup, SourceLinkKind, SourceRole, Taken } from '../vocab';
 
 type Labels<K extends string> = Record<K, string>;
 
@@ -16,6 +16,7 @@ export const ja = {
   taken: { live: 'その場で聴いた', watched: '録画を観た', read: '全文を読んだ', skimmed: '資料や要約だけ' } satisfies Labels<Taken>,
   collection: { event: 'イベント', series: '連載', book: '本' } satisfies Labels<CollectionKind>,
   noteType: { research: '調べたこと', plan: '構想のメモ', record: '記録' } satisfies Labels<NoteType>,
+  sourceRole: { strategy: '構想' } satisfies Labels<SourceRole>,
   actionStatus: { idea: '候補', doing: '進行中', done: '済み', dropped: 'やめた' } satisfies Labels<ActionStatus>,
   problemStatus: { open: '向き合っている', resolved: '解消した' } satisfies Labels<ProblemStatus>,
   // Goal の状態はアクションと同じ値で、表示名だけを変える（ADR-0029）
@@ -285,6 +286,14 @@ export const ja = {
     upLabel: (n: number) => `前にある課題 ${n} 件`,
     downTitle: (n: number) => `この課題の後に続く課題 ${n} 件（間接のものも含む）`,
     downLabel: (n: number) => `後に続く課題 ${n} 件`,
+    strategyTitle: (n: number) => `構想の知見 ${n} 件が結ばれている`,
+    weigh: '優先を決める材料',
+    weighStrategy: '構想の知見',
+    weighDown: '後ろに続く課題',
+    weighUp: '前にある課題',
+    weighSp: '残りの SP',
+    unsized: (n: number) => `見積もっていないもの ${n}`,
+    weighNote: '前後は間接のものも含む。似た構造はたどらない。残りの SP は候補と進行中のアクションの SP の和で、+ は見積もっていないアクションの数',
   },
   action: {
     problem: '主な課題',
@@ -379,6 +388,8 @@ export const ja = {
     looseText: (_n: number) => ' 件。Goal・課題・アプローチ・アクションのどれも支えていない知見で、新しい課題の芽か、結び忘れかもしれない。',
     looseOpen: '知見のページで見る',
     looseNone: 'ない。取り込んだ知見はすべて、何かに結ばれている。',
+    weighTop: '後ろに続く課題が多いもの',
+    weighTopNote: '押すと課題のリストを、後ろに続く課題の多い順に開く',
   },
 
   // ---- 画面: 課題とアクションのページ ----
@@ -389,6 +400,13 @@ export const ja = {
     upsTitle: 'この課題の前にある課題の数（間接のものも含む）',
     downs: '後の課題',
     downsTitle: 'この課題の後に続く課題の数（間接のものも含む）',
+    strategy: '構想',
+    strategyTitle: 'この課題に結ばれた、構想のインプットの知見の数',
+    sp: 'SP',
+    spTitle: 'まだ済んでいないアクションの SP の和。+ は見積もっていないアクションの数',
+    sortBy: (col: string) => `${col}の多い順に並べる（もう一度押すと領域ごとに戻す）`,
+    sorted: (col: string) => `${col}の多い順。領域をまたいで並べている`,
+    unsort: '領域ごとに戻す',
   },
   actions: {
     empty: 'この絞り込みに当てはまるアクションはない。上の絞り込みを戻すと出る。',
@@ -477,6 +495,11 @@ export const ja = {
     hours: '使った時間',
     milestone: 'マイルストーン',
     spSum: (sp: number) => `SP ${sp}`,
+    weigh: '優先を決める材料',
+    weighStrategy: '構想の知見',
+    weighDown: '後ろに続く課題（間接も含む）',
+    weighUp: '前にある課題（間接も含む）',
+    weighSp: (sp: number, unsized: number) => `まだ済んでいないアクションの SP: ${sp}${unsized ? `（見積もっていないもの ${unsized}）` : ''}`,
     howToRead: 'このレポートの読み方',
     howToReadLines: [
       '受け取ったインプット（イベントの登壇、記事など）の知見を、課題に結び付けたもの',

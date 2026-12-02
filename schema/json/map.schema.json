@@ -12,24 +12,6 @@
       "description": "どこから手を付けるか（AI の提案）",
       "type": "object",
       "properties": {
-        "up": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^P[0-9]{2,}$",
-            "description": "P と 2 桁以上の数",
-            "hint": "P and 2 or more digits, e.g. P03"
-          }
-        },
-        "down": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^P[0-9]{2,}$",
-            "description": "P と 2 桁以上の数",
-            "hint": "P and 2 or more digits, e.g. P03"
-          }
-        },
         "text": {
           "type": "array",
           "items": {
@@ -38,8 +20,6 @@
         }
       },
       "required": [
-        "up",
-        "down",
         "text"
       ],
       "additionalProperties": false
@@ -704,6 +684,14 @@
               "record"
             ],
             "description": "調べたこと（research）・構想のメモ（plan）・記録（record）"
+          },
+          "role": {
+            "title": "役割",
+            "description": "構想（組織の方針など、課題と Goal を選ぶ拠り所）なら strategy。その知見が課題に結ばれていると、課題の「構想への効き」に数える（ADR-0035）",
+            "type": "string",
+            "enum": [
+              "strategy"
+            ]
           },
           "at": {
             "title": "日時",

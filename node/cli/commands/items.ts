@@ -6,6 +6,7 @@ import { list, usage, type Args } from '../args';
 import { currentList, ofKind, originOf, relOf, writeCmd, type Cmd, type Kind } from '../command';
 import { buildTree, currentMilestone, ledgerOf, problemOfAction } from '../../../schema/tree';
 import { indexInsightLinks } from '../../../schema/insights';
+import { weighProblems } from '../../../schema/priority';
 
 const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
@@ -111,13 +112,22 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'problem ls': {
-    usage: '[--area <area>] [--status open|resolved] [--goal <goal>]',
-    about: 'List problems',
-    flags: ['area', 'status', 'goal'],
+    usage: '[--area <area>] [--status open|resolved] [--goal <goal>] [--sort strategy|downstream|upstream|sp]',
+    about: 'List problems with what to weigh when choosing which to solve first (ADR-0035): strategy = insights from strategy sources (source set <ID> role strategy) linked to it, downstream / upstream = problems after / before it, followed through indirect links (similar is not followed), SP = SP of the actions under it that are not done or dropped, + the number of those without SP. --sort orders by one of them, largest first',
+    flags: ['area', 'status', 'goal', 'sort'],
     run: (a, c) => {
       const m = c.v().map;
+      const w = weighProblems(m);
+      const sort = a.flag('sort');
+      if (sort && !['strategy', 'downstream', 'upstream', 'sp'].includes(sort)) usage('--sort takes strategy, downstream, upstream or sp');
+      const key = (id: string) => { const x = w.get(id)!; return sort === 'sp' ? x.sp : x[sort as 'strategy' | 'downstream' | 'upstream'].length; };
       const xs = m.problems.filter((p) => (!a.flag('area') || p.area === a.flag('area')) && (!a.flag('status') || p.status === a.flag('status')) && (!a.flag('goal') || m.goalLinks.some((l) => l.problem === p.id && l.goal === a.flag('goal'))));
-      c.out(['# ID  area  status  origin (AI = AI suggestion)  name', ...xs.map((p) => `${p.id}  ${p.area.padEnd(8)} ${p.status.padEnd(8)} ${p.origin === 'ai' ? 'AI  ' : '    '}${p.name}`)].join('\n'), xs.map(({ id, area, origin, status, name }) => ({ id, area, origin, status, name })));
+      if (sort) xs.sort((p, q) => key(q.id) - key(p.id) || p.id.localeCompare(q.id));
+      const rows = xs.map(({ id, area, origin, status, name }) => {
+        const x = w.get(id)!;
+        return { id, area, origin, status, name, strategy: x.strategy.map((l) => l.insight), downstream: x.downstream, upstream: x.upstream, goals: x.goals, sp: x.sp, unsized: x.unsized };
+      });
+      c.out(['# ID  area  status  strategy  downstream  upstream  SP(+unsized)  origin (AI = AI suggestion)  name', ...rows.map((p) => `${p.id}  ${p.area.padEnd(8)} ${p.status.padEnd(8)} ${String(p.strategy.length).padStart(2)}  ${String(p.downstream.length).padStart(2)}  ${String(p.upstream.length).padStart(2)}  ${`${p.sp}${p.unsized ? `+${p.unsized}` : ''}`.padStart(5)}  ${p.origin === 'ai' ? 'AI  ' : '    '}${p.name}`)].join('\n'), rows);
     },
   },
   'problem set': setCmd('problem', ['chiken problem set P03 status resolved', 'chiken problem set P03 groups private']),

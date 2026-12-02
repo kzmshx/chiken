@@ -1,6 +1,7 @@
 // 課題のカード。ボードとマップで同じものを使う。compact はマップの決まった高さの形。
+// 下の段に、知見・アクションの数と、優先を決める材料（構想の知見・前と後の課題。ADR-0035）を出す。
 
-import { ArrowRightFromLine, ArrowRightToLine, Lightbulb, ListChecks } from 'lucide-react';
+import { ArrowRightFromLine, ArrowRightToLine, Compass, Lightbulb, ListChecks } from 'lucide-react';
 import { useStore } from '../state';
 import { type PRef } from '../model/map';
 import { AiMark, CodePill, cx, StatusBadge } from './ui';
@@ -14,6 +15,7 @@ export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim
   const nc = m.actionsOf(r.p.id).length + m.actionsAlso(r.p.id).length;
   const nDown = m.below(r.p.id).size;
   const nUp = m.above(r.p.id).size;
+  const nStrategy = m.weight(r.p.id).strategy.length;
   return (
     <button
       type="button"
@@ -41,6 +43,7 @@ export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
         <span className="inline-flex items-center gap-1" title={L.problem.insightsTitle(nh)}><Lightbulb size={13} strokeWidth={2} />{compact ? nh : L.count.insights(nh)}</span>
         <span className="inline-flex items-center gap-1" title={L.problem.actionsTitle(nc)}><ListChecks size={13} strokeWidth={2} />{compact ? nc : L.count.actions(nc)}</span>
+        {nStrategy > 0 && <span className="inline-flex items-center gap-1 font-semibold text-ink" title={L.problem.strategyTitle(nStrategy)} aria-label={L.problem.strategyTitle(nStrategy)}><Compass size={13} strokeWidth={2} />{nStrategy}</span>}
         {nUp > 0 && <span className="inline-flex items-center gap-1" title={L.problem.upTitle(nUp)} aria-label={L.problem.upLabel(nUp)}><ArrowRightToLine size={13} strokeWidth={2} />{nUp}</span>}
         {nDown > 0 && <span className="inline-flex items-center gap-1" title={L.problem.downTitle(nDown)} aria-label={L.problem.downLabel(nDown)}><ArrowRightFromLine size={13} strokeWidth={2} />{nDown}</span>}
       </span>

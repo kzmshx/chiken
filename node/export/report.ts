@@ -16,6 +16,7 @@ import type { Action, Insight, MapData, Summary } from '../../schema/types';
 import { catalogOf, type Lang } from '../../schema/i18n';
 import { buildTree } from '../../schema/tree';
 import { indexInsightLinks } from '../../schema/insights';
+import { weighProblems } from '../../schema/priority';
 
 
 export function writeReport(out: string, d: MapData, summaries: Summary[], lang?: Lang) {
@@ -33,6 +34,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
   const AP = new Map(d.approaches.map((x) => [x.id, x]));
   const tree = buildTree(d);
   const L = indexInsightLinks(d.insightLinks);
+  const W = weighProblems(d, tree);
   const pref = (id: string) => `${id} ${P.get(id)?.name ?? G.get(id)?.name ?? AP.get(id)?.name ?? ''}`;
   const actionLine = (a: Action, pid?: string) => {
     const main = tree.problemOf(a);
@@ -87,6 +89,16 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
     ].join('\n');
   };
 
+  // 優先を決める材料（ADR-0035）。範囲で絞った後の地図から数える
+  const weighMd = (pid: string, h: string) => {
+    const w = W.get(pid)!;
+    const ids = (xs: string[]) => (xs.length ? `${xs.length}${c.fmt.paren(xs.join(', '))}` : '0');
+    return [`${h}# ${R.weigh}`, '',
+      `- ${R.weighStrategy}: ${ids(w.strategy.map((l) => l.insight))}`,
+      `- ${R.weighDown}: ${ids(w.downstream)}`,
+      `- ${R.weighUp}: ${ids(w.upstream)}`,
+      `- ${R.weighSp(w.sp, w.unsized)}`, ''];
+  };
   const problemMd = (pid: string, h = '#') => {
     const p = P.get(pid)!;
     const ups = d.problemLinks.filter((e) => e.down === pid);
@@ -103,6 +115,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
       `${h}# ${R.now}`, '', ...p.now.map((t) => `- ${t}`), '',
       ...(p.concern?.length ? [`${h}# ${R.concern}`, '', ...p.concern.map((t) => `- ${t}`), ''] : []),
       ...(p.own?.length ? [`${h}# ${R.own}`, '', ...p.own.map((t) => `- ${t}`), ''] : []),
+      ...weighMd(pid, h),
       ...(ups.length ? [`${h}# ${R.ups}`, '', ...ups.map((e) => `- ${pref(e.up)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
       ...(downs.length ? [`${h}# ${R.downs}`, '', ...downs.map((e) => `- ${pref(e.down)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
       ...aps.flatMap((x) => [`${h}# ${R.approach}: ${x.id} ${x.name}${c.fmt.paren(`${c.actionStatus[tree.approachStatus(x.id)]}${x.problem !== pid ? R.mainIs(x.problem) : ''}`)}`, '', ...(x.why ? [x.why, ''] : []), ...d.actions.filter((a) => a.approach === x.id).map((a) => actionLine(a)), '', ...behind(x.id, 'Approach', `${h}#`)]),

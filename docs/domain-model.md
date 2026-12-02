@@ -84,6 +84,7 @@ classDiagram
     媒体?
     受け取り方? : live / watched / read / skimmed
     メモの種別? : research / plan / record
+    役割? : strategy
     日時?
     受け取った日?
     概要?
@@ -198,6 +199,7 @@ classDiagram
 | アプローチのつながり | 種類 | `pre` / `alt` | 前に要る（pre）・どちらか（alt）。alt は向きを持たない |
 | インプット | 受け取り方 | `live` / `watched` / `read` / `skimmed` | その場で聴いた（live）・録画を観た（watched）・全文を読んだ（read）・資料や要約だけ（skimmed） |
 | インプット | メモの種別 | `research` / `plan` / `record` | 調べたこと（research）・構想のメモ（plan）・記録（record） |
+| インプット | 役割 | `strategy` | 構想（strategy） |
 | 知見 | 種類 | `fact` / `impression` | 事実（fact）か所感（impression）か |
 | 知見 | 書き手 | `self` / `external` / `ai` | 自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai） |
 | 知見のつながり | 行き先のモデル | `Goal` / `Problem` / `Approach` / `Action` | 読み込むときに、行き先の ID がどのモデルのものかで決める。画面とレポートは ID の形から読まず、これを読む |

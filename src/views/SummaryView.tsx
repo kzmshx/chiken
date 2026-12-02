@@ -2,7 +2,7 @@
 // 中身のない場面（マイルストーンがない計画、アクションがない着手、インプットがないライブラリ）は、上部のバーと同じく出さない
 
 import type { ReactNode } from 'react';
-import { ArrowRight, CalendarRange, Library, Map as MapIcon, Play } from 'lucide-react';
+import { ArrowRight, ArrowRightFromLine, CalendarRange, Compass, Library, Map as MapIcon, Play } from 'lucide-react';
 import { useStore, type Mode } from '../state';
 import { currentMilestone, ledgerOf, nowOf } from '../../schema/tree';
 import { dayOf, mediumOf } from '../model/source';
@@ -10,7 +10,7 @@ import { L } from '../model/i18n';
 import { ActionLine } from '../components/ActionRow';
 import { VocabTag } from '../components/VocabIcon';
 import { Bullets } from '../components/blocks';
-import { Dot, ICON, IdPill } from '../components/ui';
+import { CodePill, Dot, ICON, IdPill } from '../components/ui';
 import { Meter } from './PlanView';
 
 export function SummaryView() {
@@ -120,8 +120,11 @@ function NowCard() {
 }
 
 function MapCard() {
-  const { m, setMode } = useStore();
+  const { m, setMode, select, setPSort } = useStore();
   const self = m.order.filter((r) => r.p.origin === 'self').length;
+  // 優先を決める材料（ADR-0035）のうち、後ろに続く課題の多いもの。向き合っている課題だけ
+  const top = m.order.filter((r) => r.p.status === 'open' && m.weight(r.p.id).downstream.length > 0)
+    .sort((a, b) => m.weight(b.p.id).downstream.length - m.weight(a.p.id).downstream.length || a.p.id.localeCompare(b.p.id)).slice(0, 3);
   return (
     <Card icon={<MapIcon {...ICON} />} title={L.nav.map} to="pboard">
       <Stats cells={[
@@ -141,6 +144,23 @@ function MapCard() {
           </li>
         ))}
       </ul>
+      {top.length > 0 && (
+        <div className="grid gap-1">
+          <h3 className="text-[12px] font-semibold text-ink2" title={L.home.weighTopNote}>{L.home.weighTop}</h3>
+          {top.map((r) => {
+            const w = m.weight(r.p.id);
+            return (
+              <button key={r.p.id} type="button" onClick={() => { setPSort('downstream'); setMode('plist'); select({ k: 'problem', id: r.p.id }); }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
+                <CodePill code={r.p.id} ci={r.ci} /><span className="truncate" title={r.p.name}>{r.p.name}</span>
+                <span className="inline-flex items-center gap-2 text-[12px] tabular-nums text-ink2">
+                  {w.strategy.length > 0 && <span className="inline-flex items-center gap-1 font-semibold text-ink" title={L.problem.strategyTitle(w.strategy.length)}><Compass size={12} strokeWidth={2} aria-hidden />{w.strategy.length}</span>}
+                  <span className="inline-flex items-center gap-1" title={L.problem.downTitle(w.downstream.length)}><ArrowRightFromLine size={12} strokeWidth={2} aria-hidden />{w.downstream.length}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </Card>
   );
 }

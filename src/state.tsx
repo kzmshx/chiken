@@ -46,6 +46,8 @@ function readGrouped(): Grouped {
 }
 
 export type DocState = 'yes' | 'no';
+// 課題のリストの並べ替え（優先を決める材料の列。ADR-0035）。null は領域ごとの並び
+export type PSort = 'strategy' | 'downstream' | 'upstream' | 'sp';
 
 interface Store {
   p: Payload;
@@ -76,6 +78,8 @@ interface Store {
   folded: Set<string>; // 畳んだもの。アクションのリストとボードの領域（a:<id>）と課題（p:<id>）、課題のリストとボードの領域（ba:<id>）
   toggleFold: (key: string) => void;
   setFolded: (prefix: string, keys: string[]) => void; // prefix で始まる畳み方だけを keys に置き換える
+  psort: PSort | null;
+  setPSort: (s: PSort | null) => void;
   visible: (pid: string) => boolean;
   srcFilter: string | null; // インプットで絞っているときの、まとまりかインプットの ID
   setSrcFilter: (id: string | null) => void;
@@ -156,6 +160,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     });
   }, []);
   const [folded, setFoldedRaw] = useState<Set<string>>(() => new Set());
+  const [psort, setPSort] = useState<PSort | null>(null);
   const toggleFold = useCallback((key: string) => setFoldedRaw((cur) => {
     const next = new Set(cur);
     if (next.has(key)) next.delete(key); else next.add(key);
@@ -242,7 +247,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     pstatus, togglePStatus: (x) => setPStatus((s) => toggle(s, x)),
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
     resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PROBLEM_STATUS)); setAStatus(new Set(ACTION_STATUS)); },
-    grouped, setGrouped, folded, toggleFold, setFolded,
+    grouped, setGrouped, folded, toggleFold, setFolded, psort, setPSort,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

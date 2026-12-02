@@ -31,6 +31,7 @@ A source is one readable unit (one talk, one article, one memo). It is described
   - `--at` is the date and time of the source itself (the start of a talk, the publication of an article). If you write a time, include the offset (`2026-11-26T10:40+09:00`). If the time is unknown, write only the date. Never write a made-up time. Inside an event, a talk whose `--at` has a time becomes a session
   - If the user watched a recording or read an article later, write the day they did so in `--taken-at`
   - For a value that is not among the media or collection kinds (a workshop, for example), add it to `vocab` in `chiken.yaml` first (the "設定" (settings) section of data-layout.md)
+- If the source states a strategy above the user's work (an organization's policy, a roadmap, a target state), mark it with `chiken source set <ID> role strategy`. Insights from it linked to a problem are counted as strategy insights when the user decides which problem to solve first (`chiken problem ls`, ADR-0035). Ask the user when you are not sure
 - Confirm with the user how they took it in: heard it live (`live`), watched a recording (`watched`), read it in full (`read`), or saw only the slides or a summary (`skimmed`). Exports for others can drop `skimmed` insights with `firsthand`, so do not mix these up
 - For an event, take the list of talks (day, time, title, speakers, company) from the official timetable and create the skeletons from it
 
