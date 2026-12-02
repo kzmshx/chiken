@@ -43,7 +43,8 @@
     "prepare": "git config core.hooksPath tools/hooks || true",
     "package": "tsx tools/package.ts",
     "prepack": "tsx tools/package.ts",
-    "shots": "tsx tools/shots.ts"
+    "shots": "tsx tools/shots.ts",
+    "bench": "tsx tools/bench.ts"
   },
   "dependencies": {
     "elkjs": "^0.12.2",
