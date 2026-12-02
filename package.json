@@ -42,7 +42,8 @@
     "leaks": "tsx tools/leaks.ts",
     "prepare": "git config core.hooksPath tools/hooks || true",
     "package": "tsx tools/package.ts",
-    "prepack": "tsx tools/package.ts"
+    "prepack": "tsx tools/package.ts",
+    "shots": "tsx tools/shots.ts"
   },
   "dependencies": {
     "elkjs": "^0.12.2",
@@ -64,6 +65,7 @@
     "lucide-react": "^1.82.0",
     "marked": "^18.3.0",
     "mermaid": "^12.4.0",
+    "playwright-core": "^1.65.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",

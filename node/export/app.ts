@@ -13,6 +13,9 @@ export type Variant = 'view' | 'view-mermaid' | 'edit';
 const MARK = '<!--chiken-data-->';
 const built = new Map<Variant, Promise<string>>();
 
+// ソースの clone で、画面のソースが変わったときに組み立て直す（serve --watch）
+export function forgetTemplates() { built.clear(); }
+
 async function template(v: Variant): Promise<string> {
   const packaged = path.join(REPO, 'templates', `${v}.html`);
   if (!FROM_SOURCE && fs.existsSync(packaged)) return fs.readFileSync(packaged, 'utf8');

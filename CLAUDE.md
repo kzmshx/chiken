@@ -18,7 +18,7 @@ pnpm lint && pnpm test
 1. 変更を加える前に、PDD で plan を立てユーザー承認を得る（`.claude/rules/local/pdd.md`。個人の overlay で、無ければ飛ばす）
 2. 機能を改修するときは、どのストーリー（[docs/stories.md](docs/stories.md)、正本は `architecture/stories.ts`）のための変更かを先に確かめ、なければ足す。次に、ドメインモデルの修正とリファクタリングから入る。先に `schema/`（地図の形・ファイルの形・値の一覧）と、それを読むコードを新しいモデルに組み直し、`pnpm diagram` で図と JSON Schema を更新してから、機能を足す。機能を足しながらモデルを継ぎ足さない
 3. `pnpm lint`（型と、コードの構成要素の境界）と `pnpm test`（例のデータフォルダの写しで CLI を流すテスト。1 つのファイルだけなら `node --import tsx --test test/<領域>.test.ts`）
-4. 画面に触る変更は、例のデータフォルダで書き出し、すべてのページをライトとダーク、幅 1000・1280・1600 で撮って確かめる（[.claude/rules/ui.md](.claude/rules/ui.md)）
+4. 画面に触る変更は、例のデータフォルダで書き出し、すべてのページをライトとダーク、幅 1000・1280・1600 で撮って確かめる（`pnpm shots`。[.claude/rules/ui.md](.claude/rules/ui.md)）
 5. Conventional Commits でコミット（[.claude/rules/commits.md](.claude/rules/commits.md)）
 
 ## Coding Guidelines (Quick Reference)
@@ -51,7 +51,7 @@ src/                  画面（React）。1 枚の HTML にビルドする
   components/         部品。panel/（詳細の欄）、graph/（マップの図）、ui.tsx（共通の部品）
 schema/               データの定義（zod）。地図（model.ts）、ファイル（files.ts）、値の一覧（vocab.ts）、JSON Schema（json/）
 architecture/         構造のモデル（model.ts・chiken.ts。コードの構成要素と依存してよい向き）とストーリー（stories.ts）。tools/arch.ts が検査し、docs/architecture.md と docs/stories.md を書き出す
-tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs・package.ts、hooks/）
+tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs・package.ts・shots.ts、hooks/）
 test/                 領域ごとのテスト（<領域>.test.ts。共有の道具は helpers.ts）と、架空の例のデータフォルダ（fixtures/root、古い形式の fixtures/legacy）
 docs/                 文書（docs/README.md に一覧）
 agents/               AI 向けの手順（chiken agents が版を埋めて出す）と、入口のスキル（skills/。chiken skill install --to claude|agents が AI の道具の置き場所に置く）。npm のパッケージに入る

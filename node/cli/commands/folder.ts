@@ -101,15 +101,15 @@ export const FOLDER: Record<string, Cmd> = {
     },
   },
   serve: {
-    usage: '[--edit] [--port 5178] [--export <export name>]',
-    about: 'Open the map on this machine (127.0.0.1). --edit turns on edit mode',
-    flags: ['edit', 'port', 'export'],
+    usage: '[--edit] [--port 5178] [--export <export name>] [--watch]',
+    about: 'Open the map on this machine (127.0.0.1). --edit turns on edit mode. --watch (only when run from a clone of the source) rebuilds the screen when src/ or schema/ changes and reloads the page',
+    flags: ['edit', 'port', 'export', 'watch'],
     run: async (a, c) => {
       const port = a.flag('port');
       if (port && !/^\d+$/.test(port)) usage(`--port must be a number: ${port}`);
       const root = c.root();
       // 画面からの書き換えは、CLI と同じ命令の表で計画し、同じトランザクションで流す
-      await serve(root, { port: Number(port ?? 5178), edit: a.has('edit'), exportName: a.flag('export') }, (words) => c.execute(root, [c.plan(words)], {}));
+      await serve(root, { port: Number(port ?? 5178), edit: a.has('edit'), exportName: a.flag('export'), watch: a.has('watch') }, (words) => c.execute(root, [c.plan(words)], {}));
     },
   },
   apply: {

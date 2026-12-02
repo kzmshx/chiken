@@ -1,6 +1,8 @@
 // 編集モード。画面を手元のサーバーで開き、つながりと種類を画面の上で付け外しして、データフォルダのファイルの frontmatter に書き戻す。
 //
-//   pnpm chiken serve [--edit] [--port 5178] [--export <エクスポートの名前>]
+//   pnpm chiken serve [--edit] [--port 5178] [--export <エクスポートの名前>] [--watch]
+//
+// --watch はソースの clone での開発用。src/ と schema/ が変わったら画面を組み立て直し、開いているページを読み直させる
 //
 // 書き換えは CLI と同じトランザクション（node/root/tx.ts）で流し、点検で止まったら戻す。画面は書き換えるたびにデータを読み直す。
 // 手元だけで使う。外から届かないよう 127.0.0.1 で待ち受ける。
@@ -10,7 +12,8 @@ import http from 'node:http';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { buildApp } from './export/app';
+import { buildApp, forgetTemplates } from './export/app';
+import { FROM_SOURCE, REPO } from './lib/paths';
 import { makePayload } from './export/payload';
 import { preparePhotos, type Photo } from './export/photos';
 import { readRoot, type ExportConf } from './root/read';
@@ -19,7 +22,7 @@ import { catalogOf, langOf } from '../schema/i18n';
 // 画面から届いた書き換えの命令（CLI と同じ引数の並び）を流す。CLI が命令の表で計画し、トランザクションに流す
 export type RunWords = (words: string[]) => { results: unknown[]; rolledBack: boolean; introduced: { msg: string }[] };
 
-export async function serve(root: string, opts: { port: number; edit: boolean; exportName?: string }, run: RunWords) {
+export async function serve(root: string, opts: { port: number; edit: boolean; exportName?: string; watch?: boolean }, run: RunWords) {
   console.log('building the screen…');
   // 起動ごとのトークン。画面の HTML に埋め、API を呼ぶときにヘッダーで送らせる。ほかのサイトのページからは読めないので、
   // そこから API を呼ばれても通らない（CSRF と DNS rebinding への備え）
@@ -32,8 +35,34 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
       return langOf(conf.exports.find((x) => x.name === opts.exportName)?.lang ?? conf.lang);
     } catch { return langOf(undefined); }
   })();
-  const built = await buildApp({ payload: null, edit: true, title: opts.edit ? catalogOf(lang).edit.title : 'chiken', lang });
-  const html = built.replace('<head>', `<head><meta name="chiken-token" content="${token}">`);
+  const watch = !!opts.watch && FROM_SOURCE;
+  if (opts.watch && !FROM_SOURCE) console.log('--watch works only from a clone of the source; ignored');
+  const page = async () => {
+    const built = await buildApp({ payload: null, edit: true, title: opts.edit ? catalogOf(lang).edit.title : 'chiken', lang });
+    return built.replace('<head>', `<head><meta name="chiken-token" content="${token}">${watch ? '<meta name="chiken-watch" content="1">' : ''}`);
+  };
+  let html = await page();
+  // 画面の版。--watch で組み立て直すたびに上げ、ページは /api/version を見て変わったら読み直す
+  let version = 1;
+  if (watch) {
+    let timer: NodeJS.Timeout | undefined;
+    let building = Promise.resolve();
+    const rebuild = () => {
+      building = building.then(async () => {
+        const t0 = Date.now();
+        forgetTemplates();
+        try { html = await page(); version++; console.log(`rebuilt the screen (${Date.now() - t0} ms)`); } catch (e) { console.error(`could not rebuild the screen: ${(e as Error).message}`); }
+      });
+    };
+    for (const dir of ['src', 'schema']) {
+      fs.watch(path.join(REPO, dir), { recursive: true }, (_e, f) => {
+        if (f && /\.(json)$/.test(String(f))) return;
+        clearTimeout(timer);
+        timer = setTimeout(rebuild, 200);
+      });
+    }
+    console.log('watching src/ and schema/');
+  }
   const hosts = new Set([`127.0.0.1:${opts.port}`, `localhost:${opts.port}`]);
   let photoOf: Map<string, Photo[]> | null = null;
   let photoFiles = new Set<string>(); // /file/ で返してよいファイル（写真だけ）
@@ -69,6 +98,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
       }
       if (req.method === 'GET' && url.pathname === '/') return send(res, 200, html, 'text/html');
       if (req.method === 'GET' && url.pathname === '/api/payload') return send(res, 200, await payload());
+      if (req.method === 'GET' && url.pathname === '/api/version') return send(res, 200, { version });
       if (req.method === 'POST' && url.pathname === '/api/op') {
         if (!opts.edit) return send(res, 403, { error: 'not in edit mode (start chiken serve with --edit)' });
         const { argv } = JSON.parse(await readBody(req)) as { argv: unknown };
