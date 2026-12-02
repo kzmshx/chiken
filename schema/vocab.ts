@@ -61,6 +61,9 @@ export const ACTION_KIND = ['study', 'try', 'change'] as const;
 export const LINK_KIND = ['pre', 'ease', 'same'] as const;
 export const ACTION_LINK_KIND = ['pre', 'alt'] as const;
 export const SOURCE_LINK_KIND = ['refer', 'same'] as const;
+// 知見のつながりの行き先のモデル（ADR-0034）。つながりの意味は行き先で決まる: Goal は目指す理由、課題は手がかり、アプローチは効きそうな理由の根拠、アクションは根拠
+export const INSIGHT_TO = ['Goal', 'Problem', 'Approach', 'Action'] as const;
+export type InsightTo = (typeof INSIGHT_TO)[number];
 
 // 場面: 上部のバーで切り替える、画面の一番上の分け方（ADR-0031）。ストーリー（architecture/stories.ts）もこの値で今の画面を指す
 export const SCENES = ['home', 'plan', 'now', 'map', 'library'] as const;

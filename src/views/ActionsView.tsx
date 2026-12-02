@@ -201,7 +201,7 @@ function Counts({ list }: { list: Action[] }) {
 }
 
 function ActionTable({ list }: { list: Action[] }) {
-  const { sel, select } = useStore();
+  const { m, sel, select } = useStore();
   return (
     <div className="ml-10 mt-2 overflow-hidden rounded-xl border border-hair bg-surface">
       <div className={cx(cols(), 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
@@ -224,7 +224,7 @@ function ActionTable({ list }: { list: Action[] }) {
               {a.name}{a.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}{a.status !== 'idea' && <span className="ml-1.5 inline-block align-[-1px]"><StatusBadge status={a.status} /></span>}
             </span>
             <span className="flex h-[22px] items-center justify-center">{a.doc && <FileText size={16} strokeWidth={2} aria-label={L.doc.yes} />}</span>
-            <span className="flex h-[22px] items-center justify-end text-[12px] tabular-nums text-ink2">{a.basis?.length ?? 0}</span>
+            <span className="flex h-[22px] items-center justify-end text-[12px] tabular-nums text-ink2">{m.links.insights(a.id).length}</span>
           </button>
         );
       })}

@@ -13,12 +13,13 @@ test('課題を足し、知見を結び、名前を変え、消せる', async (t
   const { root, cli, json } = inproc(fixture(t));
   assert.ok((await cli('problem', 'add', '--name', 'テスト用の課題', '--area', 'db', '--now', '状態', '--origin', 'ai')).ok);
   assert.equal((await json('problem', 'ls')).length, 4);
+  const to = async () => ((await json('show', 'article1#1')).to as { id: string }[]).map((x) => x.id);
   assert.ok((await cli('tag', 'article1#1', 'P04')).ok);
-  assert.deepEqual((await json('show', 'article1#1')).problems, ['P02', 'P04']);
+  assert.deepEqual(await to(), ['P02', 'AP01', 'A002', 'G01', 'P04']);
   assert.ok((await cli('problem', 'rename', 'P04', '名前を変えた課題')).ok);
   assert.ok(fs.existsSync(path.join(root, 'problems', 'P04 名前を変えた課題.md')));
   assert.ok((await cli('problem', 'rm', 'P04')).ok);
-  assert.deepEqual((await json('show', 'article1#1')).problems, ['P02']);
+  assert.deepEqual(await to(), ['P02', 'AP01', 'A002', 'G01']);
 });
 
 test('apply は複数の書き換えを 1 回で流し、途中で失敗したらすべて戻す。dry-run は書かない', async (t) => {
@@ -49,16 +50,16 @@ test('apply は作った ID を並べ、書き換えで増えた警告を添え�
   fs.writeFileSync(f, '["insight","add","conf/r1","--text","どこにも結ばない知見","--kind","fact","--author","ai"]\n');
   const r = await cli('apply', f);
   assert.match(r.out, /insight add → conf\/r1#\d+/);
-  assert.match(r.out, /insights not linked to any problem.*added by this change/);
+  assert.match(r.out, /insights not linked to anything.*added by this change/);
   const env = JSON.parse((await cli('--json', 'insight', 'add', 'conf/r1', '--text', 'もう 1 つ結ばない知見', '--kind', 'fact', '--author', 'ai')).out);
   assert.ok(env.ok);
   assert.ok(env.check.findings.some((x: { code: string }) => x.code === 'loose_insights'));
-  const basis = async () => (await json('show', 'A001')).basis ?? [];
-  const before = (await basis());
-  await cli('action', 'set', 'A001', 'basis', 'conf/r1#1', '--add');
-  assert.deepEqual((await basis()), [...before.filter((x: string) => x !== 'conf/r1#1'), 'conf/r1#1']);
-  await cli('action', 'set', 'A001', 'basis', 'conf/r1#1', '--remove');
-  assert.deepEqual((await basis()), before.filter((x: string) => x !== 'conf/r1#1'));
+  const also = async () => (await json('show', 'A001')).also ?? [];
+  const before = (await also());
+  await cli('action', 'set', 'A001', 'also', 'P03', '--add');
+  assert.deepEqual((await also()), [...before.filter((x: string) => x !== 'P03'), 'P03']);
+  await cli('action', 'set', 'A001', 'also', 'P03', '--remove');
+  assert.deepEqual((await also()), before.filter((x: string) => x !== 'P03'));
   assert.equal((await exec('action', 'set', 'A001', 'status', 'doing', '--add')).status, 1);
   const shown = (await cli('show', 'P01', '--insights')).out;
   assert.match(shown, /conf\/r1#1 {2}fact\/ai/);
@@ -91,9 +92,17 @@ test('グループの名前の誤りと、今は使わない share を止める'
 
 test('知見を足し、同じインプットの知見をまとめられる', async (t) => {
   const { cli, json } = inproc(fixture(t));
-  assert.equal((await json('insight', 'add', 'conf/talk1', '--text', '足した知見', '--kind', 'fact', '--author', 'ai', '--problems', 'P01')).id, 'conf/talk1#4');
+  assert.equal((await json('insight', 'add', 'conf/talk1', '--text', '足した知見', '--kind', 'fact', '--author', 'ai', '--to', 'P01,G01', '--scope', '小さなチーム', '--cite', 'スライド 3')).id, 'conf/talk1#4');
+  assert.ok((await cli('tag', 'conf/talk1#4', 'G01', '--reason', '目指す姿をそのまま示している')).ok);
+  const added = await json('show', 'conf/talk1#4');
+  assert.equal(added.scope, '小さなチーム');
+  assert.equal(added.cite, 'スライド 3');
+  // まとめると、まとめた知見のつながりが理由ごと残す知見に移る
   assert.ok((await cli('insight', 'merge', 'conf/talk1#1', 'conf/talk1#4')).ok);
   assert.equal((await json('insight', 'ls', '--source', 'conf/talk1')).length, 3);
+  const kept = (await json('show', 'conf/talk1#1')).to as { id: string; reason?: string }[];
+  assert.ok(kept.some((x) => x.id === 'P01'));
+  assert.equal(kept.find((x) => x.id === 'G01')?.reason, '目指す姿をそのまま示している');
 });
 
 test('同じノートに同時に知見を足しても、どれも消えない', async (t) => {

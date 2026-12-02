@@ -53,6 +53,29 @@ function editInsight(tx: Tx, v: Root, ref: string, fn: (it: Fm, list: Fm[]) => v
     fm.insights = list;
   });
 }
+// 知見の to（ADR-0034）。理由のないものは ID だけ、理由のあるものは {id, reason} で書く
+type ToEntry = string | { id: string; reason: string };
+const toId = (t: ToEntry) => (typeof t === 'string' ? t : String(t.id));
+const toEntry = (id: string, reason?: string): ToEntry => (reason ? { id, reason } : id);
+// 行き先 target を指す知見のつながりを、into に付け替える（null なら外す）。付け替え先をすでに指していれば、理由のある方を残す
+function retargetInsights(tx: Tx, v: Root, target: string, into: string | null): string[] {
+  const touched = [...new Set(v.map.insightLinks.filter((l) => l.to === target).map((l) => l.insight))];
+  for (const ref of touched) {
+    editInsight(tx, v, ref, (it) => {
+      const list = ((it.to as ToEntry[] | undefined) ?? []);
+      const old = list.find((t) => toId(t) === target);
+      let out = list.filter((t) => toId(t) !== target);
+      if (into) {
+        const cur = out.find((t) => toId(t) === into);
+        const reason = (cur && typeof cur !== 'string' ? cur.reason : undefined) ?? (old && typeof old !== 'string' ? old.reason : undefined);
+        out = cur ? out.map((t) => (t === cur ? toEntry(into, reason) : t)) : [...out, toEntry(into, reason)];
+      }
+      if (out.length) it.to = out;
+      else delete it.to;
+    });
+  }
+  return touched;
+}
 const PREFIX = { goal: 'G', problem: 'P', approach: 'AP', action: 'A' } as const;
 export function nextId(v: Root, k: LevelKind): string {
   const list = { goal: v.map.goals, problem: v.map.problems, approach: v.map.approaches, action: v.map.actions }[k];
@@ -156,18 +179,25 @@ export const ops = {
     });
     return { from, to, kind, field: 'refs' };
   },
-  // 知見を課題に結ぶ・外す
-  tag(tx: Tx, v: Root, ref: string, add: string[], remove: string[] = []) {
-    let out: string[] = [];
+  // 知見を Goal・課題・アプローチ・アクションに結ぶ・外す（ADR-0034）。reason を渡すと、add のすべてに理由を書く（すでに結んでいれば理由を書き換える）。
+  // 理由を渡さずに結び直しても、書いてある理由は残す。created は、同じトランザクションで作ったばかりの項目の ID
+  tag(tx: Tx, v: Root, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = []) {
+    const known = new Set([...v.map.goals, ...v.map.problems, ...v.map.approaches, ...v.map.actions].map((x) => x.id).concat(created));
+    for (const t of add) if (!known.has(t)) notFound(`no such Goal, problem, approach or action: ${t}`, t);
+    let out: ToEntry[] = [];
     editInsight(tx, v, ref, (it) => {
-      const cur = new Set((it.problems as string[] | undefined) ?? []);
-      for (const p of add) cur.add(p);
-      for (const p of remove) cur.delete(p);
-      out = [...cur];
-      if (out.length) it.problems = out;
-      else delete it.problems;
+      out = ((it.to as ToEntry[] | undefined) ?? []).filter((t) => !remove.includes(toId(t)));
+      for (const t of add) {
+        const i = out.findIndex((x) => toId(x) === t);
+        const keep = i >= 0 && typeof out[i] !== 'string' ? (out[i] as { reason: string }).reason : undefined;
+        const next = toEntry(t, reason ?? keep);
+        if (i >= 0) out[i] = next;
+        else out.push(next);
+      }
+      if (out.length) it.to = out;
+      else delete it.to;
     });
-    return { id: ref, problems: out };
+    return { id: ref, to: out.map((t) => (typeof t === 'string' ? { id: t } : t)) };
   },
   // frontmatter の 1 項目を変える。文章は本文で直すので、ここでは扱わない
   set(tx: Tx, v: Root, id: string, field: string, value: string | string[] | undefined) {
@@ -210,7 +240,7 @@ export const ops = {
     return { id, file: path.relative(v.root, file) };
   },
   // 主の親（problem・approach・goal）は 1 つ。アプローチと維持の Goal の直下では、効きそうな理由の節を書かない（理由はアプローチが持つか、要らない）
-  newAction(tx: Tx, v: Root, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; basis?: string[]; sp?: string; milestone?: string; verify?: string; until?: string; why?: string; origin?: string }) {
+  newAction(tx: Tx, v: Root, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; sp?: string; milestone?: string; verify?: string; until?: string; why?: string; origin?: string }) {
     const parents = [a.problem, a.approach, a.goal].filter(Boolean);
     if (parents.length !== 1) fail(`give exactly one of --problem, --approach and --goal (got ${parents.length})`);
     const sp = fieldValue('action', 'sp', a.sp);
@@ -220,7 +250,7 @@ export const ops = {
     const file = path.join(v.root, LAYOUT.actions, `${id} ${safeName(a.name)}.md`);
     const H = headingsOf(v.config).action;
     const why = a.problem || a.why ? `\n## ${H.why}\n\n${a.why ?? ''}\n` : '';
-    tx.writeRaw(file, newMd({ id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, basis: a.basis, sp, milestone: a.milestone, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`));
+    tx.writeRaw(file, newMd({ id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, sp, milestone: a.milestone, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`));
     return { id, file: path.relative(v.root, file) };
   },
   // Goal（ADR-0029）。本文に目指す姿と、まだ分からないことを書く
@@ -234,11 +264,11 @@ export const ops = {
     return { id, file: path.relative(v.root, file) };
   },
   // アプローチ（ADR-0029）。課題の下に置き、本文に効きそうな理由を書く
-  newApproach(tx: Tx, v: Root, a: { name: string; problem: string; also?: string[]; basis?: string[]; why?: string; origin?: string }) {
+  newApproach(tx: Tx, v: Root, a: { name: string; problem: string; also?: string[]; why?: string; origin?: string }) {
     const id = nextId(v, 'approach');
     const file = path.join(v.root, LAYOUT.approaches, `${id} ${safeName(a.name)}.md`);
     const H = headingsOf(v.config).approach;
-    tx.writeRaw(file, newMd({ id, origin: a.origin ?? 'ai', problem: a.problem, also: a.also, basis: a.basis, updated: today() }, `# ${a.name}\n\n## ${H.why}\n\n${a.why ?? ''}\n`));
+    tx.writeRaw(file, newMd({ id, origin: a.origin ?? 'ai', problem: a.problem, also: a.also, updated: today() }, `# ${a.name}\n\n## ${H.why}\n\n${a.why ?? ''}\n`));
     return { id, file: path.relative(v.root, file) };
   },
   // インプットのノートの枠を作る。まとまりの中なら <まとまり>/（メモは notes/）、まとまりのないインプットは items/<年>/ に置く
@@ -270,13 +300,13 @@ export const ops = {
     tx.writeRaw(file, newMd({ id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, takenAt: a.takenAt, url: a.url, action: a.action }, `# ${a.title}\n`));
     return { id, file: path.relative(v.root, file) };
   },
-  addInsight(tx: Tx, v: Root, sid: string, a: { text: string; kind: string; author: string; who?: string; problems?: string[]; verify?: string }) {
+  addInsight(tx: Tx, v: Root, sid: string, a: { text: string; kind: string; author: string; who?: string; to?: string[]; verify?: string; scope?: string; cite?: string }) {
     const file = v.files.get(sid) ?? notFound(`no such source: ${sid}`);
     let n = 0;
     editNote(tx, file, (fm) => {
       const list = (fm.insights as Fm[] | undefined) ?? [];
       n = Math.max(0, ...list.map((x) => Number(x.n) || 0)) + 1;
-      list.push(Object.fromEntries(Object.entries({ n, ...a, problems: a.problems?.length ? a.problems : undefined }).filter(([, x]) => x !== undefined)));
+      list.push(Object.fromEntries(Object.entries({ n, ...a, to: a.to?.length ? a.to : undefined }).filter(([, x]) => x !== undefined)));
       fm.insights = list;
     });
     return { id: `${sid}#${n}` };
@@ -296,7 +326,7 @@ export const ops = {
     const relinked = relink(tx, v, file, to, [to]);
     return { id, name, file: path.relative(v.root, to), relinked };
   },
-  // アクションをアプローチに上げる（ADR-0029）。新しいアプローチが、名前・効きそうな理由・根拠・課題・グループ・出どころを引き継ぐ。
+  // アクションをアプローチに上げる（ADR-0029）。新しいアプローチが、名前・効きそうな理由・課題・グループ・出どころと、アクションを支えていた知見のつながりを引き継ぐ。
   // もとのアクションは ID・状態・確かめること・終わりの条件・手順・needs・記録を保ったまま、そのアプローチの下の最初の PBI になる。
   // name を渡すと、もとのアクションの名前をそれに変える（origin: self は force が要る）
   promote(tx: Tx, v: Root, id: string, name?: string, force = false) {
@@ -309,20 +339,20 @@ export const ops = {
     const ap = nextId(v, 'approach');
     const apFile = path.join(v.root, LAYOUT.approaches, `${ap} ${safeName(a.name)}.md`);
     if (fs.existsSync(apFile)) fail(`file already exists: ${apFile}`, 'exists');
-    tx.writeRaw(apFile, newMd({ id: ap, origin: a.origin, problem: a.problem, also: a.also, basis: a.basis, groups: a.groups, updated: today() }, `# ${a.name}\n\n## ${H.approach.why}\n\n${why ?? ''}\n`));
+    tx.writeRaw(apFile, newMd({ id: ap, origin: a.origin, problem: a.problem, also: a.also, groups: a.groups, updated: today() }, `# ${a.name}\n\n## ${H.approach.why}\n\n${why ?? ''}\n`));
     const to = name ? path.join(path.dirname(file), `${id} ${safeName(name)}.md`) : file;
     if (to !== file && fs.existsSync(to)) fail(`file already exists: ${to}`);
     editNote(tx, file, (fm) => {
       delete fm.problem;
       delete fm.also;
-      delete fm.basis;
       fm.approach = ap;
       fm.updated = today();
     }, { body: (b) => { const nb = dropSection(b, H.action.why); return name ? nb.replace(/^#\s+.+$/m, `# ${name}`) : nb; }, to });
     const relinked = relink(tx, v, file, to, [to]);
-    return { id, approach: ap, approachFile: path.relative(v.root, apFile), file: path.relative(v.root, to), relinked };
+    const insights = retargetInsights(tx, v, id, ap);
+    return { id, approach: ap, insights, approachFile: path.relative(v.root, apFile), file: path.relative(v.root, to), relinked };
   },
-  // アクションを、ほかのアクションの手順に畳む（ADR-0029）。本文を畳む先の「手順」に小見出しで写し、根拠・needs を移し、
+  // アクションを、ほかのアクションの手順に畳む（ADR-0029）。本文を畳む先の「手順」に小見出しで写し、支える知見のつながり・needs を移し、
   // 指しているところ（ほかのアクションの needs、記録の action、wiki リンク）を畳む先に付け替えて、畳んだアクションを消す
   fold(tx: Tx, v: Root, id: string, into: string, force = false) {
     const m = v.map;
@@ -340,8 +370,6 @@ export const ops = {
     const pa = problemOfAction(m.approaches, a);
     const pt = problemOfAction(m.approaches, t);
     editNote(tx, tfile, (fm) => {
-      const basis = [...new Set([...((fm.basis as string[] | undefined) ?? []), ...(a.basis ?? [])])];
-      if (basis.length) fm.basis = basis;
       const also = new Set((fm.also as string[] | undefined) ?? []);
       for (const p of [pa, ...(a.also ?? [])]) if (p && p !== pt) also.add(p);
       if (also.size) fm.also = [...also];
@@ -351,7 +379,7 @@ export const ops = {
       fm.needs = needs.length ? needs : undefined;
       fm.updated = today();
     }, { body: (b) => appendToSection(b, H.steps, step) });
-    const touched: string[] = [into];
+    const touched: string[] = [into, ...retargetInsights(tx, v, id, into)];
     // ほかのアクションの needs: 畳むアクションを、畳む先に付け替える
     for (const l of m.actionLinks.filter((x) => x.from === id && x.to !== into)) {
       editFm(tx, v, l.to, (fm) => {
@@ -367,17 +395,24 @@ export const ops = {
     tx.remove(file);
     return { id, into, touched, relinked };
   },
-  // 同じインプットの中で重なる知見を 1 件にまとめる。drop の課題を keep に足し、drop を根拠にしていたアクションを keep に付け替えて、drop を消す
+  // 同じインプットの中で重なる知見を 1 件にまとめる。drop のつながりを keep に足し（同じ行き先は、keep に理由がなければ drop の理由を使う）、drop を消す
   merge(tx: Tx, v: Root, keep: string, drop: string) {
     if (keep === drop) fail('the insight to keep and the insight to drop are the same');
     if (keep.split('#')[0] !== drop.split('#')[0]) fail('only insights of the same source can be merged');
-    const d = v.map.insights.find((i) => i.id === drop) ?? notFound(`no such insight: ${drop}`);
-    ops.tag(tx, v, keep, d.problems);
-    for (const a of [...v.map.actions, ...v.map.approaches].filter((x) => x.basis?.includes(drop))) {
-      editFm(tx, v, a.id, (fm) => { fm.basis = [...new Set(((fm.basis as string[]) ?? []).map((x) => (x === drop ? keep : x)))]; });
-    }
-    editInsight(tx, v, drop, (it, list) => { list.splice(list.indexOf(it), 1); });
-    return { keep, drop, problems: [...new Set([...(v.map.insights.find((i) => i.id === keep)?.problems ?? []), ...d.problems])] };
+    if (!v.map.insights.some((i) => i.id === drop)) notFound(`no such insight: ${drop}`);
+    let to: ToEntry[] = [];
+    editInsight(tx, v, keep, (it, list) => {
+      const d = list.find((x) => `${keep.split('#')[0]}#${x.n}` === drop);
+      to = ((it.to as ToEntry[] | undefined) ?? []).slice();
+      for (const t of (d?.to as ToEntry[] | undefined) ?? []) {
+        const i = to.findIndex((x) => toId(x) === toId(t));
+        if (i < 0) to.push(t);
+        else if (typeof to[i] === 'string' && typeof t !== 'string') to[i] = t;
+      }
+      if (to.length) it.to = to;
+      if (d) list.splice(list.indexOf(d), 1);
+    });
+    return { keep, drop, to: to.map(toId) };
   },
   // 課題・アクション・知見を消し、ほかから指しているところも外す。課題を主な課題にしているアクションがあれば止める
   rm(tx: Tx, v: Root, id: string) {
@@ -388,11 +423,13 @@ export const ops = {
       const owners = m.actions.filter((a) => a.goal === id).map((a) => a.id);
       if (owners.length) fail(`${id} holds actions directly: ${owners.join(' ')} (move them or remove them first)`);
       for (const l of m.goalLinks.filter((x) => x.goal === id)) { ops.linkGoal(tx, v, id, l.problem, null); touchedIds.push(l.problem); }
+      touchedIds.push(...retargetInsights(tx, v, id, null));
       tx.remove(v.files.get(id)!);
     } else if (k === 'approach') {
       const owners = m.actions.filter((a) => a.approach === id).map((a) => a.id);
       if (owners.length) fail(`${id} holds actions: ${owners.join(' ')} (move them or remove them first)`);
       for (const l of m.approachLinks.filter((x) => x.from === id)) { editFm(tx, v, l.to, (fm) => { fm.needs = ((fm.needs as Link[]) ?? []).filter((x) => x.id !== id); }); touchedIds.push(l.to); }
+      touchedIds.push(...retargetInsights(tx, v, id, null));
       tx.remove(v.files.get(id)!);
     } else if (k === 'problem') {
       const owners = [...m.actions.filter((a) => a.problem === id), ...m.approaches.filter((x) => x.problem === id)].map((a) => a.id);
@@ -400,13 +437,13 @@ export const ops = {
       for (const x of m.approaches.filter((y) => y.also?.includes(id))) { editFm(tx, v, x.id, (fm) => { fm.also = ((fm.also as string[]) ?? []).filter((y) => y !== id); }); touchedIds.push(x.id); }
       for (const p of m.problemLinks.filter((l) => l.up === id)) { editFm(tx, v, p.down, (fm) => { fm.before = ((fm.before as Link[]) ?? []).filter((x) => x.id !== id); }); touchedIds.push(p.down); }
       for (const a of m.actions.filter((x) => x.also?.includes(id))) { editFm(tx, v, a.id, (fm) => { fm.also = ((fm.also as string[]) ?? []).filter((x) => x !== id); }); touchedIds.push(a.id); }
-      for (const i of m.insights.filter((x) => x.problems.includes(id))) { ops.tag(tx, v, i.id, [], [id]); touchedIds.push(i.id); }
+      touchedIds.push(...retargetInsights(tx, v, id, null));
       tx.remove(v.files.get(id)!);
     } else if (k === 'action') {
       for (const l of m.actionLinks.filter((x) => x.from === id)) { editFm(tx, v, l.to, (fm) => { fm.needs = ((fm.needs as Link[]) ?? []).filter((x) => x.id !== id); }); touchedIds.push(l.to); }
+      touchedIds.push(...retargetInsights(tx, v, id, null));
       tx.remove(v.files.get(id)!);
     } else if (k === 'insight') {
-      for (const a of [...m.actions, ...m.approaches].filter((x) => x.basis?.includes(id))) { editFm(tx, v, a.id, (fm) => { fm.basis = ((fm.basis as string[]) ?? []).filter((x) => x !== id); }); touchedIds.push(a.id); }
       editInsight(tx, v, id, (it, list) => { list.splice(list.indexOf(it), 1); });
     } else fail(`only goals, problems, approaches, actions and insights can be removed: ${id}`);
     return { id, kind: k, touched: touchedIds };
@@ -493,14 +530,10 @@ export const ops = {
     });
     return { id: a.id, file: LAYOUT.areas };
   },
-  // インプットの ID を指しているところ（アクションの根拠、課題の気づいたインプット、まとまりのまとめ）を、to に付け替えるか外す
+  // インプットの ID を指しているところ（ほかのインプットの refs、課題の気づいたインプット、まとまりのまとめ）を、to に付け替えるか外す。
+  // 知見のつながりはインプットのノートの中にあるので、ノートと一緒に動く（ADR-0034）
   retargetSource(tx: Tx, v: Root, id: string, to: string | null) {
     const touched: string[] = [];
-    const swap = (x: string) => (x.split('#')[0] === id ? (to ? `${to}#${x.split('#')[1]}` : null) : x);
-    for (const a of [...v.map.actions, ...v.map.approaches].filter((x) => x.basis?.some((b) => b.split('#')[0] === id))) {
-      editFm(tx, v, a.id, (fm) => { fm.basis = ((fm.basis as string[]) ?? []).map(swap).filter((x): x is string => !!x); });
-      touched.push(a.id);
-    }
     for (const s of v.map.sources.filter((x) => x.id !== id && v.map.sourceLinks.some((l) => l.from === x.id && l.to === id))) {
       editFm(tx, v, s.id, (fm) => { fm.refs = ((fm.refs as { id: string }[] | undefined) ?? []).flatMap((r) => (r.id === id ? (to ? [{ ...r, id: to }] : []) : [r])); });
       touched.push(s.id);

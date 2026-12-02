@@ -3,11 +3,11 @@
 // アプローチは主な課題・効きそうな理由・下のアクションから決まった状態・下のアクション・ほかのアプローチとのつながり・根拠の知見
 
 import { useStore } from '../../state';
-import type { Approach, Goal, Insight } from '../../../schema/types';
+import type { Approach, Goal } from '../../../schema/types';
 import { ledgerOf } from '../../../schema/tree';
 import { L } from '../../model/i18n';
 import { ActionRow } from '../ActionRow';
-import { InsightList, PLink } from '../blocks';
+import { InsightsBehind, PLink } from '../blocks';
 import { Markdown } from '../Markdown';
 import { GoalEditBar } from '../EditControls';
 import { AiMark, Badge, IdPill, SectionTitle, StatusBadge } from '../ui';
@@ -98,6 +98,7 @@ export function GoalPanel({ g }: { g: Goal }) {
         </>
       )}
       {!links.length && !direct.length && <p className="mt-6 text-[14px] text-ink2">{L.goal.none}</p>}
+      <InsightsBehind target={g.id} to="Goal" />
     </>
   );
 }
@@ -106,7 +107,6 @@ export function ApproachPanel({ x }: { x: Approach }) {
   const { m, select } = useStore();
   const children = m.tree.childrenOf(x.id).map((id) => m.actionById.get(id)).filter((a) => !!a);
   const links = m.approachLinksOf(x.id);
-  const basis = (x.basis ?? []).map((id) => m.insightById.get(id)).filter((i): i is Insight => !!i);
   const status = m.tree.approachStatus(x.id);
   return (
     <>
@@ -149,8 +149,7 @@ export function ApproachPanel({ x }: { x: Approach }) {
           </ul>
         </>
       )}
-      <SectionTitle>{L.fmt.withCount(L.approach.basis, basis.length)}</SectionTitle>
-      <InsightList list={basis} />
+      <InsightsBehind target={x.id} to="Approach" />
     </>
   );
 }

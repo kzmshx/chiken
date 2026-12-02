@@ -37,7 +37,7 @@ export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
       </span>
       <span className="line-clamp-3 text-[14px] font-semibold leading-[1.6] [word-break:auto-phrase]" title={a.name}>{a.name}</span>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
-        <span className="inline-flex items-center gap-1" title={L.action.basisCount}><Lightbulb size={13} strokeWidth={2} />{L.count.insights(a.basis?.length ?? 0)}</span>
+        <span className="inline-flex items-center gap-1" title={L.action.basisCount}><Lightbulb size={13} strokeWidth={2} />{L.count.insights(m.links.insights(a.id).length)}</span>
         {nl > 0 && <span className="inline-flex items-center gap-1" title={L.action.linkCount}><Link2 size={13} strokeWidth={2} />{L.count.links(nl)}</span>}
       </span>
       {note && <span className="min-w-0 text-[12px] leading-[1.6] text-ink2">{note}</span>}

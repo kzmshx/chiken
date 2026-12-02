@@ -3,6 +3,7 @@
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink } from '../../schema/types';
 import type { SourceGroup } from '../../schema/vocab';
 import { buildTree, problemOfAction, type Tree } from '../../schema/tree';
+import { indexInsightLinks, type InsightLinks } from '../../schema/insights';
 
 // インプットの並びの区分。イベントのセッションは聴いた・読んだものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
 // 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）。表示名はカタログの sourceGroup
@@ -27,7 +28,8 @@ export interface Model {
   groupOf: (s: Source) => SourceGroup;
   groups: SourceGroup[];
   insightById: Map<string, Insight>;
-  insightsOf: (pid: string) => Insight[];
+  links: InsightLinks; // 知見のつながり（ADR-0034）。知見の側からも行き先の側からも引く
+  insightsOf: (id: string) => Insight[]; // その Goal・課題・アプローチ・アクションを支える知見
   insightsAt: (src: string, pid: string) => Insight[];
   insightsFrom: (src: string) => Insight[];
   actionById: Map<string, Action>;
@@ -84,12 +86,10 @@ export function buildModel(d: MapData): Model {
     return ka.localeCompare(kb, 'ja');
   });
   const sourceById = new Map(sources.map((s) => [s.id, s]));
-  const byP = new Map<string, Insight[]>();
   const bySrc = new Map<string, Insight[]>();
-  for (const i of d.insights) {
-    for (const p of i.problems) (byP.get(p) ?? byP.set(p, []).get(p)!).push(i);
-    (bySrc.get(i.source) ?? bySrc.set(i.source, []).get(i.source)!).push(i);
-  }
+  for (const i of d.insights) (bySrc.get(i.source) ?? bySrc.set(i.source, []).get(i.source)!).push(i);
+  const links = indexInsightLinks(d.insightLinks);
+  const insightById = new Map(d.insights.map((i) => [i.id, i]));
   // アクションのつながりを、課題のつながりと同じ形（前 → 後）にそろえる。どちらか（alt）は same として扱う
   const aEdges: { up: string; down: string; kind: string }[] = d.actionLinks.map((l) => ({ up: l.from, down: l.to, kind: l.kind === 'alt' ? 'same' : 'pre' }));
   const dir = d.problemLinks.filter((e) => e.kind !== 'same' && problems.has(e.up) && problems.has(e.down));
@@ -136,9 +136,10 @@ export function buildModel(d: MapData): Model {
     sourceById,
     groupOf,
     groups: GROUP_ORDER.filter((g) => sources.some((s) => groupOf(s) === g)),
-    insightById: new Map(d.insights.map((i) => [i.id, i])),
-    insightsOf: (pid) => byP.get(pid) ?? [],
-    insightsAt: (src, pid) => (bySrc.get(src) ?? []).filter((i) => i.problems.includes(pid)),
+    insightById,
+    links,
+    insightsOf: (id) => links.insights(id).map((x) => insightById.get(x)).filter((i): i is Insight => !!i),
+    insightsAt: (src, pid) => (bySrc.get(src) ?? []).filter((i) => links.targets(i.id).includes(pid)),
     insightsFrom: (src) => bySrc.get(src) ?? [],
     actionById: new Map(d.actions.map((a) => [a.id, a])),
     problemOf,

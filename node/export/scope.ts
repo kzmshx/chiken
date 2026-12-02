@@ -5,6 +5,7 @@
 import type { MapData, Summary } from '../../schema/types';
 import { firsthand } from '../../schema/vocab';
 import { problemOfAction } from '../../schema/tree';
+import { indexInsightLinks } from '../../schema/insights';
 import type { ExportConf, Root, Rules } from '../root/read';
 
 // 禁止の語が入っているか。(?i) で始まる語は正規表現として扱う
@@ -60,49 +61,42 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
   const hiddenSrc = new Set(src.sources.filter((x) => !inRange(x.id) || !keepGroups(x.groups)).map((x) => x.id));
   // 自分で受け取っていないインプット（資料や要約だけのもの）の知見は出さない。説明できるのは自分で聴いた・観た・読んだものだけなので
   const unseenSrc = new Set(e.firsthand ? src.sources.filter((x) => !firsthand(x.taken)).map((x) => x.id) : []);
-  const srcOf = new Map(src.insights.map((i) => [i.id, i.source]));
-  const onlyUnseen = (basis?: string[]) => !!basis?.length && basis.every((b) => unseenSrc.has(srcOf.get(b) ?? ''));
   const shownInsights = src.insights.filter((i) => !unseenSrc.has(i.source) && !hiddenSrc.has(i.source) && keepGroups(i.groups));
-  // 課題: グループとコンテキストで外す。problems: linked なら、残る知見か、残る知見を根拠にするアクションが指す課題だけにする
+  const sik = new Set(shownInsights.map((i) => i.id));
+  // 知見のつながり（ADR-0034）。アプローチ・アクションは、支える知見が自分で受け取っていないインプットのものだけなら出さない（説明できないため）
+  const L = indexInsightLinks(src.insightLinks);
+  const srcOf = new Map(src.insights.map((i) => [i.id, i.source]));
+  const onlyUnseen = (id: string) => { const xs = L.insights(id); return xs.length > 0 && xs.every((b) => unseenSrc.has(srcOf.get(b) ?? '')); };
+  // アプローチの下のアクションは、理由と根拠をアプローチが持つ（ADR-0029）
+  const grounds = (a: { id: string; approach?: string }) => [...L.insights(a.id), ...(a.approach ? L.insights(a.approach) : [])];
+  // 課題: グループとコンテキストで外す。problems: linked なら、残る知見が結ばれた課題か、残る知見に支えられたアクションの課題だけにする
   const ctxAreas = e.contexts?.length ? new Set(src.areas.filter((a) => a.context && e.contexts!.includes(a.context)).map((a) => a.id)) : null;
   let problemList = src.problems.filter((p) => keepGroups(p.groups) && (!ctxAreas || ctxAreas.has(p.area)));
-  const candidates = src.actions.filter((a) => keepGroups(a.groups) && !onlyUnseen(a.basis));
-  // アプローチの下のアクションは、理由と根拠をアプローチが持つ（ADR-0029）
-  const approachById = new Map(src.approaches.map((x) => [x.id, x]));
-  const basisOf = (a: { approach?: string; basis?: string[] }) => [...(a.basis ?? []), ...(a.approach ? approachById.get(a.approach)?.basis ?? [] : [])];
+  const candidates = src.actions.filter((a) => keepGroups(a.groups) && !onlyUnseen(a.id));
   if (e.problems === 'linked') {
-    const sik = new Set(shownInsights.map((i) => i.id));
-    const pk = new Set([...shownInsights.flatMap((i) => i.problems), ...candidates.filter((a) => basisOf(a).some((b) => sik.has(b))).flatMap((a) => [problemOfAction(src.approaches, a), ...(a.also ?? [])].filter((x): x is string => !!x))]);
+    const pk = new Set([
+      ...src.insightLinks.filter((l) => l.toEntity === 'Problem' && sik.has(l.insight)).map((l) => l.to),
+      ...candidates.filter((a) => grounds(a).some((b) => sik.has(b))).flatMap((a) => [problemOfAction(src.approaches, a), ...(a.also ?? [])].filter((x): x is string => !!x)),
+    ]);
     problemList = problemList.filter((p) => pk.has(p.id));
   }
   const problems = problemList.map((p) => ({
     ...p, name: fix(p.name), now: p.now.map(fix), concern: p.concern?.map(fix), own: p.own?.map(fix), why: p.why && fix(p.why),
   }));
   const keep = new Set(problems.map((p) => p.id));
-  let dropped = 0;
-  const insights = shownInsights
-    // 結ばれた課題がすべて外れた知見は外す。もとからどの課題にも結ばれていない知見は残す
-    .filter((i) => !i.problems.length || i.problems.some((x) => keep.has(x)))
-    .map((i) => ({ ...i, problems: i.problems.filter((x) => keep.has(x)), text: fix(i.text), who: i.who && fix(i.who), verify: i.verify && fix(i.verify) }))
-    .filter((i) => {
-      const bad = leaks(i.text) || leaks(i.who) || leaks(i.verify);
-      if (bad) dropped++;
-      return !bad;
-    });
-  const ik = new Set(insights.map((i) => i.id));
   // アプローチ: 主な課題が残り、グループで外さないもの
-  const approaches = src.approaches.filter((x) => keep.has(x.problem) && keepGroups(x.groups)).map((x) => ({
-    ...x, name: fix(x.name), why: x.why && fix(x.why), also: x.also?.filter((y) => keep.has(y)), basis: x.basis?.filter((b) => ik.has(b)),
+  const approaches = src.approaches.filter((x) => keep.has(x.problem) && keepGroups(x.groups) && !onlyUnseen(x.id)).map((x) => ({
+    ...x, name: fix(x.name), why: x.why && fix(x.why), also: x.also?.filter((y) => keep.has(y)),
   }));
   const apk = new Set(approaches.map((x) => x.id));
   // Goal: グループで外さないもの。下に残る課題かアクションがないものは、あとで外す
   const goalCands = new Set(src.goals.filter((g) => keepGroups(g.groups)).map((g) => g.id));
   const parentKept = (a: { problem?: string; approach?: string; goal?: string }) => (a.problem !== undefined ? keep.has(a.problem) : a.approach !== undefined ? apk.has(a.approach) : a.goal !== undefined && goalCands.has(a.goal));
   const actions = candidates
-    .filter((a) => parentKept(a) && (e.problems !== 'linked' || basisOf(a).some((b) => ik.has(b))))
+    .filter((a) => parentKept(a) && (e.problems !== 'linked' || grounds(a).some((b) => sik.has(b))))
     .map((a) => ({
       ...a, name: fix(a.name), why: a.why && fix(a.why), verify: a.verify && fix(a.verify), until: a.until && fix(a.until),
-      also: a.also?.filter((x) => keep.has(x)), basis: a.basis?.filter((x) => ik.has(x)),
+      also: a.also?.filter((x) => keep.has(x)),
       doc: a.doc && redactDoc(a.doc),
     }));
   const ak = new Set(actions.map((a) => a.id));
@@ -111,6 +105,24 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
     .map((g) => ({ ...g, name: fix(g.name), state: g.state && redactDoc(g.state), unknown: g.unknown && redactDoc(g.unknown) }));
   // 主の Goal が外れた課題は、残った Goal の最初を主にする
   for (const pid of new Set(goalLinks.map((l) => l.problem))) goalLinks.filter((l) => l.problem === pid).forEach((l, i) => { l.main = i === 0; });
+  // 知見: 結ばれた行き先がすべて外れた知見は外す。もとからどこにも結ばれていない知見は残す
+  const gk = new Set(goals.map((g) => g.id));
+  const keptTarget = (id: string) => keep.has(id) || apk.has(id) || ak.has(id) || gk.has(id);
+  let dropped = 0;
+  const insights = shownInsights
+    .filter((i) => { const ts = L.targets(i.id); return !ts.length || ts.some(keptTarget); })
+    .map((i) => ({ ...i, text: fix(i.text), who: i.who && fix(i.who), verify: i.verify && fix(i.verify), scope: i.scope && fix(i.scope), cite: i.cite && fix(i.cite) }))
+    .filter((i) => {
+      const bad = leaks(i.text) || leaks(i.who) || leaks(i.verify) || leaks(i.scope);
+      if (bad) dropped++;
+      return !bad;
+    });
+  const ik = new Set(insights.map((i) => i.id));
+  // 両端が残るつながりだけ。外す語を含む理由は外す
+  const insightLinks = src.insightLinks.filter((l) => ik.has(l.insight) && keptTarget(l.to)).map((l) => {
+    const reason = l.reason && !leaks(fix(l.reason)) ? fix(l.reason) : undefined;
+    return { insight: l.insight, to: l.to, toEntity: l.toEntity, ...(reason ? { reason } : {}) };
+  });
   const usedSrc = new Set(insights.map((i) => i.source));
   const problemLinks = src.problemLinks.filter((e) => keep.has(e.up) && keep.has(e.down)).map((e) => ({ ...e, reason: fix(e.reason) }));
   const f = (ids: string[]) => ids.filter((id) => keep.has(id));
@@ -120,7 +132,7 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
   for (const p of problems) if (p.found && !shown.has(p.found)) delete p.found;
   // 結果を記録したアクションが範囲の外なら、指さない
   for (const x of sources) if (x.action && !ak.has(x.action)) delete x.action;
-  if (rules || e.firsthand) log(`${e.name}: insights dropped by rules ${dropped}, insights from sources seen only as slides or summaries ${src.insights.filter((i) => unseenSrc.has(i.source)).length}, actions based only on those ${src.actions.filter((a) => onlyUnseen(a.basis)).length}`);
+  if (rules || e.firsthand) log(`${e.name}: insights dropped by rules ${dropped}, insights from sources seen only as slides or summaries ${src.insights.filter((i) => unseenSrc.has(i.source)).length}, approaches and actions supported only by those ${[...src.approaches, ...src.actions].filter((a) => onlyUnseen(a.id)).length}`);
   return structuredClone({
     title: e.title,
     lead: r.lead ?? src.lead,
@@ -144,6 +156,7 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
     }),
     sources,
     insights,
+    insightLinks,
     actions,
     actionLinks: src.actionLinks.filter((l) => ak.has(l.from) && ak.has(l.to)).map((l) => ({ ...l, reason: fix(l.reason) })),
     // インプットのつながりは、両端が範囲に残るものだけ。外す語を含む理由は外す

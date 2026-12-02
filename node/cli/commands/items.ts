@@ -5,6 +5,7 @@ import { ops } from '../../root/ops';
 import { list, usage, type Args } from '../args';
 import { currentList, ofKind, originOf, relOf, writeCmd, type Cmd, type Kind } from '../command';
 import { buildTree, currentMilestone, ledgerOf, problemOfAction } from '../../../schema/tree';
+import { indexInsightLinks } from '../../../schema/insights';
 
 const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
@@ -62,6 +63,12 @@ const rmCmd = (k: Kind): Cmd => writeCmd({
   },
 });
 const made = (r: { id: string; file: string }) => `created: ${r.id} ${r.file}`;
+// --grounds: 作った項目の根拠の知見。知見の to に書く（ADR-0034。chiken tag と同じ書き方）
+const withInsights = <R extends { id: string }>(refs: string[] | undefined, make: (tx: Parameters<typeof ops.tag>[0], v: Parameters<typeof ops.tag>[1]) => R) => (tx: Parameters<typeof ops.tag>[0], v: Parameters<typeof ops.tag>[1]) => {
+  const r = make(tx, v);
+  for (const ref of refs ?? []) ops.tag(tx, v, ref, [r.id], [], undefined, [r.id]);
+  return r;
+};
 
 export const ITEMS: Record<string, Cmd> = {
   'goal add': writeCmd({
@@ -118,13 +125,13 @@ export const ITEMS: Record<string, Cmd> = {
   'problem rm': rmCmd('problem'),
 
   'approach add': writeCmd({
-    usage: '--name … --problem <problem> --origin self|ai [--basis <insight>,…] [--also <problem>,…] [--why …]',
+    usage: '--name … --problem <problem> --origin self|ai [--grounds <insight>,…] [--also <problem>,…] [--why …]',
     about: 'Add an approach: a way that should move a problem forward, held as a hypothesis and checked by the actions under it (ADR-0029). Use one when 2 or more actions share it. Assigns an ID and writes the "why" section of the body. Put actions under it with action add --approach or action set <action> approach <approach>',
-    flags: ['name', 'problem', 'origin', 'also', 'basis', 'why'],
-    examples: ['chiken approach add --name "Route DDL and run it with short waits and retries" --problem P02 --basis conf/talk1#2 --origin ai --why "Most locks come from long waits"'],
+    flags: ['name', 'problem', 'origin', 'also', 'grounds', 'why'],
+    examples: ['chiken approach add --name "Route DDL and run it with short waits and retries" --problem P02 --grounds conf/talk1#2 --origin ai --why "Most locks come from long waits"'],
     write: (a) => {
-      const x = { name: a.need('name', 'name'), problem: a.need('problem', 'main problem'), also: list(a.flag('also')), basis: list(a.flag('basis')), why: a.flag('why'), origin: originOf(a) };
-      return { op: (tx, v) => ops.newApproach(tx, v, x), human: made };
+      const x = { name: a.need('name', 'name'), problem: a.need('problem', 'main problem'), also: list(a.flag('also')), why: a.flag('why'), origin: originOf(a) };
+      return { op: withInsights(list(a.flag('grounds')), (tx, v) => ops.newApproach(tx, v, x)), human: made };
     },
   }),
   'approach ls': {
@@ -138,19 +145,19 @@ export const ITEMS: Record<string, Cmd> = {
       c.out(['# ID  problem  status  SP  actions  name', ...xs.map((x) => `${x.id}  ${x.problem}  ${x.status.padEnd(7)} ${x.sp}  ${x.actions.join(',') || '-'}  ${x.name}`)].join('\n'), xs);
     },
   },
-  'approach set': setCmd('approach', ['chiken approach set AP01 basis conf/talk1#2', 'chiken approach set AP01 also P03 --add']),
+  'approach set': setCmd('approach', ['chiken approach set AP01 also P03 --add']),
   'approach rename': renameCmd('approach'),
   'approach rm': rmCmd('approach'),
 
   'action add': writeCmd({
-    usage: '--name … (--problem <problem> | --approach <approach> | --goal <keep goal>) --kind study|try|change --origin self|ai [--sp 1|2|3] [--milestone <milestone>] [--basis <insight>,…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
+    usage: '--name … (--problem <problem> | --approach <approach> | --goal <keep goal>) --kind study|try|change --origin self|ai [--sp 1|2|3] [--milestone <milestone>] [--grounds <insight>,…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
     about: 'Add an action: a unit you can start, one PBI of 1 to 3 SP (ADR-0029). Its main parent is one of a problem, an approach, or a keep goal (for work with no problem). Assigns an ID and writes the "verify" (what to find out), "until" (when it is done) and, under a problem, "why" (why it may work) sections of the body',
-    flags: ['name', 'problem', 'approach', 'goal', 'kind', 'origin', 'also', 'basis', 'sp', 'milestone', 'verify', 'until', 'why'],
-    examples: ['chiken action add --name "Move one screen to the API" --problem P01 --kind try --sp 2 --basis conf/talk1#1 --origin ai --why "We can start small"', 'chiken action add --name "Renew the license" --goal G02 --kind change --sp 1 --milestone 2027Q1 --origin self'],
+    flags: ['name', 'problem', 'approach', 'goal', 'kind', 'origin', 'also', 'grounds', 'sp', 'milestone', 'verify', 'until', 'why'],
+    examples: ['chiken action add --name "Move one screen to the API" --problem P01 --kind try --sp 2 --grounds conf/talk1#1 --origin ai --why "We can start small"', 'chiken action add --name "Renew the license" --goal G02 --kind change --sp 1 --milestone 2027Q1 --origin self'],
     write: (a) => {
       if ([a.flag('problem'), a.flag('approach'), a.flag('goal')].filter(Boolean).length !== 1) usage('give exactly one of --problem, --approach and --goal');
-      const x = { name: a.need('name', 'name'), problem: a.flag('problem'), approach: a.flag('approach'), goal: a.flag('goal'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), basis: list(a.flag('basis')), sp: a.flag('sp'), milestone: a.flag('milestone'), verify: a.flag('verify'), until: a.flag('until'), why: a.flag('why'), origin: originOf(a) };
-      return { op: (tx, v) => ops.newAction(tx, v, x), human: made };
+      const x = { name: a.need('name', 'name'), problem: a.flag('problem'), approach: a.flag('approach'), goal: a.flag('goal'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), sp: a.flag('sp'), milestone: a.flag('milestone'), verify: a.flag('verify'), until: a.flag('until'), why: a.flag('why'), origin: originOf(a) };
+      return { op: withInsights(list(a.flag('grounds')), (tx, v) => ops.newAction(tx, v, x)), human: made };
     },
   }),
   'action ls': {
@@ -161,7 +168,7 @@ export const ITEMS: Record<string, Cmd> = {
       const m = c.v().map;
       const t = buildTree(m);
       const xs = m.actions.filter((x) => (!a.flag('problem') || t.problemOf(x) === a.flag('problem')) && (!a.flag('approach') || x.approach === a.flag('approach')) && (!a.flag('goal') || t.goalOf(x.id) === a.flag('goal')) && (!a.flag('milestone') || x.milestone === a.flag('milestone')) && (!a.flag('kind') || x.kind === a.flag('kind')) && (!a.flag('status') || x.status === a.flag('status')));
-      c.out(['# ID  parent  kind  status  SP  milestone  detailed  name', ...xs.map((x) => `${x.id}  ${(x.approach ?? x.problem ?? x.goal ?? '-').padEnd(5)} ${x.kind.padEnd(6)} ${x.status.padEnd(8)} ${x.sp ?? '-'}  ${(x.milestone ?? '-').padEnd(7)} ${x.doc ? 'yes ' : '    '}${x.name}`)].join('\n'), xs.map(({ id, problem, approach, goal, kind, origin, status, name, also, basis, sp, hours, milestone, doc }) => ({ id, problem: problemOfAction(m.approaches, { problem, approach }), approach, goal, kind, origin, status, name, also, basis, sp, hours, milestone, detailed: !!doc })));
+      c.out(['# ID  parent  kind  status  SP  milestone  detailed  name', ...xs.map((x) => `${x.id}  ${(x.approach ?? x.problem ?? x.goal ?? '-').padEnd(5)} ${x.kind.padEnd(6)} ${x.status.padEnd(8)} ${x.sp ?? '-'}  ${(x.milestone ?? '-').padEnd(7)} ${x.doc ? 'yes ' : '    '}${x.name}`)].join('\n'), xs.map(({ id, problem, approach, goal, kind, origin, status, name, also, sp, hours, milestone, doc }) => ({ id, problem: problemOfAction(m.approaches, { problem, approach }), approach, goal, kind, origin, status, name, also, sp, hours, milestone, detailed: !!doc })));
     },
   },
   'action set': setCmd('action', ['chiken action set A012 status doing', 'chiken action set A012 sp 2', 'chiken action set A012 approach AP01']),
@@ -233,29 +240,31 @@ export const ITEMS: Record<string, Cmd> = {
   'source rm': rmCmd('source'),
 
   'insight add': writeCmd({
-    usage: '<source> --text … --kind fact|impression --author self|external|ai [--problems P01,P02] [--who …] [--verify …]',
-    about: 'Add an insight. The number n is assigned inside the note; refer to it as <source>#<n>',
-    flags: ['text', 'kind', 'author', 'who', 'problems', 'verify'],
+    usage: '<source> --text … --kind fact|impression --author self|external|ai [--to <goal|problem|approach|action>,…] [--who …] [--verify …] [--scope …] [--cite …]',
+    about: 'Add an insight. The number n is assigned inside the note; refer to it as <source>#<n>. --to links it to what it supports (add reasons with tag --reason); --scope is the situation it held in, --cite where it is in the source (slide number, time, section)',
+    flags: ['text', 'kind', 'author', 'who', 'to', 'verify', 'scope', 'cite'],
     max: 1,
-    examples: ['chiken insight add conf/talk1 --text "Moving one screen at a time makes it easy to roll back" --kind fact --author external --problems P01'],
+    examples: ['chiken insight add conf/talk1 --text "Moving one screen at a time makes it easy to roll back" --kind fact --author external --to P01 --cite "slide 12"'],
     write: (a) => {
       const sid = a.arg(0, 'source ID');
-      const x = { text: a.need('text', 'text'), kind: a.need('kind', 'fact|impression'), author: a.need('author', 'self|external|ai'), who: a.flag('who'), problems: list(a.flag('problems')), verify: a.flag('verify') };
+      const x = { text: a.need('text', 'text'), kind: a.need('kind', 'fact|impression'), author: a.need('author', 'self|external|ai'), who: a.flag('who'), to: list(a.flag('to')), verify: a.flag('verify'), scope: a.flag('scope'), cite: a.flag('cite') };
       return { op: (tx, v) => ops.addInsight(tx, v, sid, x), human: (r) => `added: ${r.id}` };
     },
   }),
   'insight ls': {
-    usage: '[--problem <problem>] [--source <source>]',
-    about: 'List insights',
-    flags: ['problem', 'source'],
+    usage: '[--to <goal|problem|approach|action>] [--source <source>]',
+    about: 'List insights. --to lists the ones that support that item',
+    flags: ['to', 'source'],
     run: (a, c) => {
-      const xs = c.v().map.insights.filter((i) => (!a.flag('problem') || i.problems.includes(a.flag('problem')!)) && (!a.flag('source') || i.source === a.flag('source')));
-      c.out(['# insight  [problems]  text', ...xs.map((i) => `${i.id}  [${i.problems.join(',')}]  ${i.text.slice(0, 60)}`)].join('\n'), xs);
+      const m = c.v().map;
+      const L = indexInsightLinks(m.insightLinks);
+      const xs = m.insights.filter((i) => (!a.flag('to') || L.targets(i.id).includes(a.flag('to')!)) && (!a.flag('source') || i.source === a.flag('source')));
+      c.out(['# insight  [to]  text', ...xs.map((i) => `${i.id}  [${L.targets(i.id).join(',')}]  ${i.text.slice(0, 60)}`)].join('\n'), xs.map((i) => ({ ...i, to: L.from(i.id).map(({ to, reason }) => ({ id: to, ...(reason ? { reason } : {}) })) })));
     },
   },
   'insight set': writeCmd({
     usage: `<source>#<n> ${SETTABLE.insight.join('|')} <value>`,
-    about: 'Change one field of an insight. Link insights to problems with tag',
+    about: 'Change one field of an insight. Link insights to goals, problems, approaches and actions with tag',
     max: Infinity,
     write: (a) => {
       const ref = a.arg(0, 'insight (<source>#<n>)');
@@ -265,12 +274,12 @@ export const ITEMS: Record<string, Cmd> = {
   }),
   'insight merge': writeCmd({
     usage: '<insight to keep> <insight to drop>',
-    about: 'Merge overlapping insights of the same source. The problems of the dropped insight, and the actions based on it, move to the kept one',
+    about: 'Merge overlapping insights of the same source. What the dropped insight supported (with its reasons) moves to the kept one',
     max: 2,
     write: (a) => {
       const keep = a.arg(0, 'insight to keep');
       const drop = a.arg(1, 'insight to drop');
-      return { op: (tx, v) => ops.merge(tx, v, keep, drop), human: (r) => `merged: ${r.drop} → ${r.keep} [${r.problems.join(',')}]` };
+      return { op: (tx, v) => ops.merge(tx, v, keep, drop), human: (r) => `merged: ${r.drop} → ${r.keep} [${r.to.join(',')}]` };
     },
   }),
   'insight rm': rmCmd('insight'),

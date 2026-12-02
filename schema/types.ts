@@ -29,6 +29,7 @@ export type ApproachLink = z.infer<typeof S.ApproachLink>;
 export type ProblemLink = z.infer<typeof S.ProblemLink>;
 export type Source = z.infer<typeof S.Source>;
 export type Insight = z.infer<typeof S.Insight>;
+export type InsightLink = z.infer<typeof S.InsightLink>;
 export type Action = z.infer<typeof S.Action>;
 export type VocabEntry = z.infer<typeof S.VocabEntry>;
 export type Vocab = z.infer<typeof S.Vocab>;

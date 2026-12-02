@@ -79,7 +79,7 @@ interface Store {
   visible: (pid: string) => boolean;
   srcFilter: string | null; // インプットで絞っているときの、まとまりかインプットの ID
   setSrcFilter: (id: string | null) => void;
-  looseOnly: boolean; // 知見のページで、どの課題にも結ばれていない知見だけを出す
+  looseOnly: boolean; // 知見のページで、何にも結ばれていない知見だけを出す
   setLooseOnly: (on: boolean) => void;
   keepAction: (a: Action) => boolean; // 絞り込み（種類・詳細の有無・課題の出どころ）を当てる
   panel: boolean;
@@ -197,7 +197,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const fromSrc = useMemo(() => {
     if (!srcFilter) return null;
     const ids = new Set(m.sources.filter((s) => s.id === srcFilter || s.collection === srcFilter).map((s) => s.id));
-    return new Set(m.d.insights.filter((i) => ids.has(i.source)).flatMap((i) => i.problems));
+    return new Set(m.d.insights.filter((i) => ids.has(i.source)).flatMap((i) => m.links.targets(i.id, 'Problem')));
   }, [m, srcFilter]);
   const visible = useCallback((pid: string) => {
     const r = m.problems.get(pid);

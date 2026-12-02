@@ -83,8 +83,9 @@ test('Goal とアプローチを足して課題とアクションを束ね、主
   await run('unlink', '--from', 'G03', '--to', 'P02');
   assert.deepEqual((await json('show', 'P02')).goals.map((x: { id: string }) => x.id), ['G01']);
   // アプローチを足し、アクションをその下に移す。主の親は 1 つなので、problem は外れる
-  const ap = await json('approach', 'add', '--name', '1 画面ずつ切り出す', '--problem', 'P01', '--basis', 'conf/talk1#1', '--origin', 'ai', '--why', '戻しやすい');
+  const ap = await json('approach', 'add', '--name', '1 画面ずつ切り出す', '--problem', 'P01', '--grounds', 'conf/talk1#1', '--origin', 'ai', '--why', '戻しやすい');
   assert.equal(ap.id, 'AP02');
+  assert.deepEqual(((await json('show', 'AP02')).insights as { id: string }[]).map((x) => x.id), ['conf/talk1#1']);
   await run('action', 'set', 'A001', 'approach', 'AP02');
   const a1 = fs.readFileSync(path.join(root, 'actions', fs.readdirSync(path.join(root, 'actions')).find((f) => f.startsWith('A001'))!), 'utf8');
   assert.match(a1, /^approach: AP02$/m);
@@ -126,7 +127,8 @@ test('点検: 主の親の数、維持の Goal、マイルストーンと工数�
   const d = fixture(t);
   const file = (dir: string, id: string) => path.join(d, dir, fs.readdirSync(path.join(d, dir)).find((f) => f.startsWith(id))!);
   const edit = (dir: string, id: string, f: (s: string) => string) => fs.writeFileSync(file(dir, id), f(fs.readFileSync(file(dir, id), 'utf8')));
-  assert.deepEqual(codes(d).filter((c) => !c.startsWith('isolated_problem')), []);
+  // fixture は理由のあるつながりとないつながりを両方持つ（理由は任意。ADR-0034）
+  assert.deepEqual(codes(d).filter((c) => !c.startsWith('isolated_problem') && c !== 'link_without_reason'), []);
   // 理由と根拠は、アプローチの下と維持の Goal の直下では求めない（fixture の A003・A004・A005 は持たない）
   edit('actions', 'A003', (s) => s.replace('approach: AP01', 'approach: AP01\nproblem: P02').replace('milestone: 2027Q1', 'milestone: 2030Q9').replace('sp: 1\n', ''));
   edit('actions', 'A005', (s) => s.replace('goal: G02', 'goal: G01'));
@@ -176,7 +178,7 @@ test('組織向けのエクスポートは private の Goal とアプローチ�
   assert.deepEqual(ledgerOf(po.map, '2027Q1').goals.map((g) => g.id), ['G01']);
 });
 
-test('上げる: アクションをアプローチに上げると、理由と根拠と課題がアプローチに移り、ID・状態・つながりはアクションに残る', async (t) => {
+test('上げる: アクションをアプローチに上げると、理由・課題と、支える知見のつながりがアプローチに移り、ID・状態・つながりはアクションに残る', async (t) => {
   const { root, cli, json, run } = inproc(fixture(t));
   const file = (dir: string, id: string) => path.join(root, dir, fs.readdirSync(path.join(root, dir)).find((f) => f.startsWith(`${id} `))!);
   await run('action', 'set', 'A002', 'status', 'doing');
@@ -184,11 +186,12 @@ test('上げる: アクションをアプローチに上げると、理由と根
   assert.equal(r.approach, 'AP02');
   const ap = fs.readFileSync(file('approaches', 'AP02'), 'utf8');
   assert.match(ap, /^problem: P02$/m);
-  assert.match(ap, /^basis: \[article1#1\]$/m);
+  assert.deepEqual(((await json('show', 'AP02')).insights as { id: string }[]).map((x) => x.id), ['article1#1']);
+  assert.deepEqual(((await json('show', 'A002')).insights as { id: string }[]).map((x) => x.id), []);
   assert.match(ap, /^# オンラインのスキーマ変更を試す$/m);
   const a2 = fs.readFileSync(file('actions', 'A002'), 'utf8');
   assert.match(a2, /^approach: AP02$/m);
-  assert.doesNotMatch(a2, /^(problem|basis):/m);
+  assert.doesNotMatch(a2, /^problem:/m);
   assert.doesNotMatch(a2, /## 効きそうな理由/);
   assert.match(a2, /^# ロックの起き方を数える$/m);
   assert.match(a2, /^status: doing$/m);
@@ -227,11 +230,11 @@ test('畳む: アクションを手順に畳むと、本文・根拠・つなが
   assert.equal((await json('show', 'A001')).before.map((l: { from: string }) => l.from).join(), 'A004');
   assert.equal((await json('show', 'wait1')).action, 'A004');
   assert.ok(fs.readFileSync(note, 'utf8').includes(`[[${refOf(file('actions', 'A004'))}|上限の話]]`));
-  // 課題の違うアクションを畳むと、畳む先の also に足し、根拠を足す。畳む先を前に要るとしていたつながりは、自分を指すので外す
+  // 課題の違うアクションを畳むと、畳む先の also に足し、支える知見のつながりを移す。畳む先を前に要るとしていたつながりは、自分を指すので外す
   await run('action', 'fold', 'A002', '--into', 'A001');
   const a1 = await json('show', 'A001');
   assert.deepEqual(a1.also, ['P02']);
-  assert.deepEqual(a1.basis, ['conf/talk1#1', 'article1#1']);
+  assert.deepEqual((a1.insights as { id: string }[]).map((x) => x.id), ['conf/talk1#1', 'article1#1']);
   assert.deepEqual(a1.after, []);
   assert.deepEqual(a1.before.map((l: { from: string }) => l.from), ['A004']);
   // 自分には畳めない。本人のアクションを畳むには force が要る

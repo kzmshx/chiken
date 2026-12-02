@@ -1,5 +1,5 @@
 ---
-about: bring in a conference, article, video, document or research as sources, write insights and link them to problems
+about: bring in a conference, article, video, document or research as sources, write insights and link them to what they support
 ---
 
 # Ingest (chiken {{version}})
@@ -54,14 +54,15 @@ For frontmatter fields, follow the "インプットのノート" (source notes) 
 - Write `take` (takeaway) only when the user has their own notes. In 1 to 2 sentences, across the insights, state what this source meant to the user. Do not list the insights again. When you quote the user, quote their words verbatim, in the language they wrote them, and keep them apart from the AI's own sentences
 - Write the user's impressions as impression insights in step 4 (`--kind impression --author self`), not as a frontmatter field
 
-## Step 4: Extract insights and link them to problems
+## Step 4: Extract insights and link them to what they support
 
-1. Before adding, look at the insights of the problem you will link with `chiken show <problem> --insights`, and check that no other note already has the same fact. Extract the facts and impressions that help with a problem, and add them with `chiken insight add <source-id> --text … --kind fact|impression --author self|external|ai [--who …] [--problems P01,P02] [--verify …]`. From elsewhere, refer to an insight as `<source-id>#<n>`
+1. Before adding, look at the insights of the problem you will link with `chiken show <problem> --insights`, and check that no other note already has the same fact. Extract the facts and impressions that help with a problem, and add them with `chiken insight add <source-id> --text … --kind fact|impression --author self|external|ai [--who …] [--to P01,P02] [--verify …] [--scope …] [--cite …]`. From elsewhere, refer to an insight as `<source-id>#<n>`
+   - `--scope` is the situation the insight held in (scale, team shape, tools), so a reader can judge whether it applies to them. `--cite` is where it is in the source (slide number, video time, section). Write them when the material shows them
    - Use `author: self` only for what comes from the user's own notes
    - Use `author: ai` for what the AI wrote by applying the material to the user's situation
-2. Decide which problems to link by comparing the insight with each problem's current state (`now`). To link later: `chiken tag <source-id>#<n> <problem…>`. If unsure, do not link. Show it to the user as a candidate
+2. Decide what the insight supports. An insight can be linked to a goal (a reason to aim for it), a problem (a clue), an approach or an action (its grounds). Compare it with each problem's current state (`now`) and each goal's target state. Link with `chiken tag <source-id>#<n> <target…> --reason …`; the reason says why this insight supports the target. If unsure, do not link. Show it to the user as a candidate
 3. **Do not add new problems or actions on your own**. Show them as candidates (`origin: ai`) and add only the ones the user accepts, with `chiken problem add` / `chiken action add`. `--origin` is required. Use `self` for what the user raised and `ai` for what the AI adds within a scope the user left to it, and list those in the report. Link their order with `chiken link --from <earlier> --to <later> --kind … --reason …`
-4. You may add an insight to the basis of an existing action with `chiken action set <action> basis <insight> --add`. Do not copy the current basis into the command (without `--add`, the value is replaced)
+4. You may link an insight to an existing approach or action as its grounds with `chiken tag <source-id>#<n> <approach|action> --reason …`
 5. Mark insights and sources that should not be shared with `chiken insight set <ID>#<n> groups private` (for a source, `chiken source set <ID> groups private`)
 6. Link related sources (a talk introduced an article, an article cites a paper) with `chiken link --from <citing> --to <cited> --kind refer`. For sources on the same topic, use `--kind same`
 7. For many changes (a whole event, for example), write one command per line as JSON in a file. Check what changes with `chiken apply <file> --dry-run`, then run `chiken apply <file>`. It runs as one transaction. If any step fails, everything is rolled back. The created IDs are listed in the result (`data.results` with `--json`). Use them in later commands. Do not guess numbers

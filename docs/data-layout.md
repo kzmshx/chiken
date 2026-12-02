@@ -162,7 +162,6 @@ problem: P02              # 主な課題
 also: [P01]               # あわせて進む課題（任意）
 needs:                    # ほかのアプローチとのつながり（任意。アクションの needs と同じ形）。やり方の分岐は alt
   - {id: AP02, kind: alt, reason: 同じ課題への別のやり方}
-basis: [article1#1]       # 根拠の知見
 groups: [private]
 updated: 2026-01-10
 ---
@@ -174,7 +173,7 @@ updated: 2026-01-10
 
 - 課題を前に進めるはずのやり方を、仮説として持つ。2 つ以上のアクションが同じ仮説を共有するときに置く。下のアクションは 0 件（選択肢として出したが、まだ分けていない）か 2 件以上にする
 - 状態を書かない。下のアクションから決める（すべてやめた → やめた、どれか進行中 → 進行中、済みがあって候補が残っていない → 済み、ほかは候補）
-- 効きそうな理由と根拠の知見はアプローチが持ち、下のアクションは確かめることと大きさを持つ
+- 効きそうな理由と根拠の知見はアプローチが持ち、下のアクションは確かめることと大きさを持つ。根拠の知見は、インプットのノートの知見の `to` から結ぶ（ADR-0034）
 
 ### アクション（actions/）
 
@@ -188,7 +187,6 @@ problem: P02              # 主の親。problem（課題）・approach（アプ�
 also: [P01]               # あわせて進む課題（任意）
 needs:                    # 前に要るアクション（任意）
   - {id: A001, kind: pre, reason: 検証環境の作り方を先に決める}   # pre（前に要る）/ alt（どちらか）
-basis: [article1#1]       # 根拠の知見
 sp: 2                     # 見積もり（任意）。1・2・3（約 4・8・16 時間）
 hours: 6.5                # 使った時間（任意）
 milestone: 2027Q1         # 入るマイルストーン（任意。chiken.yaml の milestones の ID）
@@ -263,8 +261,12 @@ insights:
     kind: fact            # fact（事実）/ impression（所感）
     author: external      # self（自分）/ external（登壇・資料・記事）/ ai（AI の提案）
     who: …                # 誰の言葉か（任意）
-    problems: [P01]       # 手がかりになる課題
+    to:                   # 支える Goal・課題・アプローチ・アクション（任意。ADR-0034）。ID だけか、理由つきの {id, reason}
+      - P01
+      - {id: G01, reason: 目指す姿をそのまま示している}
     verify: …             # 確かめられること（任意）
+    scope: …              # 前提。その知見が成り立った状況（規模、組織の形、使っていたもの）（任意）
+    cite: …               # 位置。インプットの中のどこか（スライドの番号、動画の時刻、記事の節）（任意）
     groups: [private]     # グループ（任意）
 ---
 
@@ -280,11 +282,17 @@ insights:
 - 本文の wiki リンクのうち、ほかのインプットのノートを指すもの（`[[sources/…/Talk Two]]`。データフォルダを置いたフォルダからのパスでもよい）は、地図の中でそのインプットを開くリンクになる。ほかの wiki リンクは名前だけになる
 - URL だけの本文は、本文がないものとして扱う。本文のないインプットの詳細は、要約・持ち帰ったこと・知見を節で並べる
 - 自分の所感は、知見（`kind: impression`、`author: self`）にする。形式 2 までの `notes`（所感）は、`chiken migrate` が所感の知見に移す
+- 知見の `to` は、知見が何を支えるかを書く（[ADR-0034](adr/0034-知見のつながりをどのモデルにも理由つきで結べる1つの形にする.md)）。意味は行き先で決まる
+    - Goal: 目指す理由（組織の方針など、上の構想もここから結ぶ）
+    - 課題: 手がかり
+    - アプローチ・アクション: 根拠（効きそうな理由の元）
+- 理由（`reason`）は任意。書くと、レビューで「なぜこの知見がこの項目を支えるのか」を確かめられる。理由のないつながりの数は点検が知らせる
+- `chiken tag <インプット>#<n> <行き先…> [--reason …]` で結び、`chiken untag` で外す。行き先を消すと、つながりも外れる
 
 ## 設定（chiken.yaml）
 
 ```yaml
-format: 4                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
+format: 5                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
 lang: ja                         # データフォルダを書く言葉（ja / en。任意で、既定は ja。ADR-0028）。本文の見出しの既定と、エクスポートの画面とレポートの言葉の既定を決める
 name: chiken
 title: 課題から見る知見          # データフォルダの題
@@ -319,7 +327,7 @@ exports:
   - name: all
     title: chiken
     subtitle: すべてのインプット   # 題の下に出す小さな文（任意）
-    problems: all                # all / linked（範囲のインプットの知見に結ばれた課題と、その知見を根拠にするアクションの課題だけ）
+    problems: all                # all / linked（範囲のインプットの知見に結ばれた課題と、その知見に支えられたアクションの課題だけ）
     out: exports/all.html
   - name: conf-team
     title: Example Conf の知見まとめ
@@ -359,8 +367,8 @@ exports:
 | :- | :- |
 | `problem add --name … --area … --now … --origin self\|ai [--why …]` | 課題を足す。`--now` はカンマ区切りで複数 |
 | `goal add --name … --kind improve\|keep --origin self\|ai [--state …] [--unknown …]` | Goal を足す。本文の「目指す姿」「まだ分からないこと」を書く |
-| `approach add --name … --problem … --origin self\|ai [--basis …] [--also …] [--why …]` | アプローチを足す。本文の「効きそうな理由」を書く |
-| `action add --name … (--problem … \| --approach … \| --goal …) --kind … --origin self\|ai [--sp …] [--milestone …] [--basis …] [--also …] [--verify …] [--until …] [--why …]` | アクションを足す。主の親は 1 つ。本文の「確かめること」「終わりの条件」と、課題の直下なら「効きそうな理由」を書く |
+| `approach add --name … --problem … --origin self\|ai [--grounds <知見>,…] [--also …] [--why …]` | アプローチを足す。本文の「効きそうな理由」を書く。`--grounds` は根拠の知見で、その知見の `to` に書く |
+| `action add --name … (--problem … \| --approach … \| --goal …) --kind … --origin self\|ai [--sp …] [--milestone …] [--grounds <知見>,…] [--also …] [--verify …] [--until …] [--why …]` | アクションを足す。主の親は 1 つ。本文の「確かめること」「終わりの条件」と、課題の直下なら「効きそうな理由」を書く |
 | `milestone add --id … --start … --end … [--capacity …]`・`milestone set <ID> start\|end\|capacity <値>`・`milestone rm <ID>`・`milestone ls` | `chiken.yaml` の `milestones` を、コメントと書き方を残して直す。ID の形・日付・始まりと終わりの順・重なり・上限の数は書く前に止め、アクションか Goal の工数が使っているものは消さない。上限は空にすると外す。`ls` は始まりの順に、期間・今のマイルストーンか・上限・Goal への割り当ての合計と残り・入れたアクションの SP（済んだ分）と使った時間・Goal ごとの SP と工数・Goal の外のアクションの SP を並べる |
 | `goal ls [--status …] [--milestone …]`・`approach ls [--problem …]` | Goal とアプローチの一覧。SP は主の親の木で足した和。`--milestone` はそのマイルストーンのアクションだけを足し、`budget` と並べる。アプローチの状態は下のアクションから決めたもの |
 | `problem ls [--area …] [--status …] [--goal …]`・`action ls [--problem …] [--approach …] [--goal …] [--milestone …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--problem …] [--source …]`・`collection ls`・`area ls` | 一覧 |
@@ -372,9 +380,9 @@ exports:
 | `source add <媒体> --id <短い名前> --title … --taken … [--collection …] [--at …] [--taken-at …] [--type …] [--action …] [--url …] [--org …] [--who …] [--file …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。試した結果は `note --type record --action <アクション>`。概要・持ち帰ったこと・要点は frontmatter を直接書く |
 | `source rm <インプット>`・`source mv <インプット> <新しい ID>` | インプットを消す、ID を変える（`<まとまり>/<短い名前>` にするとそのまとまりのフォルダへ、短い名前だけにすると `items/<年>/` へ移す）。知見を指しているところ（アクションの根拠、課題の気づいたインプット、まとまりのまとめ）も外す・付け替える |
 | `collection add --id … --name … --kind … [--type …] [--dates …] [--url …] [--dir …]`・`area add --id … --name … --sum … [--context …]` | まとまり（`sources/<events\|series\|books>/<フォルダ>/_index.md`）と領域（`areas.md` の最後）を足す |
-| `insight add <インプット> --text … --kind … --author … [--problems …] [--who …] [--verify …]`・`insight set <インプット>#<n> <項目> <値>`・`insight merge <残す> <消す>` | 知見を足す・直す・まとめる。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`groups` |
+| `insight add <インプット> --text … --kind … --author … [--to …] [--who …] [--verify …] [--scope …] [--cite …]`・`insight set <インプット>#<n> <項目> <値>`・`insight merge <残す> <消す>` | 知見を足す・直す・まとめる。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`scope`・`cite`・`groups` |
 | `link --from <前> --to <後> --kind … [--reason …] [--main]`・`unlink --from … --to …` | 課題どうし（`pre`・`ease`・`same`）・アプローチどうしとアクションどうし（`pre`・`alt`）・インプットどうし（`refer`・`same`）のつながり。前 → 後の向きで渡し、インプットは参照している側を `--from` にする。Goal と課題は `--from <Goal> --to <課題> --reason <その課題がその Goal の障壁である理由>` で結び、課題の `goals` に書く（`--kind` は要らない）。`--main` はその Goal を主にする（並びの最初に置く）。インプットのほかは `--reason` が要る |
-| `tag <インプット>#<n> <課題…>`・`untag …` | 知見を、手がかりになる課題に結ぶ |
+| `tag <インプット>#<n> <行き先…> [--reason …]`・`untag …` | 知見を、支える Goal・課題・アプローチ・アクションに結ぶ・外す。`--reason` は結ぶすべてに理由を書く（すでにあれば書き換える。渡さなければ書いてある理由は残す） |
 | `show <ID> [--insights]`・`search <語>` | 1 件の中身と逆向きを含むつながり、名前と文章からの検索。`--insights` は、課題とインプットの知見を 1 行ずつ（本文は冒頭 60 字）出し、JSON では `insightList` に本文ごと入れる |
 | `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。結果には命令ごとの結果（足した命令なら作った ID）を並べる。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
 | `check` | 点検 |
@@ -412,7 +420,7 @@ exports:
 
 ### 編集モード
 
-`chiken serve --edit` で、画面を手元（127.0.0.1）で開く。詳細の欄で、課題の領域・出どころ、アクションの種類・主な課題・あわせて進む課題、つながり、根拠、知見の課題を付け外しし、名前を変えられる。画面は書き換えを CLI と同じ引数の並び（`["problem", "set", "P01", "status", "resolved"]`）で送り、サーバーは CLI と同じ命令の表で確かめて、同じトランザクション（バックアップ、書き換え、点検、止まったら戻す）で流す。文章は「ファイルを開く」で OS の既定のエディタで開く。サーバーは起動するたびにトークンを作り、127.0.0.1 か localhost で開いたときだけ答える。
+`chiken serve --edit` で、画面を手元（127.0.0.1）で開く。詳細の欄で、課題の領域・出どころ、アクションの種類・主な課題・あわせて進む課題、つながり、知見の結ぶ先（外すのはどの行き先も、足すのは課題だけ。ほかの行き先は `chiken tag` で結ぶ）を付け外しし、名前を変えられる。画面は書き換えを CLI と同じ引数の並び（`["problem", "set", "P01", "status", "resolved"]`）で送り、サーバーは CLI と同じ命令の表で確かめて、同じトランザクション（バックアップ、書き換え、点検、止まったら戻す）で流す。文章は「ファイルを開く」で OS の既定のエディタで開く。サーバーは起動するたびにトークンを作り、127.0.0.1 か localhost で開いたときだけ答える。
 
 ## 点検（chiken check）
 
@@ -436,7 +444,8 @@ exports:
 - マイルストーンに入っているのに `sp` のないアクション（`no_sp`）。マイルストーンのない積み残しには求めない
 - 解消した課題や、達した・やめた Goal の下にある、進行中のアクション（`active_under_closed`）
 - マイルストーンの上限（`capacity`）から Goal の工数の割り当てを引いて、マイナスになるもの（`over_capacity`）。工数は計画なので、割り当てていない Goal も、入れた SP が工数を超える Goal も知らせない
-- どの課題にも結ばれていない知見
+- 何にも結ばれていない知見
+- 理由のない知見のつながりの数（`link_without_reason`）
 - エクスポートの `include`・`exclude` にあるのに、どの項目も持たないグループ（綴りの誤り）
 - グループで絞るのに `body` を書いていないエクスポート（本文には、外した知見の中身が残りうる）
 - 値の一覧にない媒体とまとまりの種類（画面では、その値のまま「その他」として出す）
@@ -446,7 +455,7 @@ exports:
 
 ## 形式の版
 
-`chiken.yaml` の `format` が、データフォルダの形式の版である（今は 4。書いていなければ 0 とみなす）。
+`chiken.yaml` の `format` が、データフォルダの形式の版である（今は 5。書いていなければ 0 とみなす）。
 
 - 形式を変える版の chiken を入れたら、`chiken migrate --dry-run` で変わるファイルと行を見て、`chiken migrate` で移す。移し替えは 1 版ずつ順に流れ、ほかの書き換えと同じくバックアップを取り、点検でエラーが増えたら戻す
 - 版が古いと点検がエラーにし、移すまでは書き出さない。chiken より新しい版のデータフォルダは読まずに止める（chiken を上げる）
@@ -454,6 +463,7 @@ exports:
 - 1 から 2 では、インプットの `day`・`time`・`date` を `at` にまとめ（何日目はまとまりの `days` で日付に直し、時刻には時差を付ける）、まとまりの `days` を `dates` にまとめ、課題の `session` を `found` にする。移せなかったノートは名前を出すので、`at` を手で書く
 - 2 から 3 では、項目の名前を英語の正の語にそろえる（[ADR-0027](adr/0027-データの項目の名前を英語の正の語にそろえる.md)）。`chiken.yaml` の `sections` を課題（`problem`）とアクション（`action`）に分け、アクションの `check` を `verify`、`done` を `until`、`reason` を `why` にする。インプットの `taken_at` を `takenAt` にし、`notes`（所感）を所感の知見（`kind: impression`、`author: self`）に移す。本文の見出しの言葉は変わらない
 - 3 から 4 では、Goal とアプローチの段、アクションの大きさ（`sp`・`hours`）とマイルストーンを足す（[ADR-0029](adr/0029-段をGoalからStepまでにし着手の単位をPBIにする.md)）。足す項目はどれも任意なので、書き換えるのは版と、課題の `status: parked` だけである。寝かせている課題は、どの Goal にも束ねていない課題として `open`（書かない）にする
+- 4 から 5 では、知見のつながりを 1 つの形にする（[ADR-0034](adr/0034-知見のつながりをどのモデルにも理由つきで結べる1つの形にする.md)）。知見の `problems` を `to` に名前を変え、アプローチ・アクションの `basis` を、指している知見の `to` へ移す（理由なし）。つながりの数は変わらない
 
 ## 履歴
 

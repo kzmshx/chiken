@@ -221,6 +221,63 @@ const STEPS: Step[] = [
       return done;
     },
   },
+  {
+    from: 4,
+    to: 5,
+    title: 'make insight links one kind that can point at any level with an optional reason: rename the problems of insights to to, and move the basis of approaches and actions to the to of the insights they list (ADR-0034)',
+    run(tx, root) {
+      const done: string[] = [];
+      const rel = (f: string) => path.relative(root, f);
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 5);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      done.push(`${LAYOUT.config}: wrote format: 5`);
+      // アプローチ・アクションの basis を外し、指している知見ごとに行き先を集める
+      const adds = new Map<string, string[]>();
+      for (const f of [...mdFiles(path.join(root, LAYOUT.approaches)), ...mdFiles(path.join(root, LAYOUT.actions))]) {
+        let moved: string[] = [];
+        if (editFm(tx, f, (fm) => {
+          if (fm.basis === undefined) return false;
+          moved = (Array.isArray(fm.basis) ? fm.basis : [fm.basis]).map(String);
+          for (const ref of moved) (adds.get(ref) ?? adds.set(ref, []).get(ref)!).push(String(fm.id));
+          delete fm.basis;
+          return true;
+        })) done.push(`${rel(f)}: moved basis (${moved.join(', ') || 'none'}) to the to of those insights`);
+      }
+      // インプットのノート: 知見の problems を to に名前を変え、集めた行き先を足す
+      const used = new Set<string>();
+      for (const f of mdFiles(path.join(root, LAYOUT.sources))) {
+        editFmDoc(tx, f, (d) => {
+          const sid = d.get('id');
+          const list = d.get('insights');
+          if (sid === undefined || !YAML.isSeq(list)) return false;
+          let changed = false;
+          let renamed = 0;
+          let added = 0;
+          for (const item of list.items) {
+            if (!YAML.isMap(item)) continue;
+            const pair = item.items.find((p) => keyOf(p) === 'problems');
+            if (pair) { (pair.key as YAML.Scalar).value = 'to'; renamed++; changed = true; }
+            const ref = `${String(sid)}#${String(item.get('n'))}`;
+            const extra = adds.get(ref);
+            if (!extra) continue;
+            used.add(ref);
+            let to = item.get('to');
+            if (!YAML.isSeq(to)) { to = d.createNode([]); (to as YAML.YAMLSeq).flow = true; item.set('to', to); }
+            const seq = to as YAML.YAMLSeq;
+            const have = new Set((seq.toJSON() as unknown[]).map((x) => String(typeof x === 'object' && x ? (x as { id?: unknown }).id : x)));
+            for (const t of extra) if (!have.has(t)) { seq.add(t); have.add(t); added++; }
+            changed = true;
+          }
+          if (changed) done.push(`${rel(f)}: ${renamed ? `renamed problems to to in ${renamed} insights` : ''}${renamed && added ? ', ' : ''}${added ? `added ${added} links moved from basis` : ''}`);
+          return changed;
+        });
+      }
+      for (const [ref, targets] of adds) if (!used.has(ref)) done.push(`basis of ${targets.join(', ')} listed a missing insight ${ref}; dropped`);
+      return done;
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

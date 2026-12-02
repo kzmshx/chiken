@@ -164,13 +164,40 @@
           "who": {
             "type": "string"
           },
-          "problems": {
+          "to": {
+            "description": "支える Goal・課題・アプローチ・アクション。ID か {id, reason}",
             "type": "array",
             "items": {
-              "type": "string"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
             }
           },
           "verify": {
+            "type": "string"
+          },
+          "scope": {
+            "type": "string"
+          },
+          "cite": {
             "type": "string"
           },
           "groups": {

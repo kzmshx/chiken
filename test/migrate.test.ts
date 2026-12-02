@@ -28,7 +28,7 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   assert.equal((await cli('build')).ok, false); // 古い形式のままでは書き出さない
   await run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
-  assert.match(after, /^format: 4/);
+  assert.match(after, /^format: 5/);
   assert.match(after, /sections:\n  problem:\n    now: 今の状態\n  action:\n    verify: 確かめること\n    why: 効きそうな理由/);
   const t1After = fs.readFileSync(t1, 'utf8');
   assert.match(t1After, /\ntakenAt: 2026-01-20\n/);
