@@ -45,7 +45,6 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: lts/*
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Tests on copies of the fixture roots
         run: pnpm test
@@ -85,7 +84,6 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: lts/*
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Pack the npm package
         run: pnpm package && npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
