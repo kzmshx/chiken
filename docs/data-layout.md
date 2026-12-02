@@ -106,7 +106,7 @@ id: G01
 kind: improve             # improve（改善: 今との差を埋める）/ keep（維持: 今のよい状態を保つ）
 origin: self
 status: doing             # idea（候補）/ doing（進行中）/ done（達した）/ dropped（やめた）。書かなければ idea
-budget: {2027Q1: 12}      # マイルストーンごとの工数（SP。任意）。そのマイルストーンのアクションの SP の和と比べる
+budget: {2027Q1: 12}      # マイルストーンごとの工数（SP。任意）。この Goal へ振るつもりの量（計画）で、マイルストーンの上限から引く。書かなければ割り当てない
 groups: [private]
 updated: 2027-01-05
 ---
@@ -118,6 +118,7 @@ updated: 2027-01-05
 ```
 
 - 着手を決めるときに、いくつかの課題を束ねて描く。課題ごとには描かない。外の文書（目標の文書など）へのリンクは本文に書く
+- 状態は人が判断し、使ったポイントにもマイルストーンにもよらない。工数を使い切っても、達していなければ進行中のまま次の四半期に続く。Goal にかかったポイントは、下のアクションの SP と時間の和で見る
 - 課題を挟まないアクションは、維持の Goal の直下にだけ置ける。置けるのは、きっかけが外から決まり（期限、依頼、決まった割り当て）、何をやるかを選ぶ理由が要らないときに限る
 
 ### 課題（problems/）
@@ -299,7 +300,7 @@ rules:                           # 名前を付けた書き換えの規則（ADR
     areaSum: {arch: …}           # 領域の説明の差し替え（任意）
     priorityText: [ … ]          # 「どこから手を付けるか」の文の差し替え（任意）
 milestones:                      # アクションが入る期間（任意。ADR-0029）。ID と始まり・終わりの日。chiken milestone add・set・rm で直す
-  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}
+  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31, capacity: 36}   # capacity: その期間に使える SP の上限（任意）。Goal の工数の割り当てはここから引く
 sections:                        # 本文の見出しの言葉（任意。ADR-0013・ADR-0027）。書かなかった項目は lang の既定
   goal:                          # Goal: state（目指す姿）・unknown（まだ分からないこと）
     state: 目指す姿
@@ -360,7 +361,7 @@ exports:
 | `goal add --name … --kind improve\|keep --origin self\|ai [--state …] [--unknown …]` | Goal を足す。本文の「目指す姿」「まだ分からないこと」を書く |
 | `approach add --name … --problem … --origin self\|ai [--basis …] [--also …] [--why …]` | アプローチを足す。本文の「効きそうな理由」を書く |
 | `action add --name … (--problem … \| --approach … \| --goal …) --kind … --origin self\|ai [--sp …] [--milestone …] [--basis …] [--also …] [--verify …] [--until …] [--why …]` | アクションを足す。主の親は 1 つ。本文の「確かめること」「終わりの条件」と、課題の直下なら「効きそうな理由」を書く |
-| `milestone add --id … --start … --end …`・`milestone set <ID> start\|end <日付>`・`milestone rm <ID>`・`milestone ls` | `chiken.yaml` の `milestones` を、コメントと書き方を残して直す。ID の形・日付・始まりと終わりの順・重なりは書く前に止め、アクションか Goal の工数が使っているものは消さない。`ls` は始まりの順に、期間・今のマイルストーンか・入っているアクションの数と SP と使った時間の和・Goal ごとの SP の和と工数を並べる |
+| `milestone add --id … --start … --end … [--capacity …]`・`milestone set <ID> start\|end\|capacity <値>`・`milestone rm <ID>`・`milestone ls` | `chiken.yaml` の `milestones` を、コメントと書き方を残して直す。ID の形・日付・始まりと終わりの順・重なり・上限の数は書く前に止め、アクションか Goal の工数が使っているものは消さない。上限は空にすると外す。`ls` は始まりの順に、期間・今のマイルストーンか・上限・Goal への割り当ての合計と残り・入れたアクションの SP（済んだ分）と使った時間・Goal ごとの SP と工数・Goal の外のアクションの SP を並べる |
 | `goal ls [--status …] [--milestone …]`・`approach ls [--problem …]` | Goal とアプローチの一覧。SP は主の親の木で足した和。`--milestone` はそのマイルストーンのアクションだけを足し、`budget` と並べる。アプローチの状態は下のアクションから決めたもの |
 | `problem ls [--area …] [--status …] [--goal …]`・`action ls [--problem …] [--approach …] [--goal …] [--milestone …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--problem …] [--source …]`・`collection ls`・`area ls` | 一覧 |
 | `goal set`・`problem set`・`approach set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。アクションの `problem`・`approach`・`goal` は主の親なので、1 つを書くとほかの 2 つを外す。`sp`・`hours` は数、Goal の `budget` は `2027Q1:12,2027Q2:8` の形で渡す。変えられる項目と値は `chiken <名詞> set --help` が出す（ファイルの定義 `schema/files.ts` の `SETTABLE` から作る）。値は書く前にファイルの定義で確かめる。並びの項目（`also`・`basis`・`groups`）はカンマ区切りで、値で置き換える。`--add` は今の値に足し、`--remove` は今の値から外す。値を空にすると外す |
@@ -433,7 +434,7 @@ exports:
 - 下のアクションが 1 件だけのアプローチ（`approach_one_action`）
 - マイルストーンに入っているのに `sp` のないアクション（`no_sp`）。マイルストーンのない積み残しには求めない
 - 解消した課題や、達した・やめた Goal の下にある、進行中のアクション（`active_under_closed`）
-- 進行中なのに、今のマイルストーン（今日を含むもの、なければ次に始まるもの）の `budget` がない Goal（`no_budget`）
+- マイルストーンの上限（`capacity`）から Goal の工数の割り当てを引いて、マイナスになるもの（`over_capacity`）。工数は計画なので、割り当てていない Goal も、入れた SP が工数を超える Goal も知らせない
 - どの課題にも結ばれていない知見
 - エクスポートの `include`・`exclude` にあるのに、どの項目も持たないグループ（綴りの誤り）
 - グループで絞るのに `body` を書いていないエクスポート（本文には、外した知見の中身が残りうる）

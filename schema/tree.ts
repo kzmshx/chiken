@@ -36,6 +36,39 @@ export function currentMilestone(ms: Milestone[], today: string): Milestone | un
   return ms.find((m) => m.start <= today && today <= m.end) ?? [...ms].filter((m) => m.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];
 }
 
+// マイルストーンの帳簿（ADR-0029）。上限から Goal の工数の割り当てを引いた残りと、入れたアクションの SP・済んだ SP・使った時間。
+// 工数は計画で、達するのに要る量ではないので、Goal ごとの SP が工数を超えても誤りにしない。Goal の外（Goal に束ねていない課題の下）のアクションも上限を使う
+export interface Ledger {
+  id: string;
+  capacity?: number;
+  allocated: number; // Goal の工数の合計
+  remaining?: number; // 上限 - 割り当て。上限がなければ持たない
+  sp: number; // 入れたアクションの SP の和
+  doneSp: number; // そのうち済んだもの
+  hours: number;
+  actions: string[];
+  goals: { id: string; budget?: number; sp: number; doneSp: number; hours: number }[];
+  outside: { sp: number; actions: string[] }; // どの Goal の下にもないアクション
+}
+export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: string, tree = buildTree(m)): Ledger {
+  const ms = m.milestones.find((x) => x.id === msId);
+  const acts = m.actions.filter((a) => a.milestone === msId);
+  const sum = (xs: Action[], f: (a: Action) => number | undefined) => xs.reduce((n, a) => n + (f(a) ?? 0), 0);
+  const done = (xs: Action[]) => xs.filter((a) => a.status === 'done');
+  const goals = m.goals.map((g) => {
+    const xs = acts.filter((a) => tree.goalOf(a.id) === g.id);
+    return { id: g.id, ...(g.budget?.[msId] !== undefined ? { budget: g.budget[msId] } : {}), sp: sum(xs, (a) => a.sp), doneSp: sum(done(xs), (a) => a.sp), hours: sum(xs, (a) => a.hours), n: xs.length };
+  }).filter((g) => g.budget !== undefined || g.n > 0).map(({ n: _n, ...g }) => g);
+  const allocated = goals.reduce((n, g) => n + (g.budget ?? 0), 0);
+  const outside = acts.filter((a) => !tree.goalOf(a.id));
+  return {
+    id: msId,
+    ...(ms?.capacity !== undefined ? { capacity: ms.capacity, remaining: ms.capacity - allocated } : {}),
+    allocated, sp: sum(acts, (a) => a.sp), doneSp: sum(done(acts), (a) => a.sp), hours: sum(acts, (a) => a.hours), actions: acts.map((a) => a.id),
+    goals, outside: { sp: sum(outside, (a) => a.sp), actions: outside.map((a) => a.id) },
+  };
+}
+
 export interface TreeInput {
   goals: Goal[];
   goalLinks: GoalLink[];

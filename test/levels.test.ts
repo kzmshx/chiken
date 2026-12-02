@@ -9,7 +9,7 @@ import { readRoot } from '../node/root/read';
 import { check } from '../node/root/check';
 import { fixture, inproc } from './helpers';
 
-const codes = (root: string, today = '2027-02-01') => check(readRoot(root), today).map((f) => `${f.code} ${f.id ?? ''}`.trim());
+const codes = (root: string) => check(readRoot(root)).map((f) => `${f.code} ${f.id ?? ''}`.trim());
 
 test('木: ID から段を引き、主の親でたどり、SP と時間を主の親の木で足す', (t) => {
   assert.deepEqual(['G01', 'P02', 'AP01', 'A001', 'A1', 'conf/talk1'].map(levelOf), ['goal', 'problem', 'approach', 'action', undefined, undefined]);
@@ -98,7 +98,7 @@ test('Goal とアプローチを足して課題とアクションを束ね、主
   assert.doesNotMatch(fs.readFileSync(path.join(root, kept.file), 'utf8'), /効きそうな理由/);
 });
 
-test('点検: 主の親の数、維持の Goal、マイルストーンと工数、アプローチの下の数、大きさ、閉じたものの下の進行中', (t) => {
+test('点検: 主の親の数、維持の Goal、マイルストーンと工数と上限、アプローチの下の数、大きさ、閉じたものの下の進行中', (t) => {
   const d = fixture(t);
   const file = (dir: string, id: string) => path.join(d, dir, fs.readdirSync(path.join(d, dir)).find((f) => f.startsWith(id))!);
   const edit = (dir: string, id: string, f: (s: string) => string) => fs.writeFileSync(file(dir, id), f(fs.readFileSync(file(dir, id), 'utf8')));
@@ -110,9 +110,12 @@ test('点検: 主の親の数、維持の Goal、マイルストーンと工数�
   edit('goals', 'G01', (s) => s.replace('budget: {2027Q1: 6}', 'budget: {2027Q2: 6, 2031Q1: 1}'));
   edit('problems', 'P02', (s) => s.replace('origin: ai\n', 'origin: ai\nstatus: resolved\n'));
   const got = codes(d);
-  for (const c of ['parent_count A003', 'missing_ref A003', 'no_sp A003', 'keep_only A005', 'missing_ref G01', 'no_budget G01', 'approach_one_action AP01', 'active_under_closed A004']) assert.ok(got.includes(c), `${c} in ${got.join(', ')}`);
-  // 今のマイルストーンがないとき（すべて終わった後）は、工数の警告を出さない
-  assert.ok(!codes(d, '2031-12-31').includes('no_budget G01'));
+  for (const c of ['parent_count A003', 'missing_ref A003', 'no_sp A003', 'keep_only A005', 'missing_ref G01', 'approach_one_action AP01', 'active_under_closed A004']) assert.ok(got.includes(c), `${c} in ${got.join(', ')}`);
+  // 工数は計画なので、割り当てない Goal も、SP が工数を超える Goal も知らせない。上限を超えて割り当てたときだけ知らせる
+  assert.ok(!got.some((c) => c.startsWith('no_budget') || c.startsWith('over_capacity')));
+  const y = path.join(d, 'chiken.yaml');
+  fs.writeFileSync(y, fs.readFileSync(y, 'utf8').replace('{id: 2027Q2, start: 2027-04-01, end: 2027-06-30}', '{id: 2027Q2, start: 2027-04-01, end: 2027-06-30, capacity: 5}'));
+  assert.ok(codes(d).includes('over_capacity'));
   // Goal が達したら、下の進行中のアクションを知らせる
   edit('problems', 'P02', (s) => s.replace('status: resolved\n', ''));
   edit('goals', 'G01', (s) => s.replace('status: doing', 'status: done'));
@@ -221,8 +224,19 @@ test('マイルストーン: 足す・直す・消すは chiken.yaml の書き�
   // 一覧: アクションの SP と、Goal の工数と SP の和
   const ls = await json('milestone', 'ls');
   const q1 = ls.find((x: { id: string }) => x.id === '2027Q1');
-  assert.deepEqual([q1.actions.length, q1.sp, q1.hours], [3, 4, 3]);
-  assert.deepEqual(q1.goals.map((g: { id: string; sp: number; budget: number | null }) => `${g.id} ${g.sp}/${g.budget}`), ['G01 3/6', 'G02 1/null']);
+  assert.deepEqual([q1.actions.length, q1.sp, q1.doneSp, q1.hours, q1.allocated, q1.capacity], [3, 4, 0, 3, 6, undefined]);
+  assert.deepEqual(q1.goals.map((g: { id: string; sp: number; budget?: number }) => `${g.id} ${g.sp}/${g.budget ?? '-'}`), ['G01 3/6', 'G02 1/-']);
+  // 上限を書くと、割り当てを引いた残りが出る。済んだ SP も分けて出す
+  await run('milestone', 'set', '2027Q1', 'capacity', '36');
+  await run('action', 'set', 'A004', 'status', 'done');
+  const q1b = (await json('milestone', 'ls')).find((x: { id: string }) => x.id === '2027Q1');
+  assert.deepEqual([q1b.capacity, q1b.allocated, q1b.remaining, q1b.doneSp], [36, 6, 30, 2]);
+  assert.match(fs.readFileSync(y, 'utf8'), /\{id: 2027Q1, start: 2027-01-01, end: 2027-03-31, capacity: 36\}/);
+  assert.equal((await cli('milestone', 'set', '2027Q1', 'capacity', 'many')).ok, false);
+  await run('milestone', 'set', '2027Q1', 'capacity', '');
+  assert.match(fs.readFileSync(y, 'utf8'), /\{id: 2027Q1, start: 2027-01-01, end: 2027-03-31\}/);
+  assert.match(await run('milestone', 'add', '--id', 'q9', '--start', '2028-01-01', '--end', '2028-03-31', '--capacity', '30'), /capacity 30/);
+  await run('milestone', 'rm', 'q9');
   // 使われているものは消せない。使われていなければ消せ、最後の 1 つを消すと項目ごと外す
   assert.equal((await cli('milestone', 'rm', '2027Q1')).ok, false);
   await run('milestone', 'rm', '2027Q2');

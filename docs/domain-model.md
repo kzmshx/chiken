@@ -20,6 +20,7 @@ classDiagram
   class Milestone["マイルストーン"] {
     始まり
     終わり
+    上限?
   }
   class Goal["Goal"] {
     種類 : improve / keep

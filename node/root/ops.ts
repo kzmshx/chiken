@@ -412,7 +412,9 @@ export const ops = {
     return { id, kind: k, touched: touchedIds };
   },
   // マイルストーン（ADR-0029）。chiken.yaml の milestones を、コメントと書き方を残して直す
-  addMilestone(tx: Tx, v: Root, x: { id: string; start: string; end: string }) {
+  addMilestone(tx: Tx, v: Root, a: { id: string; start: string; end: string; capacity?: string }) {
+    const cap = a.capacity === undefined || a.capacity === '' ? undefined : /^\d+(\.\d+)?$/.test(a.capacity) ? Number(a.capacity) : fail(`capacity has a wrong value: ${a.capacity} (a number of SP, 0 or more)`);
+    const x = { id: a.id, start: a.start, end: a.end, ...(cap !== undefined ? { capacity: cap } : {}) };
     const bad = Milestone.safeParse(x);
     if (!bad.success) fail(`a milestone has an id of letters, digits and hyphens (e.g. 2027Q1) and start and end as YYYY-MM-DD: ${x.id} ${x.start} ${x.end}`);
     if (x.start > x.end) fail(`start ${x.start} is after end ${x.end}`);
@@ -427,24 +429,29 @@ export const ops = {
         if (at >= 0) items.splice(at, 0, pair);
         else items.push(pair);
       }
-      const node = doc.createNode({ id: x.id, start: x.start, end: x.end }) as YAML.YAMLMap;
+      const node = doc.createNode(x) as YAML.YAMLMap;
       node.flow = true;
       (seq as YAML.YAMLSeq).add(node);
     });
-    return { id: x.id, start: x.start, end: x.end };
+    return x;
   },
   setMilestone(tx: Tx, v: Root, id: string, field: string, value: string) {
     const cur = v.map.milestones.find((m) => m.id === id) ?? notFound(`no such milestone: ${id}`, id);
-    if (field !== 'start' && field !== 'end') fail(`fields you can set on a milestone: start, end (to change the ID, add a new one and move actions to it)`);
-    const next = { ...cur, [field]: value };
-    if (!Milestone.safeParse(next).success) fail(`${field} has a wrong value: ${value} (YYYY-MM-DD)`);
-    if (next.start > next.end) fail(`start ${next.start} is after end ${next.end}`);
+    if (field !== 'start' && field !== 'end' && field !== 'capacity') fail(`fields you can set on a milestone: start, end, capacity (to change the ID, add a new one and move actions to it)`);
+    // 上限は数。空にすると外す
+    const val: string | number | undefined = field !== 'capacity' ? value : value === '' ? undefined : /^\d+(\.\d+)?$/.test(value) ? Number(value) : fail(`capacity has a wrong value: ${value} (a number of SP, 0 or more)`);
+    if (field !== 'capacity') {
+      const next = { ...cur, [field]: value };
+      if (!Milestone.safeParse(next).success) fail(`${field} has a wrong value: ${value} (YYYY-MM-DD)`);
+      if (next.start > next.end) fail(`start ${next.start} is after end ${next.end}`);
+    }
     editConfig(tx, v, (doc) => {
       const seq = doc.get('milestones') as YAML.YAMLSeq;
       const node = seq.items.find((n) => YAML.isMap(n) && String(n.get('id')) === id) as YAML.YAMLMap;
-      node.set(field, value);
+      if (val === undefined) node.delete(field);
+      else node.set(field, val);
     });
-    return { id, field, value };
+    return { id, field, value: val };
   },
   // 使っているアクションか Goal の工数があれば止める（参照が切れるため）
   rmMilestone(tx: Tx, v: Root, id: string) {

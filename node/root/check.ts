@@ -4,16 +4,13 @@ import { headingsOf, readRoot, type Root } from './read';
 import { schemaFindings } from './validate';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { hasAgentsLead } from './init';
-import { buildTree, currentMilestone } from '../../schema/tree';
+import { buildTree, ledgerOf } from '../../schema/tree';
 
 // code は英語の安定した名前（JSON の約束。ADR-0017）。msg は人が読む文で、変わりうる
 export interface Finding { level: 'error' | 'warn'; code: string; msg: string; id?: string }
 export interface CheckResult { ok: boolean; findings: Finding[] }
 
-const todayOf = () => new Date().toISOString().slice(0, 10);
-
-// today は、今のマイルストーンを決める日（テストで渡す）
-export function check(v: Root, today = todayOf()): Finding[] {
+export function check(v: Root): Finding[] {
   const f: Finding[] = [];
   const err = (code: string, msg: string, id?: string) => f.push({ level: 'error', code, msg, ...(id ? { id } : {}) });
   const warn = (code: string, msg: string, id?: string) => f.push({ level: 'warn', code, msg, ...(id ? { id } : {}) });
@@ -104,9 +101,11 @@ export function check(v: Root, today = todayOf()): Finding[] {
     }
   }
   for (const l of m.actionLinks) { if (!A.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing action: ${l.from}`, l.to); }
-  // 進行中の Goal に、今のマイルストーンの工数がない
-  const cur = currentMilestone(m.milestones, today);
-  if (cur) for (const g of m.goals) if (g.status === 'doing' && g.budget?.[cur.id] === undefined) warn('no_budget', `${g.id} is in progress but has no budget for ${cur.id} (chiken goal set ${g.id} budget ${cur.id}:<SP>)`, g.id);
+  // マイルストーンの上限から、Goal の工数の割り当てを引いて、マイナスになったら知らせる。Goal ごとの SP が工数を超えるのは、計画とのずれとして一覧に出すだけにする
+  for (const x of m.milestones) {
+    const l = ledgerOf(m, x.id, tree);
+    if (l.remaining !== undefined && l.remaining < 0) warn('over_capacity', `milestone ${x.id}: goals are allocated ${l.allocated} SP, over its capacity of ${l.capacity} (${l.goals.filter((g) => g.budget).map((g) => `${g.id} ${g.budget}`).join(', ')})`);
+  }
   // 結果の記録（ADR-0015）。アクションを指すのはメモ（記録）だけ
   for (const s of m.sources) {
     if (!s.action) continue;
