@@ -1,77 +1,110 @@
-// 課題のリスト。領域ごとに 1 行ずつの表で並べる。列はアクションのリストとそろえ、ID・課題・知見・アクション・前・後を出す。
+// 課題のリスト。領域ごとに 1 行ずつの表で並べる。列は優先を決める材料（ADR-0035）: 構想の知見・後ろに続く課題・前にある課題・まだ済んでいない SP。
+// 列の見出しを押すと、その材料の多い順に、領域をまたいで 1 つの表に並べる。もう一度押すと領域ごとに戻す。
 
 import { useEffect } from 'react';
-import { useStore } from '../state';
+import { ArrowDown } from 'lucide-react';
+import { useStore, type PSort } from '../state';
 import { ViewBar } from '../components/ViewBar';
 import { AiMark, CodePill, cx, Dot, FoldHead, StatusBadge } from '../components/ui';
 import { closed } from '../model/source';
 import { L } from '../model/i18n';
+import type { PRef } from '../model/map';
 
-// 英語は「Insights」が長いので、知見の列を広げる
-const cols = () => (L.lang === 'en' ? 'grid grid-cols-[48px_minmax(0,1fr)_56px_64px_56px_56px] items-start gap-x-3' : 'grid grid-cols-[48px_minmax(0,1fr)_40px_64px_56px_56px] items-start gap-x-3');
+// 英語は見出しが長いので、構想の列を広げる
+const cols = () => (L.lang === 'en' ? 'grid grid-cols-[48px_minmax(0,1fr)_64px_56px_56px_64px] items-start gap-x-3' : 'grid grid-cols-[48px_minmax(0,1fr)_40px_56px_56px_64px] items-start gap-x-3');
 
 export function ProblemListView() {
-  const { m, sel, select, setHover, visible, folded, toggleFold, setFolded } = useStore();
+  const { m, sel, visible, folded, toggleFold, setFolded, psort, setPSort } = useStore();
   const focus = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : null;
   useEffect(() => {
     if (focus) document.getElementById(`pl-${focus}`)?.scrollIntoView({ block: 'nearest' });
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = m.d.areas.map((area, ci) => ({ area, ci, list: m.order.filter((r) => r.area.id === area.id && visible(r.p.id)) })).filter((g) => g.list.length);
   const total = groups.reduce((n, g) => n + g.list.length, 0);
+  const key = (r: PRef) => { const w = m.weight(r.p.id); return psort === 'sp' ? w.sp : psort ? w[psort].length : 0; };
+  const sorted = psort ? groups.flatMap((g) => g.list).sort((a, b) => key(b) - key(a) || a.p.id.localeCompare(b.p.id)) : [];
   return (
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-4">
       <div className="mx-auto grid max-w-[980px] gap-8">
         <ViewBar
           count={<span className="text-[12px] tabular-nums text-ink2">{L.fmt.count(total)}</span>}
-          onFold={() => setFolded('ba:', m.d.areas.map((a) => `ba:${a.id}`))}
-          onOpen={() => setFolded('ba:', [])}
+          onFold={psort ? undefined : () => setFolded('ba:', m.d.areas.map((a) => `ba:${a.id}`))}
+          onOpen={psort ? undefined : () => setFolded('ba:', [])}
           foldLabel={L.fold.byArea}
         />
-        {groups.map(({ area, ci, list }) => {
+        {psort ? (
+          <section>
+            <p className="flex flex-wrap items-baseline gap-3 text-[14px] text-ink2">
+              {L.plist.sorted(colName(psort))}
+              <button type="button" onClick={() => setPSort(null)} className="text-[12px] underline decoration-axis underline-offset-4 hover:text-ink">{L.plist.unsort}</button>
+            </p>
+            <Table list={sorted} focus={focus} className="mt-2" />
+          </section>
+        ) : groups.map(({ area, ci, list }) => {
           const open = !folded.has(`ba:${area.id}`);
           return (
             <section key={area.id}>
               <FoldHead open={open} onToggle={() => toggleFold(`ba:${area.id}`)} label={area.name} count={<span className="shrink-0 text-[12px] font-normal tabular-nums text-ink2">{L.fmt.count(list.length)}</span>} className="text-[16px] font-bold">
                 <Dot ci={ci} className="size-3 rounded-[4px]" />{area.name}
               </FoldHead>
-              {open && (
-                <div className="ml-10 mt-2 overflow-hidden rounded-xl border border-hair bg-surface">
-                  <div className={cx(cols(), 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
-                    <span>ID</span><span>{L.noun.problems}</span>
-                    <span className="text-right" title={L.plist.insightsTitle}>{L.noun.insights}</span>
-                    <span className="text-right" title={L.plist.actionsTitle}>{L.noun.actions}</span>
-                    <span className="text-right" title={L.plist.upsTitle}>{L.plist.ups}</span>
-                    <span className="text-right" title={L.plist.downsTitle}>{L.plist.downs}</span>
-                  </div>
-                  {list.map((r) => {
-                    const active = focus === r.p.id;
-                    return (
-                      <button
-                        key={r.p.id}
-                        id={`pl-${r.p.id}`}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => select({ k: 'problem', id: r.p.id })}
-                        onMouseEnter={() => setHover(r.p.id)}
-                        onMouseLeave={() => setHover(null)}
-                        className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken', closed(r.p.status) && !active && 'opacity-60')}
-                      >
-                        <span className="flex h-[22px] items-center"><CodePill code={r.p.id} ci={r.ci} /></span>
-                        <span className={cx('line-clamp-2 min-w-0 text-[14px] leading-[22px] [word-break:auto-phrase]', active && 'font-semibold')} title={r.p.name}>
-                          {r.p.name}{r.p.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}{r.p.status !== 'open' && <span className="ml-1.5 inline-block align-[-1px]"><StatusBadge status={r.p.status} /></span>}
-                        </span>
-                        {[m.insightsOf(r.p.id).length, m.actionsOf(r.p.id).length + m.actionsAlso(r.p.id).length, m.above(r.p.id).size, m.below(r.p.id).size].map((n, i) => (
-                          <span key={i} className="flex h-[22px] items-center justify-end text-[12px] tabular-nums text-ink2">{n}</span>
-                        ))}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              {open && <Table list={list} focus={focus} className="ml-10 mt-2" />}
             </section>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+const colName = (s: PSort) => ({ strategy: L.plist.strategy, downstream: L.plist.downs, upstream: L.plist.ups, sp: L.plist.sp })[s];
+const colTitle = (s: PSort) => ({ strategy: L.plist.strategyTitle, downstream: L.plist.downsTitle, upstream: L.plist.upsTitle, sp: L.plist.spTitle })[s];
+
+function Table({ list, focus, className }: { list: PRef[]; focus: string | null; className?: string }) {
+  const { m, select, setHover, psort, setPSort } = useStore();
+  return (
+    <div className={cx('overflow-hidden rounded-xl border border-hair bg-surface', className)}>
+      <div className={cx(cols(), 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
+        <span>ID</span><span>{L.noun.problems}</span>
+        {(['strategy', 'downstream', 'upstream', 'sp'] as const).map((s) => (
+          <button
+            key={s}
+            type="button"
+            aria-pressed={psort === s}
+            onClick={() => setPSort(psort === s ? null : s)}
+            title={`${colTitle(s)}\n${L.plist.sortBy(colName(s))}`}
+            className={cx('inline-flex items-center justify-end gap-0.5 whitespace-nowrap text-right hover:text-ink', psort === s && 'text-ink')}
+          >
+            {psort === s && <ArrowDown size={12} strokeWidth={2.5} aria-hidden />}{colName(s)}
+          </button>
+        ))}
+      </div>
+      {list.map((r) => {
+        const active = focus === r.p.id;
+        const w = m.weight(r.p.id);
+        return (
+          <button
+            key={r.p.id}
+            id={`pl-${r.p.id}`}
+            type="button"
+            aria-pressed={active}
+            onClick={() => select({ k: 'problem', id: r.p.id })}
+            onMouseEnter={() => setHover(r.p.id)}
+            onMouseLeave={() => setHover(null)}
+            className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken', closed(r.p.status) && !active && 'opacity-60')}
+          >
+            <span className="flex h-[22px] items-center"><CodePill code={r.p.id} ci={r.ci} /></span>
+            <span className={cx('line-clamp-2 min-w-0 text-[14px] leading-[22px] [word-break:auto-phrase]', active && 'font-semibold')} title={r.p.name}>
+              {r.p.name}{r.p.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}{r.p.status !== 'open' && <span className="ml-1.5 inline-block align-[-1px]"><StatusBadge status={r.p.status} /></span>}
+            </span>
+            {[w.strategy.length, w.downstream.length, w.upstream.length].map((n, i) => (
+              <span key={i} className={cx('flex h-[22px] items-center justify-end text-[12px] tabular-nums', n ? 'text-ink' : 'text-ink2')}>{n}</span>
+            ))}
+            <span className="flex h-[22px] items-center justify-end gap-0.5 text-[12px] tabular-nums text-ink" title={L.plist.spTitle}>
+              {w.sp}{w.unsized > 0 && <span className="text-ink2">+{w.unsized}</span>}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

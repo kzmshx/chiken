@@ -21,6 +21,9 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   fs.writeFileSync(t1, fs.readFileSync(t1, 'utf8').replace('take: ', 'taken_at: 2026-01-20\nnotes: [会場で聞いて腹落ちした]\ntake: '));
   const p = path.join(old, 'problems', fs.readdirSync(path.join(old, 'problems')).find((f) => f.startsWith('P03'))!);
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('groups: [private]', 'share: self\nstatus: parked'));
+  // 形式 5 までの priority.md は、前後の課題（up・down）を持っていた（ADR-0035 で文章だけにした）
+  const prio = path.join(old, 'priority.md');
+  fs.writeFileSync(prio, '---\ntext: [P01 から手を付ける]\nup: [P01]\ndown: [P02]\n---\n');
   const { cli, run } = inproc(old);
   const before = fs.readFileSync(y, 'utf8');
   await run('migrate', '--dry-run');
@@ -28,7 +31,9 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   assert.equal((await cli('build')).ok, false); // 古い形式のままでは書き出さない
   await run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
-  assert.match(after, /^format: 5/);
+  assert.match(after, /^format: 6/);
+  assert.match(fs.readFileSync(prio, 'utf8'), /text: \[P01 から手を付ける\]/);
+  assert.doesNotMatch(fs.readFileSync(prio, 'utf8'), /^(up|down):/m);
   assert.match(after, /sections:\n  problem:\n    now: 今の状態\n  action:\n    verify: 確かめること\n    why: 効きそうな理由/);
   const t1After = fs.readFileSync(t1, 'utf8');
   assert.match(t1After, /\ntakenAt: 2026-01-20\n/);

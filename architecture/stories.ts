@@ -67,7 +67,7 @@ export const stories: Story[] = [
     when: '{Problem}どうしの前後を俯瞰して、どれから解くかを決めたいとき',
     sees: ['Problem', 'ProblemLink'],
     groupBy: 'Goal',
-    weighs: ['GoalLink', 'ProblemLink.kind', 'Action.sp'],
+    weighs: ['InsightLink.reason', 'Source.role', 'ProblemLink.kind', 'Action.sp'],
     needs: ['S02'],
     scene: 'map',
     avoid: ['ActionLink'],

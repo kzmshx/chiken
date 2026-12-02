@@ -1,7 +1,7 @@
-// 課題の詳細。束ねる Goal・今の状態・見立て・前後の課題・アプローチ・アクション・手がかりになる知見
+// 課題の詳細。束ねる Goal・優先を決める材料・今の状態・見立て・前後の課題・アプローチ・アクション・手がかりになる知見
 
 import type { ReactNode } from 'react';
-import { ArrowRightFromLine, ArrowRightToLine, Repeat2 } from 'lucide-react';
+import { ArrowRightFromLine, ArrowRightToLine, Compass, Repeat2 } from 'lucide-react';
 import { useStore } from '../../state';
 import { type PRef } from '../../model/map';
 import { L } from '../../model/i18n';
@@ -29,6 +29,51 @@ function Links({ title, icon, list, other, adder }: { title: string; icon: React
       </ul>
       {adder}
     </>
+  );
+}
+
+// 優先を決める材料（ADR-0035）。数を 1 行に並べ、構想の知見は理由つきで、後ろに続く課題は ID で出す
+function Weigh({ pid }: { pid: string }) {
+  const { m, select } = useStore();
+  const w = m.weight(pid);
+  const cells: [string, ReactNode][] = [
+    [L.problem.weighStrategy, w.strategy.length],
+    [L.problem.weighDown, w.downstream.length],
+    [L.problem.weighUp, w.upstream.length],
+    [L.problem.weighSp, <span title={w.unsized ? L.problem.unsized(w.unsized) : undefined}>{w.sp}{w.unsized > 0 && <span className="ml-0.5 text-[14px] font-normal text-ink2">+{w.unsized}</span>}</span>],
+  ];
+  return (
+    <section aria-label={L.problem.weigh}>
+      <SectionTitle>{L.problem.weigh}</SectionTitle>
+      <div className="grid grid-cols-4 gap-x-3 rounded-xl bg-sunken px-4 py-3">
+        {cells.map(([label, v]) => (
+          <div key={label} className="min-w-0">
+            <b className="block text-[18px] leading-tight tabular-nums">{v}</b>
+            <span className="block text-[12px] leading-[1.5] text-ink2">{label}</span>
+          </div>
+        ))}
+      </div>
+      {w.strategy.length > 0 && (
+        <ul className="m-0 mt-3 grid list-none gap-2 p-0">
+          {w.strategy.map((l) => (
+            <li key={l.insight} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-[14px] leading-[1.7]">
+              <Compass size={14} className="mt-[5px] text-ink2" aria-hidden />
+              <span>
+                <span className="line-clamp-2" title={m.insightById.get(l.insight)?.text}>{m.insightById.get(l.insight)?.text ?? l.insight}</span>
+                {l.reason && <span className="block text-ink2">{l.reason}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {w.downstream.length > 0 && (
+        <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] text-ink2">
+          <ArrowRightFromLine size={13} aria-hidden />{L.problem.weighDown}
+          {w.downstream.map((id) => { const r = m.problems.get(id); return r && <button key={id} type="button" onClick={() => select({ k: 'problem', id })} title={r.p.name} className="hover:opacity-80"><CodePill code={id} ci={r.ci} /></button>; })}
+        </p>
+      )}
+      <p className="mt-2 text-[12px] leading-[1.6] text-ink2">{L.problem.weighNote}</p>
+    </section>
   );
 }
 
@@ -68,6 +113,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
         </ul>
       )}
       {pr.why && <p className="mt-2 rounded-lg border border-dashed border-axis px-3 py-2 text-[14px] leading-[1.75]">{pr.why}</p>}
+      <Weigh pid={pr.id} />
       <SectionTitle>{L.problem.now}</SectionTitle>
       <Bullets list={pr.now} />
       {pr.concern?.length ? (<><SectionTitle>{L.problem.concern}</SectionTitle><Bullets list={pr.concern} /></>) : null}

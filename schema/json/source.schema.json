@@ -37,6 +37,13 @@
         }
       ]
     },
+    "role": {
+      "type": "string",
+      "enum": [
+        "strategy"
+      ],
+      "description": "構想（strategy）"
+    },
     "title": {
       "type": "string"
     },

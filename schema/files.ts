@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from './vocab';
 import { ja } from './i18n/ja';
 import { en } from './i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, GoalKind, GoalStatus, Group, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, Sp, Taken } from './model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, GoalKind, GoalStatus, Group, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, SourceRole, Sp, Taken } from './model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -103,7 +103,7 @@ export const InsightEntry = z.object({
 
 const SlideEntry = z.object({ label: z.string(), host: z.string().optional(), url: z.string() });
 export const SourceFile = z.object({
-  id: z.string(), medium: Medium.optional(), taken: Taken.optional(), type: z.union([NoteType, z.string()]).optional(), title: z.string().optional(),
+  id: z.string(), medium: Medium.optional(), taken: Taken.optional(), type: z.union([NoteType, z.string()]).optional(), role: SourceRole.optional(), title: z.string().optional(),
   org: z.string().optional(), who: z.string().optional(), at: At.optional(), takenAt: At.optional(),
   url: z.string().optional(), slides: z.array(SlideEntry).optional(), sum: z.string().optional().meta({ title: '概要', hint: 'summary' }), take: z.string().optional().meta({ title: '持ち帰ったこと', hint: 'takeaway' }), points: strs,
   action: z.string().optional().meta({ description: '結果を記録したアクション（メモの記録）' }),
@@ -132,7 +132,7 @@ export const SETTABLE = {
   problem: ['area', 'origin', 'status', 'groups', 'found'],
   approach: ['origin', 'problem', 'also', 'groups'],
   action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'sp', 'hours', 'milestone', 'groups'],
-  source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take'],
+  source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take', 'role'],
   insight: ['kind', 'author', 'text', 'who', 'verify', 'scope', 'cite', 'groups'],
 } as const satisfies { [K in SetKind]: readonly (keyof (typeof SHAPES)[K])[] };
 

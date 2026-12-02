@@ -125,7 +125,6 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
   });
   const usedSrc = new Set(insights.map((i) => i.source));
   const problemLinks = src.problemLinks.filter((e) => keep.has(e.up) && keep.has(e.down)).map((e) => ({ ...e, reason: fix(e.reason) }));
-  const f = (ids: string[]) => ids.filter((id) => keep.has(id));
   const sources = src.sources.filter((x) => !hiddenSrc.has(x.id) && (x.session || !unseenSrc.has(x.id) || usedSrc.has(x.id))).map((x) => ({ ...x, label: fix(x.label), title: x.title && fix(x.title), sum: x.sum && !leaks(fix(x.sum)) ? fix(x.sum) : undefined, points: x.points?.map(fix).filter((t) => !leaks(t)), links: x.links?.map((l) => ({ ...l, label: fix(l.label) })), body: e.body === false || !x.body ? undefined : redactBody(x.body) }));
   // 気づいたインプットが範囲の外なら、指さない
   const shown = new Set(sources.map((x) => x.id));
@@ -136,7 +135,7 @@ export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s
   return structuredClone({
     title: e.title,
     lead: r.lead ?? src.lead,
-    priorityNote: src.priorityNote && { up: f(src.priorityNote.up), down: f(src.priorityNote.down), text: (r.priorityText ?? src.priorityNote.text).map(fix) },
+    priorityNote: src.priorityNote && { text: (r.priorityText ?? src.priorityNote.text).map(fix) },
     contexts: src.contexts.map((c) => ({ ...c, name: fix(c.name), sum: c.sum && fix(c.sum) })),
     areas: src.areas.filter((a) => problems.some((p) => p.area === a.id)).map((a) => ({ ...a, sum: fix(r.areaSum?.[a.id] ?? a.sum) })),
     milestones: src.milestones,

@@ -17,6 +17,9 @@ export type Medium = (typeof MEDIUM)[number];
 export type Taken = (typeof TAKEN)[number];
 export type CollectionKind = (typeof COLLECTION)[number];
 export type NoteType = (typeof NOTE_TYPE)[number];
+// インプットの役割。構想（組織の方針など、課題と Goal を選ぶ拠り所）を、ふつうのインプットと分ける（ADR-0035）
+export const SOURCE_ROLE = ['strategy'] as const;
+export type SourceRole = (typeof SOURCE_ROLE)[number];
 
 // 値の一覧に付けられるアイコン（Lucide の名前）。chiken.yaml の vocab の icon はここから選ぶ。
 // 画面の bundle を軽く保つため、すべてのアイコンではなく、この一覧だけを入れる
