@@ -22,6 +22,18 @@ test('エクスポートができ、規則とグループを当てたエクス�
   }
 });
 
+test('止める語は、画面のコードの中の語（訳の表など）では止めず、データに入った語でだけ止める', async (t) => {
+  const { root, cli } = inproc(fixture(t));
+  const y = path.join(root, 'chiken.yaml');
+  // 「Why it may work」は英語の訳の表にだけある語で、データには無い
+  fs.writeFileSync(y, fs.readFileSync(y, 'utf8').replace('forbid: [private/, file://]', 'forbid: [private/, file://, Why it may work]'));
+  assert.ok((await cli('build', 'conf-team')).ok);
+  assert.match(fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8'), /Why it may work/);
+  // データに入った語では、今までどおり止める
+  fs.writeFileSync(y, fs.readFileSync(y, 'utf8').replace('Why it may work]', 'Example Conf]'));
+  assert.equal((await cli('build', 'conf-team')).ok, false);
+});
+
 test('インプットの本文を地図に入れ、ほかのインプットへのリンクを ID に解く。URL だけの本文は入れない。書き出しの body と規則で本文を絞る', async (t) => {
   const { root, cli } = inproc(fixture(t));
   assert.ok((await cli('build')).ok);
