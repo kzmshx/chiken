@@ -75,7 +75,7 @@ export function originOf(a: Args): 'self' | 'ai' {
 // 並びの項目の今の値
 export function currentList(v: Root, k: 'problem' | 'action' | 'source', id: string, field: string): string[] {
   const m = v.map;
-  const o = (k === 'problem' ? m.problems.find((x) => x.id === id) : k === 'action' ? m.actions.find((x) => x.id === id) : m.insightSources.find((x) => x.id === id)) as Record<string, unknown> | undefined;
+  const o = (k === 'problem' ? m.problems.find((x) => x.id === id) : k === 'action' ? m.actions.find((x) => x.id === id) : m.sources.find((x) => x.id === id)) as Record<string, unknown> | undefined;
   return Array.isArray(o?.[field]) ? (o[field] as string[]) : [];
 }
 export const relOf = (v: Root, id: string) => path.relative(v.root, v.files.get(id) ?? v.root);

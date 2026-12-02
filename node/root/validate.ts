@@ -6,14 +6,14 @@ import type { MapData } from '../../schema/types';
 
 // 地図の一覧の名前 → その中身の定義
 const LISTS: Record<string, z.ZodObject> = {
-  contexts: S.Context, problemAreas: S.ProblemArea, problems: S.Problem, problemLinks: S.ProblemLink, sessions: S.Session,
-  insightSources: S.InsightSource, insights: S.Insight, actions: S.Action, actionLinks: S.ActionLink, sourceLinks: S.SourceLink,
+  contexts: S.Context, areas: S.Area, problems: S.Problem, problemLinks: S.ProblemLink, sessions: S.Session,
+  sources: S.Source, insights: S.Insight, actions: S.Action, actionLinks: S.ActionLink, sourceLinks: S.SourceLink,
 };
 
 // 誤りの文に出す、一覧の中身の英語の名前（meta の title は図と表に出す日本語の名前なので使わない）
 const NAMES: Record<string, string> = {
-  contexts: 'context', problemAreas: 'area', problems: 'problem', problemLinks: 'problem link', sessions: 'session',
-  insightSources: 'source', insights: 'insight', actions: 'action', actionLinks: 'action link', sourceLinks: 'source link',
+  contexts: 'context', areas: 'area', problems: 'problem', problemLinks: 'problem link', sessions: 'session',
+  sources: 'source', insights: 'insight', actions: 'action', actionLinks: 'action link', sourceLinks: 'source link',
 };
 
 type Meta = { hint?: string };

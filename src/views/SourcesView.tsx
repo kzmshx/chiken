@@ -8,7 +8,7 @@ import { CodePill, Count, cx, FilterSelect, PageToolbar, SearchBox } from '../co
 import { GROUP_ORDER, SOURCE_GROUP, type Model } from '../model/map';
 import { TAKEN, collectionsWord, dayOf, mediumMatch, mediumOf, mediumOptions, type Taken } from '../model/source';
 import { VocabTag } from '../components/VocabIcon';
-import type { InsightSource, Payload, Session } from '../../schema/types';
+import type { Source, Payload, Session } from '../../schema/types';
 
 export function SourcesView() {
   const { p, m, sel, select } = useStore();
@@ -51,7 +51,7 @@ export function SourcesView() {
   const [coll, setColl] = useState('');
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // 絞り込み。登壇（セッション）も、インプットとしての項目（媒体・受け取り方・まとまり・題）で当てる
-  const keep = (x?: InsightSource) => !!x && mediumMatch(m.d.vocab, x.medium, medium) && (!taken || x.taken === taken) && (!coll || (coll === '_none' ? !x.collection : x.collection === coll))
+  const keep = (x?: Source) => !!x && mediumMatch(m.d.vocab, x.medium, medium) && (!taken || x.taken === taken) && (!coll || (coll === '_none' ? !x.collection : x.collection === coll))
     && words.every((w) => `${x.title ?? ''} ${x.label} ${m.sessions.get(x.session ?? '')?.title ?? ''} ${m.sessions.get(x.session ?? '')?.who ?? ''}`.toLowerCase().includes(w));
   const filtered = !!(q || medium || taken || coll);
   const all = groupSources(m, p);
@@ -175,7 +175,7 @@ export function SourcesView() {
   );
 }
 
-type Group = { id: string; name: string; kindLabel: string; month: string; sessions: Session[]; others: InsightSource[] };
+type Group = { id: string; name: string; kindLabel: string; month: string; sessions: Session[]; others: Source[] };
 
 // 時の順（新しい順）に並べたまとまり。まとまりは開かれた月に、まとまりのないインプットは月ごとに 1 つのまとまりにして並べる。
 // 日付のないインプットは最後に置く
@@ -197,7 +197,7 @@ function groupSources(m: Model, p: Payload): Group[] {
 }
 
 // セッションでないインプットを種類ごとに 1 行ずつ並べる
-function SourceRows({ list }: { list: InsightSource[] }) {
+function SourceRows({ list }: { list: Source[] }) {
   const { m, sel, select } = useStore();
   if (!list.length) return null;
   const order = GROUP_ORDER.filter((g) => g !== 'attended' && g !== 'slides');

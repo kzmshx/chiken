@@ -22,9 +22,9 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
   const P = new Map(d.problems.map((p) => [p.id, p]));
   const A = new Map(d.actions.map((a) => [a.id, a]));
   const S = new Map(d.sessions.map((s) => [s.id, s]));
-  const src = new Map(d.insightSources.map((s) => [s.id, s]));
+  const src = new Map(d.sources.map((s) => [s.id, s]));
   const I = new Map(d.insights.map((i) => [i.id, i]));
-  const area = new Map(d.problemAreas.map((a) => [a.id, a]));
+  const area = new Map(d.areas.map((a) => [a.id, a]));
   const pref = (id: string) => `${id} ${P.get(id)?.name ?? ''}`;
   const srcName = (i: Insight) => { const s = src.get(i.source); return s ? (s.session ? S.get(s.session)?.name ?? s.label : s.label) : ''; };
   const insightLine = (i: Insight, withProblems: boolean) => {
@@ -106,7 +106,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[]) {
     '- 同じ中身を、セッション・課題・アクションごとのファイル（sessions/・problems/・actions/）と、構造化データ（data/map.json、形は data/schema.json）でも置いている', '',
     ...summaryMd,
     '## 課題', '',
-    ...d.problemAreas.flatMap((ar) => [`### ${ar.name}`, '', ar.sum, '', ...d.problems.filter((p) => p.area === ar.id).map((p) => problemMd(p.id, '####')), '']),
+    ...d.areas.flatMap((ar) => [`### ${ar.name}`, '', ar.sum, '', ...d.problems.filter((p) => p.area === ar.id).map((p) => problemMd(p.id, '####')), '']),
     ...(d.priorityNote ? ['## どこから手を付けるか（AI の提案）', '', ...d.priorityNote.text.map((t) => `- ${t}`), ''] : []),
     '## アクション', '',
     ...d.actions.map((a) => actionMd(a, '###')),

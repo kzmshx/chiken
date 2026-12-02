@@ -73,7 +73,7 @@
         "description": "課題が属する組織・プロジェクト（会社、個人の開発など）。1 つのデータフォルダに複数置け、領域はどれかのコンテキストに属する。知見はコンテキストをまたいで使える"
       }
     },
-    "problemAreas": {
+    "areas": {
       "type": "array",
       "items": {
         "type": "object",
@@ -128,7 +128,7 @@
             "description": "英小文字だけ",
             "hint": "lowercase letters only",
             "title": "領域",
-            "ref": "ProblemArea"
+            "ref": "Area"
           },
           "origin": {
             "type": "string",
@@ -181,7 +181,7 @@
           },
           "found": {
             "title": "気づいたインプット",
-            "ref": "InsightSource",
+            "ref": "Source",
             "type": "string"
           },
           "groups": {
@@ -367,7 +367,7 @@
         "description": "イベントのまとまりの中で、時刻のある日時を持つインプット（メモを除く。聴いていないものも含む）"
       }
     },
-    "insightSources": {
+    "sources": {
       "type": "array",
       "items": {
         "type": "object",
@@ -524,7 +524,7 @@
           "source": {
             "type": "string",
             "title": "インプット",
-            "ref": "InsightSource"
+            "ref": "Source"
           },
           "text": {
             "type": "string",
@@ -758,12 +758,12 @@
           "from": {
             "type": "string",
             "title": "参照している側",
-            "ref": "InsightSource"
+            "ref": "Source"
           },
           "to": {
             "type": "string",
             "title": "参照されている側",
-            "ref": "InsightSource"
+            "ref": "Source"
           },
           "kind": {
             "type": "string",
@@ -930,11 +930,11 @@
     "title",
     "lead",
     "contexts",
-    "problemAreas",
+    "areas",
     "problems",
     "problemLinks",
     "sessions",
-    "insightSources",
+    "sources",
     "insights",
     "actions",
     "actionLinks",

@@ -1,6 +1,6 @@
 // 課題の地図のデータ（schema/model.ts の形）を、画面が引きやすい形に組み直す。
 
-import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, SourceLink } from '../../schema/types';
+import type { Action, ActionLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink } from '../../schema/types';
 
 
 // インプットの並びの区分。イベントのセッションは聴いたものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
@@ -29,7 +29,7 @@ export const GROUP_ORDER: SourceGroup[] = ['attended', 'slides', 'talk', 'interv
 export interface PRef {
   p: Problem;
   ci: number; // 領域の番号（色）
-  area: ProblemArea;
+  area: Area;
 }
 
 
@@ -38,17 +38,17 @@ export interface Model {
   problems: Map<string, PRef>;
   order: PRef[];
   sessions: Map<string, Session>;
-  sources: InsightSource[];
-  sourceById: Map<string, InsightSource>;
-  groupOf: (s: InsightSource) => SourceGroup;
+  sources: Source[];
+  sourceById: Map<string, Source>;
+  groupOf: (s: Source) => SourceGroup;
   groups: SourceGroup[];
   insightById: Map<string, Insight>;
   insightsOf: (pid: string) => Insight[];
   insightsAt: (src: string, pid: string) => Insight[];
   insightsFrom: (src: string) => Insight[];
   actionById: Map<string, Action>;
-  sourceOfSession: (sid: string) => InsightSource | undefined;
-  resultsOf: (aid: string) => InsightSource[]; // アクションの結果を記録したメモ（ADR-0015）
+  sourceOfSession: (sid: string) => Source | undefined;
+  resultsOf: (aid: string) => Source[]; // アクションの結果を記録したメモ（ADR-0015）
   sourceLinksOf: (sid: string) => SourceLink[]; // インプットのつながり（両向き。ADR-0018）
   actionsOf: (pid: string) => Action[]; // 主な課題がこの課題のもの
   actionsAlso: (pid: string) => Action[]; // あわせて進む課題としてこの課題を持つもの
@@ -64,10 +64,10 @@ export interface Model {
 }
 
 export function buildModel(d: MapData): Model {
-  const areaIx = new Map(d.problemAreas.map((a, i) => [a.id, i]));
+  const areaIx = new Map(d.areas.map((a, i) => [a.id, i]));
   const problems = new Map<string, PRef>();
   const order: PRef[] = [];
-  for (const a of d.problemAreas) {
+  for (const a of d.areas) {
     for (const p of d.problems.filter((x) => x.area === a.id)) {
       const r = { p, ci: areaIx.get(a.id)!, area: a };
       problems.set(p.id, r);
@@ -75,14 +75,14 @@ export function buildModel(d: MapData): Model {
     }
   }
   const sessions = new Map(d.sessions.map((s) => [s.id, s]));
-  const groupOf = (s: InsightSource): SourceGroup => {
+  const groupOf = (s: Source): SourceGroup => {
     if (s.session) return sessions.get(s.session)?.attended ? 'attended' : 'slides';
     const base = d.vocab.medium.find((e) => e.id === (s.medium ?? 'article'))?.base;
     if (base === 'note') return s.noteType === 'plan' ? 'plan' : s.noteType === 'record' ? 'record' : 'research';
     return base ? (base as SourceGroup) : 'other';
   };
   const sessionOrder = new Map(d.sessions.map((s, i) => [s.id, `${new Date(s.at).toISOString()}-${String(i).padStart(3, '0')}`]));
-  const sources = [...d.insightSources].sort((a, b) => {
+  const sources = [...d.sources].sort((a, b) => {
     const ga = GROUP_ORDER.indexOf(groupOf(a));
     const gb = GROUP_ORDER.indexOf(groupOf(b));
     if (ga !== gb) return ga - gb;
@@ -114,8 +114,8 @@ export function buildModel(d: MapData): Model {
   const samesOf = group(d.problemLinks.filter((e) => e.kind === 'same' && problems.has(e.up) && problems.has(e.down)), (e) => [e.up, e.down]);
   const preUp = group(aEdges.filter((e) => e.kind === 'pre'), (e) => [e.down]);
   const preDown = group(aEdges.filter((e) => e.kind === 'pre'), (e) => [e.up]);
-  const sourceOfSession = new Map(d.insightSources.filter((s) => s.session).map((s) => [s.session!, s]));
-  const results = group(d.insightSources.filter((s) => s.action), (s) => [s.action!]);
+  const sourceOfSession = new Map(d.sources.filter((s) => s.session).map((s) => [s.session!, s]));
+  const results = group(d.sources.filter((s) => s.action), (s) => [s.action!]);
   const linksOfSource = group(d.sourceLinks ?? [], (l) => [l.from, l.to]);
   const memo = <T,>(f: (k: string) => T) => { const c = new Map<string, T>(); return (k: string) => (c.has(k) ? c.get(k)! : (c.set(k, f(k)), c.get(k)!)); };
   const walk = (start: string, next: (id: string) => string[]) => {

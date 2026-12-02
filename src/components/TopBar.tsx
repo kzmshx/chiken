@@ -16,8 +16,8 @@ import { Logo } from './Logo';
 type Opt<T> = { v: T; label: string; title: string; icon: React.ReactNode };
 
 // 課題とアクションで同じ 3 つの表示を持つ
-const VIEWS: Record<'issues' | 'actions', Opt<View>[]> = {
-  issues: [
+const VIEWS: Record<'problems' | 'actions', Opt<View>[]> = {
+  problems: [
     { v: 'list', label: 'リスト', title: '課題を領域ごとに 1 行ずつ並べる', icon: <List {...ICON} /> },
     { v: 'board', label: 'ボード', title: '課題のカードを領域ごとに並べる', icon: <SquareKanban {...ICON} /> },
     { v: 'map', label: 'マップ', title: 'どの課題がどの課題の前にあるかを線で結ぶ', icon: <Network {...ICON} /> },
@@ -41,14 +41,14 @@ export function TopBar() {
     { v: 'insights', label: '知見', title: `${p.sides.sources}: すべての知見を、言葉や書き手で絞って一覧する`, icon: <Lightbulb {...ICON} /> },
   ];
   const prob: Opt<Page>[] = [
-    { v: 'issues', label: '課題', title: `${p.sides.problems}: リスト・ボード・マップで見る`, icon: <LayoutGrid {...ICON} /> },
+    { v: 'problems', label: '課題', title: `${p.sides.problems}: リスト・ボード・マップで見る`, icon: <LayoutGrid {...ICON} /> },
     { v: 'actions', label: 'アクション', title: `${p.sides.problems}: 課題に対して次にやること`, icon: <ListChecks {...ICON} /> },
   ];
   const groups: Opt<Page>[][] = [[{ v: 'home', label: 'ホーム', title: 'この地図の入口', icon: <House {...ICON} /> }], ...(p.sides.start === 'sources' ? [src, prob] : [prob, src])];
   // 課題とアクションの間では、同じ表示（リスト・ボード・マップ）を引き継ぐ
   const lastView = useRef<View>('board');
   useEffect(() => { if (view) lastView.current = view; }, [view]);
-  const go = (next: Page) => setMode(next === 'issues' ? `p${lastView.current}` : next === 'actions' ? `a${lastView.current}` : next);
+  const go = (next: Page) => setMode(next === 'problems' ? `p${lastView.current}` : next === 'actions' ? `a${lastView.current}` : next);
   return (
     <header className="flex h-[56px] items-center gap-4 border-b border-hair bg-surface px-5">
       <button type="button" onClick={() => setMode('home')} title={`${p.title}（ホームへ）`} aria-label={`chiken: ${p.title}。ホームへ`} className="shrink-0 rounded-[8px] focus-visible:outline-2">
@@ -84,12 +84,12 @@ export function TopBar() {
 // 課題とアクションのページのツールバー。表示の切り替え、絞り込み、インプットでの絞り込みのチップ
 export function ProblemToolbar() {
   const { p, m, mode, setMode, srcFilter, setSrcFilter } = useStore();
-  const page = pageOf(mode) as 'issues' | 'actions';
+  const page = pageOf(mode) as 'problems' | 'actions';
   const view = viewOf(mode)!;
   const filterName = srcFilter ? (p.collections.find((b) => b.id === srcFilter)?.name ?? m.sourceById.get(srcFilter)?.title ?? m.sourceById.get(srcFilter)?.label ?? srcFilter) : null;
   return (
     <PageToolbar>
-      <Segmented label="表示" value={view} onChange={(v) => setMode(`${page === 'issues' ? 'p' : 'a'}${v}`)} options={VIEWS[page]} />
+      <Segmented label="表示" value={view} onChange={(v) => setMode(`${page === 'problems' ? 'p' : 'a'}${v}`)} options={VIEWS[page]} />
       <span aria-hidden="true" className="h-6 w-px bg-hair" />
       <FilterMenu />
       {filterName && (

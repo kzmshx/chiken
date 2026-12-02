@@ -31,7 +31,7 @@ export const LINKS: Record<string, Cmd> = {
       const x = m.actions.find((y) => y.id === id);
       if (x) {
         const { doc: _d, ...rest } = x;
-        const data = { type: 'action', ...rest, needs: m.actionLinks.filter((l) => l.to === id), enables: m.actionLinks.filter((l) => l.from === id), results: m.insightSources.filter((s) => s.action === id).map((s) => s.id), detailed: !!x.doc, file: relOf(v, id) };
+        const data = { type: 'action', ...rest, needs: m.actionLinks.filter((l) => l.to === id), enables: m.actionLinks.filter((l) => l.from === id), results: m.sources.filter((s) => s.action === id).map((s) => s.id), detailed: !!x.doc, file: relOf(v, id) };
         return c.out(`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  problem ${x.problem}  also ${x.also?.join(' ') || '-'}\nneeds ${data.needs.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nenables ${data.enables.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\nbasis ${x.basis?.join(' ') || '-'}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, data);
       }
       const i = m.insights.find((y) => y.id === id);
@@ -39,7 +39,7 @@ export const LINKS: Record<string, Cmd> = {
         const usedBy = m.actions.filter((y) => y.basis?.includes(id)).map((y) => y.id);
         return c.out(`${i.id}  ${i.kind}/${i.author}  [${i.problems.join(',')}]\n${i.text}${i.verify ? `\nverify: ${i.verify}` : ''}\nused as basis by ${usedBy.join(' ') || '-'}`, { type: 'insight', ...i, usedBy });
       }
-      const s = m.insightSources.find((y) => y.id === id);
+      const s = m.sources.find((y) => y.id === id);
       if (s) {
         const ins = m.insights.filter((y) => y.source === id);
         return c.out([`${id}  ${relOf(v, id)}\n${[s.medium, s.at, s.session ? 'session' : null].filter(Boolean).join('  ')}\ninsights ${ins.length}`, ...insLines(ins)].join('\n'), { type: 'source', ...s, file: relOf(v, id), insights: ins });

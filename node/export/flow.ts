@@ -86,7 +86,7 @@ export async function flowLayouts(d: MapData): Promise<Flows> {
   // アクション: 領域 > 課題 > アクション
   const actionsGrouped = await run({
     id: 'root', layoutOptions: rootOpts,
-    children: d.problemAreas.map((area) => ({
+    children: d.areas.map((area) => ({
       id: area.id, layoutOptions: areaOpts,
       children: d.problems.filter((p) => p.area === area.id && d.actions.some((a) => a.problem === p.id))
         .map((p) => leaf(p.id, d.actions.filter((a) => a.problem === p.id).map((a) => a.id), actionLinks, FLOW.action, layered(pad(FLOW.group.padTop, FLOW.group.pad)))),
@@ -97,7 +97,7 @@ export async function flowLayouts(d: MapData): Promise<Flows> {
   // 課題: 領域 > 課題
   const problemsGrouped = await run({
     id: 'root', layoutOptions: rootOpts,
-    children: d.problemAreas.map((area) => leaf(area.id, d.problems.filter((p) => p.area === area.id).map((p) => p.id), problemLinks, FLOW.problem, layered(pad(FLOW.area.padTop, FLOW.area.pad), '1.4')))
+    children: d.areas.map((area) => leaf(area.id, d.problems.filter((p) => p.area === area.id).map((p) => p.id), problemLinks, FLOW.problem, layered(pad(FLOW.area.padTop, FLOW.area.pad), '1.4')))
       .filter((a) => a.children?.length),
   });
   return {

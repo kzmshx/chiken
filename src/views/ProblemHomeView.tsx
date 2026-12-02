@@ -33,7 +33,7 @@ export function ProblemHomeView() {
         <section>
           <h2 className="mb-3 text-[16px] font-bold">領域ごとの課題</h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(360px,1fr))] gap-3">
-            {m.d.problemAreas.map((a, ci) => {
+            {m.d.areas.map((a, ci) => {
               const list = m.order.filter((r) => r.area.id === a.id);
               return (
                 <div key={a.id} className="rounded-2xl border border-hair bg-surface px-5 py-4">

@@ -8,7 +8,7 @@ import { KEYS, type Config, type ExportConf, type Rules } from '../../schema/fil
 import { COLLECTION, COLLECTION_ICON, ICONS, MEDIUM, MEDIUM_ICON, OTHER_ICON, SECTIONS, type Icon, type SectionKey } from '../../schema/vocab';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './md';
-import type { Action, ActionLink, Insight, InsightSource, MapData, Problem, ProblemArea, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
+import type { Action, ActionLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
 
 // 設定の型は、ファイルの定義（schema/files.ts）から作る
 export type RootConfig = Config;
@@ -158,7 +158,7 @@ export function readRoot(root: string): Root {
   unknownKeys(areasFm, 'areas', LAYOUT.areas, issues);
   for (const c of (areasFm.contexts as Fm[] | undefined) ?? []) unknownKeys(c, 'context', `${LAYOUT.areas} contexts ${c.id}`, issues);
   for (const a of areasFm.areas as Fm[]) unknownKeys(a, 'area', `${LAYOUT.areas} areas ${a.id}`, issues);
-  const problemAreas = (areasFm.areas as ProblemArea[]).map((a) => ({ id: a.id, name: a.name, sum: a.sum, ...(a.context ? { context: String(a.context) } : {}) }));
+  const areas = (areasFm.areas as Area[]).map((a) => ({ id: a.id, name: a.name, sum: a.sum, ...(a.context ? { context: String(a.context) } : {}) }));
 
   const problems: Problem[] = [];
   const problemLinks: ProblemLink[] = [];
@@ -215,7 +215,7 @@ export function readRoot(root: string): Root {
   // インプット: まとまり（_index.md のあるフォルダ）と、その中のノート。まとまりのないインプットのノート
   const collections: Collection[] = [];
   const sessions: Session[] = [];
-  const insightSources: InsightSource[] = [];
+  const sources: Source[] = [];
   const insights: Insight[] = [];
   const sourceLinks: SourceLink[] = [];
   const sourceOf = new Map<string, string>();
@@ -268,11 +268,11 @@ export function readRoot(root: string): Root {
       if (Array.isArray(fm.slides) && fm.slides.length) s.slides = fm.slides as Session['slides'];
       sessions.push(s);
     }
-    const src: InsightSource = { id: sid, label: String(fm.org ?? (isSession ? short : fm.title ?? short)), medium: medium as InsightSource['medium'] };
+    const src: Source = { id: sid, label: String(fm.org ?? (isSession ? short : fm.title ?? short)), medium: medium as Source['medium'] };
     if (isSession) src.session = sid;
     if (b) src.collection = String(b[1].id);
-    if (mBase === 'note' && fm.type) src.noteType = String(fm.type) as InsightSource['noteType'];
-    if (fm.taken) src.taken = String(fm.taken) as InsightSource['taken'];
+    if (mBase === 'note' && fm.type) src.noteType = String(fm.type) as Source['noteType'];
+    if (fm.taken) src.taken = String(fm.taken) as Source['taken'];
     if (at) src.at = at;
     if (fm.taken_at) src.takenAt = String(fm.taken_at);
     if (!isSession) {
@@ -291,7 +291,7 @@ export function readRoot(root: string): Root {
     const sg = arr(fm.groups);
     if (sg?.length) src.groups = sg;
     // 知見がまだないインプットも入れる（取り込んだばかりの記事も、インプットに出す）
-    insightSources.push(src);
+    sources.push(src);
     const list = (fm.insights as Fm[] | undefined) ?? [];
     for (const i of list) {
       if (i.n === undefined || i.n === null || !/^\d+$/.test(String(i.n))) { issues.push({ level: 'error', code: 'missing_n', msg: `${rel(f)}: an insight has no number n (${String(i.text ?? '').slice(0, 30)}…)` }); continue; }
@@ -307,14 +307,14 @@ export function readRoot(root: string): Root {
 
   // 本文の wiki リンクのうち、ほかのインプットのノートを指すものを [[src:<ID>|名前]] に解く。
   // リンク先はデータフォルダの外から書いたパス（vault の中の chiken/sources/… など）でもよいので、データフォルダからの相対パスで後ろを合わせる
-  const byPath = new Map(insightSources.filter((x) => files.has(x.id)).map((x) => [path.relative(root, files.get(x.id)!).replace(/\.md$/, '').split(path.sep).join('/'), x.id]));
+  const byPath = new Map(sources.filter((x) => files.has(x.id)).map((x) => [path.relative(root, files.get(x.id)!).replace(/\.md$/, '').split(path.sep).join('/'), x.id]));
   const resolve = (t: string) => {
     const p = t.split('#')[0].replace(/\.md$/, '');
     for (const [rp, sid] of byPath) if (p === rp || p.endsWith('/' + rp)) return sid;
     return undefined;
   };
-  for (const x of insightSources) {
-    if (x.body) x.body = x.body.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (all, t: string, l?: string) => { const sid = resolve(t); return sid ? `[[src:${sid}|${l ? l.slice(1) : (() => { const o = insightSources.find((y) => y.id === sid)!; return o.title ?? o.label; })()}]]` : all; });
+  for (const x of sources) {
+    if (x.body) x.body = x.body.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (all, t: string, l?: string) => { const sid = resolve(t); return sid ? `[[src:${sid}|${l ? l.slice(1) : (() => { const o = sources.find((y) => y.id === sid)!; return o.title ?? o.label; })()}]]` : all; });
   }
 
   // セッションの何日目: まとまりの dates の何番目の日か。dates にない日は、dates とセッションの日を合わせて並べた順で数え、点検で知らせる
@@ -333,7 +333,7 @@ export function readRoot(root: string): Root {
     title: config.title,
     lead: config.lead,
     priorityNote: prio ? { up: arr(prio.up) ?? [], down: arr(prio.down) ?? [], text: arr(prio.text) ?? [] } : undefined,
-    contexts, problemAreas, problems, problemLinks, sessions, insightSources, insights, actions, actionLinks, sourceLinks, vocab,
+    contexts, areas, problems, problemLinks, sessions, sources, insights, actions, actionLinks, sourceLinks, vocab,
   };
   return { root, config, collections, map, issues, sourceOf, files };
 }

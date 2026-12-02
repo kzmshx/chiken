@@ -10,10 +10,10 @@ import type { Action, ActionKind, Origin, Payload, Side } from '../schema/types'
 // 課題とアクションのページは、どちらもリスト・ボード・マップの 3 つの表示を持つ（p は課題、a はアクション）
 export type View = 'list' | 'board' | 'map';
 export type Mode = 'home' | 'sources' | 'insights' | `p${View}` | `a${View}`;
-export type Page = 'home' | 'sources' | 'insights' | 'issues' | 'actions';
+export type Page = 'home' | 'sources' | 'insights' | 'problems' | 'actions';
 export type Tab = 'home' | Side;
 const VIEW_SET = new Set(['list', 'board', 'map']);
-export const pageOf = (m: Mode): Page => (VIEW_SET.has(m.slice(1)) ? (m[0] === 'p' ? 'issues' : 'actions') : (m as Page));
+export const pageOf = (m: Mode): Page => (VIEW_SET.has(m.slice(1)) ? (m[0] === 'p' ? 'problems' : 'actions') : (m as Page));
 export const viewOf = (m: Mode): View | null => (VIEW_SET.has(m.slice(1)) ? (m.slice(1) as View) : null);
 export const tabOf = (m: Mode): Tab => (m === 'home' ? 'home' : m === 'sources' || m === 'insights' ? 'sources' : 'problems');
 export type Sel =
@@ -28,7 +28,7 @@ const MODES: Mode[] = ['home', 'sources', 'insights', 'plist', 'pboard', 'pmap',
 const W_KEY = 'chiken.panelWidths';
 
 // 詳細の欄の幅の既定。詳細の Markdown を読むアクションは広く、一覧を見渡す課題とセッションはそれより狭くする
-const W_DEFAULT: Record<Page, number> = { home: 0.32, sources: 0.36, insights: 0.32, issues: 0.38, actions: 0.42 };
+const W_DEFAULT: Record<Page, number> = { home: 0.32, sources: 0.36, insights: 0.32, problems: 0.38, actions: 0.42 };
 const W_MIN = 320;
 const defaultWidth = (pg: Page) => Math.round(Math.min(Math.max(window.innerWidth * W_DEFAULT[pg], W_MIN), 760));
 const G_KEY = 'chiken.grouped';

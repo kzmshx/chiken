@@ -13,7 +13,7 @@ classDiagram
     名前
     説明?
   }
-  class ProblemArea["領域"] {
+  class Area["領域"] {
     名前
     説明
   }
@@ -50,7 +50,7 @@ classDiagram
     置き場所
     URL
   }
-  class InsightSource["インプット"] {
+  class Source["インプット"] {
     名前
     題?
     まとまり?
@@ -98,22 +98,22 @@ classDiagram
     アイコン? : presentation / file-text / video / podcast / book / graduation-cap / files / notebook-pen / messages-square / users / mic / monitor-play / newspaper / scroll-text / calendar / library / layers / wrench / flask-conical / lightbulb / globe / mail / image / code / circle-help
     継ぐ核の値?
   }
-  ProblemArea "*" --> "0..1" Context : コンテキスト
-  Problem "*" --> "1" ProblemArea : 領域
-  Problem "*" --> "0..1" InsightSource : 気づいたインプット
+  Area "*" --> "0..1" Context : コンテキスト
+  Problem "*" --> "1" Area : 領域
+  Problem "*" --> "0..1" Source : 気づいたインプット
   ProblemLink "*" --> "1" Problem : 前にある課題
   ProblemLink "*" --> "1" Problem : 後にある課題
-  InsightSource "*" --> "0..1" Session : セッション
-  InsightSource "*" --> "0..1" Action : 結果を記録したアクション
-  Insight "*" --> "1" InsightSource : インプット
+  Source "*" --> "0..1" Session : セッション
+  Source "*" --> "0..1" Action : 結果を記録したアクション
+  Insight "*" --> "1" Source : インプット
   Insight "*" --> "*" Problem : 手がかりになる課題
   Action "*" --> "1" Problem : 主な課題
   Action "*" --> "*" Problem : あわせて進む課題
   Action "*" --> "*" Insight : 根拠の知見
   ActionLink "*" --> "1" Action : 前のアクション
   ActionLink "*" --> "1" Action : 後のアクション
-  SourceLink "*" --> "1" InsightSource : 参照している側
-  SourceLink "*" --> "1" InsightSource : 参照されている側
+  SourceLink "*" --> "1" Source : 参照している側
+  SourceLink "*" --> "1" Source : 参照されている側
 ```
 
 ## 用語
