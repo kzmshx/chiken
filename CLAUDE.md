@@ -48,7 +48,7 @@ src/                  画面（React）。1 枚の HTML にビルドする
   App.tsx state.tsx edit.tsx   骨組み、画面の状態、編集モードの仕組み
   model/              型から画面が引きやすい形への組み直し（map.ts）、インプットの語彙（source.ts）、図の座標の型（flow.ts）
   views/              場面とページ（ホーム・計画・着手・地図の課題とアクション・ライブラリのインプットと知見。ADR-0031）
-  components/         部品。panel/（詳細の欄）、graph/（マップの図）、ui.tsx（共通の部品）
+  components/         部品。panel/（詳細の欄）、graph/（マップの図）、ui.tsx（共通の部品）、controls.tsx（操作の部品の土台。React Aria を読むのはここだけ。ADR-0040）
 schema/               データの定義（zod）。地図（model.ts）、ファイル（files.ts）、値の一覧（vocab.ts）、JSON Schema（json/）
 architecture/         構造のモデル（model.ts・chiken.ts。コードの構成要素と依存してよい向き）とストーリー（stories.ts）。tools/arch.ts が検査し、docs/architecture.md と docs/stories.md を書き出す
 tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs・package.ts・shots.ts、hooks/）

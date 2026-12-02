@@ -98,7 +98,7 @@ export const ja = {
     docs: (n: number) => `詳細あり ${n}`,
   },
   noun: { goals: 'Goal', problems: '課題', approaches: 'アプローチ', actions: 'アクション', insights: '知見', sources: 'インプット', sessions: 'セッション' },
-  common: { close: '閉じる', none: 'ない。', noneYet: 'まだない。' },
+  common: { close: '閉じる', none: 'ない。', noneYet: 'まだない。', noMatch: '一致するものがない。' },
 
   // ---- 画面: 上部のバーとページ ----
   nav: {

@@ -3,7 +3,7 @@
 // 地図の場面では、その下のツールバー（ProblemToolbar）にページ（課題・アクション）、表示（リスト・ボード・マップ）と絞り込みを出す。
 
 import type React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { CalendarRange, House, Library, List, ListFilter, Map as MapIcon, Network, Play, Sparkles, SquareKanban, X } from 'lucide-react';
 import { pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type DocState, type Mode, type Scene, type View } from '../state';
 import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../model/source';
@@ -13,6 +13,7 @@ import { PageSwitch } from './blocks';
 import { ThemeSwitch } from './ThemeSwitch';
 import { EditBadge } from './EditControls';
 import { Logo } from './Logo';
+import { PopoverButton } from './controls';
 
 type Opt<T> = { v: T; label: string; title: string; icon: React.ReactNode };
 
@@ -99,33 +100,16 @@ export function ProblemToolbar() {
 function FilterMenu() {
   const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, resetFilters } = useStore();
   const actions = pageOf(mode) === 'actions';
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const down = (e: PointerEvent) => { if (!(e.target instanceof Node) || !ref.current?.contains(e.target)) setOpen(false); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('pointerdown', down);
-    window.addEventListener('keydown', key);
-    return () => { window.removeEventListener('pointerdown', down); window.removeEventListener('keydown', key); };
-  }, [open]);
   const hidden = (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (ACTION_STATUS.length - astatus.size) : 0);
   const visibleActions = m.d.actions;
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-haspopup="dialog"
-        title={L.filter.title}
-        onClick={() => setOpen(!open)}
-        className={cx('inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[14px] transition-colors', open || hidden ? 'border-ink text-ink' : 'border-hair text-ink2 hover:border-axis hover:text-ink')}
-      >
-        <ListFilter {...ICON} />{L.filter.label}
-        {hidden > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[12px] font-semibold tabular-nums text-surface">{hidden}</span>}
-      </button>
-      {open && (
-        <div role="dialog" aria-label={L.filter.label} className="absolute left-0 top-10 z-30 grid w-[360px] gap-4 rounded-2xl border border-hair bg-surface p-4 shadow-[0_8px_24px_var(--ring)]">
+    <PopoverButton
+      label={L.filter.label}
+      title={L.filter.title}
+      className={cx('inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[14px] transition-colors aria-expanded:border-ink aria-expanded:text-ink', hidden ? 'border-ink text-ink' : 'border-hair text-ink2 hover:border-axis hover:text-ink')}
+      button={<><ListFilter {...ICON} />{L.filter.label}{hidden > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[12px] font-semibold tabular-nums text-surface">{hidden}</span>}</>}
+    >
+        <div className="grid w-[360px] gap-4 p-4">
           <Group label={L.filter.problemOrigin}>
             {ORIGIN.map((o) => (
               <ToggleChip key={o} icon={o === 'ai' ? <Sparkles size={12} strokeWidth={2} className="text-ink2" /> : undefined} label={L.origin[o]} what={L.filter.problemsWith(L.origin[o])} on={origins.has(o)} count={m.order.filter((r) => r.p.origin === o).length} onClick={() => toggleOrigin(o)} />
@@ -159,8 +143,7 @@ function FilterMenu() {
             <button type="button" disabled={!hidden} onClick={resetFilters} className="text-[12px] text-ink2 underline decoration-axis underline-offset-4 enabled:hover:text-ink disabled:no-underline disabled:opacity-50">{L.filter.reset}</button>
           </div>
         </div>
-      )}
-    </div>
+    </PopoverButton>
   );
 }
 

@@ -1,9 +1,10 @@
 // 画面の部品。余白・文字の大きさ・アイコンと文字の間隔は、ここで決めたものだけを使う。
 
 import type { CSSProperties, ReactNode } from 'react';
-import { Archive, Check, ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, CircleSlash, Pencil, Search, Sparkles, X } from 'lucide-react';
+import { Archive, Check, ChevronRight, Circle, CircleCheck, CircleDot, CircleSlash, Pencil, Search, Sparkles, X } from 'lucide-react';
 import { col } from '../model/color';
 import { L } from '../model/i18n';
+import { Choice } from './controls';
 
 export const ICON = { size: 15, strokeWidth: 2 } as const;
 
@@ -192,18 +193,8 @@ export function SearchBox({ value, onChange, placeholder, label }: { value: stri
 // 絞り込みの選択。選んでいるときは枠を濃くして、絞っていることが分かるようにする
 export function FilterSelect<T extends string>({ value, onChange, label, all, options }: { value: T | ''; onChange: (v: T | '') => void; label: string; all: string; options: [T, string][] }) {
   return (
-    <span className="relative inline-flex shrink-0">
-      <select
-        aria-label={label}
-        title={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value as T | '')}
-        className={cx('h-8 max-w-[180px] appearance-none truncate rounded-lg border bg-surface pl-3 pr-8 text-[14px] transition-colors hover:border-axis', value ? 'border-ink text-ink' : 'border-hair text-ink2')}
-      >
-        <option value="">{all}</option>
-        {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-      </select>
-      <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink2" aria-hidden="true" />
+    <span title={label} className="inline-flex shrink-0">
+      <Choice<T> label={label} value={value} options={[['', all], ...options]} onChange={onChange} className={cx('inline-flex h-8 max-w-[180px] items-center gap-2 rounded-lg border bg-surface pl-3 pr-2.5 text-[14px] transition-colors hover:border-axis', value ? 'border-ink text-ink' : 'border-hair text-ink2')} />
     </span>
   );
 }

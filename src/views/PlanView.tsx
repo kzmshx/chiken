@@ -3,7 +3,7 @@
 // 帳簿は schema/tree.ts の ledgerOf だけから読み、点検と CLI（milestone ls）と同じ数を出す。配るエクスポートでは、外したあとのデータで計算する
 
 import type { ReactNode } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
+import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
 import { useStore } from '../state';
 import type { Action, Goal, Milestone } from '../../schema/types';
 import { currentMilestone, ledgerOf, type Ledger } from '../../schema/tree';
@@ -11,6 +11,7 @@ import { L } from '../model/i18n';
 import { ActionLine } from '../components/ActionRow';
 import { ApLink, GLink, PageSwitch, PLink } from '../components/blocks';
 import { Badge, cx, ICON, IconButton, PageToolbar, StatusBadge } from '../components/ui';
+import { Choice } from '../components/controls';
 
 const OPEN = new Set(['idea', 'doing']);
 
@@ -78,11 +79,8 @@ function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
       <IconButton label={L.plan.prev} disabled={i <= 0} onClick={() => onChange(list[i - 1].id)}><ChevronLeft {...ICON} /></IconButton>
-      <span className="relative inline-flex">
-        <select aria-label={L.plan.milestone} title={L.plan.milestone} value={value.id} onChange={(e) => onChange(e.target.value)} className="h-7 appearance-none rounded-lg border border-hair bg-surface pl-3 pr-8 text-[14px] font-semibold tabular-nums text-ink hover:border-axis">
-          {list.map((x) => <option key={x.id} value={x.id}>{name(x)}</option>)}
-        </select>
-        <ChevronDown size={14} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-ink2" aria-hidden="true" />
+      <span title={L.plan.milestone} className="inline-flex">
+        <Choice label={L.plan.milestone} value={value.id} options={list.map((x): [string, string] => [x.id, name(x)])} onChange={(v) => { if (v) onChange(v); }} className="inline-flex h-7 items-center gap-2 rounded-lg border border-hair bg-surface pl-3 pr-2.5 text-[14px] font-semibold tabular-nums text-ink hover:border-axis" />
       </span>
       <IconButton label={L.plan.next} disabled={i >= list.length - 1} onClick={() => onChange(list[i + 1].id)}><ChevronRight {...ICON} /></IconButton>
     </span>
