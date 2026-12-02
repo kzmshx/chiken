@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/kzmshx/chiken/compare/v0.11.0...v0.12.0) (2026-12-02)
+
+
+### Features
+
+* switch the screen between plan, now, map and library scenes (ADR-0031) ([#87](https://github.com/kzmshx/chiken/issues/87)) ([04883d4](https://github.com/kzmshx/chiken/commit/04883d4e240321826a2171b11be9e0c0a79046dc))
+
 ## [0.11.0](https://github.com/kzmshx/chiken/compare/v0.10.0...v0.11.0) (2026-12-02)
 
 
