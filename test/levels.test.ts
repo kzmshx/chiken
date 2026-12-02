@@ -178,7 +178,8 @@ test('畳む: アクションを手順に畳むと、本文・根拠・つなが
   await run('link', '--from', 'A003', '--to', 'A001', '--kind', 'pre', '--reason', '待ちの上限を先に決める');
   await run('source', 'add', 'note', '--id', 'wait1', '--title', '待ちを測った', '--type', 'record', '--action', 'A003', '--at', '2026-01-20');
   const note = path.join(root, 'sources', 'items', '2026', '待ちを測った.md');
-  const ref = path.relative(path.dirname(root), a3).replace(/\.md$/, '');
+  const refOf = (f: string) => path.relative(path.dirname(root), f).replace(/\.md$/, '').split(path.sep).join('/');
+  const ref = refOf(a3);
   fs.appendFileSync(note, `\n[[${ref}|上限の話]]\n`);
   const r = await json('action', 'fold', 'A003', '--into', 'A004');
   assert.deepEqual(r.relinked, [path.relative(root, note)]);
@@ -187,7 +188,7 @@ test('畳む: アクションを手順に畳むと、本文・根拠・つなが
   assert.match(a4, /## 手順\n\n### ロックの待ちの上限を決める（もとの A003）\n\n#### 確かめること\n\nどの長さの待ちなら/);
   assert.equal((await json('show', 'A001')).before.map((l: { from: string }) => l.from).join(), 'A004');
   assert.equal((await json('show', 'wait1')).action, 'A004');
-  assert.match(fs.readFileSync(note, 'utf8'), new RegExp(`\\[\\[${path.relative(path.dirname(root), file('actions', 'A004')).replace(/\.md$/, '')}\\|上限の話\\]\\]`));
+  assert.ok(fs.readFileSync(note, 'utf8').includes(`[[${refOf(file('actions', 'A004'))}|上限の話]]`));
   // 課題の違うアクションを畳むと、畳む先の also に足し、根拠を足す。畳む先を前に要るとしていたつながりは、自分を指すので外す
   await run('action', 'fold', 'A002', '--into', 'A001');
   const a1 = await json('show', 'A001');

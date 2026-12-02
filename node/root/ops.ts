@@ -69,11 +69,12 @@ function appendToSection(body: string, h: string, text: string): string {
   const end = m.index + m[0].length;
   return `${body.slice(0, m.index)}${m[0].replace(/\s*$/, '')}\n\n${text.trim()}\n${end < body.length ? '\n' : ''}${body.slice(end)}`;
 }
-// データフォルダの中の wiki リンク（linkBase からの相対パスで書いてある）を、from のファイルから to のファイルへ張り替える
+// データフォルダの中の wiki リンク（linkBase からの相対パスを / で区切って書いてある）を、from のファイルから to のファイルへ張り替える
 function relink(tx: Tx, v: Root, from: string, to: string, skip: string[]): string[] {
   const base = linkRoot(v.root, v.config);
-  const oldRef = path.relative(base, from).replace(/\.md$/, '');
-  const newRef = path.relative(base, to).replace(/\.md$/, '');
+  const refOf = (f: string) => path.relative(base, f).replace(/\.md$/, '').split(path.sep).join('/');
+  const oldRef = refOf(from);
+  const newRef = refOf(to);
   const relinked: string[] = [];
   if (oldRef === newRef) return relinked;
   for (const f of mdFiles(v.root)) {
