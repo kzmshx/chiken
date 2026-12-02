@@ -1,0 +1,47 @@
+// 点検（chiken check）の指摘: 例のデータフォルダが通ること、見せる範囲の綴りの誤り、読まない見出し。
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { fixture, REPO, runner } from './helpers';
+
+test('データフォルダが点検を通る', (t) => {
+  const { cli } = runner(fixture(t));
+  const r = cli('check');
+  assert.ok(r.ok, r.out);
+});
+
+test('README の例（examples/acme）は点検を通る', () => {
+  runner(path.join(REPO, 'examples', 'acme')).run('check');
+});
+
+test('見せる範囲の綴りの誤りは、点検で止め、書き出さない', (t) => {
+  const { root, cli } = runner(fixture(t));
+  const y = path.join(root, 'chiken.yaml');
+  const orig = fs.readFileSync(y, 'utf8');
+  fs.writeFileSync(y, orig.replace('exclude: [private]', 'exlude: [private]'));
+  assert.equal(cli('check').ok, false);
+  assert.equal(cli('build').ok, false);
+  fs.writeFileSync(y, orig);
+  const p = path.join(root, 'problems', fs.readdirSync(path.join(root, 'problems')).find((f) => f.startsWith('P03'))!);
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('groups: [private]', 'group: [private]'));
+  assert.equal(cli('check').ok, false);
+  // もとからあるエラーでは、関係のない書き換えを止めない
+  assert.ok(cli('tag', 'conf/talk1#1', 'P02').ok);
+});
+
+test('本文の見出しの言葉を chiken.yaml の sections で変えられ、読まない見出しは知らせる', (t) => {
+  const d = fixture(t);
+  fs.appendFileSync(path.join(d, 'chiken.yaml'), 'sections:\n  now: Now\n  why: Why\n');
+  for (const f of fs.readdirSync(path.join(d, 'problems'))) {
+    const p = path.join(d, 'problems', f);
+    fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('## 今の状態', '## Now') + (f.startsWith('P01') ? '\n## Notes\n\n- 読まれない\n' : ''));
+  }
+  const { run } = runner(d);
+  const out = run('check');
+  assert.match(out, /chiken does not read the heading "Notes"/);
+  assert.match(out, /^0 errors/m);
+  const made = JSON.parse(run('--json', 'problem', 'add', '--name', '英語の課題', '--area', 'arch', '--now', 'a', '--why', 'b', '--origin', 'self')).data;
+  assert.match(fs.readFileSync(path.join(d, made.file), 'utf8'), /## Now\n\n- a\n\n## Why\n\nb/);
+});

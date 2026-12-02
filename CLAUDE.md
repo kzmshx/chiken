@@ -16,7 +16,7 @@ pnpm lint && pnpm test
 ### Development Workflow
 
 1. 変更を加える前に、PDD で plan を立てユーザー承認を得る（`.claude/rules/local/pdd.md`。個人の overlay で、無ければ飛ばす）
-2. `pnpm lint`（型と、コードの構成要素の境界）と `pnpm test`（例のデータフォルダでのスモークテスト）
+2. `pnpm lint`（型と、コードの構成要素の境界）と `pnpm test`（例のデータフォルダの写しで CLI を流すテスト。1 つのファイルだけなら `node --import tsx --test test/<領域>.test.ts`）
 3. 画面に触る変更は、例のデータフォルダで書き出し、すべてのページをライトとダーク、幅 1000・1280・1600 で撮って確かめる（[.claude/rules/ui.md](.claude/rules/ui.md)）
 4. Conventional Commits でコミット（[.claude/rules/commits.md](.claude/rules/commits.md)）
 
@@ -51,7 +51,7 @@ src/                  画面（React）。1 枚の HTML にビルドする
 schema/               データの定義（zod）。地図（model.ts）、ファイル（files.ts）、値の一覧（vocab.ts）、JSON Schema（json/）
 architecture/         コードの構成要素と依存してよい向き。tools/arch.ts が検査する
 tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs・package.ts、hooks/）
-test/                 スモークテスト（smoke.ts）と、架空の例のデータフォルダ（fixtures/root）
+test/                 領域ごとのテスト（<領域>.test.ts。共有の道具は helpers.ts）と、架空の例のデータフォルダ（fixtures/root、古い形式の fixtures/legacy）
 docs/                 文書（docs/README.md に一覧）
 agents/               AI 向けの手順（chiken agents が版を埋めて出す）と、入口のスキル（skills/。chiken skill install --to claude|agents が AI の道具の置き場所に置く）。npm のパッケージに入る
 templates/ dist/      npm に出す前に pnpm package が作る（画面の雛形と、まとめた CLI。コミットしない）
@@ -61,7 +61,7 @@ templates/ dist/      npm に出す前に pnpm package が作る（画面の雛�
 
 - **リポジトリに実データを入れない。** 自分や勤め先の知見・課題・書き出した HTML・写真をコミットしない。例は架空の名前（Acme、Example Conf）で書く。`pnpm leaks` と pre-commit の hook が、手元の `.leakwords` の語を止める
 - **データフォルダの構造は使う人との約束。** 変えるときは ADR を書き、[docs/data-layout.md](docs/data-layout.md) と `test/fixtures/root` を直し、移し替えの手順を用意する
-- **配るエクスポートは人に見せる。** グループでの除外、言い換え、外す語、止める語は `chiken.yaml` の `rules` と `node/export/scope.ts` が持つ（ADR-0011）。規則の当て方を変えたら `pnpm test` の除外の確かめも直す
+- **配るエクスポートは人に見せる。** グループでの除外、言い換え、外す語、止める語は `chiken.yaml` の `rules` と `node/export/scope.ts` が持つ（ADR-0011）。規則の当て方を変えたら `test/export.test.ts` の除外の確かめも直す
 
 ## Local Context
 

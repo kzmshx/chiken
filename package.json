@@ -37,7 +37,7 @@
     "diagram": "tsx tools/diagram.ts",
     "arch": "tsx tools/arch.ts",
     "chiken": "tsx node/cli.ts",
-    "test": "tsx test/smoke.ts",
+    "test": "node --import tsx --test \"test/*.test.ts\"",
     "logo": "node tools/logo.mjs src/favicon.svg",
     "leaks": "tsx tools/leaks.ts",
     "prepare": "git config core.hooksPath tools/hooks || true",
