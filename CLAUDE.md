@@ -16,9 +16,10 @@ pnpm lint && pnpm test
 ### Development Workflow
 
 1. 変更を加える前に、PDD で plan を立てユーザー承認を得る（`.claude/rules/local/pdd.md`。個人の overlay で、無ければ飛ばす）
-2. `pnpm lint`（型と、コードの構成要素の境界）と `pnpm test`（例のデータフォルダの写しで CLI を流すテスト。1 つのファイルだけなら `node --import tsx --test test/<領域>.test.ts`）
-3. 画面に触る変更は、例のデータフォルダで書き出し、すべてのページをライトとダーク、幅 1000・1280・1600 で撮って確かめる（[.claude/rules/ui.md](.claude/rules/ui.md)）
-4. Conventional Commits でコミット（[.claude/rules/commits.md](.claude/rules/commits.md)）
+2. 機能を改修するときは、ドメインモデルの修正とリファクタリングから入る。先に `schema/`（地図の形・ファイルの形・値の一覧）と、それを読むコードを新しいモデルに組み直し、`pnpm diagram` で図と JSON Schema を更新してから、機能を足す。機能を足しながらモデルを継ぎ足さない
+3. `pnpm lint`（型と、コードの構成要素の境界）と `pnpm test`（例のデータフォルダの写しで CLI を流すテスト。1 つのファイルだけなら `node --import tsx --test test/<領域>.test.ts`）
+4. 画面に触る変更は、例のデータフォルダで書き出し、すべてのページをライトとダーク、幅 1000・1280・1600 で撮って確かめる（[.claude/rules/ui.md](.claude/rules/ui.md)）
+5. Conventional Commits でコミット（[.claude/rules/commits.md](.claude/rules/commits.md)）
 
 ## Coding Guidelines (Quick Reference)
 
