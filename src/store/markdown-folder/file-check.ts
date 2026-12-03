@@ -1,0 +1,40 @@
+// Check of the data folder (chiken check). Stops broken references, wrong values and cycles, and reports problems without links and the like.
+// This file checks what only the files can tell (the format, AGENTS.md, what reading found, the export settings in chiken.yaml); the rules of the knowledge base are in src/domain/rules.ts
+
+import { headingsOf, readDataFolder, type DataFolder } from './read';
+import { groupsInUse, ruleFindings, type Finding } from '../../domain/rules';
+import { CURRENT_FORMAT, formatOf } from './format';
+import { hasAgentsLead } from './scaffold';
+
+export type { Finding };
+export interface CheckResult { ok: boolean; findings: Finding[] }
+
+export function check(v: DataFolder): Finding[] {
+  const f: Finding[] = [];
+  const err = (code: string, msg: string, id?: string) => f.push({ level: 'error', code, msg, ...(id ? { id } : {}) });
+  const warn = (code: string, msg: string, id?: string) => f.push({ level: 'warn', code, msg, ...(id ? { id } : {}) });
+  // Format version
+  const fmt = formatOf(v.config);
+  // Reading an old format as is misreads dates and sessions. Nothing is built until it is migrated
+  if (fmt < CURRENT_FORMAT) err('format_outdated', `the data folder format is outdated (${fmt}, current is ${CURRENT_FORMAT}); see what changes with chiken migrate --dry-run, then run chiken migrate`);
+  // Whether AI tools can find the instructions (chiken agents). Missing in data folders created before 0.3.0
+  if (!hasAgentsLead(v.root)) warn('no_agents_md', 'AGENTS.md does not point to chiken, so AI tools cannot find the guides (chiken init creates the file, or appends the line to an existing one)');
+  // Errors found while reading (unknown field names, notes without id, insights without n, and so on)
+  for (const i of v.issues) (i.level === 'error' ? err : warn)(i.code, i.msg);
+  // Export settings. Checks rule names and group spelling (a misspelling would let out what was meant to be excluded)
+  const used = groupsInUse(v.map);
+  for (const e of v.config.exports ?? []) {
+    // An export that excludes by group may keep the content of excluded insights in body text. Ask for an explicit choice
+    if ((e.include?.length || e.exclude?.length) && e.body === undefined) warn('export_body', `export ${e.name} filters by group but does not say whether to include the body (the body can still contain excluded insights; body: false leaves it out, body: true keeps it)`);
+    if (e.rules && !v.config.rules?.[e.rules]) err('missing_rules', `export ${e.name}: no such rules: ${e.rules} (rules in chiken.yaml)`);
+    for (const g of [...(e.include ?? []), ...(e.exclude ?? [])]) if (!used.has(g)) warn('unused_group', `export ${e.name}: nothing has the group ${g} (check the spelling)`);
+  }
+  f.push(...ruleFindings(v.map, new Set(v.sourceOf.keys()), headingsOf(v.config)));
+  return f;
+}
+
+export function runCheck(root: string): CheckResult {
+  const v = readDataFolder(root);
+  const findings = check(v);
+  return { ok: !findings.some((x) => x.level === 'error'), findings };
+}

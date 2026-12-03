@@ -1,6 +1,6 @@
 # Domain model
 
-What chiken handles, and how they connect. The source of the definitions is [src/domain/model.ts](../src/domain/model.ts) (zod), and `pnpm diagram` writes the diagram, value rules and JSON Schema below from it. The meaning of each entity is in the [glossary](glossary.md) (the names and meanings in the model come from it). Rules across files (broken references, cycles of order) are checked by the check (src/store/markdown-folder/check.ts). How they are laid out as files is in [data-layout.md](data-layout.md).
+What chiken handles, and how they connect. The source of the definitions is [src/domain/model.ts](../src/domain/model.ts) (zod), and `pnpm diagram` writes the diagram, value rules and JSON Schema below from it. The meaning of each entity is in the [glossary](glossary.md) (the names and meanings in the model come from it). Rules across files (broken references, cycles of order) are checked by the rules (src/domain/rules.ts). How they are laid out as files is in [data-layout.md](data-layout.md).
 
 <!-- generated:start (written by pnpm diagram. Do not edit by hand) -->
 

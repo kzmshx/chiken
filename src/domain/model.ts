@@ -1,5 +1,5 @@
 // The domain model (ADR-0014). Describes with zod the shape of the knowledge base (KnowledgeBase) read from a data folder.
-// From here come the value and shape checks of check (src/store/markdown-folder/check.ts), the TypeScript types (src/domain/types.ts), the JSON Schema,
+// From here come the value and shape checks of the rules (src/domain/rules.ts), the TypeScript types (src/domain/types.ts), the JSON Schema,
 // and the domain model diagram and term table (tools/generate/docs.ts → docs/domain-model.md).
 // In meta, title is the name shown in the diagram and tables, description explains it, and ref is what the field points to.
 // The entity titles take their English word from the term table (src/domain/glossary.ts).

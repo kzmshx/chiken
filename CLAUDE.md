@@ -42,7 +42,7 @@ src/
                       the inputs of the stories, and the rules of a knowledge base (rules.ts)
   operations/         The edits of a knowledge base (add, set, link, rename, remove, merge)
   store/              Keeping a knowledge base. markdown-folder/ is the Markdown folder: the shape of the files (layout.ts), reading (read.ts),
-                      rewriting frontmatter (frontmatter.ts), write transactions (transaction.ts), the check (check.ts), formats and migration, the scaffold
+                      rewriting frontmatter (frontmatter.ts), write transactions (transaction.ts), the file-side check (file-check.ts), formats and migration, the scaffold
   export/             Exports: building the Payload (payload.ts), range and replacements (scope.ts), photos (photos.ts), diagram coordinates (flow.ts),
                       the screen template (template-build.ts, app.ts), the export (build.ts), the report (report.ts), the zip (release.ts)
   cli/                The CLI: entry (bin.ts), the command table (commands/), the guides for AI (agents.ts), feedback

@@ -5,7 +5,7 @@
 import path from 'node:path';
 import type { DataFolder } from '../store/markdown-folder/read';
 import type { Tx } from '../store/markdown-folder/transaction';
-import type { Finding, CheckResult } from '../store/markdown-folder/check';
+import type { Finding, CheckResult } from '../store/markdown-folder/file-check';
 import { ChikenError } from '../runtime/errors';
 import { kindOf } from '../operations/operations';
 import { usage, type Args } from './args';

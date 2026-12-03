@@ -2,7 +2,7 @@
 //
 //   pnpm chiken --folder <data folder> build [<export name>]
 //
-// The data folder is Markdown only; the knowledge base (KnowledgeBase) is built here (src/store/markdown-folder/read.ts). The check (src/store/markdown-folder/check.ts) runs before building.
+// The data folder is Markdown only; the knowledge base (KnowledgeBase) is built here (src/store/markdown-folder/read.ts). The check (src/store/markdown-folder/file-check.ts) runs before building.
 // Venue photos are assigned to sessions by capture time per collection; thumbnails and large images go to thumbs/ in the photo folder and are loaded by paths relative to the HTML.
 // An export with release writes the zip contents (report, index.html, photos) to .cache/report-<name>/ (ADR-0010).
 
@@ -11,7 +11,7 @@ import path from 'node:path';
 import { writeReport } from './report';
 import type { Payload } from '../screen/payload';
 import { readDataFolder } from '../store/markdown-folder/read';
-import { check } from '../store/markdown-folder/check';
+import { check } from '../store/markdown-folder/file-check';
 import { ChikenError } from '../runtime/errors';
 import { releaseDir } from './release';
 import { assertClean } from './scope';
