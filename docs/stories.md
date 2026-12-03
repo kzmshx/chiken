@@ -10,8 +10,8 @@ The source is [src/domain/stories.ts](../src/domain/stories.ts). What to look at
 
 | ID | Deciding task | When | Needed first | Scene now | Decisions |
 | :- | :- | :- | :- | :- | :- |
-| S11 | Add an Insight from a Source | When ingesting a Source and writing down what it says, before deciding whether the fact is new or already held by an Insight of another Source | — | **Gap** | — |
-| S01 | Set a Goal | When deciding the next state to aim for, from the strategy above and each Problem felt strongly | — | Plan | [ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)<br>[ADR-0036](adr/0036-put-the-goal-page-in-the-plan-scene-and-draw-lines-from-strategy.md)<br>[ADR-0037](adr/0037-set-goals-and-bundle-problems-by-drawing-lines-on-the-goal-page.md) |
+| S11 | Add an Insight from a Source | When ingesting a Source and writing down what it says, before deciding whether the fact is new or already held by an Insight of another Source | — | **Gap** | [ADR-0048](adr/0048-keep-how-to-write-each-item-in-one-guide-for-ai.md) |
+| S01 | Set a Goal | When deciding the next state to aim for, from the strategy above and each Problem felt strongly | — | Plan | [ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)<br>[ADR-0036](adr/0036-put-the-goal-page-in-the-plan-scene-and-draw-lines-from-strategy.md)<br>[ADR-0037](adr/0037-set-goals-and-bundle-problems-by-drawing-lines-on-the-goal-page.md)<br>[ADR-0048](adr/0048-keep-how-to-write-each-item-in-one-guide-for-ai.md) |
 | S02 | Bundle each Problem into a Goal | After setting a Goal, when gathering each Problem that stands in its way | S01 | Plan | [ADR-0036](adr/0036-put-the-goal-page-in-the-plan-scene-and-draw-lines-from-strategy.md)<br>[ADR-0037](adr/0037-set-goals-and-bundle-problems-by-drawing-lines-on-the-goal-page.md) |
 | S03 | Decide the priority of each Problem | When looking over the order between each Problem and the others to decide which to solve first | S02 | Map | [ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md) |
 | S04 | Estimate the weight of solving a Problem | When deciding priority needs the size of each Approach and Action under a Problem | — | Map | — |
@@ -19,7 +19,7 @@ The source is [src/domain/stories.ts](../src/domain/stories.ts). What to look at
 | S06 | Look over a Milestone | When seeing which Goal each Action in a Milestone goes to, and how much | S05 | Plan | — |
 | S07 | Pick an Action for today | When the Action needed first is done, and one is picked from what can start now | S05 | Now | — |
 | S08 | See the progress of a Goal | When seeing how far each Problem, Approach and Action under a Goal has come | S05 | Plan | — |
-| S09 | Review a Problem | When checking whether a Problem matters in light of the strategy above, and which Insight it takes as grounds | S02 | Map | [ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)<br>[ADR-0038](adr/0038-review-problems-through-insight-links-with-reasons-and-mark-ai-reasons.md)<br>[ADR-0039](adr/0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md) |
+| S09 | Review a Problem | When checking whether a Problem matters in light of the strategy above, and which Insight it takes as grounds | S02 | Map | [ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)<br>[ADR-0038](adr/0038-review-problems-through-insight-links-with-reasons-and-mark-ai-reasons.md)<br>[ADR-0039](adr/0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md)<br>[ADR-0048](adr/0048-keep-how-to-write-each-item-in-one-guide-for-ai.md) |
 | S10 | Reread an Insight | When rereading each Insight picked up from an ingested Source, as help for thinking about a Problem | — | Library | — |
 
 ## What it sees and weighs

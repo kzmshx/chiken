@@ -47,6 +47,7 @@ A data folder holds up to five levels: goal → problem → approach → action 
 
 ## Rules to keep
 
+- Before you write names, body sections, insights or reasons, read `chiken agents write`. It says how to write each item
 - **Do not add new goals, problems, approaches or actions on your own** : show them to the user as candidates and add only the ones they accept. If the user leaves a scope to you, list what you added in your report. A goal is the user's own words; an AI draft has `origin: ai` until the user takes it
 - `--origin` is required for `chiken goal add`, `chiken problem add`, `chiken approach add` and `chiken action add`. Use `self` for what the user raised and `ai` for what the AI raised
 - For goals, problems, approaches and actions with `origin: self`, the name is the user's own words, and so are a problem's sections for the current state, concerns and own view (`sections.problem.now`, `concern`, `own`; their words follow `lang`, and `sections` in `chiken.yaml` can rename them). Do not rewrite them, in whatever language the user wrote them

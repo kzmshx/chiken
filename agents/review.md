@@ -20,7 +20,7 @@ You propose; the user decides. A reason you write is marked `by: ai` (`--by ai`)
 
 For each insight, say one of:
 
-- a clue: it supports the problem. Give a one-line reason: why this insight tells us something about this problem (what it shows, or what it lets us try). Not a summary of the insight
+- a clue: it supports the problem. Give a one-line reason: why this insight tells us something about this problem (what it shows, or what it lets us try). Not a summary of the insight (`chiken agents write`, Reasons)
 - unlink: it does not support this problem (it is about something else, or it only shares a word). Say why in a few words
 - keep without a reason: it is related but you cannot say why it supports the problem; leave it for the user
 

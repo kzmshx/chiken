@@ -31,7 +31,7 @@ test('instructions for AI carry the version, and the commands and options in the
   const version = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version as string;
   const env = JSON.parse((await cli('--json', 'agents')).out).data;
   const topics = env.topics.map((x: { name: string }) => x.name) as string[];
-  assert.deepEqual(topics.slice(0, 5), ['overview', 'init', 'ingest', 'record', 'share']);
+  assert.deepEqual(topics.slice(0, 5), ['overview', 'write', 'init', 'ingest', 'record']);
   for (const topic of topics) {
     const text = JSON.parse((await cli('--json', 'agents', topic)).out).data.text as string;
     assert.ok(text.includes(`chiken ${version}`) && !text.includes('{{'), topic);
