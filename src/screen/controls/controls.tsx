@@ -121,14 +121,15 @@ export function SearchPick({ label, placeholder, options, value, onPick, disable
 }
 
 // A popover opened by a button. Pressing outside or Esc closes it, and focus returns to the button. The button has aria-expanded while open, so style it with aria-expanded:
-export function PopoverButton({ label, title, button, className, children }: { label: string; title?: string; button: ReactNode; className?: string; children: ReactNode }) {
+// children may be a function that gets close, for forms that close the popover once they are sent
+export function PopoverButton({ label, title, button, className, children }: { label: string; title?: string; button: ReactNode; className?: string; children: ReactNode | ((close: () => void) => ReactNode) }) {
   return (
     <DialogTrigger>
       <ButtonTip text={title}>
         <Button className={join('outline-none data-[focus-visible]:shadow-[0_0_0_2px_var(--ink)]', className)}>{button}</Button>
       </ButtonTip>
       <Popover placement="bottom start" offset={8} className={POPOVER}>
-        <Dialog aria-label={label} className="outline-none">{children}</Dialog>
+        <Dialog aria-label={label} className="outline-none">{typeof children === 'function' ? ({ close }) => children(close) : children}</Dialog>
       </Popover>
     </DialogTrigger>
   );

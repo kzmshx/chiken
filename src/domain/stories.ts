@@ -95,6 +95,17 @@ export const stories: Story[] = [
     avoid: [],
   },
   {
+    id: 'S12',
+    name: 'Set the period and capacity of a {Milestone}',
+    when: 'Before a period such as a quarter starts, when adding the next {Milestone} and deciding when it runs and how many SP can be spent in it',
+    sees: ['Milestone'],
+    groupBy: null,
+    weighs: ['Milestone.start', 'Milestone.end', 'Milestone.capacity'],
+    needs: [],
+    scene: 'plan',
+    avoid: ['ActionLink'],
+  },
+  {
     id: 'S05',
     name: 'Put an {Action} into a {Milestone}',
     when: 'After the {Goal} to start on is decided, when weighing each {Action} under it and assigning it to a {Milestone}',

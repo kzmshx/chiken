@@ -432,6 +432,15 @@ export const ja: Catalog = {
   },
 
   edit: {
+    addMilestone: 'マイルストーンを足す',
+    firstMilestone: '最初のマイルストーンを足す',
+    changeMilestone: (id: string) => `${id} の期間と上限を変える`,
+    removeMilestone: 'このマイルストーンを消す',
+    msId: 'ID（例: 2027Q2）',
+    msStart: '始まり',
+    msEnd: '終わり',
+    msCapacity: '上限の SP（なくてもよい）',
+    save: '保存する',
     title: 'chiken（編集モード）',
     mode: '編集モード',
     busy: '（書き戻し中）',

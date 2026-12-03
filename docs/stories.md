@@ -15,6 +15,7 @@ The source is [src/domain/stories.ts](../src/domain/stories.ts). What to look at
 | S02 | Bundle each Problem into a Goal | After setting a Goal, when gathering each Problem that stands in its way | S01 | Plan | [ADR-0036](adr/0036-put-the-goal-page-in-the-plan-scene-and-draw-lines-from-strategy.md)<br>[ADR-0037](adr/0037-set-goals-and-bundle-problems-by-drawing-lines-on-the-goal-page.md) |
 | S03 | Decide the priority of each Problem | When looking over the order between each Problem and the others to decide which to solve first | S02 | Map | [ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md) |
 | S04 | Estimate the weight of solving a Problem | When deciding priority needs the size of each Approach and Action under a Problem | — | Map | — |
+| S12 | Set the period and capacity of a Milestone | Before a period such as a quarter starts, when adding the next Milestone and deciding when it runs and how many SP can be spent in it | — | Plan | — |
 | S05 | Put an Action into a Milestone | After the Goal to start on is decided, when weighing each Action under it and assigning it to a Milestone | S03, S04 | Plan | — |
 | S06 | Look over a Milestone | When seeing which Goal each Action in a Milestone goes to, and how much | S05 | Plan | — |
 | S07 | Pick an Action for today | When the Action needed first is done, and one is picked from what can start now | S05 | Now | — |
@@ -31,6 +32,7 @@ The source is [src/domain/stories.ts](../src/domain/stories.ts). What to look at
 | S02 | Goal (`Goal`)<br>Problem (`Problem`)<br>Goal link (`GoalLink`)<br>Problem link (`ProblemLink`) | Goal (`Goal`) | Reason of Goal link (`GoalLink.reason`)<br>Kind of Problem link (`ProblemLink.kind`) | Action link (`ActionLink`) |
 | S03 | Problem (`Problem`)<br>Problem link (`ProblemLink`) | Goal (`Goal`) | Reason of Insight link (`InsightLink.reason`)<br>Role of Source (`Source.role`)<br>Kind of Problem link (`ProblemLink.kind`)<br>SP estimate of Action (`Action.sp`) | Action link (`ActionLink`) |
 | S04 | Problem (`Problem`)<br>Approach (`Approach`)<br>Action (`Action`)<br>Action link (`ActionLink`) | Problem (`Problem`) | SP estimate of Action (`Action.sp`)<br>Why it may work of Approach (`Approach.why`) | — |
+| S12 | Milestone (`Milestone`) | — | Start of Milestone (`Milestone.start`)<br>End of Milestone (`Milestone.end`)<br>Capacity of Milestone (`Milestone.capacity`) | Action link (`ActionLink`) |
 | S05 | Goal (`Goal`)<br>Action (`Action`)<br>Milestone (`Milestone`) | Goal (`Goal`) | Capacity of Milestone (`Milestone.capacity`)<br>Budget of Goal (`Goal.budget`)<br>SP estimate of Action (`Action.sp`)<br>Action link (`ActionLink`) | — |
 | S06 | Milestone (`Milestone`)<br>Goal (`Goal`)<br>Action (`Action`) | Goal (`Goal`) | Capacity of Milestone (`Milestone.capacity`)<br>Budget of Goal (`Goal.budget`)<br>SP estimate of Action (`Action.sp`)<br>Status of Action (`Action.status`) | Action link (`ActionLink`) |
 | S07 | Action (`Action`)<br>Action link (`ActionLink`) | Goal (`Goal`) | Status of Action (`Action.status`)<br>Kind of Action link (`ActionLink.kind`)<br>Milestone of Action (`Action.milestone`) | — |

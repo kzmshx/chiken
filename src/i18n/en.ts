@@ -444,6 +444,15 @@ export const en = {
 
   // ---- Edit mode ----
   edit: {
+    addMilestone: 'Add a milestone',
+    firstMilestone: 'Add the first milestone',
+    changeMilestone: (id: string) => `Change the period and capacity of ${id}`,
+    removeMilestone: 'Remove this milestone',
+    msId: 'ID (e.g. 2027Q2)',
+    msStart: 'Start',
+    msEnd: 'End',
+    msCapacity: 'Capacity in SP (optional)',
+    save: 'Save',
     title: 'chiken (edit mode)',
     mode: 'Edit mode',
     busy: ' (writing)',

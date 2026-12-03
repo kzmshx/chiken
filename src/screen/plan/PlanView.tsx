@@ -12,6 +12,7 @@ import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, GLink, PageSwitch, PLink } from '../blocks/blocks';
 import { Badge, cx, ICON, IconButton, PageToolbar, StatusBadge } from '../parts/ui';
 import { Choice, Tip } from '../controls/controls';
+import { FirstMilestone, MilestoneAdder, MilestoneRange } from '../edit/MilestoneEdit';
 
 const OPEN = new Set(['idea', 'doing']);
 
@@ -23,7 +24,10 @@ export function PlanView() {
   if (!ms) return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
       <PageToolbar><PageSwitch /></PageToolbar>
-      <p className="p-8 text-ink2">{L.plan.noMilestones}</p>
+      <div className="grid content-start gap-4 p-8">
+        <p className="text-ink2">{L.plan.noMilestones}</p>
+        <FirstMilestone onAdded={setMilestone} />
+      </div>
     </div>
   );
   const led = ledgerOf(m.d, ms.id, m.tree);
@@ -35,7 +39,8 @@ export function PlanView() {
       <PageToolbar>
         <PageSwitch />
         <MilestonePicker list={list} value={ms} current={cur} onChange={setMilestone} />
-        <span className="text-[12px] tabular-nums text-ink2">{L.plan.range(ms.start, ms.end)}</span>
+        <MilestoneRange ms={ms} onRemoved={() => setMilestone(null)}><span className="text-[12px] tabular-nums text-ink2">{L.plan.range(ms.start, ms.end)}</span></MilestoneRange>
+        <MilestoneAdder onAdded={setMilestone} />
       </PageToolbar>
       <div className="min-h-0 overflow-y-auto px-8 pb-16 pt-6">
         <div className="mx-auto grid max-w-[1200px] gap-8">
