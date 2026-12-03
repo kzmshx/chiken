@@ -178,7 +178,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       </div>
       <EditableTitle id={pr.id} name={pr.name} className={TITLE} />
       {scene !== 'map' && (
-        <button type="button" onClick={() => setMode('pboard')} className="-mt-2 mb-3 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.problem.openBoard}</button>
+        <button type="button" onClick={() => setMode('plist')} className="-mt-2 mb-3 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.problem.openList}</button>
       )}
       {foundName && <p className="text-[14px] text-ink2">{found?.session ? L.problem.foundSession(foundName) : L.problem.foundSource(foundName)}</p>}
       {goals.length > 0 && (

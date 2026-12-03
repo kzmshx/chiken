@@ -1,5 +1,6 @@
 ---
-status: accepted
+status: superseded
+superseded-by: ADR-0051
 date: 2026-11-30
 components:
   - map
@@ -8,6 +9,8 @@ components:
 ---
 
 # View problems and actions in three views: list, board and map
+
+Superseded by [ADR-0051](0051-group-the-map-scene-by-goal-show-approaches-and-sp-and-drop-the-problem-board.md): the map scene is grouped by goal, and the problem page has only the list and the map.
 
 ## Context and problem
 

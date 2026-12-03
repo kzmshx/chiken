@@ -3,7 +3,6 @@ import { StoreProvider, useStore } from '../state/state';
 import { ProblemToolbar, TopBar } from './TopBar';
 import { Panel } from '../panels/Panel';
 import { ICON } from '../parts/ui';
-import { ProblemBoardView } from '../map/ProblemBoardView';
 import { ProblemDiagramView } from '../map/ProblemDiagramView';
 import { ActionBoardView, ActionListView } from '../map/ActionsView';
 import { GoalListView } from '../plan/GoalListView';
@@ -63,7 +62,6 @@ function Main() {
           {mode === 'now' && <NowView />}
           {mode === 'goals' && <GoalListView />}
           {mode === 'plist' && <ProblemListView />}
-          {mode === 'pboard' && <ProblemBoardView />}
           {mode === 'pdiagram' && <ProblemDiagramView />}
           {mode === 'alist' && <ActionListView />}
           {mode === 'aboard' && <ActionBoardView />}

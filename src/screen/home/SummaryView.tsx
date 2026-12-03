@@ -156,7 +156,7 @@ function MapCard() {
   const top = m.order.filter((r) => r.p.status === 'open' && m.weight(r.p.id).downstream.length > 0)
     .sort((a, b) => m.weight(b.p.id).downstream.length - m.weight(a.p.id).downstream.length || a.p.id.localeCompare(b.p.id)).slice(0, 3);
   return (
-    <Card icon={<MapIcon {...ICON} />} title={L.nav.map} to="pboard">
+    <Card icon={<MapIcon {...ICON} />} title={L.nav.map} to="plist">
       <Stats cells={[
         ...(m.d.goals.length ? [[L.noun.goals, m.d.goals.length] as [string, ReactNode]] : []),
         [L.noun.problems, m.order.length],
@@ -167,7 +167,7 @@ function MapCard() {
       <ul className="m-0 grid list-none gap-1 p-0" aria-label={L.home.byArea}>
         {m.d.areas.map((a, ci) => (
           <li key={a.id}>
-            <button type="button" onClick={() => setMode('pboard')} className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
+            <button type="button" onClick={() => setMode('plist')} className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
               <Dot ci={ci} className="size-3 rounded-[4px]" /><span className="min-w-0 flex-1 truncate">{a.name}</span>
               <span className="text-[12px] tabular-nums text-ink2">{L.fmt.count(m.order.filter((r) => r.area.id === a.id).length)}</span>
             </button>

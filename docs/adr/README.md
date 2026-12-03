@@ -16,7 +16,7 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0005](0005-hold-a-source-by-medium-collection-and-taken.md) | Hold a source on three axes: medium, collection and taken | accepted | 2026-11-30 | Store, Data access, Domain |
 | [ADR-0006](0006-define-the-domain-model-in-cue.md) | Define the domain model in CUE, and make the diagram and the data checks from it | superseded (→ ADR-0014) | 2026-11-30 | Domain, Data access, Dev tools and lint |
 | [ADR-0007](0007-put-the-source-side-and-the-problem-side-in-one-row-with-the-home.md) | Give the screen a source side and a problem side, and put the home and four pages in one row | superseded (→ ADR-0031) | 2026-11-30 | Shell, Screen state, Library scene, Map scene, Detail panel, Home |
-| [ADR-0008](0008-view-problems-and-actions-as-list-board-and-map.md) | View problems and actions in three views: list, board and map | accepted | 2026-11-30 | Map scene, Export, Diagram frame |
+| [ADR-0008](0008-view-problems-and-actions-as-list-board-and-map.md) | View problems and actions in three views: list, board and map | superseded (→ ADR-0051) | 2026-11-30 | Map scene, Export, Diagram frame |
 | [ADR-0009](0009-edit-through-a-local-server-in-the-same-transaction-as-the-cli.md) | Edit through a local server, and write back in the same transaction as the CLI | accepted | 2026-11-30 | Edit mode server, CLI, Store, Edit controls |
 | [ADR-0010](0010-make-a-zip-the-default-for-distribution.md) | Make a zip the default for exports handed to others | accepted | 2026-11-30 | Export |
 | [ADR-0011](0011-decide-what-to-export-with-groups-and-rules.md) | Decide what to export with groups and named rules | accepted | 2026-11-30 | Export, Store, Domain |
@@ -58,5 +58,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0048](0048-keep-how-to-write-each-item-in-one-guide-for-ai.md) | Keep how to write each item in one guide for AI | accepted | 2026-12-03 | CLI |
 | [ADR-0049](0049-call-a-goal-a-target-in-japanese-and-rename-the-goal-headings.md) | Call a goal a target in Japanese and rename the goal headings with format 8 | accepted | 2026-12-03 | Domain, Words of the screen and the report, Markdown folder |
 | [ADR-0050](0050-take-the-picture-of-a-source-when-ingesting-and-keep-it-in-the-data-folder.md) | Take the picture of a source when ingesting and keep it in the data folder | accepted | 2026-12-03 | Domain, Markdown folder, Store, Operations, CLI, Export, Edit mode server, Library scene |
+| [ADR-0051](0051-group-the-map-scene-by-goal-show-approaches-and-sp-and-drop-the-problem-board.md) | Group the map scene by goal, show approaches and SP on the action pages, and drop the problem board | accepted | 2026-12-03 | Map scene, Screen state, Shell, Export, Diagram frame |
 
 <!-- adr-index:end -->

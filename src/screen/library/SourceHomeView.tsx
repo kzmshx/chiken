@@ -44,7 +44,7 @@ function Related({ scope, ids }: { scope: string; ids: Set<string> }) {
   const rows = m.order.filter((r) => count.has(r.p.id)).sort((a, b) => count.get(b.p.id)! - count.get(a.p.id)!);
   if (!rows.length) return null;
   const max = Math.max(...count.values());
-  const open = (pid?: string) => { setSrcFilter(scope); setMode('pboard'); if (pid) select({ k: 'problem', id: pid }); };
+  const open = (pid?: string) => { setSrcFilter(scope); setMode('plist'); if (pid) select({ k: 'problem', id: pid }); };
   return (
     <section>
       <div className="mb-3 flex items-baseline gap-3">

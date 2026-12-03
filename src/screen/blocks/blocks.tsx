@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { CalendarRange, ChevronDown, ChevronRight, ExternalLink, Flag, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
-import { pageOf, sceneOf, useFold, useStore, viewOf, type Page } from '../state/state';
+import { mapMode, pageOf, sceneOf, useFold, useStore, viewOf, type Page } from '../state/state';
 import { type SourceGroup } from '../data/map';
 import { L } from '../data/i18n';
 import type { Insight, InsightLink } from '../../domain/types';
@@ -20,7 +20,7 @@ export function PageSwitch() {
   if (sceneOf(mode) === 'map') {
     const view = viewOf(mode) ?? 'board';
     return (
-      <Segmented<Page> label={L.nav.pages} value={page} onChange={(v) => setMode(`${v === 'problems' ? 'p' : 'a'}${view}`)} options={[
+      <Segmented<Page> label={L.nav.pages} value={page} onChange={(v) => setMode(mapMode(v as 'problems' | 'actions', view))} options={[
         { v: 'problems', label: L.noun.problems, title: L.nav.problemsTitle, icon: <LayoutGrid {...ICON} /> },
         { v: 'actions', label: L.noun.actions, title: L.nav.actionsTitle, icon: <ListChecks {...ICON} /> },
       ]} />

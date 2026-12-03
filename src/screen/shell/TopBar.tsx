@@ -1,11 +1,11 @@
 // The top bar (ADR-0031). The logo on the left, home and the 4 scenes (plan, now, map, library) in one row, and the color switch on the right.
 // Scenes without content are hidden (plan without milestones, now without actions, library without sources).
-// On the map scene, the toolbar below it (ProblemToolbar) shows the page (problems, actions), the view (list, board, map) and the filters.
+// On the map scene, the toolbar below it (ProblemToolbar) shows the page (problems, actions), the view (list, board, map), what lists are grouped by, and the filters.
 
 import type React from 'react';
 import { useEffect, useRef } from 'react';
-import { CalendarRange, House, Library, List, ListFilter, Map as MapIcon, Network, Play, Sparkles, SquareKanban, X } from 'lucide-react';
-import { pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type DocState, type Mode, type Scene, type View } from '../state/state';
+import { CalendarRange, Flag, House, Library, List, ListFilter, Map as MapIcon, Network, Play, Shapes, Sparkles, SquareKanban, X } from 'lucide-react';
+import { mapMode, pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type DocState, type GroupBy, type Mode, type Scene, type View } from '../state/state';
 import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../data/source';
 import { L } from '../data/i18n';
 import { cx, ICON, PageToolbar, Segmented, ToggleChip } from '../parts/ui';
@@ -17,12 +17,11 @@ import { PopoverButton, Tip } from '../controls/controls';
 
 type Opt<T> = { v: T; label: string; title: string; icon: React.ReactNode };
 
-// Problems and actions have the same 3 views. Words come from the catalog at draw time
+// Problems have a list and a map; actions also have a board (ADR-0051). Words come from the catalog at draw time
 const views = (page: 'problems' | 'actions'): Opt<View>[] => {
   const v = L.view;
   return page === 'problems' ? [
     { v: 'list', label: v.list, title: v.problemsList, icon: <List {...ICON} /> },
-    { v: 'board', label: v.board, title: v.problemsBoard, icon: <SquareKanban {...ICON} /> },
     { v: 'diagram', label: v.diagram, title: v.problemsDiagram, icon: <Network {...ICON} /> },
   ] : [
     { v: 'list', label: v.list, title: v.actionsList, icon: <List {...ICON} /> },
@@ -44,7 +43,7 @@ export function TopBar() {
     ...(m.sources.length ? [{ v: 'library' as const, label: L.nav.library, title: L.nav.libraryTitle(p.front.library), icon: <Library {...ICON} /> }] : []),
   ];
   // Coming back to a scene returns to the page and view last open there
-  const last = useRef<Record<Scene, Mode>>({ home: 'home', plan: m.d.milestones.length ? 'plan' : 'goals', now: 'now', map: 'pboard', library: 'sources' });
+  const last = useRef<Record<Scene, Mode>>({ home: 'home', plan: m.d.milestones.length ? 'plan' : 'goals', now: 'now', map: 'plist', library: 'sources' });
   useEffect(() => { last.current[scene] = mode; }, [scene, mode]);
   return (
     <header className="flex h-[56px] items-center gap-4 border-b border-hair bg-surface px-5">
@@ -76,14 +75,20 @@ export function TopBar() {
 
 // The toolbar of the map scene. The page (problems, actions) and view switches, the filters, and the chip for filtering by source
 export function ProblemToolbar() {
-  const { p, m, mode, setMode, srcFilter, setSrcFilter } = useStore();
+  const { p, m, mode, setMode, srcFilter, setSrcFilter, groupBy, setGroupBy } = useStore();
   const page = pageOf(mode) as 'problems' | 'actions';
   const view = viewOf(mode)!;
   const filterName = srcFilter ? (p.collections.find((b) => b.id === srcFilter)?.name ?? m.sourceById.get(srcFilter)?.title ?? m.sourceById.get(srcFilter)?.label ?? srcFilter) : null;
   return (
     <PageToolbar>
       <PageSwitch />
-      <Segmented label={L.view.label} value={view} onChange={(v) => setMode(`${page === 'problems' ? 'p' : 'a'}${v}`)} options={views(page)} />
+      <Segmented label={L.view.label} value={view} onChange={(v) => setMode(mapMode(page, v))} options={views(page)} />
+      {mode === 'plist' && (
+        <Segmented<GroupBy> label={L.group.label} value={groupBy} onChange={setGroupBy} options={[
+          { v: 'goal', label: L.group.goal, title: L.group.goalTitle, icon: <Flag {...ICON} /> },
+          { v: 'area', label: L.group.area, title: L.group.areaTitle, icon: <Shapes {...ICON} /> },
+        ]} />
+      )}
       <FilterMenu />
       {filterName && (
         <Tip text={L.filter.srcTitle}><span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">

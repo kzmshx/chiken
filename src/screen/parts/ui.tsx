@@ -146,7 +146,7 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <h3 className="mb-2.5 mt-7 text-[12px] font-semibold tracking-wide text-ink2">{children}</h3>;
 }
 
-// The fold/unfold button. Shared by the problem board and the action list
+// The fold/unfold button. Shared by the problem list and the action list and board
 export function FoldButton({ open, label, onToggle }: { open: boolean; label: string; onToggle: () => void }) {
   return (
     <Tip text={open ? L.fold.fold : L.fold.open}><button
