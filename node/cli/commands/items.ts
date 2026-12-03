@@ -3,7 +3,7 @@
 import { fieldHelp, isList, listFields, SETTABLE } from '../../../schema/files';
 import { ops } from '../../root/ops';
 import { list, usage, type Args } from '../args';
-import { currentList, ofKind, originOf, relOf, writeCmd, type Cmd, type Kind } from '../command';
+import { currentList, ofKind, originOf, overlapLines, relOf, writeCmd, type Cmd, type Kind } from '../command';
 import { buildTree, currentMilestone, ledgerOf, localDate, problemOfAction } from '../../../schema/tree';
 import { indexInsightLinks } from '../../../schema/insights';
 import { weighProblems } from '../../../schema/priority';
@@ -256,14 +256,14 @@ export const ITEMS: Record<string, Cmd> = {
 
   'insight add': writeCmd({
     usage: '<source> --text … --kind fact|impression --author self|external|ai [--to <goal|problem|approach|action>,…] [--who …] [--verify …] [--scope …] [--cite …]',
-    about: 'Add an insight. The number n is assigned inside the note; refer to it as <source>#<n>. --to links it to what it supports (add reasons with tag --reason); --scope is the situation it held in, --cite where it is in the source (slide number, time, section)',
+    about: 'Add an insight. The number n is assigned inside the note; refer to it as <source>#<n>. --to links it to what it supports (add reasons with tag --reason); --scope is the situation it held in, --cite where it is in the source (slide number, time, section). With --to, up to 3 insights of other sources that support the same targets and share a rare word (a name) or nearly the same sentence are listed as overlaps to check; nothing is stopped',
     flags: ['text', 'kind', 'author', 'who', 'to', 'verify', 'scope', 'cite'],
     max: 1,
     examples: ['chiken insight add conf/talk1 --text "Moving one screen at a time makes it easy to roll back" --kind fact --author external --to P01 --cite "slide 12"'],
     write: (a) => {
       const sid = a.arg(0, 'source ID');
       const x = { text: a.need('text', 'text'), kind: a.need('kind', 'fact|impression'), author: a.need('author', 'self|external|ai'), who: a.flag('who'), to: list(a.flag('to')), verify: a.flag('verify'), scope: a.flag('scope'), cite: a.flag('cite') };
-      return { op: (tx, v) => ops.addInsight(tx, v, sid, x), human: (r) => `added: ${r.id}` };
+      return { op: (tx, v) => ops.addInsight(tx, v, sid, x), human: (r) => [`added: ${r.id}`, ...overlapLines(r.overlaps)].join('\n') };
     },
   }),
   'insight ls': {

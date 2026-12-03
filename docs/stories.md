@@ -10,6 +10,7 @@ The source is [architecture/stories.ts](../architecture/stories.ts). What to loo
 
 | ID | Deciding task | When | Needed first | Scene now | Decisions |
 | :- | :- | :- | :- | :- | :- |
+| S11 | Add an Insight from a Source | When ingesting a Source and writing down what it says, before deciding whether the fact is new or already held by an Insight of another Source | — | **Gap** | — |
 | S01 | Set a Goal | When deciding the next state to aim for, from the strategy above and each Problem felt strongly | — | Plan | [ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)<br>[ADR-0036](adr/0036-put-the-goal-page-in-the-plan-scene-and-draw-lines-from-strategy.md)<br>[ADR-0037](adr/0037-set-goals-and-bundle-problems-by-drawing-lines-on-the-goal-page.md) |
 | S02 | Bundle each Problem into a Goal | After setting a Goal, when gathering each Problem that stands in its way | S01 | Plan | [ADR-0036](adr/0036-put-the-goal-page-in-the-plan-scene-and-draw-lines-from-strategy.md)<br>[ADR-0037](adr/0037-set-goals-and-bundle-problems-by-drawing-lines-on-the-goal-page.md) |
 | S03 | Decide the priority of each Problem | When looking over the order between each Problem and the others to decide which to solve first | S02 | Map | [ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md) |
@@ -25,6 +26,7 @@ The source is [architecture/stories.ts](../architecture/stories.ts). What to loo
 
 | ID | Sees | Grouped by | Weighs | Hides |
 | :- | :- | :- | :- | :- |
+| S11 | Source (`Source`)<br>Insight (`Insight`)<br>Insight link (`InsightLink`) | To of Insight link (`InsightLink.to`) | Text of Insight (`Insight.text`)<br>Source of Insight (`Insight.source`)<br>To of Insight link (`InsightLink.to`) | — |
 | S01 | Goal (`Goal`)<br>Problem (`Problem`)<br>Insight (`Insight`)<br>Insight link (`InsightLink`)<br>Goal link (`GoalLink`) | Source (`Source`) | Role of Source (`Source.role`)<br>Text of Insight (`Insight.text`)<br>Reason of Insight link (`InsightLink.reason`)<br>Concerns of Problem (`Problem.concern`)<br>Reason of Goal link (`GoalLink.reason`) | Action (`Action`)<br>Action link (`ActionLink`) |
 | S02 | Goal (`Goal`)<br>Problem (`Problem`)<br>Goal link (`GoalLink`)<br>Problem link (`ProblemLink`) | Goal (`Goal`) | Reason of Goal link (`GoalLink.reason`)<br>Kind of Problem link (`ProblemLink.kind`) | Action link (`ActionLink`) |
 | S03 | Problem (`Problem`)<br>Problem link (`ProblemLink`) | Goal (`Goal`) | Reason of Insight link (`InsightLink.reason`)<br>Role of Source (`Source.role`)<br>Kind of Problem link (`ProblemLink.kind`)<br>SP estimate of Action (`Action.sp`) | Action link (`ActionLink`) |
@@ -40,7 +42,7 @@ The source is [architecture/stories.ts](../architecture/stories.ts). What to loo
 
 Stories that no scene supports now.
 
-None
+- S11 Add an Insight from a Source
 
 ## Not referred to by any story
 

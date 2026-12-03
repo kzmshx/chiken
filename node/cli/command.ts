@@ -9,6 +9,7 @@ import type { Finding, CheckResult } from '../root/check';
 import { ChikenError } from '../root/errors';
 import { kindOf } from '../root/ops';
 import { usage, type Args } from './args';
+import { SAME, type Overlap } from '../../schema/insights';
 
 // An edit. op runs inside the transaction and receives the data folder as it is at that point (v). human is the one-line result
 export interface Op<R = unknown> { op: (tx: Tx, v: Root) => R; human: (r: R) => string }
@@ -80,3 +81,6 @@ export function currentList(v: Root, k: Exclude<Kind, 'insight'>, id: string, fi
   return Array.isArray(o?.[field]) ? (o[field] as string[]) : [];
 }
 export const relOf = (v: Root, id: string) => path.relative(v.root, v.files.get(id) ?? v.root);
+
+// Insights that may say the same as one just added (insight add, apply). One line each, under the result
+export const overlapLines = (xs: Overlap[] | undefined) => (xs ?? []).map((o) => `  may overlap: ${o.id} [${o.to.join(',')}] (${[o.similarity >= SAME ? `similarity ${o.similarity}` : '', o.words.length ? `shares ${o.words.slice(0, 4).join(', ')}` : ''].filter(Boolean).join('; ')})  ${o.text.slice(0, 60)}`);
