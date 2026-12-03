@@ -1,11 +1,11 @@
-// マップの図の左下に置く操作のバー（凡例と使い方、縮小、倍率、拡大、幅に合わせる）。
+// The control bar at the bottom left of the map diagram (legend and help, zoom out, zoom level, zoom in, fit to width).
 
 import { useState, type ReactNode } from 'react';
 import { Group, Info, Maximize, Minus, Plus } from 'lucide-react';
 import { IconButton } from '../ui';
 import { L } from '../../model/i18n';
 
-// group を渡すと、領域の枠でまとめるかの切り替えも並べる
+// With group, also show the switch for grouping by area frames
 export function CanvasControls({ k, zoomBy, fit, help, group }: { k: number; zoomBy: (f: number) => void; fit: () => void; help: ReactNode; group?: { on: boolean; toggle: () => void } }) {
   const [open, setOpen] = useState(false);
   return (

@@ -1,4 +1,4 @@
-// 表示の色（OS に合わせる・ライト・ダーク）の読み書き。選んだものはブラウザに覚えさせる。
+// Reads and writes the display colors (follow the OS, light, dark). The browser remembers the choice.
 
 export type Theme = 'auto' | 'light' | 'dark';
 const KEY = 'chiken.theme';

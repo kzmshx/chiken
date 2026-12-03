@@ -1,6 +1,6 @@
-// Goal とアプローチの詳細（ADR-0029・ADR-0031）。
-// Goal は種類・状態、目指す姿・まだ分からないこと、束ねる課題と理由、マイルストーンごとの工数と SP、維持の Goal の直下のアクション。
-// アプローチは主な課題・効きそうな理由・下のアクションから決まった状態・下のアクション・ほかのアプローチとのつながり・根拠の知見
+// Goal and approach details (ADR-0029, ADR-0031).
+// Goal: kind, status, target state, still unknown, bundled problems and reasons, budget and SP per milestone, and actions directly under a keep goal.
+// Approach: main problem, why it may work, the status decided by the actions under it, those actions, links to other approaches, and basis insights
 
 import { useStore } from '../../state';
 import type { Approach, Goal } from '../../../schema/types';
@@ -25,7 +25,7 @@ export function GoalPanel({ g }: { g: Goal }) {
   const main = links.filter((l) => l.main);
   const also = links.filter((l) => !l.main);
   const direct = m.d.actions.filter((a) => a.goal === g.id);
-  // 工数か、入れたアクションのあるマイルストーンだけを並べる
+  // List only milestones with a budget or with actions in them
   const rows = m.d.milestones.map((ms) => ({ ms, row: ledgerOf(m.d, ms.id, m.tree).goals.find((x) => x.id === g.id) })).filter((x) => x.row);
   return (
     <>

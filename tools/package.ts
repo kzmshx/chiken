@@ -1,6 +1,6 @@
-// npm に出す前の組み立て（pnpm pack・npm publish の prepack で流れる）。
-// 1. 画面の雛形 3 つを templates/ に組み立てる（使う人の手元では Vite を動かさない）
-// 2. CLI を dist/cli.mjs に 1 ファイルにまとめる（依存のパッケージは外に置き、dependencies から入れる）
+// The build before publishing to npm (runs in prepack of pnpm pack and npm publish).
+// 1. Builds the 3 screen templates into templates/ (so Vite does not run on the user's machine)
+// 2. Bundles the CLI into one file, dist/cli.mjs (dependencies stay external and are installed from dependencies)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,7 @@ await build({
   format: 'esm',
   target: 'node22',
   packages: 'external',
-  // 雛形を組み立てる部分（Vite を読む）は、パッケージでは使わないので外す
+  // The part that builds the templates (it loads Vite) is not used in the package, so leave it out
   external: ['./template-build'],
   banner: { js: '#!/usr/bin/env node' },
   define: { 'process.env.CHIKEN_BUNDLED': '"1"' },

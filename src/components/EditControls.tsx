@@ -1,5 +1,5 @@
-// 編集モードの部品。詳細の欄の表示の上に置き、表示からそのまま直す（ADR-0039）。編集モードでないときは表示だけを描くか、何も描かない。
-// 本文の節は画面では直さず、「ファイルを開く」でデータフォルダのファイルを OS の既定のエディタで開く。
+// Parts of edit mode. Placed on the views of the detail panel, to edit right from them (ADR-0039). Outside edit mode they draw only the view, or nothing.
+// Body sections are not edited on the screen. "Open file" opens the file in the data folder with the OS default editor.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ExternalLink, Pencil, Plus, X } from 'lucide-react';
@@ -21,7 +21,7 @@ export function Select<T extends string>({ value, options, onChange, label, plac
   );
 }
 
-// 外すボタン。編集モードでだけ出す
+// A remove button. Shown only in edit mode
 export function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   const e = useEdit();
   if (!e) return null;
@@ -32,7 +32,7 @@ export function RemoveButton({ label, onClick }: { label: string; onClick: () =>
   );
 }
 
-// つながりを足す欄。つなぐ先・種類・理由を選んで足す
+// A field to add a link. Pick the target, kind and reason, then add
 export function LinkAdder({ label, options, kinds, onAdd }: { label: string; options: [string, string][]; kinds: [string, string][]; onAdd: (other: string, kind: string, reason: string) => Promise<boolean> }) {
   const e = useEdit();
   const [open, setOpen] = useState(false);
@@ -64,7 +64,7 @@ export function LinkAdder({ label, options, kinds, onAdd }: { label: string; opt
   );
 }
 
-// 課題の「前にある課題」を足す（前後のつながりは後の課題の側に書く）
+// Add an earlier problem to a problem (the order is written on the later problem)
 export function ProblemLinkAdder({ id }: { id: string }) {
   const e = useEdit();
   const { m } = useStore();
@@ -73,7 +73,7 @@ export function ProblemLinkAdder({ id }: { id: string }) {
   return <LinkAdder label={L.edit.addUp} options={options} kinds={Object.entries(L.linkKind)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 
-// あわせて進む課題を足す
+// Add a problem it also moves forward
 export function AlsoAdder({ id }: { id: string }) {
   const e = useEdit();
   const { m } = useStore();
@@ -85,7 +85,7 @@ export function AlsoAdder({ id }: { id: string }) {
   );
 }
 
-// アクションの「前に要るアクション」を足す
+// Add an action needed first to an action
 export function ActionLinkAdder({ id }: { id: string }) {
   const e = useEdit();
   const { m } = useStore();
@@ -94,8 +94,8 @@ export function ActionLinkAdder({ id }: { id: string }) {
   return <LinkAdder label={L.edit.addNeeds} options={options} kinds={Object.entries(L.actionLinkKind)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 
-// 知見を課題に結ぶ・外す
-// 知見の結ぶ先（ADR-0034）。どのモデルの行き先も外せる。足すのは課題だけ（ほかの行き先と理由は CLI の tag で結ぶ）
+// Link an insight to a problem, or unlink it
+// What an insight supports (ADR-0034). Links to any model can be removed. Only problems can be added here (other targets and reasons are linked with the CLI's tag)
 export function InsightTags({ id, targets }: { id: string; targets: string[] }) {
   const e = useEdit();
   const { m } = useStore();
@@ -114,15 +114,15 @@ export function InsightTags({ id, targets }: { id: string; targets: string[] }) 
   );
 }
 
-// その場で書き直す欄（ADR-0038・ADR-0039）。押す前の表示と同じ位置・同じ文字の形のまま欄になる。ボタンは置かず、
-// Enter で書き、Esc でやめ、欄の外へ移ると書く。空のときと、変えなかったとき（force でなければ）は書かない。
-// className は押す前の表示と同じものを渡す。prefix と after は欄の前後にそのまま残すもの（「理由:」の前置き、AI の印）
+// A field to rewrite in place (ADR-0038, ADR-0039). It becomes a field at the same position and in the same type as the view before pressing. No buttons:
+// Enter writes, Esc cancels, and moving out of the field writes. Nothing is written when empty or unchanged (unless force).
+// Pass the same className as the view before pressing. prefix and after stay before and after the field as they are (the "Reason:" prefix, the AI mark)
 export function InlineText({ value, onSave, onClose, label, className, prefix, after, force }: { value: string; onSave: (next: string) => Promise<boolean>; onClose: () => void; label: string; className?: string; prefix?: ReactNode; after?: ReactNode; force?: boolean }) {
   const e = useEdit();
   const [text, setText] = useState(value);
   const ref = useRef<HTMLTextAreaElement>(null);
-  const done = useRef(false); // Enter・Esc で済ませたあとの blur で、もう一度書かない
-  // 中身に合わせて高さを変え、押す前と同じ高さで書き始める
+  const done = useRef(false); // So the blur after Enter or Esc does not write again
+  // Fit the height to the content, starting at the same height as before pressing
   useLayoutEffect(() => { const t = ref.current; if (t) { t.style.height = '0'; t.style.height = `${t.scrollHeight}px`; } }, [text]);
   const finish = async (write: boolean) => {
     if (done.current) return;
@@ -157,7 +157,7 @@ export function InlineText({ value, onSave, onClose, label, className, prefix, a
   );
 }
 
-// 題（名前）。編集モードでは押すとその場で書き直す。本人が書いた課題・アクションの名前も、本人が直すので --force で流す
+// The title (name). In edit mode, pressing it rewrites it in place. Names of problems and actions the user wrote are also passed with --force, since the user is the one editing
 export function EditableTitle({ id, name, className }: { id: string; name: string; className: string }) {
   const e = useEdit();
   const [open, setOpen] = useState(false);
@@ -170,8 +170,8 @@ export function EditableTitle({ id, name, className }: { id: string; name: strin
   );
 }
 
-// 表示のバッジや値を、そのまま選択の入口にする。押すとその位置で選択肢が開く。編集モードでないときは表示だけ。
-// 見え方は表示と変えず、寄せたときに地の色を濃くするだけにする。caret は、表示に値がなく入口が見えないところ（リンクの横など）にだけ付ける
+// Makes a badge or value of the view the entry to a selection. Pressing it opens the options at that spot. Outside edit mode, only the view.
+// Looks the same as the view, only darkening the background on hover. A caret is added only where the view has no value and the entry would be invisible (next to a link, etc.)
 export function Pick<T extends string>({ label, value, options, onChange, children, caret }: { label: string; value: T; options: [T, string, boolean?][]; onChange: (v: T) => void; children: ReactNode; caret?: boolean }) {
   const e = useEdit();
   if (!e) return <>{children}</>;
@@ -185,7 +185,7 @@ export function Pick<T extends string>({ label, value, options, onChange, childr
   );
 }
 
-// 課題の状態（ADR-0039）。作った時点で向き合っている課題なので、選ぶのではなく、閉じる操作と戻す操作を並べる
+// The status of a problem (ADR-0039). A problem is faced from the moment it is made, so instead of a selection, show a close action and a reopen action
 export function ProblemStatusPick({ id, status, children }: { id: string; status: ProblemStatus; children: ReactNode }) {
   const e = useEdit();
   const ops = PROBLEM_STATUS.filter((s) => s !== status).map((s): [ProblemStatus, string] => [s, L.edit.problemOps[s]]);
@@ -196,7 +196,7 @@ export function ProblemStatusPick({ id, status, children }: { id: string; status
   );
 }
 
-// データフォルダのファイルを開く。詳細の欄の上の行の右端に、印だけで置く（語は指先を寄せると出す）
+// Opens the file in the data folder. Placed at the right end of the top row of the detail panel, as an icon only (the word shows on hover)
 export function OpenFile({ id }: { id: string }) {
   const e = useEdit();
   const file = e?.file(id);
@@ -208,9 +208,9 @@ export function OpenFile({ id }: { id: string }) {
   );
 }
 
-// 知見のつながりの理由を書く・直す欄（ADR-0038）。理由を書くと、その知見はその項目の手がかりになる。
-// 書いてある理由は、行そのものを押すとその場で書き直す。理由がなければ「理由を書く」を出す。
-// --by を付けずに書くので、AI が書いた理由も、ここで書けば（そのままでも）本人の理由になる
+// A field to write or edit the reason of an insight link (ADR-0038). With a reason, the insight becomes grounds for that item.
+// An existing reason is rewritten in place by pressing the row itself. Without a reason, "Write a reason" is shown.
+// Written without --by, so writing here turns a reason by AI (even unchanged) into the user's reason
 export function InsightReason({ insight, target, now, ai }: { insight: string; target: string; now?: string; ai?: boolean }) {
   const e = useEdit();
   const [open, setOpen] = useState(false);
@@ -237,7 +237,7 @@ export function InsightReason({ insight, target, now, ai }: { insight: string; t
   );
 }
 
-// 書き戻した結果の知らせ。画面の下に数秒だけ出す
+// A notice of the result of a write. Shown at the bottom of the screen for a few seconds
 export function EditToast() {
   const e = useEdit();
   const msg = e?.message;

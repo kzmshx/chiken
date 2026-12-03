@@ -1,17 +1,17 @@
-// 課題の優先を決める材料（ストーリー S03、ADR-0035）。どれも保存せず、つながりから出す。CLI・レポート・画面が同じものを使う。
-// ここは zod を読まない（画面の bundle に zod を入れないため）
+// Priority inputs for problems (story S03, ADR-0035). Nothing is stored; all is worked out from the links. The CLI, the report and the screen use the same code.
+// No zod here (to keep zod out of the screen bundle)
 
 import type { Action, Approach, Goal, GoalLink, Insight, InsightLink, Problem, ProblemLink, Source } from './types';
 import { buildTree, type Tree } from './tree';
 
 export interface ProblemWeight {
   id: string;
-  downstream: string[]; // 後ろに続く課題。課題の前後（pre・ease）を後ろへ間接までたどる。似た構造（same）はたどらない
-  upstream: string[]; // 前にある課題。同じく前へたどる
-  strategy: InsightLink[]; // この課題に結ばれた、構想のインプット（role: strategy）の知見のつながり
-  goals: string[]; // 束ねた Goal
-  sp: number; // 主の親でたどった下の、まだ済んでいないアクション（候補・進行中）の SP の和
-  unsized: number; // 下の、まだ済んでいないアクションのうち SP のないものの数
+  downstream: string[]; // Later problems. Follows problem links (pre, ease) forward, through indirect ones. Does not follow similar structure (same)
+  upstream: string[]; // Earlier problems. Followed backward the same way
+  strategy: InsightLink[]; // Links to this problem from insights of strategy sources (role: strategy)
+  goals: string[]; // The goals it is bundled into
+  sp: number; // Sum of SP of the actions not done yet (idea, doing) below it, following main parents
+  unsized: number; // Number of those actions not done yet that have no SP
 }
 
 export interface WeighInput {
@@ -37,7 +37,7 @@ export function weighProblems(m: WeighInput, tree: Tree = buildTree(m)): Map<str
     (next.get(l.up) ?? next.set(l.up, []).get(l.up)!).push(l.down);
     (prev.get(l.down) ?? prev.set(l.down, []).get(l.down)!).push(l.up);
   }
-  // 輪は点検が止めるが、読み込みの途中でも止まるように、見たものはたどらない
+  // The check stops cycles, but nodes already seen are not followed again so that reading also ends
   const reach = (from: string, edges: Map<string, string[]>): string[] => {
     const seen = new Set<string>([from]);
     const out: string[] = [];

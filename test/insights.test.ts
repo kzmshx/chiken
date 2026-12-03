@@ -1,4 +1,4 @@
-// 知見のつながり（ADR-0034）: どのモデルにも理由つきで結べる、移し替えでつながりの数が変わらない、配るエクスポートでの扱い。
+// Insight links (ADR-0034): linking to any model with a reason, the migration keeps the number of links, handling in shared exports.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,9 +11,9 @@ type To = { id: string; reason?: string };
 const mdFiles = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? mdFiles(path.join(dir, e.name)) : e.name.endsWith('.md') ? [path.join(dir, e.name)] : []));
 const fmOf = (f: string) => YAML.parse(/^---\n([\s\S]*?)\n---/.exec(fs.readFileSync(f, 'utf8'))?.[1] ?? '') ?? {};
 
-test('移し替え: 知見の problems とアプローチ・アクションの basis が、知見の to に移り、つながりの数は変わらない', async (t) => {
+test('migration: problems of insights and basis of approaches and actions move to to of the insights, and the number of links stays the same', async (t) => {
   const d = fixture(t, 'legacy');
-  // 移す前のつながり（知見 → 行き先）を数える
+  // Count the links (insight -> target) before the migration
   const before = new Set<string>();
   for (const f of mdFiles(path.join(d, 'sources'))) {
     const fm = fmOf(f);
@@ -32,7 +32,7 @@ test('移し替え: 知見の problems とアプローチ・アクションの b
   for (const f of mdFiles(path.join(d, 'actions'))) assert.equal(fmOf(f).basis, undefined, f);
 });
 
-test('どのモデルにも理由つきで結び、外せる。行き先を消すとつながりも外れる', async (t) => {
+test('insights link to any model with a reason and can be unlinked; removing the target removes the link', async (t) => {
   const { cli, json } = inproc(fixture(t));
   const ins = 'conf/talk1#2';
   for (const [target, reason] of [['G01', 'Close to the target state'], ['P02', ''], ['AP01', 'Overlaps with keeping waits short'], ['A003', '']] as const) {
@@ -42,26 +42,26 @@ test('どのモデルにも理由つきで結び、外せる。行き先を消�
   assert.deepEqual(to.map((x) => x.id), ['P01', 'G01', 'P02', 'AP01', 'A003']);
   assert.equal(to.find((x) => x.id === 'G01')?.reason, 'Close to the target state');
   assert.equal(to.find((x) => x.id === 'P02')?.reason, undefined);
-  // 行き先の側から、理由ごと引ける
+  // The link and its reason can be read from the target side
   assert.deepEqual((await json('show', 'AP01')).insights.find((x: To) => x.id === ins), { id: ins, reason: 'Overlaps with keeping waits short' });
-  // 理由なしで結び直しても理由は残り、--reason を渡すと書き換わる
+  // Relinking without a reason keeps the reason, and --reason rewrites it
   assert.ok((await cli('tag', ins, 'G01')).ok);
   assert.equal(((await json('show', ins)).to as To[]).find((x) => x.id === 'G01')?.reason, 'Close to the target state');
   assert.ok((await cli('tag', ins, 'G01', '--reason', 'A rewritten reason')).ok);
   assert.equal(((await json('show', ins)).to as To[]).find((x) => x.id === 'G01')?.reason, 'A rewritten reason');
-  // ないものには結べない
+  // Cannot link to something that does not exist
   assert.equal((await cli('tag', ins, 'G99')).ok, false);
-  // 外す
+  // Unlink
   assert.ok((await cli('untag', ins, 'A003')).ok);
   assert.ok(!((await json('show', ins)).to as To[]).some((x) => x.id === 'A003'));
-  // 行き先を消すと、つながりも外れる（P03 は何の主の親でもないので消せる）
+  // Removing the target removes the link (P03 is no one's main parent, so it can be removed)
   assert.ok((await cli('tag', ins, 'P03')).ok);
   assert.ok((await cli('problem', 'rm', 'P03')).ok);
   assert.ok(!((await json('show', ins)).to as To[]).some((x) => x.id === 'P03'));
   assert.match((await cli('check')).out, /^0 errors/m);
 });
 
-test('配るエクスポート: 外した行き先へのつながりは出さず、外す語を含む理由は外す', async (t) => {
+test('shared export: links to excluded targets are left out, and reasons with dropped words are removed', async (t) => {
   const d = fixture(t);
   const { root, cli, run } = inproc(d);
   await run('tag', 'conf/talk1#1', 'G01', '--reason', 'I want to check it with my own hands');
@@ -73,11 +73,11 @@ test('配るエクスポート: 外した行き先へのつながりは出さず
   const org = payloadOf('conf-team').map.insightLinks as Link[];
   assert.ok(self.some((l) => l.insight === 'conf/talk1#1' && l.to === 'A001'));
   assert.ok(!org.some((l) => l.to === 'A001'));
-  // 行き先のモデルは、読み込みのときに決めて渡す
+  // The model of the target is decided when reading and passed along
   assert.equal(self.find((l) => l.to === 'G01' && l.insight === 'conf/talk1#1')?.toEntity, 'Goal');
   const g = org.find((l) => l.insight === 'conf/talk1#1' && l.to === 'G01');
   assert.ok(g);
   assert.equal(g.reason, undefined);
-  // 結ぶ先がすべて外れた知見は外す（talk1#1 は P01 にも結ばれているので残る）
+  // An insight whose targets are all excluded is left out (talk1#1 stays because it is also linked to P01)
   assert.ok(org.every((l) => payloadOf('conf-team').map.insights.some((i: { id: string }) => i.id === l.insight)));
 });

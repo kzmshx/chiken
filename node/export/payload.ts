@@ -1,5 +1,5 @@
-// データフォルダから画面に渡すデータ（Payload）を組み立てる。エクスポート（build.ts）と編集モード（node/serve.ts）が使う。
-// 地図を絞り（scope.ts）、写真（photos.ts）を割り当て、図の座標（flow.ts）を決める。
+// Builds the data passed from the data folder to the screen (Payload). Used by exports (build.ts) and edit mode (node/serve.ts).
+// Narrows the map (scope.ts), assigns photos (photos.ts) and lays out the diagrams (flow.ts).
 
 import type { MapData, Payload } from '../../schema/types';
 import { collectionLabel } from '../../schema/vocab';
@@ -9,11 +9,11 @@ import { flowLayouts } from './flow';
 import { narrow, toSummary } from './scope';
 import type { Photo } from './photos';
 
-// 1 つのエクスポートの Payload。photoUrl は写真のファイルの絶対パスを、画面から読む URL に直す
+// Payload of one export. photoUrl turns a photo's absolute file path into a URL the screen loads
 export async function makePayload(v: Root, e: ExportConf, photoOf: Map<string, Photo[]>, photoUrl: (abs: string) => string, log: (s: string) => void = console.log): Promise<{ payload: Payload; map: MapData; used: Set<string> }> {
-  // ない規則を指すエクスポートは、点検がエラーにし、書き出しはそこで止まる
+  // An export pointing to a missing rule set is an error in the check, and the build stops there
   const rules = e.rules ? v.config.rules?.[e.rules] : undefined;
-  // 画面の言葉（ADR-0028）。エクスポートの lang、なければデータフォルダの lang。核の値の表示名もその言葉で引き直し、規則はそのあとに当てる（誤りは読んだときに知らせてある）
+  // Screen language (ADR-0028): the export's lang, else the data folder's. Display names of core values are looked up again in it, then rules apply (errors were reported on reading)
   const lang = langOf(e.lang ?? v.config.lang);
   const c = catalogOf(lang);
   const m: MapData = narrow({ ...v, map: { ...v.map, vocab: resolveVocab(v.config.vocab, [], lang) } }, e, rules, log);
@@ -23,14 +23,14 @@ export async function makePayload(v: Root, e: ExportConf, photoOf: Map<string, P
     for (const p of ph) { photosUsed.add(p.t); photosUsed.add(p.f); }
     return { ...s, photos: ph.map((p) => ({ t: photoUrl(p.t), f: photoUrl(p.f) })) };
   });
-  m.flow = await flowLayouts(m); // エクスポートごとに課題とアクションが違うので、絞ったあとのデータで座標を決める
-  // 範囲に入るまとまり。インプットが 1 つも残らないまとまりは出さない
+  m.flow = await flowLayouts(m); // Problems and actions differ per export, so lay out with the narrowed data
+  // Collections in scope. A collection with no sources left is not shown
   const used = new Set(m.sources.map((s) => s.collection).filter(Boolean));
   const collections = v.collections.filter((b) => (!e.sources || e.sources.includes(b.id)) && used.has(b.id)).map((b) => ({
     id: b.id, name: b.name, kind: b.kind, type: b.type, dates: b.dates, kindLabel: collectionLabel(c, m.vocab, b.kind, b.type),
     summary: toSummary(b.summary, rules),
   }));
-  // 地図の名前。エクスポートに入る領域が 1 つのコンテキストだけに属するなら、そのコンテキストの名前を付ける
+  // Map name. If all areas in the export belong to one context, it takes that context's name
   const ctxIds = [...new Set(m.areas.map((a) => a.context).filter(Boolean))];
   const ctx = ctxIds.length === 1 && m.areas.every((a) => a.context === ctxIds[0]) ? m.contexts.find((c) => c.id === ctxIds[0]) : undefined;
   const payload: Payload = {

@@ -1,4 +1,4 @@
-// データフォルダ全体を扱う命令（点検・移し替え・雛形・書き出し・配布・画面・まとめて流す）と、AI 向けの手順と入口のスキル。
+// Commands on the whole data folder (check, migrate, scaffold, build, release, screen, batch run), and the AI instructions and entry skills.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,13 +15,13 @@ import { writeCmd, type Cmd } from '../command';
 import { KINDS, draft, submit, type FeedbackKind } from '../feedback';
 import type { Root } from '../../root/read';
 
-// apply のファイルを読む。JSON の配列か、1 行 1 つ（空行と # で始まる行は飛ばす）。1 つは引数の並びか {cmd, args, flags}
+// Reads an apply file: a JSON array, or one per line (blank lines and lines starting with # are skipped). Each one is an argument list or {cmd, args, flags}
 type Entry = string[] | { cmd: string; args?: string[]; flags?: Record<string, string | boolean> };
 function readEntries(file: string): string[][] {
   const t = fs.readFileSync(path.resolve(file), 'utf8').trim();
   let raw: Entry[];
   try {
-    // ファイル全体が 1 つの JSON（命令の配列か、1 件だけ）か、1 行 1 つか
+    // The whole file is one JSON value (an array of commands, or a single one), or one per line
     const whole = JSON.parse(t) as unknown;
     raw = Array.isArray(whole) && whole.length && typeof whole[0] === 'string' ? [whole as string[]] : Array.isArray(whole) ? (whole as Entry[]) : [whole as Entry];
   } catch {
@@ -46,7 +46,7 @@ export const FOLDER: Record<string, Cmd> = {
       const file = a.flag('body-file');
       const body = file ? fs.readFileSync(path.resolve(file), 'utf8') : a.flag('body');
       if (!body?.trim()) return usage('--body or --body-file is required');
-      // データフォルダの外でも使える。あれば、その中身の語で確かめる
+      // Works outside a data folder too. If there is one, it checks against the words in it
       let v: Root | null = null;
       try { v = c.v(); } catch { v = null; }
       const d = draft({ title: a.need('title', 'title'), body, kind }, v);
@@ -108,7 +108,7 @@ export const FOLDER: Record<string, Cmd> = {
       const port = a.flag('port');
       if (port && !/^\d+$/.test(port)) usage(`--port must be a number: ${port}`);
       const root = c.root();
-      // 画面からの書き換えは、CLI と同じ命令の表で計画し、同じトランザクションで流す
+      // Edits from the screen are planned with the same command table as the CLI and run in the same transaction
       await serve(root, { port: Number(port ?? 5178), edit: a.has('edit'), exportName: a.flag('export'), watch: a.has('watch') }, (words) => c.execute(root, [c.plan(words)], {}));
     },
   },

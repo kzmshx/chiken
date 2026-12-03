@@ -1,12 +1,12 @@
-// 地図の中身を、AI にも人にも読める Markdown のファイル群に書き出す。
+// Writes the map's content as a set of Markdown files readable by AI and people.
 //
-//   report.md          1 本にまとめたレポート（まとめ・Goal・課題とアプローチ・アクション・セッションと知見）
-//   sessions/<id>.md   セッションごと（知見と、それぞれが手がかりになる課題）
-//   problems/<id>.md   課題ごと（今の状態・つながり・アクション・手がかりになる知見）
-//   actions/<id>.md    アクションごと（確かめること・終わりの条件・根拠の知見）
-//   data/map.json      同じ中身の構造化データ。形は data/schema.json（JSON Schema）
+//   report.md          the whole report in one file (summary, goals, problems and approaches, actions, sessions and insights)
+//   sessions/<id>.md   one per session (insights, and the problems each helps with)
+//   problems/<id>.md   one per problem (now, links, actions, insights that help)
+//   actions/<id>.md    one per action (what to verify, done when, basis insights)
+//   data/map.json      the same content as structured data, shaped by data/schema.json (JSON Schema)
 //
-// 範囲と規則を当てた中身（scope.ts の redact を通したもの）を渡す。決まった言葉は lang のカタログで書く（ADR-0028）。
+// It receives content with scope and rules applied (passed through redact in scope.ts). Fixed words come from the lang catalog (ADR-0028).
 
 import fs from 'node:fs';
 import { z } from 'zod';
@@ -62,14 +62,14 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
     ].join('\n');
   };
   const srcName = (i: Insight) => { const s = src.get(i.source); return s ? (s.session ? S.get(s.session)?.name ?? s.label : s.label) : ''; };
-  // 知見の 1 行。withTargets なら結ぶ先を、reason があれば行き先を支える理由を添える
+  // One line per insight. withTargets adds its targets; reason adds why it supports the target
   const insightLine = (i: Insight, withTargets: boolean, reason?: string) => {
     const meta = [srcName(i), i.who && i.who !== srcName(i) ? i.who : null, i.kind === 'impression' ? c.insightKind.impression : null, c.author[i.author], i.cite].filter(Boolean).join(c.fmt.sep);
     const ts = L.targets(i.id);
     const targets = withTargets && ts.length ? R.supports(ts.join(c.fmt.comma)) : '';
     return `- ${i.text}${c.fmt.gap}[${meta}]${targets}${reason ? R.because(reason) : ''}${i.scope ? `\n  - ${R.scope}: ${i.scope}` : ''}`;
   };
-  // 行き先を支える知見の節（ADR-0034）。見出しは行き先のモデルで決まる
+  // Section of insights supporting a target (ADR-0034). The heading depends on the target's model
   function behind(target: string, to: keyof typeof c.insightTo, h: string): string[] {
     const ls = L.to(target).filter((l) => I.has(l.insight));
     return ls.length ? [`${h}# ${c.insightTo[to]}`, '', ...ls.map((l) => insightLine(I.get(l.insight)!, false, l.reason)), ''] : [];
@@ -90,7 +90,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
     ].join('\n');
   };
 
-  // 優先を決める材料（ADR-0035）。範囲で絞った後の地図から数える
+  // Material for setting priorities (ADR-0035). Counted from the map after scoping
   const weighMd = (pid: string, h: string) => {
     const w = W.get(pid)!;
     const ids = (xs: string[]) => (xs.length ? `${xs.length}${c.fmt.paren(xs.join(', '))}` : '0');
@@ -156,7 +156,7 @@ export function writeReport(out: string, d: MapData, summaries: Summary[], lang?
   fs.writeFileSync(path.join(out, 'data', 'map.json'), JSON.stringify(d, null, 1));
   fs.writeFileSync(path.join(out, 'data', 'schema.json'), JSON.stringify(z.toJSONSchema(MapSchema, { unrepresentable: 'any' }), null, 1));
 
-  // 構想と Goal（ADR-0036）。構想の知見ごとに、目指す理由として結ばれた Goal と、Goal に束ねていない課題
+  // Strategy and goals (ADR-0036). Per strategy insight, the goals tagged with it as their reason, and problems not tied to any goal
   const aimsMd = () => {
     const aims = strategyAims(d);
     if (!aims.length) return [];

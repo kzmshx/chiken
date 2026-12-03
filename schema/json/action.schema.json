@@ -12,7 +12,7 @@
         "try",
         "change"
       ],
-      "description": "踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える）"
+      "description": "How deep it goes: study (makes material for a decision), try (a small move in one place) or change (changes how the team or production works)"
     },
     "origin": {
       "type": "string",
@@ -20,7 +20,7 @@
         "self",
         "ai"
       ],
-      "description": "自分（self）か AI の提案（ai）か"
+      "description": "The user (self) or an AI proposal (ai)"
     },
     "status": {
       "type": "string",
@@ -30,7 +30,7 @@
         "done",
         "dropped"
       ],
-      "description": "候補（idea）・進行中（doing）・済み（done）・やめた（dropped）"
+      "description": "Idea (idea), In progress (doing), Done (done), Dropped (dropped)"
     },
     "problem": {
       "type": "string"
@@ -61,7 +61,7 @@
               "pre",
               "alt"
             ],
-            "description": "前に要る（pre）・どちらか（alt）。alt は向きを持たない"
+            "description": "Needed first (pre) or either one (alt). alt has no direction"
           },
           "reason": {
             "type": "string"
@@ -90,19 +90,19 @@
           "const": 3
         }
       ],
-      "description": "1・2・3（約 4・8・16 時間）",
+      "description": "1, 2 or 3 (about 4, 8 or 16 hours)",
       "hint": "1, 2 or 3 (about 4, 8 or 16 hours)"
     },
     "hours": {
       "type": "number",
       "minimum": 0,
-      "description": "0 以上の数",
+      "description": "A number, 0 or more",
       "hint": "a number of hours, 0 or more"
     },
     "milestone": {
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$",
-      "description": "英数字とハイフン（2027Q1 など）",
+      "description": "Letters, digits and hyphens (2027Q1, for example)",
       "hint": "letters, digits and hyphens, e.g. 2027Q1"
     },
     "groups": {
@@ -110,7 +110,7 @@
       "items": {
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9-]*$",
-        "description": "英小文字・数字・ハイフン",
+        "description": "Lowercase letters, digits and hyphens",
         "hint": "lowercase letters, digits and hyphens"
       }
     },
@@ -124,5 +124,5 @@
     "origin"
   ],
   "additionalProperties": false,
-  "title": "アクションのノートの frontmatter"
+  "title": "frontmatter of an action note"
 }

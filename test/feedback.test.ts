@@ -1,5 +1,5 @@
-// chiken 自体へのフィードバック（ADR-0030）: 下書き、データフォルダの語の検出、出せないときの URL。
-// 本当の issue を作らないよう、--submit を流すテストは PATH を空のフォルダにして gh を見えなくする
+// Feedback on chiken itself (ADR-0030): the draft, detecting words from the data folder, the URL when it cannot be submitted.
+// So that no real issue is created, tests that run --submit point PATH at an empty folder to hide gh
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { fixture, inproc, tempDir } from './helpers';
 
-test('フィードバックは --submit がなければ下書きを出すだけで、版と環境を本文に足す', async (t) => {
+test('feedback without --submit only prints a draft, with the version and environment added to the body', async (t) => {
   const { json } = inproc(fixture(t));
   const d = await json('feedback', '--kind', 'request', '--title', 'Show the capacity in goal ls', '--body', 'It would help to see what remains of the capacity next to each goal.');
   assert.equal(d.submitted, false);
@@ -18,7 +18,7 @@ test('フィードバックは --submit がなければ下書きを出すだけ�
   assert.deepEqual(d.leaks, []);
 });
 
-test('データフォルダの名前や止める語やパスを含む下書きは、--submit でも出さない', async (t) => {
+test('a draft with names from the data folder, forbidden words or paths is not submitted even with --submit', async (t) => {
   const root = fixture(t);
   const empty = tempDir(t, 'nogh');
   const { json, exec } = inproc(root, { PATH: empty });
@@ -34,7 +34,7 @@ test('データフォルダの名前や止める語やパスを含む下書き�
   assert.ok((await json('feedback', '--title', 'path', '--body-file', f)).leaks.includes(root));
 });
 
-test('gh で出せないときは、中身を埋めた issue の URL を返す', async (t) => {
+test('when gh cannot submit, the URL of a prefilled issue is returned', async (t) => {
   const empty = tempDir(t, 'nogh');
   const { json, exec } = inproc(fixture(t), { PATH: empty });
   const d = await json('feedback', '--kind', 'docs', '--title', 'Typo in data-layout', '--body', 'The milestones example misses a comma.', '--submit');

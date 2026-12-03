@@ -1,4 +1,4 @@
-// 画面の部品。余白・文字の大きさ・アイコンと文字の間隔は、ここで決めたものだけを使う。
+// Screen parts. Spacing, type sizes and icon-to-text gaps use only what is set here.
 
 import type { CSSProperties, ReactNode } from 'react';
 import { Archive, Check, ChevronRight, Circle, CircleCheck, CircleDot, CircleSlash, Pencil, Search, Sparkles, X } from 'lucide-react';
@@ -51,7 +51,7 @@ export function Segmented<T extends string>({
   );
 }
 
-// what は、ツールチップで何を出しているかを言う語（「自分が感じている課題」など）。なければ label
+// what is the word for what the tooltip shows ("A problem I feel", etc.). Defaults to label
 export function ToggleChip({ on, label, what = label, count, onClick, icon }: { on: boolean; label: string; what?: string; count: number; onClick: () => void; icon?: ReactNode }) {
   return (
     <button
@@ -86,14 +86,14 @@ export function CodePill({ code, ci, className }: { code?: string; ci: number; c
   );
 }
 
-// 領域の色を持たないもの（Goal・アプローチ）の ID。CodePill と同じ形で、地の色にする
+// The ID of items without an area color (goals, approaches). Same shape as CodePill, in the background color
 export function IdPill({ code, className }: { code: string; className?: string }) {
   return <span className={cx('inline-block shrink-0 whitespace-nowrap rounded-md border border-hair bg-sunken px-1.5 py-px text-[12px] font-bold tabular-nums tracking-wide text-ink', className)}>{code}</span>;
 }
 
-// 状態のバッジ（ADR-0015）。書かなかったときの状態（候補・向き合っている）は出さない。アイコンと語を並べ、色だけで区別しない
+// The status badge (ADR-0015). The default statuses (idea, open) are not shown. Icon and word side by side, never told apart by color alone
 const STATUS_ICON: Record<string, typeof CircleCheck> = { doing: CircleDot, done: CircleCheck, dropped: CircleSlash, resolved: CircleCheck, archived: Archive };
-// goal は Goal の状態（値はアクションと同じで、済みを「達した」と呼ぶ）。always は、書かなかったときの状態も出す（編集モードで状態を変える入口にする）
+// goal is a goal's status (same values as actions, with done called "achieved"). always shows the default status too (as the entry for changing status in edit mode)
 export function StatusBadge({ status, goal, always }: { status: string; goal?: boolean; always?: boolean }) {
   const Icon = STATUS_ICON[status] ?? (always ? Circle : undefined);
   const label = goal ? (L.goalStatus as Record<string, string>)[status] : (L.actionStatus as Record<string, string>)[status] ?? (L.problemStatus as Record<string, string>)[status];
@@ -119,8 +119,8 @@ export function Badge({ children, strong, dashed }: { children: ReactNode; stron
   );
 }
 
-// AI の提案の目印。一覧では文字の代わりにこのアイコンだけを出し、名前はツールチップで読ませる。
-// withLabel は詳細の欄のように場所があるところで、文字も並べる
+// The mark of an AI suggestion. In lists, only this icon in place of text, with the name in the tooltip.
+// withLabel also shows the text, where there is room such as the detail panel
 export function AiMark({ withLabel, className }: { withLabel?: boolean; className?: string }) {
   if (withLabel) {
     return (
@@ -144,7 +144,7 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   return <h3 className="mb-2.5 mt-7 text-[12px] font-semibold tracking-wide text-ink2">{children}</h3>;
 }
 
-// 畳む・開くのボタン。課題のボードとアクションの一覧で同じものを使う
+// The fold/unfold button. Shared by the problem board and the action list
 export function FoldButton({ open, label, onToggle }: { open: boolean; label: string; onToggle: () => void }) {
   return (
     <button
@@ -172,11 +172,11 @@ export function FoldHead({ open, onToggle, label, count, className, children }: 
 
 export { cx };
 
-// ---- ページのツールバーと、絞り込みの部品 ----
-// ツールバーはスクロールの外に置き、どのページでも同じ高さ・同じ並び（探す欄 → 絞り込み → 件数）にする
+// ---- Page toolbar and filter parts ----
+// The toolbar stays outside the scroll, with the same height and order on every page (search -> filters -> count)
 
 export function PageToolbar({ children }: { children: ReactNode }) {
-  // 幅が足りないとき（詳細の欄を開いたときなど）は折り返す
+  // Wraps when the width is short (such as with the detail panel open)
   return <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-hair bg-surface px-6 py-2.5">{children}</div>;
 }
 
@@ -190,7 +190,7 @@ export function SearchBox({ value, onChange, placeholder, label }: { value: stri
   );
 }
 
-// 絞り込みの選択。選んでいるときは枠を濃くして、絞っていることが分かるようにする
+// A filter select. Its border darkens while a value is selected, to show it is filtering
 export function FilterSelect<T extends string>({ value, onChange, label, all, options }: { value: T | ''; onChange: (v: T | '') => void; label: string; all: string; options: [T, string][] }) {
   return (
     <span title={label} className="inline-flex shrink-0">
@@ -212,10 +212,10 @@ export function Count({ n, total }: { n: number; total: number }) {
   return <span className="ml-auto shrink-0 whitespace-nowrap text-[12px] tabular-nums text-ink2">{n === total ? L.fmt.count(total) : L.fmt.countOf(n, total)}</span>;
 }
 
-// 理由の行の形。書き直す欄（EditControls の InsightReason）も同じ形にし、押す前と後で位置と文字を変えない
+// The shape of a reason row. The rewrite field (InsightReason in EditControls) takes the same shape, so position and type do not change before and after pressing
 export const REASON_LINE = 'mt-2 block w-full border-l-2 border-axis pl-3 text-left text-[13px] leading-[1.7] text-ink';
 
-// 知見のつながりの理由の行（ADR-0034・0038）。AI の理由には印を付ける。onEdit があれば、行そのものを押して書き直す
+// The reason row of an insight link (ADR-0034, 0038). AI reasons get a mark. With onEdit, pressing the row itself rewrites it
 export function ReasonLine({ reason, ai, onEdit }: { reason: string; ai?: boolean; onEdit?: () => void }) {
   const body = <>{L.insight.reasonLine(reason)}{ai && <AiMark className="ml-1.5 align-[-2px]" />}</>;
   const line = REASON_LINE;

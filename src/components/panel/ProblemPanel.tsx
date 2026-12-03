@@ -1,4 +1,4 @@
-// 課題の詳細。束ねる Goal・優先を決める材料・レビューの要約・今の状態・見立て・前後の課題・アプローチ・アクション・手がかりになる知見
+// Problem details. Bundling goals, priority inputs, review summary, now, own view, earlier and later problems, approaches, actions, and insights that help
 
 import { useState, type ReactNode } from 'react';
 import { ArrowRightFromLine, ArrowRightToLine, ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, Compass, Repeat2 } from 'lucide-react';
@@ -32,7 +32,7 @@ function Links({ title, icon, list, other, adder }: { title: string; icon: React
   );
 }
 
-// 優先を決める材料（ADR-0035）。数を 1 行に並べ、構想の知見は理由つきで、後ろに続く課題は ID で出す
+// Priority inputs (ADR-0035). Counts in one row; strategy insights with their reasons, later problems by ID
 function Weigh({ pid }: { pid: string }) {
   const { m, select } = useStore();
   const w = m.weight(pid);
@@ -77,8 +77,8 @@ function Weigh({ pid }: { pid: string }) {
   );
 }
 
-// レビューの要約（ADR-0038）。確かめることを 3 つ並べ、済んだものは印を緑にして打ち消し線を引く。
-// 手がかりの理由が AI のものだけなら、本人が確かめるのを待つ印にする。3 つとも済んだら 1 行に畳む（押すと開く）
+// Review summary (ADR-0038). Three things to check; done ones get a green mark and a strikethrough.
+// If the grounds' reasons are all by AI, show a mark waiting for the user to check. When all three are done, fold into one line (press to open)
 type Check = 'ok' | 'wait' | 'todo';
 const CHECK_ICON = { ok: CircleCheck, wait: CircleDot, todo: Circle } as const;
 const CHECK_COLOR = { ok: 'text-ok', wait: 'text-wait', todo: 'text-ink2' } as const;
@@ -142,10 +142,10 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
   const pr = r.p;
   const goals = m.goalLinksOf(pr.id);
   const aps = m.approachesOf(pr.id);
-  // アプローチの下のアクションは、アプローチの中で出す
+  // Actions under an approach are shown inside the approach
   const own = m.actionsOf(pr.id).filter((a) => !a.approach);
   const also = m.actionsAlso(pr.id);
-  // 気づいたインプット。セッションならセッションの呼び名で出す
+  // The source it was found in. A session uses the session word
   const found = pr.found ? m.sourceById.get(pr.found) : undefined;
   const foundName = found && (found.session ? m.sessions.get(found.session)?.name : undefined) || found?.title || found?.label;
   return (

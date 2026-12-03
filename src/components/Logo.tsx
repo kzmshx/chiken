@@ -1,5 +1,5 @@
-// chiken のロゴ（画面の中で使うもの）。tools/logo.mjs が書き出す。手で直さない（docs/logo.md）
-// 画面の色の切り替えに合わせ、下地を文字の色（--ink）、課題の点と線を面の色（--surface）で塗る
+// The chiken logo (used inside the screen). Written by tools/logo.mjs. Do not edit by hand (docs/logo.md)
+// Follows the screen color switch: the base in the text color (--ink), the problem dots and lines in the surface color (--surface)
 
 export function Logo({ size = 28 }: { size?: number }) {
   return (

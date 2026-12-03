@@ -1,4 +1,4 @@
-// データフォルダを書き換える命令（つなぐ・結ぶ・項目を変える・足す・名前を変える・まとめる・消す）。どれもトランザクション（tx.ts）の中で呼ぶ
+// Commands that edit the data folder (link, tag, set a field, add, rename, merge, remove). All are called inside a transaction (tx.ts)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,11 +14,12 @@ import { Milestone } from '../../schema/model';
 
 import { fail, notFound } from './errors';
 const today = () => localDate();
-// 同じ命令の中の前の書き換えが見えるよう、ディスクではなくトランザクションから読む（dry-run では書き換えがディスクに出ないため）
+// Reads from the transaction rather than the disk so earlier edits in the same command are visible (on dry-run, edits do not reach the disk)
 const readMd = (tx: Tx, file: string) => parseMd(tx.read(file), file);
 
 type Link = { id: string; kind: string; reason: string };
-export const safeName = (name: string) => name.replace(/[\\/:*?"<>|#^[\]]/g, '・').trim();
+// Characters not allowed in file names become U+30FB (katakana middle dot)
+export const safeName = (name: string) => name.replace(/[\\/:*?"<>|#^[\]]/g, '\u30fb').trim();
 export type ItemKind = 'goal' | 'problem' | 'approach' | 'action' | 'insight' | 'source';
 export const kindOf = (v: Root, id: string): ItemKind | undefined => {
   const m = v.map;
@@ -29,19 +30,19 @@ export const kindOf = (v: Root, id: string): ItemKind | undefined => {
   if (m.insights.some((x) => x.id === id)) return 'insight';
   return v.sourceOf.has(id) ? 'source' : undefined;
 };
-// 段のノート（Goal・課題・アプローチ・アクション）。updated を持ち、名前を変えられる
+// Level notes (goal, problem, approach, action). They have updated and can be renamed
 const LEVELS = ['goal', 'problem', 'approach', 'action'] as const;
 type LevelKind = (typeof LEVELS)[number];
 const isLevel = (k: string | undefined): k is LevelKind => (LEVELS as readonly string[]).includes(k ?? '');
 
-// ID で指したノートの frontmatter を直す。課題とアクションは updated を今日にする
+// Edits the frontmatter of the note with the given ID. Problems and actions get updated set to today
 function editFm(tx: Tx, v: Root, id: string, fn: (fm: Fm) => void) {
   const file = v.files.get(id) ?? notFound(`not found: ${id}`);
   const k = kindOf(v, id);
   editNote(tx, file, (fm) => { fn(fm); if (isLevel(k)) fm.updated = today(); });
   return file;
 }
-// 知見はインプットのノートの frontmatter の insights に並ぶ。ref は「インプットの ID#n」
+// Insights are listed in insights in the frontmatter of the source note. ref is "<source ID>#n"
 function editInsight(tx: Tx, v: Root, ref: string, fn: (it: Fm, list: Fm[]) => void) {
   const [sid, n] = ref.split('#');
   if (!n) fail(`point to an insight as <source ID>#<n> (e.g. conf/talk1#1): ${ref}`);
@@ -53,12 +54,12 @@ function editInsight(tx: Tx, v: Root, ref: string, fn: (it: Fm, list: Fm[]) => v
     fm.insights = list;
   });
 }
-// 知見の to（ADR-0034）。理由のないものは ID だけ、理由のあるものは {id, reason} で書く。AI が書いた理由には by: ai（ADR-0038）
+// An insight's to (ADR-0034). Written as the ID alone without a reason, or {id, reason} with one. A reason written by AI gets by: ai (ADR-0038)
 type ToEntry = string | { id: string; reason: string; by?: 'ai' };
 const toId = (t: ToEntry) => (typeof t === 'string' ? t : String(t.id));
 const toEntry = (id: string, reason?: string, by?: 'ai'): ToEntry => (reason ? (by ? { id, reason, by } : { id, reason }) : id);
 const reasonOf = (t: ToEntry | undefined) => (t && typeof t !== 'string' ? { reason: t.reason, by: t.by } : undefined);
-// 行き先 target を指す知見のつながりを、into に付け替える（null なら外す）。付け替え先をすでに指していれば、理由のある方を残す
+// Moves insight links pointing to target over to into (removes them if null). If into is already linked, keeps the one with a reason
 function retargetInsights(tx: Tx, v: Root, target: string, into: string | null): string[] {
   const touched = [...new Set(v.map.insightLinks.filter((l) => l.to === target).map((l) => l.insight))];
   for (const ref of touched) {
@@ -85,7 +86,7 @@ export function nextId(v: Root, k: LevelKind): string {
   return `${p}${String(Math.max(0, ...ids) + 1).padStart(k === 'action' ? 3 : 2, '0')}`;
 }
 
-// chiken.yaml を YAML の文書として直す（コメントと書き方を残す）
+// Edits chiken.yaml as a YAML document (keeping comments and style)
 function editConfig(tx: Tx, v: Root, fn: (doc: YAML.Document) => void) {
   const file = path.join(v.root, LAYOUT.config);
   const doc = YAML.parseDocument(tx.read(file));
@@ -93,16 +94,16 @@ function editConfig(tx: Tx, v: Root, fn: (doc: YAML.Document) => void) {
   tx.writeRaw(file, yamlText(doc));
 }
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// 本文の「## 見出し」の節を外す（次の ## 見出しの前まで）
+// Removes the "## heading" section of the body (up to the next ## heading)
 const dropSection = (body: string, h: string) => body.replace(new RegExp(`^## ${escRe(h)}\\s*\\n[\\s\\S]*?(?=^## |(?![\\s\\S]))`, 'm'), '');
-// 本文の「## 見出し」の節の最後に足す。節がなければ本文の最後に作る
+// Appends to the end of the "## heading" section of the body, creating the section at the end if missing
 function appendToSection(body: string, h: string, text: string): string {
   const m = new RegExp(`^## ${escRe(h)}\\s*\\n[\\s\\S]*?(?=^## |(?![\\s\\S]))`, 'm').exec(body);
   if (!m) return `${body.replace(/\s*$/, '')}\n\n## ${h}\n\n${text.trim()}\n`;
   const end = m.index + m[0].length;
   return `${body.slice(0, m.index)}${m[0].replace(/\s*$/, '')}\n\n${text.trim()}\n${end < body.length ? '\n' : ''}${body.slice(end)}`;
 }
-// データフォルダの中の wiki リンク（linkBase からの相対パスを / で区切って書いてある）を、from のファイルから to のファイルへ張り替える
+// Repoints wiki links in the data folder (paths relative to linkBase, separated by /) from the from file to the to file
 function relink(tx: Tx, v: Root, from: string, to: string, skip: string[]): string[] {
   const base = linkRoot(v.root, v.config);
   const refOf = (f: string) => path.relative(base, f).replace(/\.md$/, '').split(path.sep).join('/');
@@ -121,8 +122,8 @@ function relink(tx: Tx, v: Root, from: string, to: string, skip: string[]): stri
 }
 
 export const ops = {
-  // 課題どうし（後の課題の before）か、アクションどうし（後のアクションの needs）か、インプットどうし（参照している側の refs）をつなぐ・外す
-  // Goal から課題へは、課題の goals に理由つきで書く（ADR-0029）。main を付けると、その Goal を主にする（並びの最初に置く）
+  // Links or unlinks problems (before of the later problem), actions (needs of the later action) or sources (refs of the referring side)
+  // A goal-to-problem link is written with a reason to the problem's goals (ADR-0029). main makes that goal the main one (first in the list)
   link(tx: Tx, v: Root, later: string, earlier: string, link: { kind?: string; reason?: string; main?: boolean } | null) {
     if (v.sourceOf.has(later) && v.sourceOf.has(earlier)) return ops.linkSources(tx, v, earlier, later, link);
     if (kindOf(v, earlier) === 'goal' && kindOf(v, later) === 'problem') return ops.linkGoal(tx, v, earlier, later, link);
@@ -153,8 +154,8 @@ export const ops = {
     });
     return { from: goal, to: problem, field: 'goals' };
   },
-  // インプットどうしのつながり（ADR-0018）。refer は参照している側（from）の refs に書く。same は向きを持たず、from の側に書く。
-  // 外すときは、どちらの側に書いてあっても外す
+  // Links between sources (ADR-0018). refer is written to refs of the referring side (from). same has no direction and is written on the from side.
+  // Unlinking removes it from whichever side it is written on
   linkSources(tx: Tx, v: Root, from: string, to: string, link: { kind?: string; reason?: string } | null) {
     if (from === to) fail('cannot link an item to itself');
     const kind = link?.kind ?? 'refer';
@@ -180,9 +181,9 @@ export const ops = {
     });
     return { from, to, kind, field: 'refs' };
   },
-  // 知見を Goal・課題・アプローチ・アクションに結ぶ・外す（ADR-0034）。reason を渡すと、add のすべてに理由を書く（すでに結んでいれば理由を書き換える）。
-  // 理由を渡さずに結び直しても、書いてある理由（と書き手）は残す。created は、同じトランザクションで作ったばかりの項目の ID。
-  // by は理由の書き手で、AI が書くときだけ ai。理由を渡して by を渡さなければ本人の理由になり、AI の印は外れる（ADR-0038）
+  // Tags or untags an insight to goals, problems, approaches and actions (ADR-0034). With reason, every add gets that reason (overwriting it if already tagged).
+  // Re-tagging without a reason keeps the existing reason (and its writer). created holds IDs of items just created in the same transaction.
+  // by is the reason's writer, ai only when AI writes it. A reason given without by becomes the user's own and the AI mark is removed (ADR-0038)
   tag(tx: Tx, v: Root, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = [], by?: 'ai') {
     if (by && !reason) fail('--by ai marks a reason written by AI; give the reason with --reason');
     const known = new Set([...v.map.goals, ...v.map.problems, ...v.map.approaches, ...v.map.actions].map((x) => x.id).concat(created));
@@ -202,9 +203,9 @@ export const ops = {
     });
     return { id: ref, to: out.map((t) => (typeof t === 'string' ? { id: t } : t)) };
   },
-  // frontmatter の 1 項目を変える。文章は本文で直すので、ここでは扱わない
+  // Sets one frontmatter field. Prose is edited in the body, so it is not handled here
   set(tx: Tx, v: Root, id: string, field: string, value: string | string[] | undefined) {
-    // 変えられる項目は種類ごとに決める（課題に kind を書くような誤りを入れない）
+    // The settable fields are fixed per kind (so mistakes like writing kind on a problem cannot get in)
     const k = v.collections.some((c) => c.id === id) ? 'collection' : kindOf(v, id);
     if (!k) notFound(`not found: ${id}`);
     if (k === 'insight') fail(`change insight fields with insight set: ${id}`);
@@ -215,7 +216,7 @@ export const ops = {
     const bad = fieldError(kk, field, val);
     if (bad) fail(bad);
     if (field === 'action' && value && !v.map.actions.some((x) => x.id === value)) notFound(`no such action: ${value}`, String(value));
-    // アクションの主の親は 1 つ（ADR-0029）。problem・approach・goal のどれかを書くと、ほかの 2 つを外す
+    // An action has one main parent (ADR-0029). Writing one of problem, approach or goal removes the other two
     const parents = ['problem', 'approach', 'goal'];
     const moving = kk === 'action' && parents.includes(field) && !!value;
     editFm(tx, v, id, (fm) => {
@@ -224,7 +225,7 @@ export const ops = {
     });
     return { id, field, value: val };
   },
-  // 知見の項目を変える（kind・author・verify・groups・text・who）。groups はカンマ区切り
+  // Sets an insight field (kind, author, verify, groups, text, who). groups is comma-separated
   setInsight(tx: Tx, v: Root, ref: string, field: string, value: string | undefined) {
     if (!settable('insight', field)) fail(`fields you can set on an insight: ${SETTABLE.insight.join(', ')}`);
     if (field === 'text' && !value) fail('the insight text cannot be empty');
@@ -234,7 +235,7 @@ export const ops = {
     editInsight(tx, v, ref, (it) => { if (Array.isArray(v2) ? v2.length : v2) it[field] = v2; else delete it[field]; });
     return { id: ref, field, value };
   },
-  // goal を渡すと、同じ書き換えでその Goal に束ねる（ADR-0037。Goal のつながりは課題の goals に書く）
+  // With goal, ties it to that goal in the same edit (ADR-0037. Goal links are written to the problem's goals)
   newProblem(tx: Tx, v: Root, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string } }) {
     if (!a.now.length) fail('the current state (now) is required');
     if (a.goal && !v.map.goals.some((g) => g.id === a.goal!.id)) notFound(`no such goal: ${a.goal.id}`, a.goal.id);
@@ -244,7 +245,7 @@ export const ops = {
     tx.writeRaw(file, newMd({ id, area: a.area, origin: a.origin ?? 'ai', goals: a.goal ? [a.goal] : undefined, updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`));
     return { id, file: path.relative(v.root, file) };
   },
-  // 主の親（problem・approach・goal）は 1 つ。アプローチと維持の Goal の直下では、効きそうな理由の節を書かない（理由はアプローチが持つか、要らない）
+  // One main parent (problem, approach or goal). Directly under an approach or a keep goal, no "why it may work" section is written (the approach holds it, or none is needed)
   newAction(tx: Tx, v: Root, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; sp?: string; milestone?: string; verify?: string; until?: string; why?: string; origin?: string }) {
     const parents = [a.problem, a.approach, a.goal].filter(Boolean);
     if (parents.length !== 1) fail(`give exactly one of --problem, --approach and --goal (got ${parents.length})`);
@@ -258,7 +259,7 @@ export const ops = {
     tx.writeRaw(file, newMd({ id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, sp, milestone: a.milestone, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`));
     return { id, file: path.relative(v.root, file) };
   },
-  // Goal（ADR-0029）。本文に目指す姿と、まだ分からないことを書く
+  // Goal (ADR-0029). The body holds the target state and what is still unknown
   newGoal(tx: Tx, v: Root, a: { name: string; kind: string; state?: string; unknown?: string; origin?: string }) {
     const bad = fieldError('goal', 'kind', a.kind);
     if (bad) fail(bad);
@@ -268,7 +269,7 @@ export const ops = {
     tx.writeRaw(file, newMd({ id, kind: a.kind, origin: a.origin ?? 'ai', updated: today() }, `# ${a.name}\n\n## ${H.state}\n\n${a.state ?? ''}\n${a.unknown ? `\n## ${H.unknown}\n\n${a.unknown}\n` : ''}`));
     return { id, file: path.relative(v.root, file) };
   },
-  // アプローチ（ADR-0029）。課題の下に置き、本文に効きそうな理由を書く
+  // Approach (ADR-0029). Sits under a problem; the body holds why it may work
   newApproach(tx: Tx, v: Root, a: { name: string; problem: string; also?: string[]; why?: string; origin?: string }) {
     const id = nextId(v, 'approach');
     const file = path.join(v.root, LAYOUT.approaches, `${id} ${safeName(a.name)}.md`);
@@ -276,9 +277,9 @@ export const ops = {
     tx.writeRaw(file, newMd({ id, origin: a.origin ?? 'ai', problem: a.problem, also: a.also, updated: today() }, `# ${a.name}\n\n## ${H.why}\n\n${a.why ?? ''}\n`));
     return { id, file: path.relative(v.root, file) };
   },
-  // インプットのノートの枠を作る。まとまりの中なら <まとまり>/（メモは notes/）、まとまりのないインプットは items/<年>/ に置く
-  // 日時は --at（インプットそのものの日時）と --taken-at（受け取った日）。イベントの中で時刻のある日時を持つと、セッションになる（ADR-0016）
-  // 試した結果は、メモの記録（--type record）に --action を付けて残す（ADR-0015）
+  // Creates a source note skeleton: in <collection>/ inside a collection (notes in notes/), or in items/<year>/ for a source without a collection
+  // Dates are --at (the date of the source itself) and --taken-at (the day it was taken). A source in an event with a date and time becomes a session (ADR-0016)
+  // The result of a trial is kept as a record note (--type record) with --action (ADR-0015)
   addSource(tx: Tx, v: Root, a: { medium: string; title: string; id: string; collection?: string; type?: string; taken?: string; at?: string; takenAt?: string; file?: string; url?: string; org?: string; who?: string; action?: string }) {
     const media = v.map.vocab.medium.map((e) => e.id);
     if (!media.includes(a.medium)) fail(`medium must be one of: ${media.join(', ')} (to add one, use vocab.medium in chiken.yaml)`);
@@ -316,8 +317,8 @@ export const ops = {
     });
     return { id: `${sid}#${n}` };
   },
-  // 課題・アクションの名前を変える。本文の 1 行目の見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。ID は変えない。
-  // origin: self の名前は本人の言葉なので、force を付けたときだけ変える
+  // Renames a problem or action: changes the heading on the first line of the body and the file name, and repoints wiki links in the data folder. The ID stays.
+  // Names with origin: self are the user's own words, so they change only with force
   rename(tx: Tx, v: Root, id: string, name: string, force = false) {
     const k = kindOf(v, id);
     if (!isLevel(k)) return fail('only goals, problems, approaches and actions can be renamed');
@@ -331,9 +332,9 @@ export const ops = {
     const relinked = relink(tx, v, file, to, [to]);
     return { id, name, file: path.relative(v.root, to), relinked };
   },
-  // アクションをアプローチに上げる（ADR-0029）。新しいアプローチが、名前・効きそうな理由・課題・グループ・出どころと、アクションを支えていた知見のつながりを引き継ぐ。
-  // もとのアクションは ID・状態・確かめること・終わりの条件・手順・needs・記録を保ったまま、そのアプローチの下の最初の PBI になる。
-  // name を渡すと、もとのアクションの名前をそれに変える（origin: self は force が要る）
+  // Promotes an action to an approach (ADR-0029). The new approach takes over the name, why it may work, problem, groups, origin, and the insight links that supported the action.
+  // The original action keeps its ID, status, what to verify, done-when, steps, needs and records, and becomes the first PBI under the approach.
+  // With name, the original action is renamed to it (origin: self needs force)
   promote(tx: Tx, v: Root, id: string, name?: string, force = false) {
     const a = v.map.actions.find((x) => x.id === id) ?? notFound(`no such action: ${id}`, id);
     if (a.problem === undefined) fail(`${id} is not directly under a problem (${a.approach ? `it is under ${a.approach}` : `it is under ${a.goal}`}); only an action under a problem can become an approach`);
@@ -357,8 +358,8 @@ export const ops = {
     const insights = retargetInsights(tx, v, id, ap);
     return { id, approach: ap, insights, approachFile: path.relative(v.root, apFile), file: path.relative(v.root, to), relinked };
   },
-  // アクションを、ほかのアクションの手順に畳む（ADR-0029）。本文を畳む先の「手順」に小見出しで写し、支える知見のつながり・needs を移し、
-  // 指しているところ（ほかのアクションの needs、記録の action、wiki リンク）を畳む先に付け替えて、畳んだアクションを消す
+  // Folds an action into the steps of another action (ADR-0029). Copies its body under a subheading in the target's steps, moves its supporting insight links and needs,
+  // repoints whatever points to it (needs of other actions, action of records, wiki links) to the target, and removes the folded action
   fold(tx: Tx, v: Root, id: string, into: string, force = false) {
     const m = v.map;
     const a = m.actions.find((x) => x.id === id) ?? notFound(`no such action: ${id}`, id);
@@ -368,7 +369,7 @@ export const ops = {
     const file = v.files.get(id)!;
     const tfile = v.files.get(into)!;
     const H = headingsOf(v.config).action;
-    // 畳む本文: 題の行を除き、見出しを 2 段下げる
+    // Body to fold: without the title line, headings demoted by two levels
     const body = readMd(tx, file).body.replace(/^#\s+.*\n+/m, '').replace(/^(#{2,4}) /gm, '##$1 ').trim();
     const step = `### ${a.name}${catalogOf(v.config.lang).write.foldedFrom(id)}${body ? `\n\n${body}` : ''}`;
     type L = { id: string; kind: string; reason: string };
@@ -378,14 +379,14 @@ export const ops = {
       const also = new Set((fm.also as string[] | undefined) ?? []);
       for (const p of [pa, ...(a.also ?? [])]) if (p && p !== pt) also.add(p);
       if (also.size) fm.also = [...also];
-      // 畳むアクションの needs を移す。畳む先自身と、畳むアクションを指すもの（自分を指すことになる）は外す
+      // Move the folded action's needs, leaving out the target itself and anything pointing to the folded action (it would point to itself)
       const needs = ((fm.needs as L[] | undefined) ?? []).filter((x) => x.id !== id);
       for (const l of m.actionLinks.filter((x) => x.to === id && x.from !== into)) if (!needs.some((x) => x.id === l.from)) needs.push({ id: l.from, kind: l.kind, reason: l.reason });
       fm.needs = needs.length ? needs : undefined;
       fm.updated = today();
     }, { body: (b) => appendToSection(b, H.steps, step) });
     const touched: string[] = [into, ...retargetInsights(tx, v, id, into)];
-    // ほかのアクションの needs: 畳むアクションを、畳む先に付け替える
+    // needs of other actions: repoint the folded action to the target
     for (const l of m.actionLinks.filter((x) => x.from === id && x.to !== into)) {
       editFm(tx, v, l.to, (fm) => {
         const xs = (fm.needs as L[] | undefined) ?? [];
@@ -394,13 +395,13 @@ export const ops = {
       });
       touched.push(l.to);
     }
-    // 記録の action
+    // action of records
     for (const s of m.sources.filter((x) => x.action === id)) { editFm(tx, v, s.id, (fm) => { fm.action = into; }); touched.push(s.id); }
     const relinked = relink(tx, v, file, tfile, [file]);
     tx.remove(file);
     return { id, into, touched, relinked };
   },
-  // 同じインプットの中で重なる知見を 1 件にまとめる。drop のつながりを keep に足し（同じ行き先は、keep に理由がなければ drop の理由を使う）、drop を消す
+  // Merges overlapping insights within one source into one. Adds drop's links to keep (for a shared target, drop's reason is used if keep has none) and removes drop
   merge(tx: Tx, v: Root, keep: string, drop: string) {
     if (keep === drop) fail('the insight to keep and the insight to drop are the same');
     if (keep.split('#')[0] !== drop.split('#')[0]) fail('only insights of the same source can be merged');
@@ -419,7 +420,7 @@ export const ops = {
     });
     return { keep, drop, to: to.map(toId) };
   },
-  // 課題・アクション・知見を消し、ほかから指しているところも外す。課題を主な課題にしているアクションがあれば止める
+  // Removes a problem, action or insight along with references to it. Stops if an action has the problem as its main problem
   rm(tx: Tx, v: Root, id: string) {
     const k = kindOf(v, id);
     const m = v.map;
@@ -453,7 +454,7 @@ export const ops = {
     } else fail(`only goals, problems, approaches, actions and insights can be removed: ${id}`);
     return { id, kind: k, touched: touchedIds };
   },
-  // マイルストーン（ADR-0029）。chiken.yaml の milestones を、コメントと書き方を残して直す
+  // Milestones (ADR-0029). Edits milestones in chiken.yaml, keeping comments and style
   addMilestone(tx: Tx, v: Root, a: { id: string; start: string; end: string; capacity?: string }) {
     const cap = a.capacity === undefined || a.capacity === '' ? undefined : /^\d+(\.\d+)?$/.test(a.capacity) ? Number(a.capacity) : fail(`capacity has a wrong value: ${a.capacity} (a number of SP, 0 or more)`);
     const x = { id: a.id, start: a.start, end: a.end, ...(cap !== undefined ? { capacity: cap } : {}) };
@@ -480,7 +481,7 @@ export const ops = {
   setMilestone(tx: Tx, v: Root, id: string, field: string, value: string) {
     const cur = v.map.milestones.find((m) => m.id === id) ?? notFound(`no such milestone: ${id}`, id);
     if (field !== 'start' && field !== 'end' && field !== 'capacity') fail(`fields you can set on a milestone: start, end, capacity (to change the ID, add a new one and move actions to it)`);
-    // 上限は数。空にすると外す
+    // Capacity is a number. Empty removes it
     const val: string | number | undefined = field !== 'capacity' ? value : value === '' ? undefined : /^\d+(\.\d+)?$/.test(value) ? Number(value) : fail(`capacity has a wrong value: ${value} (a number of SP, 0 or more)`);
     if (field !== 'capacity') {
       const next = { ...cur, [field]: value };
@@ -495,7 +496,7 @@ export const ops = {
     });
     return { id, field, value: val };
   },
-  // 使っているアクションか Goal の工数があれば止める（参照が切れるため）
+  // Stop if an action or a goal allocation uses it (the reference would break)
   rmMilestone(tx: Tx, v: Root, id: string) {
     if (!v.map.milestones.some((m) => m.id === id)) notFound(`no such milestone: ${id}`, id);
     const users = [...v.map.actions.filter((a) => a.milestone === id).map((a) => a.id), ...v.map.goals.filter((g) => g.budget?.[id] !== undefined).map((g) => `${g.id} budget`)];
@@ -507,7 +508,7 @@ export const ops = {
     });
     return { id };
   },
-  // まとまりを足す。sources/<種類のフォルダ>/<フォルダ>/_index.md を作る。イベントのフォルダは「YYYY-MM 名前」
+  // Adds a collection: creates sources/<kind folder>/<folder>/_index.md. An event folder is named "YYYY-MM name"
   addCollection(tx: Tx, v: Root, a: { id: string; name: string; kind: string; type?: string; dates?: string[]; dir?: string; url?: string }) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id takes lowercase letters, digits and hyphens: ${a.id}`);
     if (v.collections.some((c) => c.id === a.id)) fail(`duplicate collection ID: ${a.id}`, 'exists');
@@ -523,7 +524,7 @@ export const ops = {
     tx.writeRaw(file, newMd({ id: a.id, kind: a.kind, type: a.type, name: a.name, dates, url: a.url }, `# ${a.name}\n`));
     return { id: a.id, file: path.relative(v.root, file) };
   },
-  // 領域を足す。areas.md の areas の最後に置く（並びの順が画面の並びと色の順になる）。コメントと書き方は残す
+  // Adds an area at the end of areas in areas.md (the order sets the screen order and colors). Comments and style are kept
   addArea(tx: Tx, v: Root, a: { id: string; name: string; sum: string; context?: string }) {
     if (!/^[a-z]+$/.test(a.id)) fail(`--id takes lowercase letters only: ${a.id}`);
     if (v.map.areas.some((x) => x.id === a.id)) fail(`duplicate area ID: ${a.id}`, 'exists');
@@ -535,8 +536,8 @@ export const ops = {
     });
     return { id: a.id, file: LAYOUT.areas };
   },
-  // インプットの ID を指しているところ（ほかのインプットの refs、課題の気づいたインプット、まとまりのまとめ）を、to に付け替えるか外す。
-  // 知見のつながりはインプットのノートの中にあるので、ノートと一緒に動く（ADR-0034）
+  // Repoints references to a source ID (refs of other sources, found of problems, collection summaries) to to, or removes them.
+  // Insight links live in the source note, so they move with the note (ADR-0034)
   retargetSource(tx: Tx, v: Root, id: string, to: string | null) {
     const touched: string[] = [];
     for (const s of v.map.sources.filter((x) => x.id !== id && v.map.sourceLinks.some((l) => l.from === x.id && l.to === id))) {
@@ -563,7 +564,7 @@ export const ops = {
     }
     return touched;
   },
-  // インプットを消す。そのノートの知見を指しているところも外す
+  // Removes a source, along with references to its insights
   rmSource(tx: Tx, v: Root, id: string) {
     const file = v.files.get(id) ?? notFound(`no such source: ${id}`, id);
     if (!v.sourceOf.has(id)) fail(`${id} is not a source`);
@@ -571,8 +572,8 @@ export const ops = {
     tx.remove(file);
     return { id, touched };
   },
-  // インプットの ID を変える。<まとまり>/<短い名前> にするとそのまとまりのフォルダへ、短い名前だけにすると items/<年>/ へ移す。
-  // 知見の番号はそのままで、指しているところ（<ID>#<n>）を付け替える
+  // Changes a source ID. <collection>/<short name> moves it into that collection's folder; a short name alone moves it to items/<year>/.
+  // Insight numbers stay; references (<ID>#<n>) are repointed
   mvSource(tx: Tx, v: Root, id: string, to: string) {
     const file = v.files.get(id) ?? notFound(`no such source: ${id}`, id);
     if (!v.sourceOf.has(id)) fail(`${id} is not a source`);

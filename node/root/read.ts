@@ -1,5 +1,5 @@
-// データフォルダ（docs/data-layout.md）を読んで、画面とレポートが使う形（MapData とまとめ）に組み立てる。
-// データフォルダは Markdown だけで、ここで組み立てたものは派生物である。
+// Reads the data folder (docs/data-layout.md) and builds the shape the screen and the report use (MapData and summaries).
+// The data folder is Markdown only; what is built here is derived.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,20 +11,20 @@ import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './md';
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
 
-// 設定の型は、ファイルの定義（schema/files.ts）から作る
+// Config types come from the file definitions (schema/files.ts)
 export type RootConfig = Config;
 export type { ExportConf, Rules };
 
 export interface Collection {
   id: string;
-  kind: string; // まとまりの種類（event・series・book か、vocab で足した値）
-  base?: string; // 振る舞いを継ぐ核の種類。値の一覧にない種類は持たない
-  type?: string; // イベントの種別（conference・meetup など）
-  dates?: string[]; // 開かれた日（イベント）。セッションの何日目は、この並びとセッションの日時から数える
-  dir: string; // データフォルダからの相対
+  kind: string; // Collection kind (event, series, book, or a value added in vocab)
+  base?: string; // Core kind whose behavior it inherits. Kinds not in the value list have none
+  type?: string; // Event type (conference, meetup, and so on)
+  dates?: string[]; // Days held (events). A session's day number is counted from this list and the session's date
+  dir: string; // Relative to the data folder
   name: string;
   sessionMinutes?: number;
-  photos?: string; // まとまりからの相対
+  photos?: string; // Relative to the collection
   summary?: Summary;
 }
 
@@ -33,19 +33,19 @@ export interface Root {
   config: RootConfig;
   collections: Collection[];
   map: MapData;
-  issues: Issue[]; // 読むときに見つけた誤り（知らない項目名、id のないノートなど）。点検（check.ts）が出す
-  sourceOf: Map<string, string>; // インプットの id → まとまりの id（まとまりのないインプットは自分の id）
-  files: Map<string, string>; // 課題・アクション・インプット・まとまりの id → ファイルの絶対パス
+  issues: Issue[]; // Errors found while reading (unknown field names, notes without id, and so on). Reported by the check (check.ts)
+  sourceOf: Map<string, string>; // Source id → collection id (its own id for a source without a collection)
+  files: Map<string, string>; // id of a problem, action, source or collection → absolute file path
 }
 
-// wiki リンク（[[パス]]）のパスの起点。chiken.yaml の linkBase（データフォルダからの相対）で決め、既定はデータフォルダの 1 つ上。
-// エディタ固有の設定フォルダには頼らない
+// Base of wiki link ([[path]]) paths. Set by linkBase in chiken.yaml (relative to the data folder); defaults to the folder above the data folder.
+// Does not depend on editor-specific settings folders
 export function linkRoot(root: string, config?: Pick<RootConfig, 'linkBase'>): string {
   const c = config ?? (YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as RootConfig);
   return path.resolve(root, c.linkBase ?? '..');
 }
 
-// データフォルダの中の構造の名前。中身のファイル名は日本語でよいが、構造は英語にそろえる（データフォルダがどこに何個できても同じ形で読めるように）
+// Names of the structure inside the data folder. File names inside may be in any language, but the structure is in English (so every data folder, wherever it is, reads the same way)
 export const LAYOUT = {
   config: 'chiken.yaml',
   areas: 'areas.md',
@@ -60,13 +60,13 @@ export const LAYOUT = {
 
 export interface Issue { level: 'error' | 'warn'; code: string; msg: string }
 
-// ファイルの種類ごとの項目名は schema/files.ts が持つ。ここにない項目は点検で知らせる。
-// 見せる範囲に関わる項目の綴りの誤り（group など）は、隠したいものが出てしまうのでエラーにする
+// Field names per file kind are in schema/files.ts. Fields not listed there are reported by the check.
+// Misspelled visibility fields (group and the like) are errors, since what should be hidden would show
 const SENSITIVE = ['groups', 'include', 'exclude', 'rules'];
-// ノートを書くほかの道具（Obsidian など）がよく使う項目。chiken は読まずにそのまま残し、知らせもしない
+// Fields commonly used by other note tools (Obsidian and others). chiken leaves them untouched and does not report them
 const PASSTHROUGH = ['tags', 'aliases', 'summary', 'date', 'created', 'cssclasses', 'publish'];
 const NOTE_KINDS = ['goal', 'problem', 'approach', 'action', 'collection', 'source'];
-// 見せる範囲に関わる項目に似た綴りか（1 文字の違い・抜け・入れ替え）
+// Whether a spelling is close to a visibility field (one character changed, missing or swapped)
 function nearSensitive(k: string): string | undefined {
   const d = (a: string, b: string) => {
     const m = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
@@ -90,14 +90,14 @@ export function unknownKeys(o: unknown, kind: keyof typeof KEYS, where: string, 
 export const readMd = (file: string) => parseMd(fs.readFileSync(file, 'utf8'), file);
 export const mdFiles = (dir: string): string[] => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.md')).map((f) => path.join(dir, f)) : []);
 const title = (body: string) => /^#\s+(.+)$/m.exec(body)?.[1].trim() ?? '';
-// 本文の「## 見出し」の下を取る。箇条なら行の配列、文章ならそのまま
+// Takes what is under a "## heading" of the body: an array of lines for a bullet list, otherwise the text as is
 export function section(body: string, h: string): string | undefined {
   const m = new RegExp(`^## ${esc(h)}\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(body);
   const t = m?.[1].trim();
   return t || undefined;
 }
 const bullets = (t?: string) => (t ? t.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2).trim()) : undefined);
-// 必須の項目。なければ、どのファイルの何が足りないかを出して止める
+// A required field. If missing, stop and say which file lacks what
 const need = (v: unknown, file: string, key: string): string => {
   if (v === undefined || v === null || v === '') throw new Error(`${file}: frontmatter has no ${key}`);
   return String(v);
@@ -105,9 +105,9 @@ const need = (v: unknown, file: string, key: string): string => {
 const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
 const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : undefined);
 
-// 値の一覧（ADR-0016）。核の値を先に、chiken.yaml の vocab で足した値を書いた順に並べる。
-// 核の値と同じ id を書くと、表示名とアイコンだけを差し替える。足した値は base で核の値の振る舞いを継ぐ。
-// 核の値の表示名は lang のカタログから引く（エクスポートは画面の言葉で引き直す。node/export/payload.ts）
+// Value lists (ADR-0016). Core values first, then values added in vocab in chiken.yaml, in the order written.
+// Writing the id of a core value replaces only its display name and icon. Added values inherit a core value's behavior through base.
+// Display names of core values come from the lang catalog (exports look them up again in the screen language. node/export/payload.ts)
 export function resolveVocab(conf: RootConfig['vocab'], issues: Issue[], lang?: string): Vocab {
   const c = catalogOf(lang);
   const one = (what: 'medium' | 'collection', core: Record<string, string>, icons: Record<string, Icon>): VocabEntry[] => {
@@ -136,7 +136,7 @@ export function resolveVocab(conf: RootConfig['vocab'], issues: Issue[], lang?: 
   if (conf) unknownKeys(conf, 'vocab', `${LAYOUT.config} vocab`, issues);
   return { medium: one('medium', c.medium, MEDIUM_ICON), collection: one('collection', c.collection, COLLECTION_ICON) };
 }
-// 本文の見出しの言葉。書かなかった項目は、データフォルダの lang の既定（ADR-0028）
+// Words of the body headings. Unset ones default to the data folder's lang (ADR-0028)
 export const headingsOf = (config: Pick<RootConfig, 'sections' | 'lang'>): Headings => {
   const d = catalogOf(config.lang).sections;
   const s = config.sections;
@@ -155,7 +155,7 @@ export function readRoot(root: string): Root {
   unknownKeys(config, 'config', LAYOUT.config, issues);
   for (const e of config.exports ?? []) unknownKeys(e, 'export', `${LAYOUT.config} exports ${e.name}`, issues);
   for (const [n, r] of Object.entries(config.rules ?? {})) unknownKeys(r, 'rules', `${LAYOUT.config} rules ${n}`, issues);
-  // 言葉（ADR-0028）。知らない値は既定（ja）で読むが、書き間違いなのでエラーにする
+  // Language (ADR-0028). An unknown value is read as the default (ja), but it is a typo, so it is an error
   const badLang = (v: unknown, where: string) => { if (v !== undefined && !isLang(v)) issues.push({ level: 'error', code: 'invalid_value', msg: `${where}: lang has a wrong value: ${String(v)} (${LANGS.join(' / ')})` }); };
   badLang(config.lang, LAYOUT.config);
   for (const e of config.exports ?? []) badLang(e.lang, `${LAYOUT.config} exports ${e.name}`);
@@ -169,16 +169,16 @@ export function readRoot(root: string): Root {
     unknownKeys(config.sections.action, 'actionSections', `${LAYOUT.config} sections.action`, issues);
   }
   const { goal: HG, problem: HP, approach: HAp, action: HA } = headingsOf(config);
-  // chiken が読まない見出しの中身は画面に出ないので、黙って消えないように知らせる
+  // Content under headings chiken does not read never reaches the screen, so report it rather than drop it silently
   const unread = (f: string, body: string, read: string[], more = '') => {
     for (const h of headings(body)) if (!read.includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${read.join(', ')}${more})` });
   };
-  // マイルストーン（ADR-0029）。形は点検がデータの定義で確かめる
+  // Milestones (ADR-0029). The check validates the shape against the data definition
   if (Array.isArray(config.milestones)) for (const x of config.milestones) unknownKeys(x, 'milestone', `${LAYOUT.config} milestones ${x.id}`, issues);
   const milestones: Milestone[] = (Array.isArray(config.milestones) ? config.milestones : []).map((x) => ({ id: String(x.id), start: String(x.start), end: String(x.end), ...(x.capacity !== undefined && x.capacity !== null ? { capacity: x.capacity as number } : {}) }));
 
   const areasFm = readMd(path.join(root, LAYOUT.areas)).fm;
-  // コンテキスト（課題が属する組織・プロジェクト）。領域はどれかのコンテキストに属する。コンテキストを書かなければ、コンテキストは 1 つとみなす
+  // Contexts (the organizations or projects problems belong to). Each area belongs to a context. Without contexts, there is taken to be one
   const contexts = ((areasFm.contexts as Fm[] | undefined) ?? []).map((c) => ({ id: String(c.id), name: String(c.name), ...(c.sum ? { sum: String(c.sum) } : {}) }));
   if (!Array.isArray(areasFm.areas)) throw new Error(`${path.join(root, LAYOUT.areas)}: frontmatter has no areas`);
   unknownKeys(areasFm, 'areas', LAYOUT.areas, issues);
@@ -186,7 +186,7 @@ export function readRoot(root: string): Root {
   for (const a of areasFm.areas as Fm[]) unknownKeys(a, 'area', `${LAYOUT.areas} areas ${a.id}`, issues);
   const areas = (areasFm.areas as Area[]).map((a) => ({ id: a.id, name: a.name, sum: a.sum, ...(a.context ? { context: String(a.context) } : {}) }));
 
-  // Goal（ADR-0029）
+  // Goals (ADR-0029)
   const goals: Goal[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.goals)).sort()) {
     const { fm, body } = readMd(f);
@@ -226,11 +226,11 @@ export function readRoot(root: string): Root {
     if (fm.found) p.found = String(fm.found);
     problems.push(p);
     for (const l of (fm.before as { id: string; kind: ProblemLink['kind']; reason: string }[] | undefined) ?? []) problemLinks.push({ up: l.id, down: id, kind: l.kind, reason: l.reason });
-    // Goal へのつながり。最初が主の Goal（ADR-0029）
+    // Links to goals. The first is the main goal (ADR-0029)
     ((fm.goals as { id: string; reason: string }[] | undefined) ?? []).forEach((l, i) => goalLinks.push({ goal: String(l.id), problem: id, reason: l.reason, main: i === 0 }));
   }
 
-  // アプローチ（ADR-0029）
+  // Approaches (ADR-0029)
   const approaches: Approach[] = [];
   const approachLinks: ApproachLink[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.approaches)).sort()) {
@@ -256,10 +256,10 @@ export function readRoot(root: string): Root {
     const { fm, body } = readMd(f);
     const id = need(fm.id, f, 'id');
     files.set(id, f);
-    // 詳細を書いたアクションかどうかは、「手順」の見出しがあるかで決める。ないものは見出し 3 つだけの短い形
+    // An action has details if it has the "steps" heading. Without it, it is the short form with only three headings
     const detailed = new RegExp(`^## ${esc(HA.steps)}`, 'm').test(body);
     const a: Action = { id, kind: fm.kind as Action['kind'], origin: fm.origin as Action['origin'], status: (fm.status ?? 'idea') as Action['status'], name: title(body) };
-    // 主の親（ADR-0029）。problem・approach・goal のどれか 1 つ。数は点検が確かめる
+    // Main parent (ADR-0029). One of problem, approach or goal. The check verifies there is exactly one
     if (fm.problem !== undefined) a.problem = String(fm.problem);
     if (fm.approach !== undefined) a.approach = String(fm.approach);
     if (fm.goal !== undefined) a.goal = String(fm.goal);
@@ -271,7 +271,7 @@ export function readRoot(root: string): Root {
     const verify = section(body, HA.verify);
     const until = section(body, HA.until);
     const why = section(body, HA.why);
-    // 詳細のあるアクションは本文全体を出すので、見出しを問わない
+    // An action with details shows its whole body, whatever the headings
     if (!detailed) unread(f, body, [HA.verify, HA.until, HA.why], `; with "${HA.steps}" the whole body is shown; write results of trials in a record note`);
     if (why) a.why = why;
     if (verify) a.verify = verify;
@@ -284,12 +284,12 @@ export function readRoot(root: string): Root {
     for (const l of (fm.needs as { id: string; kind: ActionLink['kind']; reason: string }[] | undefined) ?? []) actionLinks.push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
   }
 
-  // インプット: まとまり（_index.md のあるフォルダ）と、その中のノート。まとまりのないインプットのノート
+  // Sources: collections (folders with _index.md) and the notes in them, plus notes of sources without a collection
   const collections: Collection[] = [];
   const sessions: Session[] = [];
   const sources: Source[] = [];
   const insights: Insight[] = [];
-  // 知見のつながりの行き先のモデルは、行き先の ID がどのモデルのものかで決める（ID の形からは読まない。ADR-0034）
+  // The model of an insight link's target is decided by which model the target ID belongs to (not by the ID's shape. ADR-0034)
   const insightLinks: InsightLink[] = [];
   const entityOf = new Map<string, InsightLink['toEntity']>([
     ...goals.map((x) => [x.id, 'Goal'] as const), ...problems.map((x) => [x.id, 'Problem'] as const),
@@ -314,15 +314,15 @@ export function readRoot(root: string): Root {
   for (const f of mdFiles(path.join(root, LAYOUT.sources)).filter((x) => path.basename(x) !== '_index.md').sort()) {
     const { fm, body } = readMd(f);
     if (!fm.id) {
-      // frontmatter のない Markdown（ただのメモ）は読まない。frontmatter があって id がないものは誤り
+      // Markdown without frontmatter (a plain memo) is not read. Frontmatter without id is an error
       if (Object.keys(fm).length) issues.push({ level: 'error', code: 'missing_id', msg: `${rel(f)}: no id (not read as a source)` });
       continue;
     }
     const sid = String(fm.id);
     unknownKeys(fm, 'source', rel(f), issues);
     files.set(sid, f);
-    // イベントのまとまりの中で、時刻のある日時を持つインプット（メモを除く）を、セッションとして扱う（ADR-0016）。
-    // セッションの ID はインプットの ID と同じ（まとまりをまたいでも重ならない）。何日目は、あとでまとまりの dates から数える
+    // In an event collection, a source with a date and time (except notes) is treated as a session (ADR-0016).
+    // A session's ID is its source's ID (unique across collections). The day number is counted later from the collection's dates
     if (fm.medium === undefined) issues.push({ level: 'warn', code: 'missing_medium', msg: `${rel(f)}: no medium (read as article)` });
     const medium = String(fm.medium ?? 'article');
     if (!vocab.medium.some((e) => e.id === medium)) issues.push({ level: 'warn', code: 'unknown_medium', msg: `${rel(f)}: medium ${medium} is not in the list of values (shown as other; to add it, use vocab.medium in chiken.yaml)` });
@@ -360,14 +360,14 @@ export function readRoot(root: string): Root {
       if (Array.isArray(fm.slides) && fm.slides.length) src.links = fm.slides as Session['slides'];
     }
     if (fm.url) src.url = String(fm.url);
-    // 本文（題の行と HTML のコメントを除く）。URL だけの本文（記事を取り込んだばかりのノート）は、本文がないものとして扱う（ADR-0021）
+    // Body text (without the title line and HTML comments). A body of only a URL (a just-ingested article) counts as no body (ADR-0021)
     const text = body.replace(/<!--[\s\S]*?-->/g, '').replace(/^#\s.*\n*/m, '').trim();
     if (text.split('\n').some((l) => l.trim() && !/^<?https?:\/\/\S+>?$/.test(l.trim()))) src.body = text;
     if (fm.action) src.action = String(fm.action);
     for (const r of (fm.refs as { id: string; kind: SourceLink['kind']; reason?: string }[] | undefined) ?? []) sourceLinks.push({ from: sid, to: String(r.id), kind: r.kind, ...(r.reason ? { reason: String(r.reason) } : {}) });
     const sg = arr(fm.groups);
     if (sg?.length) src.groups = sg;
-    // 知見がまだないインプットも入れる（取り込んだばかりの記事も、インプットに出す）
+    // Sources without insights are included too (a just-ingested article still shows as a source)
     sources.push(src);
     const list = (fm.insights as Fm[] | undefined) ?? [];
     for (const i of list) {
@@ -392,8 +392,8 @@ export function readRoot(root: string): Root {
     }
   }
 
-  // 本文の wiki リンクのうち、ほかのインプットのノートを指すものを [[src:<ID>|名前]] に解く。
-  // リンク先はデータフォルダの外から書いたパス（vault の中の chiken/sources/… など）でもよいので、データフォルダからの相対パスで後ろを合わせる
+  // Resolves wiki links in the body that point to other source notes into [[src:<ID>|name]].
+  // A link may be written as a path from outside the data folder (such as chiken/sources/… in a vault), so it is matched by its tail relative to the data folder
   const byPath = new Map(sources.filter((x) => files.has(x.id)).map((x) => [path.relative(root, files.get(x.id)!).replace(/\.md$/, '').split(path.sep).join('/'), x.id]));
   const resolve = (t: string) => {
     const p = t.split('#')[0].replace(/\.md$/, '');
@@ -404,7 +404,7 @@ export function readRoot(root: string): Root {
     if (x.body) x.body = x.body.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (all, t: string, l?: string) => { const sid = resolve(t); return sid ? `[[src:${sid}|${l ? l.slice(1) : (() => { const o = sources.find((y) => y.id === sid)!; return o.title ?? o.label; })()}]]` : all; });
   }
 
-  // セッションの何日目: まとまりの dates の何番目の日か。dates にない日は、dates とセッションの日を合わせて並べた順で数え、点検で知らせる
+  // Day number of a session: its position in the collection's dates. A day not in dates is counted in the combined order of dates and session days, and reported by the check
   for (const c of collections) {
     const ss = sessions.filter((s) => sourceOf.get(s.id) === c.id);
     if (!ss.length) continue;

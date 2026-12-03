@@ -1,6 +1,6 @@
-// 書き換えのトランザクション。CLI（node/cli.ts）と編集モード（node/serve.ts）が同じものを使う。
-// 書き換える前のファイルを <データフォルダ>/.chiken/history/<日時>/ にバックアップし、書き換えた後に点検し、エラーがあれば書き換えを戻す。
-// 書き換えるのは主に frontmatter で、本文に触るのは、新しいファイルを作るとき、名前を変えるとき（見出しと wiki リンク）、消すときだけ。
+// The edit transaction. The CLI (node/cli.ts) and edit mode (node/serve.ts) share it.
+// Backs up files to <data folder>/.chiken/history/<datetime>/ before editing, checks after editing, and rolls back on errors.
+// Edits mostly touch frontmatter; the body is touched only when creating a file, renaming (heading and wiki links) or removing.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,12 +10,12 @@ import { ChikenError } from './errors';
 
 export class Tx {
   readonly stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  private created: string[] = []; // 新しく作ったファイル（戻すときは消す）
-  private saved: { file: string; copy: string }[] = []; // 書き換える前のファイルのバックアップ（戻すときに写し戻す）
+  private created: string[] = []; // Newly created files (removed on rollback)
+  private saved: { file: string; copy: string }[] = []; // Backups of files before editing (copied back on rollback)
   touched = false;
-  // dry-run は、CLI がデータフォルダの写しで本当に流す（node/cli/main.ts）。ここでは書くか戻すかだけを扱う
+  // For dry-run the CLI really runs on a copy of the data folder (node/cli/main.ts). This only handles commit or rollback
   constructor(readonly root: string) {}
-  // 書き換えはその場でファイルに出るので、前の手順の書き換えを次の手順がそのまま読める
+  // Edits reach the files immediately, so the next step reads what the previous one wrote
   read(file: string): string {
     return fs.readFileSync(file, 'utf8');
   }
@@ -29,12 +29,12 @@ export class Tx {
     fs.copyFileSync(file, to);
     this.saved.push({ file, copy: to });
   }
-  // 中身をそのまま書く。ノートの frontmatter は md.ts が組み立てて、ここで書く
+  // Writes content as is. md.ts builds a note's frontmatter and it is written here
   writeRaw(file: string, text: string) {
     const cur = fs.existsSync(file) ? this.read(file) : null;
-    // 今のファイルの改行が CRLF なら CRLF で書く。Windows で git が改行を CRLF にして取り出したファイルの、全行の改行を変えないため
+    // Write CRLF if the current file uses CRLF, so files git checked out with CRLF on Windows do not get every line ending changed
     if (cur?.includes('\r\n')) text = text.replace(/\r?\n/g, '\r\n');
-    // 中身が変わらない書き換えは書かない（同じ命令を繰り返しても changed: false になる）
+    // Skip writes that change nothing (repeating a command gives changed: false)
     if (cur === text) return;
     this.backup(file);
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -52,8 +52,8 @@ export class Tx {
   }
 }
 
-// データフォルダの書き換えは 1 つずつ流す。同時に流すと、同じノートに知見を足すときなどに片方が消える。
-// .chiken/lock を作れたら自分の番。60 秒より古い lock は、止まったプロセスの残りとみなして消す
+// Edits of a data folder run one at a time. Running them at once can lose one, e.g. when both add insights to the same note.
+// Whoever creates .chiken/lock has the turn. A lock older than 60 seconds is taken as left by a dead process and removed
 function lock(root: string): () => void {
   const dir = path.join(root, '.chiken');
   const file = path.join(dir, 'lock');
@@ -74,8 +74,8 @@ function lock(root: string): () => void {
 
 const key = (f: CheckResult['findings'][number]) => f.msg;
 
-// 書き換えを 1 回のトランザクションとして流す。書き換えで増えたエラーがあれば戻す（force なら残す）。
-// 書き換える前からあったエラー（手で直したファイルの誤りなど）では、関係のない書き換えを止めない
+// Runs edits as one transaction. Rolls back if they add errors (keeps them with force).
+// Errors that existed before (such as mistakes in hand-edited files) do not stop unrelated edits
 export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { force?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; changed: boolean; history: string; introduced: CheckResult['findings']; warned: CheckResult['findings'] } {
   const release = lock(root);
   try {
@@ -87,10 +87,10 @@ export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { fo
     try { result = fn(tx, readRoot(root)); } catch (e) { tx.rollback(); throw e; }
     if (!tx.touched) return { result, check: null, rolledBack: false, changed: false, history: tx.historyDir, introduced: [], warned: [] };
     let c: CheckResult;
-    // 点検そのものが投げたとき（書き換えでデータフォルダが読めなくなったときなど）も戻す
+    // Also roll back when the check itself throws (e.g. the edit made the data folder unreadable)
     try { c = runCheck(root); } catch (e) { tx.rollback(); throw e; }
     const introduced = c.findings.filter((f) => f.level === 'error' && !had.has(key(f)));
-    // この書き換えで増えた警告（件数を含む警告は、件数が変わると新しい警告として数える）。戻す理由にはしないが、命令の結果で知らせる
+    // Warnings added by this edit (a warning with a count counts as new when the count changes). Not a reason to roll back, but reported in the result
     const warned = c.findings.filter((f) => f.level === 'warn' && !hadWarn.has(key(f)));
     const bad = introduced.length > 0;
     const rolledBack = bad && !opts.force;

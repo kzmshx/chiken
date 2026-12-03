@@ -1,11 +1,11 @@
-// 構造のモデル（architecture/chiken.ts）とストーリー（architecture/stories.ts）を、コードの実際の姿とドメインモデルに突き合わせ、
-// 図・表・ADR の索引・ストーリーの表を書き出す（ADR-0001、ADR-0033）。
+// Checks the structure model (architecture/chiken.ts) and the stories (architecture/stories.ts) against the actual code and the domain model,
+// and writes the diagrams, tables, the ADR index and the story tables (ADR-0001, ADR-0033).
 //
-//   pnpm arch                 検査して、docs/architecture.md・docs/adr/README.md・docs/stories.md を書き直す
-//   pnpm arch why <ファイル>   そのファイルが入る構成要素と、そこに関わる判断（ADR）を出す
+//   pnpm arch                 check, and rewrite docs/architecture.md, docs/adr/README.md and docs/stories.md
+//   pnpm arch why <file>      show the component the file belongs to and the decisions (ADRs) about it
 //
-// コードの実際の姿（どのファイルがどの構成要素に入るか、どこを import しているか、ADR がどの構成要素を指すか）を集め、
-// 下の violations の決まりで検査する。
+// Collects the actual code (which file belongs to which component, what it imports, which components the ADRs point to)
+// and checks it with the rules in violations below.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ import { components, externals } from '../architecture/chiken';
 import { ADR_STATUS, type Adr, type Component, type External } from '../architecture/model';
 import { stories, SYNONYMS, type Entity, type Ref, type Story } from '../architecture/stories';
 import { ENTITIES } from '../schema/model';
-import { ja } from '../schema/i18n/ja';
+import { en } from '../schema/i18n/en';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SCAN = ['src', 'node', 'tools', 'test', 'schema', 'architecture'];
@@ -83,92 +83,85 @@ function load() {
   return { components: components as Component[], externals: externals as External[], byId, files, ownerOf, imports, pkgImports, adrs };
 }
 
-// 構成要素と、その先祖（ADR はコンテナを指せば子にも効く）
+// A component and its ancestors (an ADR that points to a container also applies to its children)
 function lineage(byId: Map<string, Component>, id: string): string[] {
   const out: string[] = [];
   for (let c = byId.get(id); c; c = c.parent ? byId.get(c.parent) : undefined) out.push(c.id);
   return out;
 }
 
-// 構造のモデルとコードの実際の姿の、ずれの一覧。空でなければ検査は止まる
+// The mismatches between the structure model and the actual code. The check stops if there are any
 function violations(s: ReturnType<typeof load>): string[] {
   const { components, externals, byId, files, ownerOf, imports, pkgImports, adrs } = s;
   const ids = new Set(components.map((c) => c.id));
   const out: string[] = [];
-  // 構成要素: ID が重ならない。親と依存先が実在する
-  for (const [i, c] of components.entries()) if (components.findIndex((x) => x.id === c.id) !== i) out.push(`構成要素 ${c.id}: 2 回書かれている`);
-  for (const c of components) if (c.parent && !ids.has(c.parent)) out.push(`構成要素 ${c.id}: 親 ${c.parent} がない`);
-  for (const c of components) for (const d of c.dependsOn) if (!ids.has(d)) out.push(`構成要素 ${c.id}: 依存先 ${d} がない`);
-  // 構成要素: 範囲を持つのはコンポーネントか、子を持たないコンテナ
-  for (const c of components) if (c.paths.length) for (const k of components) if (k.parent === c.id) out.push(`構成要素 ${c.id}: 子（${k.id}）を持つのに範囲を持っている`);
-  // ファイル: どのファイルも、ちょうど 1 つの構成要素に入る
+  // Components: IDs are unique. Parents and dependencies exist
+  for (const [i, c] of components.entries()) if (components.findIndex((x) => x.id === c.id) !== i) out.push(`component ${c.id}: written twice`);
+  for (const c of components) if (c.parent && !ids.has(c.parent)) out.push(`component ${c.id}: parent ${c.parent} does not exist`);
+  for (const c of components) for (const d of c.dependsOn) if (!ids.has(d)) out.push(`component ${c.id}: dependency ${d} does not exist`);
+  // Components: only components and containers without children have paths
+  for (const c of components) if (c.paths.length) for (const k of components) if (k.parent === c.id) out.push(`component ${c.id}: has paths though it has a child (${k.id})`);
+  // Files: every file belongs to exactly one component
   for (const f of files) {
     const own = ownerOf.get(f) ?? [];
-    if (!own.length) out.push(`${f}: どの構成要素にも入っていない`);
-    if (own.length > 1) out.push(`${f}: ${own.length} 個の構成要素に入っている（${own.join(', ')}）`);
+    if (!own.length) out.push(`${f}: belongs to no component`);
+    if (own.length > 1) out.push(`${f}: belongs to ${own.length} components (${own.join(', ')})`);
   }
-  // import: 構成要素をまたぐ import は、依存してよい先に限る
-  for (const i of imports) if (!byId.get(i.from)?.dependsOn.includes(i.to)) out.push(`${i.file}: ${i.from} から ${i.to} を import しているが、${i.from} の依存してよい先にない`);
-  // npm のパッケージ: 構成要素の packages に書いたものは、その構成要素だけが import してよい（ADR-0040）
+  // Imports: an import across components must go to an allowed dependency
+  for (const i of imports) if (!byId.get(i.from)?.dependsOn.includes(i.to)) out.push(`${i.file}: ${i.from} imports ${i.to}, which is not an allowed dependency of ${i.from}`);
+  // npm packages: a package listed in packages of a component may be imported only by that component (ADR-0040)
   for (const i of pkgImports) {
     const owner = components.find((c) => c.packages?.includes(i.pkg));
-    if (owner && ownerOf.get(i.file)?.[0] !== owner.id) out.push(`${i.file}: ${i.pkg} を import しているが、${i.pkg} を読んでよいのは ${owner.id} だけ`);
+    if (owner && ownerOf.get(i.file)?.[0] !== owner.id) out.push(`${i.file}: imports ${i.pkg}, but only ${owner.id} may import ${i.pkg}`);
   }
-  // やりとり: 相手の外部が実在する
+  // Flows: the external at the other end exists
   const ext = new Set(externals.map((e) => e.id));
-  for (const c of components) for (const f of c.flows ?? []) if (!ext.has(f.to)) out.push(`構成要素 ${c.id}: 外部 ${f.to} がない`);
-  // ADR: frontmatter の値の形と、指す構成要素・ストーリーが実在する
+  for (const c of components) for (const f of c.flows ?? []) if (!ext.has(f.to)) out.push(`component ${c.id}: external ${f.to} does not exist`);
+  // ADRs: the frontmatter values have the right form, and the components and stories they point to exist
   const storyIds = new Set(stories.map((x) => x.id));
   for (const a of adrs) {
-    if (!(ADR_STATUS as readonly string[]).includes(a.status)) out.push(`${a.id}: status が ${ADR_STATUS.join(' / ')} のどれでもない（${a.status || 'ない'}）`);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) out.push(`${a.id}: date が YYYY-MM-DD でない（${a.date || 'ない'}）`);
-    if (a.supersededBy && !/^ADR-\d{4}$/.test(a.supersededBy)) out.push(`${a.id}: superseded-by が ADR-NNNN でない（${a.supersededBy}）`);
-    for (const c of a.components) if (!ids.has(c)) out.push(`${a.id}: 構成要素 ${c} がない`);
-    for (const x of a.stories) if (!storyIds.has(x)) out.push(`${a.id}: ストーリー ${x} がない`);
+    if (!(ADR_STATUS as readonly string[]).includes(a.status)) out.push(`${a.id}: status is not one of ${ADR_STATUS.join(' / ')} (${a.status || 'missing'})`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) out.push(`${a.id}: date is not YYYY-MM-DD (${a.date || 'missing'})`);
+    if (a.supersededBy && !/^ADR-\d{4}$/.test(a.supersededBy)) out.push(`${a.id}: superseded-by is not ADR-NNNN (${a.supersededBy})`);
+    for (const c of a.components) if (!ids.has(c)) out.push(`${a.id}: component ${c} does not exist`);
+    for (const x of a.stories) if (!storyIds.has(x)) out.push(`${a.id}: story ${x} does not exist`);
   }
   return [...out, ...storyViolations()];
 }
 
-// ---- ストーリー ----
+// ---- Stories ----
 
 const titleOf = (e: Entity) => (ENTITIES[e].meta()?.title as string | undefined) ?? e;
 const entityOf = (r: Ref) => r.split('.')[0] as Entity;
 const refsOf = (x: Story): Ref[] => [...x.sees, ...(x.groupBy ? [x.groupBy] : []), ...x.weighs, ...x.avoid];
 const EMBED = /\{([^{}]*)\}/g;
 
-// 地の文の {Problem} を、モデルの表示名に置き換える。表示名が英字（Goal）なら、前後の日本語との間に半角スペースを入れる
+// Replaces {Problem} in the text with the title of the model
 function prose(text: string): string {
-  return text.replace(EMBED, (_, name: string, at: number) => {
-    const t = titleOf(name as Entity);
-    if (!/^[\x20-\x7e]+$/.test(t)) return t;
-    const before = at > 0 && !/[\s「（『]/.test(text[at - 1]) ? ' ' : '';
-    const next = text[at + name.length + 2];
-    const after = next !== undefined && !/[\s、。）」』・]/.test(next) ? ' ' : '';
-    return `${before}${t}${after}`;
-  });
+  return text.replace(EMBED, (_, name: string) => titleOf(name as Entity));
 }
 
-// 型で確かめられないもの: ID の形と重なり、地の文に埋め込んだ語、言い換え、前に済んでいるストーリーの実在と輪
+// What types cannot check: the form and uniqueness of IDs, the names embedded in the text, synonyms, and whether the stories needed first exist and form no loop
 function storyViolations(): string[] {
   const out: string[] = [];
   const ids = new Set(stories.map((x) => x.id));
   for (const [i, x] of stories.entries()) {
-    if (!/^S\d{2}$/.test(x.id)) out.push(`ストーリー ${x.id}: ID が S と 2 桁の数でない`);
-    if (stories.findIndex((y) => y.id === x.id) !== i) out.push(`ストーリー ${x.id}: 2 回書かれている`);
+    if (!/^S\d{2}$/.test(x.id)) out.push(`story ${x.id}: the ID is not S and 2 digits`);
+    if (stories.findIndex((y) => y.id === x.id) !== i) out.push(`story ${x.id}: written twice`);
     for (const [key, text] of [['name', x.name], ['when', x.when]] as const) {
-      for (const m of text.matchAll(EMBED)) if (!(m[1] in ENTITIES)) out.push(`ストーリー ${x.id} の ${key}: {${m[1]}} はドメインモデル（schema/model.ts）にない`);
+      for (const m of text.matchAll(EMBED)) if (!(m[1] in ENTITIES)) out.push(`story ${x.id}, ${key}: {${m[1]}} is not in the domain model (schema/model.ts)`);
       const bare = text.replace(EMBED, '');
-      for (const [e, words] of Object.entries(SYNONYMS)) for (const w of words ?? []) if (bare.includes(w)) out.push(`ストーリー ${x.id} の ${key}: 「${w}」でなく {${e}} と書く`);
+      for (const [e, words] of Object.entries(SYNONYMS)) for (const w of words ?? []) if (bare.includes(w)) out.push(`story ${x.id}, ${key}: write {${e}}, not "${w}"`);
     }
-    for (const n of x.needs) if (!ids.has(n)) out.push(`ストーリー ${x.id}: 前に済んでいるストーリー ${n} がない`);
+    for (const n of x.needs) if (!ids.has(n)) out.push(`story ${x.id}: the story needed first, ${n}, does not exist`);
   }
   const byId = new Map(stories.map((x) => [x.id, x]));
   const loops = (from: string, at: string, seen: Set<string>): boolean => (byId.get(at)?.needs ?? []).some((n) => n === from || (!seen.has(n) && (seen.add(n), loops(from, n, seen))));
-  for (const x of stories) if (loops(x.id, x.id, new Set())) out.push(`ストーリー ${x.id}: 前に済んでいるストーリーをたどると、自分に戻る`);
+  for (const x of stories) if (loops(x.id, x.id, new Set())) out.push(`story ${x.id}: following the stories needed first leads back to itself`);
   return out;
 }
 
-// どのストーリーからも参照されないもの（止めはしない）
+// What no story refers to (does not stop the check)
 function unreferenced(): Entity[] {
   const used = new Set(stories.flatMap((x) => [...refsOf(x), ...[...`${x.name}${x.when}`.matchAll(EMBED)].map((m) => m[1] as Ref)]).map(entityOf));
   return (Object.keys(ENTITIES) as Entity[]).filter((e) => !used.has(e));
@@ -180,34 +173,34 @@ function check() {
   for (const a of s.adrs) {
     for (const h of a.commits) {
       try { execFileSync('git', ['cat-file', '-e', `${h}^{commit}`], { cwd: ROOT, stdio: 'ignore' }); }
-      catch { found.push(`${a.id}: コミット ${h} がない`); }
+      catch { found.push(`${a.id}: commit ${h} does not exist`); }
     }
   }
   if (found.length) {
-    console.error(`構造のモデルとコードがずれている（${found.length}）:\n${found.map((v) => `- ${v}`).join('\n')}`);
+    console.error(`The structure model and the code do not match (${found.length}):\n${found.map((v) => `- ${v}`).join('\n')}`);
     process.exit(1);
   }
   writeDocs(s);
   writeStories(s);
   const loose = unreferenced();
-  console.log(`構成要素 ${s.components.length}、ファイル ${s.files.length}、構成要素をまたぐ import ${s.imports.length}、ADR ${s.adrs.length}、ストーリー ${stories.length}。ずれはない。図と索引を書き直した`);
-  if (loose.length) console.log(`どのストーリーからも参照されないもの: ${loose.join(', ')}`);
+  console.log(`Components ${s.components.length}, files ${s.files.length}, imports across components ${s.imports.length}, ADRs ${s.adrs.length}, stories ${stories.length}. No mismatches. Rewrote the diagrams and indexes`);
+  if (loose.length) console.log(`Not referred to by any story: ${loose.join(', ')}`);
 }
 
 function why(target: string) {
   const s = load();
   const rel = path.relative(ROOT, path.resolve(process.cwd(), target));
   const own = s.ownerOf.get(rel) ?? s.components.filter((c) => c.paths.some((g) => path.matchesGlob(rel, g))).map((c) => c.id);
-  if (!own.length) { console.log(`${rel} はどの構成要素にも入っていない`); return; }
+  if (!own.length) { console.log(`${rel} belongs to no component`); return; }
   for (const id of own) {
     const line = lineage(s.byId, id);
     const c = s.byId.get(id)!;
-    console.log(`${rel} は「${line.map((x) => s.byId.get(x)!.name).reverse().join(' › ')}」に入る`);
+    console.log(`${rel} belongs to "${line.map((x) => s.byId.get(x)!.name).reverse().join(' › ')}"`);
     console.log(`  ${c.sum}`);
     const adrs = s.adrs.filter((a) => a.components.some((x) => line.includes(x)));
-    if (!adrs.length) console.log('  関わる判断はない');
-    for (const a of adrs) console.log(`  - ${a.id} ${a.title}（${a.status}${a.supersededBy ? ` → ${a.supersededBy}` : ''}、${a.date}）\n    docs/adr/${a.file}${a.commits.length ? `\n    コミット: ${a.commits.join(' ')}` : ''}`);
-    if (c.dependsOn.length) console.log(`  依存してよい先: ${c.dependsOn.map((x) => s.byId.get(x)?.name ?? x).join('、')}`);
+    if (!adrs.length) console.log('  No decisions about it');
+    for (const a of adrs) console.log(`  - ${a.id} ${a.title} (${a.status}${a.supersededBy ? ` → ${a.supersededBy}` : ''}, ${a.date})\n    docs/adr/${a.file}${a.commits.length ? `\n    commits: ${a.commits.join(' ')}` : ''}`);
+    if (c.dependsOn.length) console.log(`  Allowed dependencies: ${c.dependsOn.map((x) => s.byId.get(x)?.name ?? x).join(', ')}`);
   }
 }
 
@@ -218,36 +211,36 @@ function replaceBetween(file: string, start: string, end: string, body: string, 
 }
 
 function writeDocs(s: ReturnType<typeof load>) {
-  const nid = (id: string) => id.replace(/-/g, '_'); // Mermaid の id に - を使わない
+  const nid = (id: string) => id.replace(/-/g, '_'); // no - in Mermaid ids
   const { components, externals, byId, adrs, files, imports } = s;
   const kids = (id: string) => components.filter((c) => c.parent === id);
   const live = adrs.filter((a) => a.status === 'accepted' || a.status === 'proposed');
   const adrsOf = (id: string) => live.filter((a) => a.components.some((x) => lineage(byId, id).includes(x)));
   const adrCell = (id: string) => adrsOf(id).map((a) => `[${a.id}](adr/${encodeURI(a.file)}) ${a.title}`).join('<br>') || '—';
-  const pathCell = (c: Component) => c.paths.map((p) => `\`${p}\``).join('<br>') || '（下の「画面の中」）';
+  const pathCell = (c: Component) => c.paths.map((p) => `\`${p}\``).join('<br>') || '(see "Inside the screen" below)';
   const sys = components.find((c) => c.kind === 'system')!;
   const containers = kids(sys.id);
   const app = containers.find((c) => kids(c.id).length);
 
-  // 全体: 外部とコンテナ、やりとり
+  // Overall: externals, containers and flows
   const overall = ['```mermaid', 'flowchart LR'];
   for (const e of externals) overall.push(`  ${nid(e.id)}(["${e.name}"])`);
   overall.push(`  subgraph ${sys.id}["${sys.name}"]`, ...containers.map((c) => `    ${nid(c.id)}["${c.name}"]`), '  end');
   for (const c of containers) for (const f of c.flows ?? []) overall.push(f.dir === 'in' ? `  ${nid(f.to)} -->|${f.label}| ${nid(c.id)}` : `  ${nid(c.id)} -->|${f.label}| ${nid(f.to)}`);
   for (const e of externals) for (const l of e.links ?? []) overall.push(`  ${nid(e.id)} -->|${l.label}| ${nid(l.to)}`);
-  for (const c of containers) for (const d of c.dependsOn) overall.push(`  ${nid(c.id)} -.->|コードを使う| ${nid(byId.get(d)?.kind === 'component' ? byId.get(d)!.parent! : d)}`);
+  for (const c of containers) for (const d of c.dependsOn) overall.push(`  ${nid(c.id)} -.->|uses code| ${nid(byId.get(d)?.kind === 'component' ? byId.get(d)!.parent! : d)}`);
   overall.push('```');
   const containerTable = [
-    '| コンテナ | 役割 | 範囲 | 関わる判断 |', '| :- | :- | :- | :- |',
+    '| Container | Role | Paths | Decisions |', '| :- | :- | :- | :- |',
     ...containers.map((c) => `| ${c.name} | ${c.sum} | ${pathCell(c)} | ${adrCell(c.id)} |`),
   ];
 
-  // 画面の中: コンポーネントと、依存してよい向き
+  // Inside the screen: components and the allowed directions of dependency
   const inner: string[] = [];
   if (app) {
     const comps = kids(app.id);
     inner.push('```mermaid', 'flowchart TB', ...comps.map((c) => `  ${nid(c.id)}["${c.name}"]`));
-    // 図はほかの矢印でたどれる向きを省く（推移的な縮約）。表には依存してよい先をすべて出す
+    // The diagram leaves out arrows that other arrows already reach (transitive reduction). The table lists every allowed dependency
     const ids = new Set(comps.map((c) => c.id));
     const deps = (id: string) => (byId.get(id)?.dependsOn ?? []).filter((d) => ids.has(d));
     const reach = (from: string, to: string, skip: string): boolean => {
@@ -257,63 +250,63 @@ function writeDocs(s: ReturnType<typeof load>) {
       return false;
     };
     for (const c of comps) for (const d of deps(c.id)) if (!reach(c.id, d, d)) inner.push(`  ${nid(c.id)} --> ${nid(d)}`);
-    inner.push('```', '', '| コンポーネント | 役割 | 範囲 | 関わる判断 | 依存してよい先 |', '| :- | :- | :- | :- | :- |',
-      ...comps.map((c) => `| ${c.name} | ${c.sum} | ${pathCell(c)} | ${adrCell(c.id)} | ${c.dependsOn.map((x) => byId.get(x)?.name ?? x).join('、') || '—'} |`));
+    inner.push('```', '', '| Component | Role | Paths | Decisions | Allowed dependencies |', '| :- | :- | :- | :- | :- |',
+      ...comps.map((c) => `| ${c.name} | ${c.sum} | ${pathCell(c)} | ${adrCell(c.id)} | ${c.dependsOn.map((x) => byId.get(x)?.name ?? x).join(', ') || '—'} |`));
   }
   const bare = components.filter((c) => c.kind !== 'system' && c.paths.length && !adrsOf(c.id).length);
   replaceBetween(
     path.join(ROOT, 'docs', 'architecture.md'),
-    '<!-- arch:start（pnpm arch が書く。手で直さない） -->', '<!-- arch:end -->',
+    '<!-- arch:start (written by pnpm arch. Do not edit by hand) -->', '<!-- arch:end -->',
     [
-      '## 全体', '', 'chiken が何を読み、何を書き出し、誰に届くか。実線はデータの流れ、点線はコンテナが別のコンテナのコードを使う向き。', '',
+      '## Overall', '', 'What chiken reads, what it writes and who it reaches. Solid lines are data flows, and dotted lines show a container using the code of another container.', '',
       ...overall, '', ...containerTable, '',
-      ...(app ? ['## 画面の中', '', `「${app.name}」のコードの分け方。上から下へ、矢印をたどれる向きにだけ import してよい（逆向きは検査で止まる）。図は、ほかの矢印でたどれる向きを省いている。直接の依存してよい先は表にある。`, '', ...inner, ''] : []),
-      '## 判断のない構成要素', '', 'コードはあるが、関わる判断（ADR）がまだない構成要素。判断を書くか、書くほどの判断がないかを見る。', '',
-      ...(bare.length ? bare.map((c) => `- ${c.name}（${c.sum}）`) : ['なし']), '',
-      '## 今の数字', '',
-      `- 構成要素 ${components.length}（コンテナ ${containers.length}、コンポーネント ${app ? kids(app.id).length : 0}）、外部 ${externals.length}`,
-      `- 検査したファイル ${files.length}、構成要素をまたぐ import ${imports.length}`,
-      `- ADR ${adrs.length}（有効 ${live.length}）`,
+      ...(app ? ['## Inside the screen', '', `How the code of "${app.name}" is split. Imports may go only from top to bottom along the arrows (the check stops the other direction). The diagram leaves out arrows that other arrows already reach. The table has the direct allowed dependencies.`, '', ...inner, ''] : []),
+      '## Components without decisions', '', 'Components that have code but no decision (ADR) about them yet. See whether to write one, or whether there is no decision worth writing.', '',
+      ...(bare.length ? bare.map((c) => `- ${c.name} (${c.sum})`) : ['None']), '',
+      '## Current numbers', '',
+      `- Components ${components.length} (containers ${containers.length}, components ${app ? kids(app.id).length : 0}), externals ${externals.length}`,
+      `- Files checked ${files.length}, imports across components ${imports.length}`,
+      `- ADRs ${adrs.length} (in effect ${live.length})`,
     ].join('\n'),
     '',
   );
   replaceBetween(
     path.join(ROOT, 'docs', 'adr', 'README.md'),
-    '<!-- adr-index:start（pnpm arch が書く） -->', '<!-- adr-index:end -->',
-    ['| 番号 | 判断 | 状態 | 日付 | 関わる構成要素 |', '| :- | :- | :- | :- | :- |',
-      ...adrs.map((a) => `| [${a.id}](${encodeURI(a.file)}) | ${a.title} | ${a.status}${a.supersededBy ? `（→ ${a.supersededBy}）` : ''} | ${a.date} | ${a.components.map((x) => byId.get(x)?.name ?? x).join('、')} |`)].join('\n'),
+    '<!-- adr-index:start (written by pnpm arch) -->', '<!-- adr-index:end -->',
+    ['| Number | Decision | Status | Date | Components |', '| :- | :- | :- | :- | :- |',
+      ...adrs.map((a) => `| [${a.id}](${encodeURI(a.file)}) | ${a.title} | ${a.status}${a.supersededBy ? ` (→ ${a.supersededBy})` : ''} | ${a.date} | ${a.components.map((x) => byId.get(x)?.name ?? x).join(', ')} |`)].join('\n'),
     '# ADR\n',
   );
 }
 
-// ストーリーの表。決める順に並べ、今それを支える場面と、空き（支える場面がない）を出す
+// The story tables. In the order of deciding, with the scene that supports each now, and the gaps (no scene supports it)
 function writeStories(s: ReturnType<typeof load>) {
   const ref = (r: Ref) => {
     const [e, f] = r.split('.') as [Entity, string | undefined];
     const field = f ? (ENTITIES[e].shape as Record<string, { meta(): { title?: string } | undefined }>)[f]?.meta()?.title ?? f : undefined;
-    return `${field ? prose(`{${e}}の${field}`) : titleOf(e)}（\`${r}\`）`;
+    return `${field ? prose(`${field} of {${e}}`) : titleOf(e)} (\`${r}\`)`;
   };
   const refs = (rs: Ref[]) => rs.map(ref).join('<br>') || '—';
-  const scene = (x: Story) => (x.scene ? ja.nav[x.scene] : '**空き**');
+  const scene = (x: Story) => (x.scene ? en.nav[x.scene] : '**Gap**');
   const adrsOf = (x: Story) => s.adrs.filter((a) => a.stories.includes(x.id)).map((a) => `[${a.id}](adr/${encodeURI(a.file)})`).join('<br>') || '—';
   const gaps = stories.filter((x) => !x.scene);
   const loose = unreferenced();
   replaceBetween(
     path.join(ROOT, 'docs', 'stories.md'),
-    '<!-- stories:start（pnpm arch が書く。手で直さない） -->', '<!-- stories:end -->',
+    '<!-- stories:start (written by pnpm arch. Do not edit by hand) -->', '<!-- stories:end -->',
     [
-      '## 一覧', '',
-      '| ID | 決める作業 | どんなとき | 前に済んでいるもの | 今の場面 | 関わる判断 |', '| :- | :- | :- | :- | :- | :- |',
-      ...stories.map((x) => `| ${x.id} | ${prose(x.name)} | ${prose(x.when)} | ${x.needs.join('、') || '—'} | ${scene(x)} | ${adrsOf(x)} |`), '',
-      '## 見るものと判断の材料', '',
-      '| ID | 見るもの | まとめ方 | 判断の材料 | 見せないもの |', '| :- | :- | :- | :- | :- |',
+      '## List', '',
+      '| ID | Deciding task | When | Needed first | Scene now | Decisions |', '| :- | :- | :- | :- | :- | :- |',
+      ...stories.map((x) => `| ${x.id} | ${prose(x.name)} | ${prose(x.when)} | ${x.needs.join(', ') || '—'} | ${scene(x)} | ${adrsOf(x)} |`), '',
+      '## What it sees and weighs', '',
+      '| ID | Sees | Grouped by | Weighs | Hides |', '| :- | :- | :- | :- | :- |',
       ...stories.map((x) => `| ${x.id} | ${refs(x.sees)} | ${x.groupBy ? ref(x.groupBy) : '—'} | ${refs(x.weighs)} | ${refs(x.avoid)} |`), '',
-      '## 空き', '', '今それを支える場面がないストーリー。', '',
-      ...(gaps.length ? gaps.map((x) => `- ${x.id} ${prose(x.name)}`) : ['なし']), '',
-      '## どのストーリーからも参照されないもの', '', 'ドメインモデルにあるが、どのストーリーも見ない・材料にしないもの。ストーリーが足りないか、モデルに要らないものがあるかを見る。', '',
-      ...(loose.length ? loose.map((e) => `- ${titleOf(e)}（\`${e}\`）`) : ['なし']),
+      '## Gaps', '', 'Stories that no scene supports now.', '',
+      ...(gaps.length ? gaps.map((x) => `- ${x.id} ${prose(x.name)}`) : ['None']), '',
+      '## Not referred to by any story', '', 'In the domain model, but no story sees or weighs it. See whether a story is missing or the model has something it does not need.', '',
+      ...(loose.length ? loose.map((e) => `- ${titleOf(e)} (\`${e}\`)`) : ['None']),
     ].join('\n'),
-    '# ストーリー\n',
+    '# Stories\n',
   );
 }
 

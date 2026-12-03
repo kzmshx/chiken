@@ -1,5 +1,5 @@
-// リストとボードの上に置く細いバー。左に件数、右に「すべて畳む」「すべて開く」を出す。
-// 絞り込みはページをまたいで効くのでヘッダーに置き、ここには表示の中だけで効く操作を置く。
+// A thin bar above lists and boards. The count on the left, "Fold all" and "Unfold all" on the right.
+// Filters work across pages, so they sit in the header; this bar holds controls that work only inside the view.
 
 import type { ReactNode } from 'react';
 import { ChevronsDownUp, ChevronsUpDown } from 'lucide-react';

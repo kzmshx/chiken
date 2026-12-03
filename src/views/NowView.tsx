@@ -1,5 +1,5 @@
-// 着手の場面（ADR-0031）。今のマイルストーンで今始められるもの、まだ始められないもの、進行中、済んだのに結果の記録がないものを並べる。
-// どれに入るかは schema/tree.ts の nowOf が決める。カードには、どの課題・Goal の下かと、待っている前提を添える
+// The now scene (ADR-0031). In the current milestone: what can start now, what cannot start yet, in progress, and done without a result record.
+// Which bucket is decided by nowOf in schema/tree.ts. Cards show which problem or goal they are under, and the prerequisites they wait for
 
 import type { ReactNode } from 'react';
 import { useStore } from '../state';
@@ -42,7 +42,7 @@ function Group({ title, note, list, waiting }: { title: string; note: string; li
   );
 }
 
-// どの Goal・課題の下か。まだ始められないものは、済んでいない前提も添える（押すとカードが開くので、文字だけにする）
+// Which goal or problem it is under. Items that cannot start yet also show the prerequisites not done (pressing opens the card, so text only)
 function Where({ a, waiting }: { a: Action; waiting?: boolean }) {
   const { m } = useStore();
   const g = m.tree.goalOf(a.id);

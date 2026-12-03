@@ -1,4 +1,4 @@
-// 表示の色の切り替え。OS に合わせる・ライト・ダークの 3 つ。選んだものはブラウザに覚えさせる。
+// The display color switch. Three choices: follow the OS, light, dark. The browser remembers the choice.
 
 import { useState } from 'react';
 import { Monitor, Moon, Sun } from 'lucide-react';

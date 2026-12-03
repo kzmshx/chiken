@@ -1,6 +1,6 @@
-// データフォルダの形式の版（ADR-0019）。chiken.yaml の format。書いていなければ 0（版を持つ前の形）とみなす
+// Format version of the data folder (ADR-0019). format in chiken.yaml. Missing means 0 (the shape before versions)
 
-// この chiken が読み書きする形式の版
+// The format version this chiken reads and writes
 export const CURRENT_FORMAT = 7;
 
 export function formatOf(config: unknown): number {

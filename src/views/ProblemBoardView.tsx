@@ -1,4 +1,4 @@
-// 課題のボード。課題のカードを領域ごとにまとめ、段組みで並べる。
+// The problem board. Problem cards grouped by area, laid out in columns.
 
 import { useEffect } from 'react';
 import { useStore } from '../state';
@@ -9,7 +9,7 @@ import { L } from '../model/i18n';
 
 export function ProblemBoardView() {
   const { m, sel, visible, folded, toggleFold, setFolded } = useStore();
-  // つながる課題を強調するのは、選んだときだけにする（ポインターを重ねただけで強調すると、2 つ選んだように見える）
+  // Linked problems are highlighted only on selection (highlighting on hover looks like two are selected)
   const focus = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : null;
   useEffect(() => {
     if (focus) document.getElementById(`pc-${focus}`)?.scrollIntoView({ block: 'center' });

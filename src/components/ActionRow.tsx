@@ -1,5 +1,5 @@
-// アクションのボードのカード。ID・種類・SP・詳細の有無と、名前（3 行まで）、知見とつながりの数を出し、押すと詳細を開く。
-// note は場面ごとに添える一行（着手の場面の「前に要る」、どの課題・Goal の下か など）
+// A card of the action board. Shows the ID, kind, SP and whether it has details, the name (up to 3 lines), and the number of insights and links. Pressing it opens the details.
+// note is a line added per scene ("needed first" on the now scene, which problem or goal it is under, etc.)
 
 import type { ReactNode } from 'react';
 import { FileText, Lightbulb, Link2 } from 'lucide-react';
@@ -45,7 +45,7 @@ export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
   );
 }
 
-// 詳細（手順や構成図を書いた Markdown）があるアクションの目印
+// The mark of an action with details (Markdown with steps or diagrams)
 export function DocMark() {
   return (
     <span title={L.doc.title} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-ink px-1.5 text-[12px] leading-5 text-ink">
@@ -54,13 +54,13 @@ export function DocMark() {
   );
 }
 
-// 見積もり（SP）のバッジ。数字だけにし、何の数かはツールチップで読ませる
+// The estimate (SP) badge. Only the number; the tooltip says what it counts
 export function SpBadge({ sp }: { sp: number }) {
   return <span title={L.action.sp} className="inline-block whitespace-nowrap rounded-md bg-sunken px-1.5 text-[12px] font-semibold leading-5 tabular-nums text-ink">{L.plan.sp(sp)}</span>;
 }
 
-// アクションの 1 行（計画の場面とホーム）。状態・ID・名前（2 行まで）・SP を並べ、押すと詳細を開く
-// onOpen は、詳細の欄のない場所（ホーム）から、場面を移って開くとき
+// One row of an action (plan scene and home). Shows the status, ID, name (up to 2 lines) and SP. Pressing it opens the details
+// onOpen is for opening from a place without a detail panel (home), moving to another scene
 export function ActionLine({ a, note, onOpen }: { a: Action; note?: ReactNode; onOpen?: () => void }) {
   const { sel, select } = useStore();
   const active = sel.k === 'action' && sel.id === a.id;

@@ -1,6 +1,6 @@
-// 計画の場面のマイルストーンのページ（ADR-0031、ADR-0036）。マイルストーンを選び（既定は今のもの）、上限・Goal への割り当て・残りと、入れた SP・済んだ SP・使った時間を帯に出す。
-// その下に Goal ごとの列を置き、工数と入れた SP、入れたアクション（アプローチか課題でまとめる）、まだ入れていない候補を並べる。最後に Goal の外の列。
-// 帳簿は schema/tree.ts の ledgerOf だけから読み、点検と CLI（milestone ls）と同じ数を出す。配るエクスポートでは、外したあとのデータで計算する
+// The milestone page of the plan scene (ADR-0031, ADR-0036). Pick a milestone (the current one by default); a band shows capacity, allocation to goals, what is left, and SP planned, SP done and hours spent.
+// Below it, a column per goal with the budget and planned SP, the actions in it (grouped by approach or problem), and candidates not in yet. Last, the column outside goals.
+// The ledger is read only from ledgerOf in schema/tree.ts, giving the same numbers as the check and the CLI (milestone ls). Exports handed to others compute it on the data after exclusion
 
 import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
@@ -28,7 +28,7 @@ export function PlanView() {
   );
   const led = ledgerOf(m.d, ms.id, m.tree);
   const inLedger = new Set(led.goals.map((g) => g.id));
-  // このマイルストーンに工数もアクションもないが、まだ閉じていない Goal も並べる（候補を入れる先として）
+  // Also list goals with no budget or actions in this milestone that are not closed yet (as places to put candidates)
   const others = m.d.goals.filter((g) => !inLedger.has(g.id) && OPEN.has(g.status));
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
@@ -71,11 +71,11 @@ export function PlanView() {
   );
 }
 
-// マイルストーンの選び方。前後へ 1 つずつ送るボタンと、全部を始まりの順に並べた一覧。
-// マイルストーンは使われていると消せず、四半期ごとに増え続けるので、数によらず幅が変わらない形にする
+// How to pick a milestone. Buttons to step back and forth, and a list of all in start order.
+// Milestones in use cannot be removed and grow every quarter, so the shape keeps its width whatever the count
 function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]; value: Milestone; current?: Milestone; onChange: (id: string) => void }) {
   const i = list.findIndex((x) => x.id === value.id);
-  const name = (x: Milestone) => (x.id === current?.id ? `${x.id}（${L.plan.current}）` : x.id);
+  const name = (x: Milestone) => (x.id === current?.id ? `${x.id}${L.fmt.paren(L.plan.current)}` : x.id);
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
       <IconButton label={L.plan.prev} disabled={i <= 0} onClick={() => onChange(list[i - 1].id)}><ChevronLeft {...ICON} /></IconButton>
@@ -87,7 +87,7 @@ function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]
   );
 }
 
-// 上限・割り当て・残りと、入れた SP の帯。上限がなければ数だけを出す
+// The band of capacity, allocation, what is left, and planned SP. Without capacity, only the numbers
 function LedgerBand({ led }: { led: Ledger }) {
   const cap = led.capacity;
   const over = cap !== undefined && led.allocated > cap ? led.allocated - cap : 0;
@@ -120,7 +120,7 @@ function LedgerBand({ led }: { led: Ledger }) {
   );
 }
 
-// 上限を幅いっぱいにした横の棒。done は済んだ分を濃く塗る。上限を超えた分は棒の外に出さず、数で読ませる
+// A horizontal bar with the capacity as full width. done fills the done part darker. What exceeds capacity stays inside the bar and is read from the numbers
 export function Meter({ label, value, max, done, compact }: { label: string; value: number; max: number; done?: number; compact?: boolean }) {
   const pct = (n: number) => `${Math.min(100, (n / max) * 100)}%`;
   return (
@@ -168,7 +168,7 @@ function GoalColumn({ g, msId, sp, doneSp, budget, muted }: { g: Goal; msId: str
   );
 }
 
-// アクションを、アプローチか課題でまとめて並べる。維持の Goal の直下のものは見出しなしで先に置く
+// Actions grouped by approach or problem. Those directly under a keep goal come first without a heading
 function Grouped({ actions }: { actions: Action[] }) {
   const { m } = useStore();
   const keyOf = (a: Action) => a.approach ?? m.problemOf(a) ?? '';

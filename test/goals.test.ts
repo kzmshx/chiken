@@ -1,4 +1,4 @@
-// Goal を立てる材料（ADR-0036）: 構想の知見ごとの Goal と束ねていない課題、束ねていない課題の並び、CLI の旗、AI の手順。
+// Inputs for setting goals (ADR-0036): goals and unbundled problems per strategy insight, the order of unbundled problems, CLI flags, the instructions for AI.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { fixture, inproc } from './helpers';
 
 const map = (x: Partial<WeighInput>): WeighInput => ({ goals: [], goalLinks: [], problems: [], problemLinks: [], approaches: [], actions: [], sources: [], insights: [], insightLinks: [], ...x }) as WeighInput;
 
-test('構想の知見ごとに、結ばれた Goal と、Goal に束ねていない課題を出す。構想でないインプットの知見は出さない', () => {
+test('for each strategy insight, list the linked goals and the problems not bundled into a goal; insights of non-strategy sources are left out', () => {
   const m = map({
     goals: [{ id: 'G01' }] as WeighInput['goals'],
     goalLinks: [{ goal: 'G01', problem: 'P01', main: true }] as WeighInput['goalLinks'],
@@ -31,11 +31,11 @@ test('構想の知見ごとに、結ばれた Goal と、Goal に束ねていな
   assert.deepEqual(aims[0].unbound, []);
   assert.deepEqual(aims[1].goals, []);
   assert.deepEqual(aims[1].unbound, ['P02']);
-  // 束ねていない、向き合っている課題。構想の知見の多いもの、後ろに続く課題の多いものから
+  // Open problems not bundled into a goal, those with more strategy insights and more later problems first
   assert.deepEqual(unboundProblems(m as AimInput, weighProblems(m)), ['P02', 'P04']);
 });
 
-test('CLI: insight ls --strategy・problem ls --unbound・goal ls の目指す理由の数、agents goal', async (t) => {
+test('CLI: insight ls --strategy, problem ls --unbound, the reasons count of goal ls, agents goal', async (t) => {
   const { cli, json, run } = inproc(fixture(t));
   assert.deepEqual(await json('insight', 'ls', '--strategy'), []);
   await run('source', 'set', 'article1', 'role', 'strategy');
@@ -51,7 +51,7 @@ test('CLI: insight ls --strategy・problem ls --unbound・goal ls の目指す�
   assert.match((await cli('agents', 'goal')).out, /goal add/);
 });
 
-test('goal add --grounds: 作った Goal を同じ書き換えで知見に結ぶ。ない知見なら Goal も作らない（ADR-0037）', async (t) => {
+test('goal add --grounds links the new goal to an insight in the same write, and creates no goal for a missing insight (ADR-0037)', async (t) => {
   const { cli, json } = inproc(fixture(t));
   const before = (await json('goal', 'ls') as unknown[]).length;
   const r = await cli('goal', 'add', '--name', 'Ship on the day we choose', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1');
@@ -63,7 +63,7 @@ test('goal add --grounds: 作った Goal を同じ書き換えで知見に結ぶ
   assert.match((await cli('check')).out, /^0 errors/m);
 });
 
-test('書き出し: 課題をまだ束ねていない Goal も出す。下の課題がすべて外れた Goal は配るエクスポートで外す', async (t) => {
+test('build: a goal that bundles no problem yet is in both the personal and the shared export', async (t) => {
   const d = fixture(t);
   const { root, cli } = inproc(d);
   const made = await cli('goal', 'add', '--name', 'Just set', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1');
@@ -75,7 +75,7 @@ test('書き出し: 課題をまだ束ねていない Goal も出す。下の課
   assert.ok(goals('conf-team').includes(id));
 });
 
-test('problem add --goal: 作った課題を同じ書き換えで Goal に束ねる。理由がないか、ない Goal なら作らない（ADR-0037）', async (t) => {
+test('problem add --goal bundles the new problem into a goal in the same write, and creates nothing without a reason or for a missing goal (ADR-0037)', async (t) => {
   const { cli, json } = inproc(fixture(t));
   const area = (await json('area', 'ls') as { areas: { id: string }[] }).areas[0].id;
   const before = (await json('problem', 'ls') as unknown[]).length;

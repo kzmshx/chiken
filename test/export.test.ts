@@ -1,4 +1,4 @@
-// エクスポート（chiken build・release）: グループと規則での除外、資料だけのインプットの知見（firsthand）、本文（body）、配る zip。
+// Exports (chiken build, release): excluding by groups and rules, insights of sources taken from the slides only (firsthand), the note body (body), the zip to hand out.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import { fixture, inproc } from './helpers';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-test('エクスポートができ、規則とグループを当てたエクスポートは、資料だけのインプットの知見と private のものを外す', async (t) => {
+test('exports are built, and an export with rules and groups leaves out insights of slides-only sources and private items', async (t) => {
   const { root, cli } = inproc(fixture(t));
   assert.ok((await cli('build')).ok);
   const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
@@ -26,7 +26,7 @@ test('エクスポートができ、規則とグループを当てたエクス�
   }
 });
 
-test('止める語は、画面のコードの中の語（訳の表など）では止めず、データに入った語でだけ止める', async (t) => {
+test('forbidden words stop the export only when they are in the data, not in the code of the screen (such as the catalogs)', async (t) => {
   const { root, cli } = inproc(fixture(t));
   const y = path.join(root, 'chiken.yaml');
   // A word only in the Japanese catalog of the screen. The data and the report of this English data folder do not have it
@@ -34,23 +34,23 @@ test('止める語は、画面のコードの中の語（訳の表など）で�
   fs.writeFileSync(y, fs.readFileSync(y, 'utf8').replace('forbid: [private/, file://]', `forbid: [private/, file://, ${word}]`));
   assert.ok((await cli('build', 'conf-team')).ok);
   assert.ok(fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8').includes(word));
-  // データに入った語では、今までどおり止める
+  // A word in the data still stops the export
   fs.writeFileSync(y, fs.readFileSync(y, 'utf8').replace(`${word}]`, 'Example Conf]'));
   assert.equal((await cli('build', 'conf-team')).ok, false);
 });
 
-test('インプットの本文を地図に入れ、ほかのインプットへのリンクを ID に解く。URL だけの本文は入れない。書き出しの body と規則で本文を絞る', async (t) => {
+test('source notes go into the map with links to other sources resolved to IDs; a note of only a URL is left out; body and rules of the export narrow the notes', async (t) => {
   const { root, cli } = inproc(fixture(t));
   assert.ok((await cli('build')).ok);
   const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
   const team = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');
   const nobody = fs.readFileSync(path.join(root, 'exports', 'conf-nobody.html'), 'utf8');
-  // vault の中から書いたパスも、データフォルダからの相対パスも解く。名前のないリンクには、リンク先の題を添える
+  // Both paths written from the vault and paths relative to the data folder are resolved. A link without a label gets the title of its target
   assert.match(self, /\[\[src:conf\/talk1\|the Talk One talk\]\]/);
   assert.match(self, /\[\[src:conf\/talk2\|[^\]]+\]\]/);
   assert.match(self, /\[\[daily\/2026-01-10\]\]/);
   assert.doesNotMatch(self, /https:\/\/example\.com\/schema-change/);
-  // 規則を当てた書き出しは、言い換え、外す語の行を外し、ほかの wiki リンクを名前だけにする。インプットへのリンクは残す
+  // An export with rules applies replacements, drops lines with dropped words and reduces other wiki links to their labels. Links to sources stay
   assert.match(team, /Collected the splitting cases that interested an attendee/);
   assert.doesNotMatch(team, /close to my own company/);
   assert.doesNotMatch(team, /daily\/2026-01-10/);
@@ -59,22 +59,22 @@ test('インプットの本文を地図に入れ、ほかのインプットへ�
   assert.match(team, /\[\[src:conf\/talk1\|the Talk One talk\]\]/);
   assert.match(nobody, /Splitting cases at other companies/);
   assert.doesNotMatch(nobody, /Company A/);
-  // グループで絞るのに body を書いていない書き出しは知らせる
+  // An export that narrows by groups without setting body is reported
   const yml = path.join(root, 'chiken.yaml');
   assert.doesNotMatch((await cli('--json', 'check')).out, /export_body/);
   fs.writeFileSync(yml, fs.readFileSync(yml, 'utf8').replace('    body: false\n', ''));
   assert.match((await cli('--json', 'check')).out, /export_body/);
 });
 
-test('release は配る zip を作り、中身を <名前>-site/ の下に置く。build --json の標準出力は JSON だけ', async (t) => {
+test('release makes the zip to hand out with its contents under <name>-site/, and build --json writes only JSON to stdout', async (t) => {
   const { root, cli, exec } = inproc(fixture(t));
-  // 書き出す前の release は、終了コード not_found で止まる
+  // release before a build stops with the not_found exit code
   fs.rmSync(path.join(root, '.chiken', 'release'), { recursive: true, force: true });
   assert.equal((await exec('release')).status, 2);
   const b = await exec('--json', 'build');
   assert.equal(b.status, 0, b.err);
   assert.ok(JSON.parse(b.out).data.exports.length > 0);
-  // zip の中身はデータフォルダの .chiken/ の下で組み立てる
+  // The contents of the zip are assembled under .chiken/ of the data folder
   assert.ok(fs.existsSync(path.join(root, '.chiken', 'release', 'conf-team', 'index.html')));
   const r = await cli('release');
   assert.ok(r.ok, r.out);
@@ -84,7 +84,7 @@ test('release は配る zip を作り、中身を <名前>-site/ の下に置く
   assert.ok(names.every((f) => f.startsWith('example-conf-site/') && !f.includes('\\') && !f.endsWith('release.json')));
 });
 
-test('lang: en のエクスポートは、画面のデータとレポートを英語で書く。ほかのエクスポートは日本語のまま', async (t) => {
+test('an export with lang: ja in an English data folder writes the screen data and the report in Japanese; the other exports stay English', async (t) => {
   const { root, cli } = inproc(fixture(t));
   const yml = path.join(root, 'chiken.yaml');
   // The fixture is English (lang: en), so this export switches to Japanese and the others stay English. The Japanese words come from the catalog
@@ -96,7 +96,7 @@ test('lang: en のエクスポートは、画面のデータとレポートを�
   const p = payloadOf(jaHtml);
   assert.match(jaHtml, /<html lang="ja">/);
   assert.equal(p.lang, 'ja');
-  // 決まった言葉（側の名前・核の値の表示名・まとまりの種別）は日本語、使う人が書いたもの（まとまりの名前・領域の名前）はそのまま
+  // Fixed words (side names, display names of core values, collection kinds) are Japanese; what users wrote (collection names, area names) stays as is
   assert.equal(p.front.map, ja.side.problemsOf('Acme'));
   assert.equal(p.collections[0].kindLabel, ja.eventType.conference);
   assert.equal(p.collections[0].name, 'Example Conf');
@@ -106,14 +106,14 @@ test('lang: en のエクスポートは、画面のデータとレポートを�
   assert.match(report, new RegExp(`^## ${esc(ja.report.howToRead)}$`, 'm'));
   assert.match(report, new RegExp(`^- ${esc(ja.report.who)}: `, 'm'));
   assert.doesNotMatch(report, /How to read this report|Company and speaker/);
-  // lang を書いていないエクスポートは、データフォルダの既定（英語）
+  // An export without lang uses the default of the data folder (English)
   const enHtml = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
   assert.match(enHtml, /<html lang="en">/);
   assert.equal(payloadOf(enHtml).lang, 'en');
   assert.equal(payloadOf(enHtml).front.map, 'Problems in Acme');
   assert.equal(payloadOf(enHtml).front.library, 'Library');
   assert.match(fs.readFileSync(path.join(root, '.chiken', 'release', 'conf-team', 'report.md'), 'utf8'), /^## How to read this report$/m);
-  // 知らない言葉は点検で止める
+  // An unknown language fails the check
   fs.writeFileSync(yml, fs.readFileSync(yml, 'utf8').replace('    lang: ja\n', '    lang: fr\n'));
   assert.match((await cli('check')).out, /lang has a wrong value: fr/);
 });

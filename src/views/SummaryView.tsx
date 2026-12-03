@@ -1,5 +1,5 @@
-// ホームの要約（ADR-0031）。課題から始めるエクスポートのホームで、計画・着手・地図・ライブラリの要約を 1 枚に並べ、押すとその場面へ移る。
-// 中身のない場面（マイルストーンがない計画、アクションがない着手、インプットがないライブラリ）は、上部のバーと同じく出さない
+// The home summary (ADR-0031). The home of an export starting from problems: summaries of plan, now, map and library on one page; pressing moves to that scene.
+// Scenes without content (plan without milestones, now without actions, library without sources) are hidden, like on the top bar
 
 import type { ReactNode } from 'react';
 import { ArrowRight, ArrowRightFromLine, CalendarRange, Compass, Library, Map as MapIcon, Play } from 'lucide-react';
@@ -40,7 +40,7 @@ export function SummaryView() {
   );
 }
 
-// 場面の要約のカード。見出しを押すとその場面へ移る
+// A summary card of a scene. Pressing the heading moves to that scene
 function Card({ icon, title, to, sub, children }: { icon: ReactNode; title: string; to: Mode; sub?: ReactNode; children: ReactNode }) {
   const { setMode } = useStore();
   return (
@@ -58,7 +58,7 @@ function Card({ icon, title, to, sub, children }: { icon: ReactNode; title: stri
 
 function Stats({ cells }: { cells: [string, ReactNode][] }) {
   return (
-    // 数は 1 行にそろえる（折り返して 1 つだけ次の行に落ちないように）
+    // Counts stay on one line (so a single one does not wrap to the next line)
     <div className="grid gap-x-4 gap-y-2" style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}>
       {cells.map(([label, v]) => (
         <div key={label}>
@@ -70,7 +70,7 @@ function Stats({ cells }: { cells: [string, ReactNode][] }) {
   );
 }
 
-// 計画の要約。Goal を立てる材料（構想のうち Goal のないもの、Goal の候補）と、マイルストーンがあればその帳簿（ADR-0036）
+// The plan summary. Inputs for setting goals (strategies without a goal, goal proposals) and, if there are milestones, the ledger (ADR-0036)
 function PlanCard() {
   const { m, setMode } = useStore();
   const aims = strategyAims(m.d);
@@ -150,7 +150,7 @@ function NowCard() {
 function MapCard() {
   const { m, setMode, select, setPSort } = useStore();
   const self = m.order.filter((r) => r.p.origin === 'self').length;
-  // 優先を決める材料（ADR-0035）のうち、後ろに続く課題の多いもの。向き合っている課題だけ
+  // Among the priority inputs (ADR-0035), problems with the most later problems. Only open problems
   const top = m.order.filter((r) => r.p.status === 'open' && m.weight(r.p.id).downstream.length > 0)
     .sort((a, b) => m.weight(b.p.id).downstream.length - m.weight(a.p.id).downstream.length || a.p.id.localeCompare(b.p.id)).slice(0, 3);
   return (

@@ -1,5 +1,5 @@
-// 知見のページ（ライブラリの場面）。すべての知見を、言葉・書き手・媒体・課題に結ばれているかで絞って一覧する。
-// 何にも結ばれていない知見を拾う入口になる。編集モードでは、ここで知見を課題に結ぶ。
+// The insight page (library scene). Lists all insights, filtered by words, author, medium and whether linked to a problem.
+// It is the way in to insights linked to nothing. In edit mode, insights are linked to problems here.
 
 import { useMemo, useState } from 'react';
 import { useStore } from '../state';

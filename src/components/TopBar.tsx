@@ -1,6 +1,6 @@
-// 上部のバー（ADR-0031）。左にロゴ、ホームと 4 つの場面（計画・着手・地図・ライブラリ）を 1 行に並べ、右に色の切り替えを置く。
-// 中身のない場面は出さない（マイルストーンがなければ計画、アクションがなければ着手、インプットがなければライブラリ）。
-// 地図の場面では、その下のツールバー（ProblemToolbar）にページ（課題・アクション）、表示（リスト・ボード・マップ）と絞り込みを出す。
+// The top bar (ADR-0031). The logo on the left, home and the 4 scenes (plan, now, map, library) in one row, and the color switch on the right.
+// Scenes without content are hidden (plan without milestones, now without actions, library without sources).
+// On the map scene, the toolbar below it (ProblemToolbar) shows the page (problems, actions), the view (list, board, map) and the filters.
 
 import type React from 'react';
 import { useEffect, useRef } from 'react';
@@ -17,7 +17,7 @@ import { PopoverButton } from './controls';
 
 type Opt<T> = { v: T; label: string; title: string; icon: React.ReactNode };
 
-// 課題とアクションで同じ 3 つの表示を持つ。言葉は描くときのカタログから引く
+// Problems and actions have the same 3 views. Words come from the catalog at draw time
 const views = (page: 'problems' | 'actions'): Opt<View>[] => {
   const v = L.view;
   return page === 'problems' ? [
@@ -37,13 +37,13 @@ export function TopBar() {
   const scene = sceneOf(mode);
   const scenes: Opt<Scene>[] = [
     { v: 'home', label: L.nav.home, title: L.nav.homeTitle, icon: <House {...ICON} /> },
-    // 計画は Goal を立てるところから始まるので、マイルストーンがなくても出す（ADR-0036）
+    // The plan starts with setting goals, so it is shown even without milestones (ADR-0036)
     { v: 'plan' as const, label: L.nav.plan, title: L.nav.planSceneTitle, icon: <CalendarRange {...ICON} /> },
     ...(m.d.actions.length ? [{ v: 'now' as const, label: L.nav.now, title: L.nav.nowTitle, icon: <Play {...ICON} /> }] : []),
     { v: 'map', label: L.nav.map, title: L.nav.mapTitle(p.front.map), icon: <MapIcon {...ICON} /> },
     ...(m.sources.length ? [{ v: 'library' as const, label: L.nav.library, title: L.nav.libraryTitle(p.front.library), icon: <Library {...ICON} /> }] : []),
   ];
-  // 場面を移って戻ったときは、その場面で最後に開いていたページと表示に戻す
+  // Coming back to a scene returns to the page and view last open there
   const last = useRef<Record<Scene, Mode>>({ home: 'home', plan: m.d.milestones.length ? 'plan' : 'goals', now: 'now', map: 'pboard', library: 'sources' });
   useEffect(() => { last.current[scene] = mode; }, [scene, mode]);
   return (
@@ -75,7 +75,7 @@ export function TopBar() {
   );
 }
 
-// 地図の場面のツールバー。ページ（課題・アクション）と表示の切り替え、絞り込み、インプットでの絞り込みのチップ
+// The toolbar of the map scene. The page (problems, actions) and view switches, the filters, and the chip for filtering by source
 export function ProblemToolbar() {
   const { p, m, mode, setMode, srcFilter, setSrcFilter } = useStore();
   const page = pageOf(mode) as 'problems' | 'actions';
@@ -96,7 +96,7 @@ export function ProblemToolbar() {
   );
 }
 
-// 絞り込みの欄。課題の出どころはどのページでも、アクションの種類と詳細の有無はアクションのページだけで出す
+// The filter fields. Problem origin on every page; action kind and whether it has details only on the action page
 function FilterMenu() {
   const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, resetFilters } = useStore();
   const actions = pageOf(mode) === 'actions';

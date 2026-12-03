@@ -1,5 +1,5 @@
-// 画面の雛形を Vite で組み立てる。ソースの clone と、npm に出す前（tools/package.ts）だけで使う。
-// npm のパッケージから動かすときは読み込まない（Vite は devDependencies にある）
+// Builds the screen templates with Vite. Used only in a source clone and before publishing to npm (tools/package.ts).
+// Not loaded when running from the npm package (Vite is in devDependencies)
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +10,7 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 import { REPO } from '../lib/paths';
 import type { Variant } from './app';
 
-// アイコン（src/favicon.svg）を data URI にして head に入れる。1 枚の HTML で配るので、別のファイルにしない
+// Puts the icon (src/favicon.svg) into head as a data URI. The HTML ships as one file, so it is not a separate file
 function faviconPlugin(): Plugin {
   return {
     name: 'chiken-favicon',

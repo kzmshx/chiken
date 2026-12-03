@@ -1,6 +1,6 @@
-// 操作の部品の土台（ADR-0040）。React Aria Components を読むのはこのファイルだけにし、画面のほかの場所はここの包みを使う。
-// 包みの形（何を渡すと何が出るか）は chiken のもので、下のライブラリは差し替えられる値として扱う。
-// 開いた選択肢・ポップオーバー・窓は body の直下に描かれるので、色は :root の変数（bg-surface など）から取る。
+// The base of the control parts (ADR-0040). Only this file reads React Aria Components; the rest of the screen uses the wrappers here.
+// The shape of the wrappers (what goes in, what comes out) belongs to chiken; the library underneath is treated as replaceable.
+// Open options, popovers and dialogs are drawn right under body, so colors come from the :root variables (bg-surface, etc.).
 
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
@@ -23,7 +23,7 @@ import { L } from '../model/i18n';
 
 const join = (...xs: (string | false | undefined)[]) => xs.filter(Boolean).join(' ');
 
-// 画面の言語を部品に渡す。部品の中の言葉（読み上げの知らせ、選択の空のとき）と書式がこの言語になる。画面の言葉の正本は schema/i18n のカタログ
+// Passes the screen language to the parts. Words inside the parts (screen reader announcements, empty selection) and formats follow it. The source of the screen words is the catalog in schema/i18n
 export function Locale({ children }: { children: ReactNode }) {
   return <I18nProvider locale={L.lang === 'en' ? 'en-US' : 'ja-JP'}>{children}</I18nProvider>;
 }
@@ -32,7 +32,7 @@ const POPOVER = 'z-40 rounded-xl border border-hair bg-surface shadow-[0_8px_24p
 const LIST = 'max-h-72 min-w-(--trigger-width) overflow-auto p-1 outline-none';
 const ITEM = 'flex cursor-default items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-[13px] text-ink outline-none data-[focused]:bg-sunken data-[disabled]:text-ink2 data-[disabled]:opacity-60';
 
-// 値の '' は「選んでいない・すべて」。ライブラリの ID に空の文字を渡さないよう、中で置き換える
+// The value '' means "none selected / all". Replaced inside so the library never gets an empty ID
 const EMPTY = '\u0000';
 const toKey = (v: string) => (v === '' ? EMPTY : v);
 const fromKey = (k: string) => (k === EMPTY ? '' : k);
@@ -45,7 +45,7 @@ function Items({ options }: { options: [string, string, boolean?][] }) {
   ));
 }
 
-// 値を選ぶ。children を渡すと、それ（バッジなど）がそのまま開く入口になる。渡さなければ、選んだ値と開く印を出す
+// Picks a value. With children, they (a badge, etc.) become the entry that opens it. Without, it shows the selected value and an open mark
 export function Choice<T extends string>({ label, value, options, onChange, placeholder, disabled, className, children }: {
   label: string;
   value: T | '';
@@ -73,7 +73,7 @@ export function Choice<T extends string>({ label, value, options, onChange, plac
   );
 }
 
-// 打って絞り込み、選ぶ。value を渡すと選んだものを持ち続け（つなぐ先を選んでから種類と理由を書くとき）、渡さなければ選ぶたびに空に戻す（その場で足すとき）
+// Type to filter, then pick. With value, it keeps the selection (when picking the target before writing kind and reason); without, it clears after each pick (when adding in place)
 export function SearchPick({ label, placeholder, options, value, onPick, disabled, className }: {
   label: string;
   placeholder?: string;
@@ -84,7 +84,7 @@ export function SearchPick({ label, placeholder, options, value, onPick, disable
   className?: string;
 }) {
   const keep = value !== undefined;
-  // その場で足す欄は、選んだら作り直して空に戻す（欄の文字を外から書き換えると、フォーカスがある間に一覧が開き直すため）
+  // A field that adds in place is recreated empty after each pick (rewriting its text from outside reopens the list while it has focus)
   const [round, setRound] = useState(0);
   return (
     <ComboBox
@@ -96,7 +96,7 @@ export function SearchPick({ label, placeholder, options, value, onPick, disable
         onPick(String(k));
         if (!keep) setRound((r) => r + 1);
       }}
-      // 選ぶたびに空に戻す欄は、打ったときだけ開く（選んだあとに開き直して、画面のほかの場所を覆わない）
+      // A field that clears after each pick opens only on typing (so it does not reopen after a pick and cover other parts of the screen)
       menuTrigger={keep ? 'focus' : 'input'}
       isDisabled={disabled}
       allowsEmptyCollection
@@ -113,7 +113,7 @@ export function SearchPick({ label, placeholder, options, value, onPick, disable
   );
 }
 
-// ボタンで開くポップオーバー。外を押すか Esc で閉じ、フォーカスはボタンに戻る。ボタンには開いている間 aria-expanded が付くので、見た目は aria-expanded: で変える
+// A popover opened by a button. Pressing outside or Esc closes it, and focus returns to the button. The button has aria-expanded while open, so style it with aria-expanded:
 export function PopoverButton({ label, title, button, className, children }: { label: string; title?: string; button: ReactNode; className?: string; children: ReactNode }) {
   return (
     <DialogTrigger>
@@ -127,7 +127,7 @@ export function PopoverButton({ label, title, button, className, children }: { l
   );
 }
 
-// 画面を覆う窓。Esc で閉じ、開いている間はフォーカスを中に閉じ込め、閉じたら開く前の場所に戻す。外を押して閉じるかは children が決める
+// A dialog over the screen. Esc closes it; while open, focus is trapped inside and returns to where it was on close. children decide whether pressing outside closes it
 export function Overlay({ label, onClose, children, className }: { label: string; onClose: () => void; children: ReactNode; className?: string }) {
   return (
     <ModalOverlay isOpen onOpenChange={(open) => { if (!open) onClose(); }} className={join('fixed inset-0 z-50', className)}>

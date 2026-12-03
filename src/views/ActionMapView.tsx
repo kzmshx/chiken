@@ -1,7 +1,7 @@
-// アクションのマップ。「領域ごと」では領域の枠の中に課題の枠を置き、その中にアクションを並べる。
-// 「まとめない」では枠を外し、つながるアクションを左から右へ、つながらないものを行に詰めて並べる。
-// 座標はビルドのときに決めてある（map.flow）。絞り込みで外れたアクションは薄くするだけで、位置は動かさない。
-// アクションを押すかポインターを重ねると、前に要るものと後に続くものを、間接のものまで含めて強調する。
+// The action map. "By area" puts problem frames inside area frames, with actions inside them.
+// "Ungrouped" removes the frames, laying linked actions left to right and packing unlinked ones into rows.
+// Coordinates are decided at build time (map.flow). Actions filtered out are only dimmed, not moved.
+// Pressing or hovering an action highlights what it needs first and what follows it, including indirect ones.
 
 import { useCallback, type CSSProperties } from 'react';
 import { FileText } from 'lucide-react';

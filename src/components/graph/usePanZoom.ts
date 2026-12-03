@@ -1,6 +1,6 @@
-// 図の中だけを動かす枠の操作。ドラッグで動かし、2 本指のスクロール・ホイール・ピンチで拡大縮小する。Shift とスクロールでも動かせる。
-// 枠やカードをダブルクリックすると、そこに寄る。
-// マップの図（課題とアクション）で同じものを使う。
+// Pan and zoom inside the frame only. Drag to pan; two-finger scroll, wheel and pinch zoom. Shift with scroll also pans.
+// Double-clicking a frame or card zooms to it.
+// Shared by the map diagrams (problems and actions).
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type React from 'react';
@@ -11,11 +11,11 @@ const MAX = 2;
 
 export function usePanZoom(width: number) {
   const box = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null); // 動かす中身。操作の途中は React を通さず、この要素の transform だけを書き換える
+  const stage = useRef<HTMLDivElement>(null); // The content that moves. During a gesture, only its transform is rewritten, bypassing React
   const [view, setViewState] = useState<View>({ x: 0, y: 0, k: 1 });
   const cur = useRef<View>(view);
   const timer = useRef<number | undefined>(undefined);
-  // 操作の途中は描き直さない（カードが多い図で、1 動きごとに全体を描き直すともたつくため）。止まってから状態に移す
+  // No redraw during a gesture (redrawing everything on each move lags on diagrams with many cards). Moved into state once it stops
   const setView = useCallback((next: View | ((v: View) => View), now = false) => {
     const v = typeof next === 'function' ? next(cur.current) : next;
     cur.current = v;
@@ -33,7 +33,7 @@ export function usePanZoom(width: number) {
   }, [width, setView]);
   useLayoutEffect(() => { fit(); }, [fit]);
 
-  // 拡大縮小は、指している点を動かさないように行う
+  // Zoom keeps the point under the pointer in place
   const zoomAt = (k2: number, cx0: number, cy0: number) => {
     setView((v) => {
       const k = Math.min(MAX, Math.max(MIN, k2));
@@ -46,7 +46,7 @@ export function usePanZoom(width: number) {
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       const r = el.getBoundingClientRect();
-      // 2 本指のスクロールとホイールは拡大縮小（地図と同じ）。ピンチは ctrlKey が付いて細かい値で来る。Shift を押しながらなら動かす
+      // Two-finger scroll and wheel zoom (like a map). Pinch comes with ctrlKey and fine values. With Shift held, pan
       if (!e.shiftKey) {
         setView((v) => {
           const rate = e.ctrlKey || e.metaKey ? 0.01 : e.deltaMode === 1 ? 0.05 : 0.002;
@@ -63,7 +63,7 @@ export function usePanZoom(width: number) {
     return () => el.removeEventListener('wheel', wheel);
   }, []);
 
-  // ドラッグで動かす。4px 以上動いたらドラッグとみなし、カードの押下を取り消す
+  // Drag to pan. Moving 4px or more counts as a drag and cancels the press on a card
   const drag = useRef<{ x: number; y: number; vx: number; vy: number; moved: boolean } | null>(null);
   const handlers = {
     onPointerDown: (e: React.PointerEvent) => {
@@ -82,7 +82,7 @@ export function usePanZoom(width: number) {
     onPointerUp: () => { setTimeout(() => { drag.current = null; }, 0); },
     onPointerCancel: () => { setTimeout(() => { drag.current = null; }, 0); },
     onClickCapture: (e: React.MouseEvent) => { if (drag.current?.moved) { e.stopPropagation(); e.preventDefault(); } },
-    // ダブルクリックで、その枠（領域・課題）やカードに寄る。寄せる範囲は data-zoom="x,y,w,h"（図の座標）で受け取る
+    // Double-click zooms to that frame (area, problem) or card. The range comes as data-zoom="x,y,w,h" (diagram coordinates)
     onDoubleClick: (e: React.MouseEvent) => {
       const t = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-zoom]') : null;
       if (!t?.dataset.zoom) return;
@@ -91,7 +91,7 @@ export function usePanZoom(width: number) {
     },
   };
 
-  // 選んだものが見えなければ、真ん中に寄せる
+  // If the selected item is not visible, center it
   const reveal = (p: { x: number; y: number } | null | undefined, w: number, h: number) => {
     const el = box.current;
     if (!p || !el) return;
@@ -102,7 +102,7 @@ export function usePanZoom(width: number) {
       return inside ? v : { ...v, x: el.clientWidth / 2 - (p.x + w / 2) * v.k, y: el.clientHeight / 2 - (p.y + h / 2) * v.k };
     });
   };
-  // 図の何もないところを押すか Esc で、選択を外す（ドラッグのあとの押下は onClickCapture で取り消される）
+  // Pressing empty space in the diagram or Esc clears the selection (a press after a drag is cancelled in onClickCapture)
   const clearOn = (clear: () => void) => ({
     onClick: (e: React.MouseEvent) => { if (e.target instanceof Element && !e.target.closest('button, a')) clear(); },
   });
@@ -114,7 +114,7 @@ export function usePanZoom(width: number) {
       return () => window.removeEventListener('keydown', k);
     }, [active, clear]);
   };
-  // 範囲が画面に収まるように寄せる。カード 1 枚でも寄りすぎないよう、倍率は 1.2 までにする
+  // Zoom so the range fits on screen. Zoom is capped at 1.2 so a single card is not zoomed in too far
   const focusRect = (r: { x: number; y: number; w: number; h: number }) => {
     const el = box.current;
     if (!el) return;

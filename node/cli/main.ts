@@ -1,5 +1,5 @@
-// chiken の CLI の本体。引数を命令の表（commands/index.ts）で命令に読み替え、書き換えはトランザクションに流し、結果を出す。
-// --json はすべての命令で同じ封筒 {version, ok, data, error, check} を返す。封筒の version が変わらない限り形を壊さない（ADR-0017）。
+// Body of the chiken CLI. Maps the arguments to a command with the command table (commands/index.ts), runs edits in a transaction, and prints the result.
+// --json returns the same envelope {version, ok, data, error, check} for every command. Its shape does not break unless the envelope version changes (ADR-0017).
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,10 +14,10 @@ import { Args, GLOBAL, parseWords, usage, type Flags } from './args';
 import { isWrite, type Change, type Cmd, type Ctx, type Executed, type Planned } from './command';
 import { CMDS, NOUNS, helpFor, resolve } from './commands';
 
-// JSON の封筒の版。形を壊すときだけ上げる（2: show のアクションのつながりを、課題と同じ before・after にした。ADR-0027。3: アクションの problem を必須でなくした。ADR-0029）
+// Version of the JSON envelope. Bumped only when the shape breaks (2: show gives action links as before/after like problems. ADR-0027. 3: an action's problem is no longer required. ADR-0029)
 const VERSION = 3;
 
-// ---- データフォルダ ----
+// ---- Data folder ----
 
 function findRoot(given?: string): string {
   const g = given ?? process.env.CHIKEN_ROOT;
@@ -37,9 +37,9 @@ function findRoot(given?: string): string {
   }
 }
 
-// ---- 書き換えを流す ----
+// ---- Running edits ----
 
-// 命令の引数とオプションを確かめる
+// Validates a command's arguments and options
 function validate(key: string, c: Cmd, a: Args) {
   if (a.args.length > (c.max ?? 0)) usage(`too many arguments for ${key}: ${a.args.slice(c.max ?? 0).join(' ')} (see chiken ${key} --help)`);
   const known = new Set([...GLOBAL, ...(c.flags ?? [])]);
@@ -47,7 +47,7 @@ function validate(key: string, c: Cmd, a: Args) {
   if (unknown.length) usage(`unknown option: ${unknown.map((k) => `--${k}`).join(' ')} (see chiken ${key} --help)`);
 }
 
-// 引数の並びを書き換えの計画にする（apply の 1 件、編集モードの 1 件）
+// Turns an argument list into an edit plan (one apply entry, one edit mode command)
 function plan(words: string[]): Planned {
   const { pos, flags } = parseWords(words);
   const r = resolve(pos);
@@ -58,7 +58,7 @@ function plan(words: string[]): Planned {
   return { key: r.key, op: c.write(a) };
 }
 
-// データフォルダの Markdown と設定だけを写す（写真は写さない）。dry-run は写しで本当に流し、もとと比べて変わるものを見せる
+// Copies only the Markdown and settings of the data folder (not photos). dry-run really runs on the copy and shows what differs from the original
 const DATA_FILE = /\.(md|ya?ml)$/;
 const dataFiles = (dir: string) => fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => DATA_FILE.test(f) && !f.split(path.sep).includes('.chiken'));
 function copyData(from: string): string {
@@ -72,7 +72,7 @@ function diffData(real: string, work: string): Change[] {
   return files.map((f) => ({ file: path.join(real, f), before: read(real, f), after: read(work, f) })).filter((p) => p.before !== p.after);
 }
 
-// 計画を 1 回のトランザクションで流す。後の命令は、前の命令が書いたものを読める。点検でエラーが増えたら戻す（force なら残す）
+// Runs the plans in one transaction. Later commands can read what earlier ones wrote. Rolls back if the check finds new errors (keeps them with force)
 function execute(root: string, plans: Planned[], opts: { dryRun?: boolean; force?: boolean }): Executed {
   const work = opts.dryRun ? copyData(root) : root;
   try {
@@ -90,7 +90,7 @@ function execute(root: string, plans: Planned[], opts: { dryRun?: boolean; force
   }
 }
 
-// ---- 出力 ----
+// ---- Output ----
 
 class Out {
   constructor(readonly json: boolean) {}
@@ -99,7 +99,7 @@ class Out {
     console.log(JSON.stringify({ version: VERSION, ok, data: data ?? null, ...extra }, null, 2));
   };
   out = (human: string, data: unknown) => (this.json ? this.emit(true, data) : console.log(human));
-  // 進みの表示。--json のときは標準出力を封筒だけにするため、標準エラーに書く
+  // Progress. With --json it goes to stderr, so stdout holds only the envelope
   log = (s: string) => (this.json ? console.error(s) : console.log(s));
 
   printCheck = (c: CheckResult) => {
@@ -109,7 +109,7 @@ class Out {
     if (!c.ok) process.exitCode = EXIT.check_failed;
   };
 
-  // 書き換えの結果。この書き換えで増えたエラーがあれば戻したことを、dry-run なら変わるファイルを、通ったら結果と増えた警告を出す
+  // Result of an edit: that it was rolled back if it added errors, the files that would change on dry-run, otherwise the result and any new warnings
   report = (root: string, x: Executed, human: string, data: unknown) => {
     if (x.check) {
       const message = x.rolledBack ? 'the change added errors, so it was undone (--force keeps it)' : `the change added errors but was kept because of --force; the previous files are in ${x.history}`;
@@ -123,7 +123,7 @@ class Out {
     console.log([x.changed ? human : `${human} (nothing changed)`, ...x.warned.map((f) => `warn  ${f.msg} (added by this change)`)].join('\n'));
   };
 
-  // dry-run のときに、変わるファイルと変わる行を見せる
+  // On dry-run, show the files and lines that change
   showPlan = (root: string, planned: Change[], head: string, result: unknown) => {
     const files = planned.map((p) => ({ file: path.relative(root, p.file), before: p.before, after: p.after }));
     if (this.json) return this.emit(true, { result, changed: planned.length > 0, dryRun: true, planned: files });
@@ -155,7 +155,7 @@ class Out {
   };
 }
 
-// 書き換えの結果を、JSON の data に入れる形にする（オブジェクトはそのまま、ほかは result に包む）
+// Shapes an edit result for data in the JSON (objects as they are, anything else wrapped in result)
 const dataOf = (r: unknown) => (r && typeof r === 'object' && !Array.isArray(r) ? r : { result: r });
 
 function cloneCommit(): { commit: string; dirty: boolean } | null {
@@ -180,7 +180,7 @@ export async function main(argv: string[]) {
   try {
     if (flags.has('version')) {
       const pkg = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')) as { version: string };
-      // clone から動いているときは、コミットと、手元の変更があるかも出す（どの版で動かしたかを記録に残せるように）
+      // When running from a clone, also print the commit and whether there are local changes (so the version used can be recorded)
       const c = cloneCommit();
       return o.out(c ? `${pkg.version} (clone ${c.commit}${c.dirty ? ', with local changes' : ''})` : pkg.version, { version: pkg.version, ...(c ?? {}) });
     }

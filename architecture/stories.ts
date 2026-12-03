@@ -1,13 +1,13 @@
-// ストーリー: 使う人が、いつ、何を決めるために、どの段とつながりを見るか（ADR-0033）。機能と画面の道標にする。
-// 1 つのストーリーは、決める作業の 1 つにあたる。決める順に並べる。
+// Stories: when a user looks at which levels and links to decide what (ADR-0033). A guide for features and screens.
+// One story is one deciding task. They are listed in the order of deciding.
 //
-// 語はドメインモデル（schema/model.ts）から取る。
-// - 見るもの・判断の材料などは、ENTITIES の名前（'Problem'）か、その項目（'Action.sp'）で書く。モデルで名前を変えると型の誤りになる
-// - 地の文（name・when）のドメインの語は {Problem} の形で埋め込む。文書に書き出すときに、モデルの表示名（課題）に置き換える
-// - 地の文に言い換え（SYNONYMS）が出たら、pnpm arch が止める
-// 公開のリポジトリなので、一般化して書く。社内の方針や個別の課題は書かない。
+// The words come from the domain model (schema/model.ts).
+// - What is seen, the inputs to the decision and so on are written as names of ENTITIES ('Problem') or their fields ('Action.sp'). Renaming in the model makes them type errors
+// - Domain words in the prose (name, when) are embedded as {Problem}. When written to the docs, they are replaced with the display name of the model (Problem)
+// - pnpm arch stops when a synonym (SYNONYMS) appears in the prose
+// The repository is public, so write in general terms. No internal policies or specific problems.
 //
-// tools/arch.ts が検査し、docs/stories.md に書き出す。
+// tools/arch.ts checks them and writes docs/stories.md.
 
 import type { z } from 'zod';
 import type { ENTITIES } from '../schema/model';
@@ -15,34 +15,34 @@ import type { Scene } from '../schema/vocab';
 
 export type Entity = keyof typeof ENTITIES;
 type FieldOf<E extends Entity> = keyof z.infer<(typeof ENTITIES)[E]> & string;
-// もの（'Problem'）か、その項目（'Action.sp'）
+// A thing ('Problem') or one of its fields ('Action.sp')
 export type Ref = Entity | { [E in Entity]: `${E}.${FieldOf<E>}` }[Entity];
 
 export interface Story {
-  id: string; // S と 2 桁の数
-  name: string; // 決める作業。地の文
-  when: string; // どんなときか。地の文
-  sees: Ref[]; // 見るものとつながり
-  groupBy: Ref | null; // 何でまとめて見るか
-  weighs: Ref[]; // 判断の材料
-  needs: string[]; // 前に済んでいるストーリー（ID）
-  scene: Scene | null; // 今それを支える場面。空きなら null
-  avoid: Ref[]; // この作業で見せないもの
+  id: string; // S and 2 digits
+  name: string; // The deciding task. Prose
+  when: string; // When it happens. Prose
+  sees: Ref[]; // What is seen, and links
+  groupBy: Ref | null; // What it is grouped by
+  weighs: Ref[]; // Inputs to the decision
+  needs: string[]; // Stories done before (IDs)
+  scene: Scene | null; // The scene that supports it now. null if none
+  avoid: Ref[]; // What this task does not show
 }
 
-// 地の文に書かない言い換え。ドメインの語は {…} で埋め込む
+// Synonyms not to write in the prose. Domain words are embedded as {…}
 export const SYNONYMS: Partial<Record<Entity, string[]>> = {
-  Goal: ['目標'],
-  Problem: ['問題', 'イシュー'],
-  Action: ['タスク', 'PBI', 'チケット'],
-  Source: ['ソース', '情報源'],
+  Goal: ['objective', 'target'],
+  Problem: ['issue'],
+  Action: ['task', 'PBI', 'ticket'],
+  Source: ['input', 'material'],
 };
 
 export const stories: Story[] = [
   {
     id: 'S01',
-    name: '{Goal}を立てる',
-    when: '上の構想と、強く感じている{Problem}から、次に目指す姿を決めたいとき',
+    name: 'Set a {Goal}',
+    when: 'When deciding the next state to aim for, from the strategy above and each {Problem} felt strongly',
     sees: ['Goal', 'Problem', 'Insight', 'InsightLink', 'GoalLink'],
     groupBy: 'Source',
     weighs: ['Source.role', 'Insight.text', 'InsightLink.reason', 'Problem.concern', 'GoalLink.reason'],
@@ -52,8 +52,8 @@ export const stories: Story[] = [
   },
   {
     id: 'S02',
-    name: '{Problem}を{Goal}に束ねる',
-    when: '{Goal}を立てたあとに、その障壁になっている{Problem}を集めるとき',
+    name: 'Bundle each {Problem} into a {Goal}',
+    when: 'After setting a {Goal}, when gathering each {Problem} that stands in its way',
     sees: ['Goal', 'Problem', 'GoalLink', 'ProblemLink'],
     groupBy: 'Goal',
     weighs: ['GoalLink.reason', 'ProblemLink.kind'],
@@ -63,8 +63,8 @@ export const stories: Story[] = [
   },
   {
     id: 'S03',
-    name: '{Problem}の優先を決める',
-    when: '{Problem}どうしの前後を俯瞰して、どれから解くかを決めたいとき',
+    name: 'Decide the priority of each {Problem}',
+    when: 'When looking over the order between each {Problem} and the others to decide which to solve first',
     sees: ['Problem', 'ProblemLink'],
     groupBy: 'Goal',
     weighs: ['InsightLink.reason', 'Source.role', 'ProblemLink.kind', 'Action.sp'],
@@ -74,8 +74,8 @@ export const stories: Story[] = [
   },
   {
     id: 'S04',
-    name: '{Problem}を解く重さを見積もる',
-    when: '優先を決めるのに、{Problem}の中の{Approach}と{Action}の大きさが要るとき',
+    name: 'Estimate the weight of solving a {Problem}',
+    when: 'When deciding priority needs the size of each {Approach} and {Action} under a {Problem}',
     sees: ['Problem', 'Approach', 'Action', 'ActionLink'],
     groupBy: 'Problem',
     weighs: ['Action.sp', 'Approach.why'],
@@ -85,8 +85,8 @@ export const stories: Story[] = [
   },
   {
     id: 'S05',
-    name: '{Action}を{Milestone}に入れる',
-    when: '着手する{Goal}が決まったあとに、その中の{Action}を検討して{Milestone}に振るとき',
+    name: 'Put an {Action} into a {Milestone}',
+    when: 'After the {Goal} to start on is decided, when weighing each {Action} under it and assigning it to a {Milestone}',
     sees: ['Goal', 'Action', 'Milestone'],
     groupBy: 'Goal',
     weighs: ['Milestone.capacity', 'Goal.budget', 'Action.sp', 'ActionLink'],
@@ -96,8 +96,8 @@ export const stories: Story[] = [
   },
   {
     id: 'S06',
-    name: '{Milestone}を俯瞰する',
-    when: '{Milestone}に入れた{Action}が、どの{Goal}にどれだけ振られているかを見るとき',
+    name: 'Look over a {Milestone}',
+    when: 'When seeing which {Goal} each {Action} in a {Milestone} goes to, and how much',
     sees: ['Milestone', 'Goal', 'Action'],
     groupBy: 'Goal',
     weighs: ['Milestone.capacity', 'Goal.budget', 'Action.sp', 'Action.status'],
@@ -107,8 +107,8 @@ export const stories: Story[] = [
   },
   {
     id: 'S07',
-    name: '今日やる{Action}を選ぶ',
-    when: '前に要る{Action}が済んで、今始められるものから 1 つ選ぶとき',
+    name: 'Pick an {Action} for today',
+    when: 'When the {Action} needed first is done, and one is picked from what can start now',
     sees: ['Action', 'ActionLink'],
     groupBy: 'Goal',
     weighs: ['Action.status', 'ActionLink.kind', 'Action.milestone'],
@@ -118,8 +118,8 @@ export const stories: Story[] = [
   },
   {
     id: 'S08',
-    name: '{Goal}の進み具合を見る',
-    when: '{Goal}の中の{Problem}・{Approach}・{Action}が、どこまで進んだかを見るとき',
+    name: 'See the progress of a {Goal}',
+    when: 'When seeing how far each {Problem}, {Approach} and {Action} under a {Goal} has come',
     sees: ['Goal', 'Problem', 'Approach', 'Action'],
     groupBy: 'Goal',
     weighs: ['Action.status', 'Action.sp', 'Action.hours', 'Problem.status'],
@@ -129,8 +129,8 @@ export const stories: Story[] = [
   },
   {
     id: 'S09',
-    name: '{Problem}をレビューする',
-    when: '{Problem}が上の構想に照らして大事か、どの{Insight}を手がかりにしているかを確かめるとき',
+    name: 'Review a {Problem}',
+    when: 'When checking whether a {Problem} matters in light of the strategy above, and which {Insight} it takes as grounds',
     sees: ['Problem', 'Insight', 'InsightLink', 'Source', 'GoalLink'],
     groupBy: 'Goal',
     weighs: ['GoalLink.reason', 'Problem.why', 'Problem.status', 'InsightLink.reason', 'InsightLink.by', 'Insight.scope'],
@@ -140,8 +140,8 @@ export const stories: Story[] = [
   },
   {
     id: 'S10',
-    name: '{Insight}を読み返す',
-    when: '取り込んだ{Source}から拾った{Insight}を、{Problem}を考える手がかりとして読み返すとき',
+    name: 'Reread an {Insight}',
+    when: 'When rereading each {Insight} picked up from an ingested {Source}, as help for thinking about a {Problem}',
     sees: ['Source', 'Insight', 'SourceLink'],
     groupBy: 'Source.collection',
     weighs: ['Insight.kind', 'Insight.author', 'Source.taken'],

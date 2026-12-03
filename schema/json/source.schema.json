@@ -8,7 +8,7 @@
     "medium": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$",
-      "description": "核の媒体（登壇 talk・記事 article・動画 video・ポッドキャスト podcast・本 book・論文 paper・組織の文書 doc・メモ note・インタビュー interview・会議 meeting）か、chiken.yaml の vocab で足した値",
+      "description": "A core medium (Talk talk, Article article, Video video, Podcast podcast, Book book, Paper paper, Internal doc doc, Note note, Interview interview, Meeting meeting) or one added in vocab of chiken.yaml",
       "hint": "lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml"
     },
     "taken": {
@@ -19,7 +19,7 @@
         "read",
         "skimmed"
       ],
-      "description": "その場で聴いた（live）・録画を観た（watched）・全文を読んだ（read）・資料や要約だけ（skimmed）"
+      "description": "Heard live (live), Watched a recording (watched), Read in full (read), Slides or summary only (skimmed)"
     },
     "type": {
       "anyOf": [
@@ -30,7 +30,7 @@
             "plan",
             "record"
           ],
-          "description": "調べたこと（research）・構想のメモ（plan）・記録（record）"
+          "description": "Research (research), Plan (plan), Record (record)"
         },
         {
           "type": "string"
@@ -42,7 +42,7 @@
       "enum": [
         "strategy"
       ],
-      "description": "構想（strategy）"
+      "description": "Strategy (strategy)"
     },
     "title": {
       "type": "string"
@@ -56,13 +56,13 @@
     "at": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2}))?$",
-      "description": "YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00",
+      "description": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00",
       "hint": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00"
     },
     "takenAt": {
       "type": "string",
       "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2}))?$",
-      "description": "YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00",
+      "description": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00",
       "hint": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00"
     },
     "url": {
@@ -91,12 +91,12 @@
       }
     },
     "sum": {
-      "title": "概要",
+      "title": "Summary",
       "hint": "summary",
       "type": "string"
     },
     "take": {
-      "title": "持ち帰ったこと",
+      "title": "Takeaway",
       "hint": "takeaway",
       "type": "string"
     },
@@ -107,11 +107,11 @@
       }
     },
     "action": {
-      "description": "結果を記録したアクション（メモの記録）",
+      "description": "The action whose result this records (a record note)",
       "type": "string"
     },
     "refs": {
-      "description": "ほかのインプットへのつながり（ADR-0018）",
+      "description": "Links to other sources (ADR-0018)",
       "type": "array",
       "items": {
         "type": "object",
@@ -125,7 +125,7 @@
               "refer",
               "same"
             ],
-            "description": "参照している（refer、向きがある）・同じ話題（same、向きを持たない）"
+            "description": "Refers to (refer, has a direction) or the same topic (same, no direction)"
           },
           "reason": {
             "type": "string"
@@ -157,7 +157,7 @@
               "fact",
               "impression"
             ],
-            "description": "事実（fact）か所感（impression）か"
+            "description": "A fact (fact) or an impression (impression)"
           },
           "author": {
             "type": "string",
@@ -166,13 +166,13 @@
               "external",
               "ai"
             ],
-            "description": "自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）"
+            "description": "The user (self), an outside speaker, document or article (external), or an AI proposal (ai)"
           },
           "who": {
             "type": "string"
           },
           "to": {
-            "description": "支える Goal・課題・アプローチ・アクション。ID か {id, reason}。AI が書いた理由には by: ai",
+            "description": "The goals, problems, approaches and actions it supports. An ID or {id, reason}. by: ai on a reason written by AI",
             "type": "array",
             "items": {
               "anyOf": [
@@ -216,7 +216,7 @@
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン",
+              "description": "Lowercase letters, digits and hyphens",
               "hint": "lowercase letters, digits and hyphens"
             }
           }
@@ -235,7 +235,7 @@
       "items": {
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9-]*$",
-        "description": "英小文字・数字・ハイフン",
+        "description": "Lowercase letters, digits and hyphens",
         "hint": "lowercase letters, digits and hyphens"
       }
     }
@@ -244,5 +244,5 @@
     "id"
   ],
   "additionalProperties": false,
-  "title": "インプットのノートの frontmatter"
+  "title": "frontmatter of a source note"
 }

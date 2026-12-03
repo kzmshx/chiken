@@ -1,10 +1,10 @@
-// 引数の並びを、位置引数とオプションに分ける。CLI の argv、apply の 1 件、編集モードの画面から届く 1 件が、同じ読み方を使う。
+// Splits an argument list into positional arguments and options. The CLI argv, one apply entry and one command from the edit mode screen are all read the same way.
 
 import { ChikenError } from '../root/errors';
 
-// 値を取らないフラグ。後ろの引数を値として扱わない
+// Flags that take no value. The next argument is not read as their value
 export const BOOL = new Set(['json', 'force', 'edit', 'help', 'version', 'dry-run', 'add', 'remove', 'insights', 'main', 'submit', 'unbound', 'strategy', 'unreasoned', 'watch']);
-// どの命令でも受け付けるオプション
+// Options every command accepts
 export const GLOBAL = ['root', 'json', 'force', 'dry-run', 'help', 'version'];
 
 export type Flags = Map<string, string | true>;
@@ -30,13 +30,13 @@ export function parseWords(words: string[]): { pos: string[]; flags: Flags } {
 export const usage = (msg: string): never => { throw new ChikenError('usage', msg); };
 export const list = (v?: string) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : []);
 
-// 1 つの命令に渡す位置引数とオプション
+// Positional arguments and options passed to one command
 export class Args {
   constructor(readonly args: string[], readonly flags: Flags) {}
   flag(k: string) { const v = this.flags.get(k); return typeof v === 'string' ? v : undefined; }
   has(k: string) { return this.flags.has(k); }
   need(k: string, what: string) { return this.flag(k) ?? usage(`--${k} is required (${what})`); }
   arg(i: number, what: string) { return this.args[i] ?? usage(`${what} is required`); }
-  // i 番目から後ろを、空白でつないだ 1 つの文として読む
+  // Reads the arguments from index i on as one text joined with spaces
   rest(i: number) { return this.args.slice(i).join(' '); }
 }

@@ -10,12 +10,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const JAPANESE = /[　-〿぀-ヿ一-鿿＀-￯]/;
+const JAPANESE = /[\u3000-\u303f\u3040-\u30ff\u4e00-\u9fff\uff00-\uffef]/;
 
 // Where Japanese belongs, and why
 const ALLOW: [RegExp, string][] = [
   [/^schema\/i18n\/ja\.ts$/, 'the Japanese catalog'],
   [/^docs\/glossary\.md$/, 'written from the term table, with the Japanese words'],
+  [/^schema\/json\//, 'written from the schema, quoting the Japanese default headings from the catalog'],
   [/^test\/fixtures\/legacy\//, 'data folders in old formats, kept as they were written'],
   [/^CHANGELOG\.md$/, 'the history of releases, written from past commits'],
 ];
@@ -27,8 +28,6 @@ const LINE_RULES: Record<string, (line: string) => string> = {
 
 // Not translated yet. Removed as each part moves to English, and empty at the end (ADR-0041)
 const PENDING: RegExp[] = [
-  /^(node|src|schema|tools|architecture)\//,
-  /^test\/[^/]+\.ts$/,
   /^docs\//,
   /^agents\//,
   /^README\.md$/,

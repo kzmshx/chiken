@@ -1,5 +1,5 @@
-// 命令の表。CLI・apply・編集モードの画面が、この 1 つの表を使う。
-// 命令は「名詞 動詞」（problem add、insight set）と、種類をまたぐ命令（show、link、check、build）に分ける（ADR-0017）。
+// The command table. The CLI, apply and the edit mode screen all use this one table.
+// Commands are either "noun verb" (problem add, insight set) or commands across kinds (show, link, check, build) (ADR-0017).
 
 import { usage } from '../args';
 import type { Cmd } from '../command';
@@ -11,7 +11,7 @@ export const CMDS: Record<string, Cmd> = { ...ITEMS, ...LINKS, ...FOLDER };
 export const NOUNS = ['goal', 'problem', 'approach', 'action', 'milestone', 'source', 'insight', 'collection', 'area', 'skill'];
 export const verbsOf = (n: string) => Object.keys(CMDS).filter((k) => k.startsWith(`${n} `));
 
-// 位置引数から命令を決める。名詞と動詞、種類をまたぐ命令の順に見る
+// Finds the command from the positional arguments: noun and verb first, then commands across kinds
 export function resolve(p: string[]): { key: string; args: string[] } {
   if (NOUNS.includes(p[0])) {
     const key = `${p[0]} ${p[1] ?? ''}`;
@@ -36,7 +36,7 @@ Exit codes: 0 success, 1 wrong usage or value, 2 not found, 3 stopped by the che
 When working with an AI tool, start with chiken agents (the guide for AI tools).
 See "CLI" in docs/data-layout.md for details.`;
 
-// 位置引数に合うヘルプ。引数なしと help は全体、名詞だけならその名詞の動詞すべて、ほかは命令 1 つ。ない命令は使い方の誤りにする
+// Help for the positional arguments: everything for no arguments or help, all verbs of a noun for a noun alone, otherwise one command. An unknown command is a usage error
 export function helpFor(pos: string[]): string {
   if (!pos.length || pos[0] === 'help') return HELP();
   if (NOUNS.includes(pos[0]) && !pos[1]) return verbsOf(pos[0]).map(helpOf).join('\n\n');
