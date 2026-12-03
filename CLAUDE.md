@@ -51,7 +51,7 @@ src/                  画面（React）。1 枚の HTML にビルドする
   components/         部品。panel/（詳細の欄）、graph/（マップの図）、ui.tsx（共通の部品）、controls.tsx（操作の部品の土台。React Aria を読むのはここだけ。ADR-0040）
 schema/               データの定義（zod）。地図（model.ts）、ファイル（files.ts）、値の一覧（vocab.ts）、JSON Schema（json/）
 architecture/         構造のモデル（model.ts・chiken.ts。コードの構成要素と依存してよい向き）とストーリー（stories.ts）。tools/arch.ts が検査し、docs/architecture.md と docs/stories.md を書き出す
-tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs・package.ts・shots.ts、hooks/）
+tools/                開発の道具（arch.ts・diagram.ts・leaks.ts・logo.mjs・package.ts・shots.ts・bench.ts、hooks/）
 test/                 領域ごとのテスト（<領域>.test.ts。共有の道具は helpers.ts）と、架空の例のデータフォルダ（fixtures/root、古い形式の fixtures/legacy）
 docs/                 文書（docs/README.md に一覧）
 agents/               AI 向けの手順（chiken agents が版を埋めて出す）と、入口のスキル（skills/。chiken skill install --to claude|agents が AI の道具の置き場所に置く）。npm のパッケージに入る
