@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.15.0](https://github.com/kzmshx/chiken/compare/v0.14.0...v0.15.0) (2026-12-03)
+
+
+### Features
+
+* **review:** review a problem by the insights linked with a reason ([#99](https://github.com/kzmshx/chiken/issues/99)) ([cfaf0fc](https://github.com/kzmshx/chiken/commit/cfaf0fc05fbed78f97f64e4996b3e27131e9c831))
+* set goals and bind problems by dragging lines on the goal page (S01, S02) ([#98](https://github.com/kzmshx/chiken/issues/98)) ([39d8c8b](https://github.com/kzmshx/chiken/commit/39d8c8b72740b8c80f55c0e90b8d442a2ec04704))
+* set goals from the strategy in the plan scene (S01) ([#96](https://github.com/kzmshx/chiken/issues/96)) ([4ac84d5](https://github.com/kzmshx/chiken/commit/4ac84d529606e635e64a71cb3345d05697155a67))
+* **ui:** edit in place on the detail panels and archive problems (ADR-0039) ([#100](https://github.com/kzmshx/chiken/issues/100)) ([b5f124c](https://github.com/kzmshx/chiken/commit/b5f124caeade8b6c7d5f513dea26dae10919b79a))
+
+
+### Bug Fixes
+
+* write updated and pick the current milestone by the local date, not the UTC one ([#101](https://github.com/kzmshx/chiken/issues/101)) ([cf4cbec](https://github.com/kzmshx/chiken/commit/cf4cbec0c11d41b030514edece2dd798a3dba5aa))
+
 ## [0.14.0](https://github.com/kzmshx/chiken/compare/v0.13.1...v0.14.0) (2026-12-02)
 
 
