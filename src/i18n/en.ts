@@ -384,6 +384,9 @@ export const en = {
     cellTitle: (area: string, n: number) => `${area}: ${plural(n, 'insight', 'insights')} from this source`,
     hasSlides: 'Has slides',
     undated: 'Sources without a date',
+    records: 'Records',
+    recordsWhat: 'the records of this month',
+    recordsNote: 'Notes recording what happened when an action was tried, kept out of the cards so talks and articles stand out',
   },
   insights: {
     search: 'Search insights',

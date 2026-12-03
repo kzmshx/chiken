@@ -374,6 +374,9 @@ export const ja: Catalog = {
     cellTitle: (area: string, n: number) => `${area}: このインプットの知見 ${n} 件`,
     hasSlides: '資料あり',
     undated: '日付のないインプット',
+    records: '記録',
+    recordsWhat: 'この月の記録',
+    recordsNote: 'アクションを試したときのことを書いたメモ。講演や記事が埋もれないよう、カードから分けて並べる',
   },
   insights: {
     search: '知見を言葉で探す',

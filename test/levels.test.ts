@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildTree, derivedStatus, milestoneOn, suggestMilestone, ledgerOf, levelOf, localDate, nowOf } from '../src/domain/levels';
+import { buildTree, derivedStatus, milestoneOn, plannedIn, suggestMilestone, ledgerOf, levelOf, localDate, nowOf } from '../src/domain/levels';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { check } from '../src/store/markdown-folder/file-check';
 import { fixture, inproc } from './helpers';
@@ -43,6 +43,14 @@ test('the status of an approach comes from the actions under it, and the current
   assert.deepEqual(milestoneOn(ms, '2026-12-01'), { milestone: ms[0], when: 'next' }); // before any starts, the next one to start, told apart from the current one
   assert.deepEqual(milestoneOn(ms, '2027-03-31'), { milestone: ms[0], when: 'now' });
   assert.equal(milestoneOn(ms, '2027-07-01'), undefined);
+  // With what is planned (ADR-0052): a current milestone with nothing in it is passed over for the earliest upcoming one that has something
+  const qs = [{ id: '2026Q4', start: '2026-10-01', end: '2026-12-31' }, { id: '2027Q1', start: '2027-01-01', end: '2027-03-31' }, { id: '2027Q2', start: '2027-04-01', end: '2027-06-30' }];
+  assert.deepEqual(milestoneOn(qs, '2026-12-03', (id) => id === '2027Q2'), { milestone: qs[2], when: 'next' });
+  assert.deepEqual(milestoneOn(qs, '2026-12-03', (id) => id === '2026Q4' || id === '2027Q1'), { milestone: qs[0], when: 'now' });
+  assert.deepEqual(milestoneOn(qs, '2026-12-03', () => false), { milestone: qs[0], when: 'now' }); // nothing planned anywhere: as before
+  assert.deepEqual(milestoneOn(qs, '2027-07-01', () => true), undefined);
+  const planned = plannedIn({ actions: [{ milestone: '2027Q1' }] as never, goals: [{ budget: { '2027Q2': 3, '2026Q4': 0 } }] as never });
+  assert.deepEqual(['2026Q4', '2027Q1', '2027Q2'].map(planned), [false, true, true]); // a budget of 0 is nothing planned
   // What to fill in when adding one: the next quarter, the quarter of today when there are none, or only the day after the last one
   assert.deepEqual(suggestMilestone([{ id: '2027Q1', start: '2027-01-01', end: '2027-03-31' }, { id: '2027Q2', start: '2027-04-01', end: '2027-06-30' }], '2027-02-10'), { id: '2027Q3', start: '2027-07-01', end: '2027-09-30' });
   assert.deepEqual(suggestMilestone(ms, '2027-02-10'), { id: '', start: '2027-07-01', end: '' }); // IDs not in the form of a quarter

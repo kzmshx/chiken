@@ -35,14 +35,26 @@ export function derivedStatus(children: Pick<Action, 'status'>[]): ActionStatus 
 export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 // The milestone to work in (ADR-0029): the one that contains today (now). Without one, the earliest that has not started yet (next),
-// so that the quarter can be planned before it starts. when tells the two apart, so a milestone that has not started is never shown as the current one
+// so that the quarter can be planned before it starts. when tells the two apart, so a milestone that has not started is never shown as the current one.
+// With planned (ADR-0052), a milestone with nothing in it is passed over: the current one only if something is planned in it, else the earliest
+// upcoming one that has something. When nothing is planned anywhere, the same as without it
 export type MilestoneOn = { milestone: Milestone; when: 'now' | 'next' };
-export function milestoneOn(ms: Milestone[], today: string): MilestoneOn | undefined {
+export function milestoneOn(ms: Milestone[], today: string, planned?: (id: string) => boolean): MilestoneOn | undefined {
   const now = ms.find((m) => m.start <= today && today <= m.end);
+  const upcoming = [...ms].filter((m) => m.start > today).sort((a, b) => a.start.localeCompare(b.start));
+  if (planned && !(now && planned(now.id))) {
+    const next = upcoming.find((m) => planned(m.id));
+    if (next) return { milestone: next, when: 'next' };
+  }
   if (now) return { milestone: now, when: 'now' };
-  const next = [...ms].filter((m) => m.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];
-  return next && { milestone: next, when: 'next' };
+  return upcoming[0] && { milestone: upcoming[0], when: 'next' };
 }
+
+// Whether something is planned in a milestone: an action put in it, or a goal with a budget in it
+export const plannedIn = (m: Pick<TreeInput, 'actions' | 'goals'>) => {
+  const ids = new Set([...m.actions.map((a) => a.milestone), ...m.goals.flatMap((g) => Object.entries(g.budget ?? {}).filter(([, sp]) => sp > 0).map(([id]) => id))]);
+  return (id: string) => ids.has(id);
+};
 
 // What to fill in when adding a milestone (story S12). Milestones are added a quarter at a time: when the last one is a quarter with an ID
 // like 2027Q1 and the dates of that quarter, the next quarter. Without milestones, the quarter that contains today. Otherwise only the day after the last one ends
@@ -115,7 +127,7 @@ export interface Now {
   unrecorded: Action[];
 }
 export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
-  const on = milestoneOn(m.milestones, today);
+  const on = milestoneOn(m.milestones, today, plannedIn(m));
   const ms = on?.milestone;
   const byId = new Map(m.actions.map((a) => [a.id, a]));
   const pre = (to: string) => m.actionLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => byId.get(l.from)).filter((a): a is Action => !!a);
