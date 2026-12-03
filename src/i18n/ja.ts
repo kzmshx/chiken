@@ -120,7 +120,7 @@ export const ja: Catalog = {
     diagram: '図',
     problemsList: '課題を目標か領域ごとに 1 行ずつ並べ、優先の材料を比べる',
     problemsDiagram: 'どの課題がどの課題の前にあるかを線で結ぶ',
-    actionsList: 'アクションを領域と課題ごとに 1 行ずつ並べる',
+    actionsList: 'アクションを目標か領域、課題、アプローチごとに 1 行ずつ並べ、SP を見る',
     actionsBoard: 'アクションのカードを課題ごとにまとめて並べる',
     actionsDiagram: 'どのアクションがどのアクションの前に要るかを線で結ぶ。課題をまたぐものも出す',
   },
@@ -431,11 +431,13 @@ export const ja: Catalog = {
     empty: 'この絞り込みに当てはまるアクションはない。上の絞り込みを戻すと出る。',
     boardBy: 'ボードの分け方',
     byProblem: '課題ごと',
-    byProblemTitle: '領域と主な課題ごとにまとめる',
+    byProblemTitle: '目標か領域、主な課題、アプローチごとにまとめる',
     byStatus: '状態ごと',
     byStatusTitle: '候補・進行中・済み・やめた の列に分ける',
     kind: '種類',
     noProblem: '課題を持たないアクション（維持の目標の直下）',
+    spSum: (sp: number | null, done: number, unsized: number) => [sp === null ? '' : `${sp} SP${done ? `（済み ${done}）` : ''}`, unsized ? `SP なし ${unsized}` : ''].filter(Boolean).join('・'),
+    spSumTitle: '見えているアクションの SP の合計と、済みの SP、SP のないアクションの数',
   },
 
   edit: {

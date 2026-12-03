@@ -159,7 +159,7 @@ None
 ## Current numbers
 
 - Components 26 (containers 11, components 14), externals 4
-- Files checked 140, imports across components 297
+- Files checked 141, imports across components 300
 - ADRs 50 (in effect 44)
 
 <!-- arch:end -->

@@ -1,5 +1,6 @@
-// The action list and board. Both group by area and main problem; pressing opens the detail panel and the order stays.
-// The list is a table of rows, the board lays out the cards of each problem in a lane across the width (or in status columns). Areas and problems can be folded.
+// The action list and board. Both go group (goal or area, ADR-0051) > main problem > approach > action; pressing opens the detail panel and the order stays.
+// Headings of problems and approaches show the sum of SP of the actions shown under them, and an approach its "why it may work", to weigh a problem (story S04).
+// The list is a table of rows, the board lays out the cards of each problem or approach in a lane across the width (or in status columns). Groups and problems can be folded.
 
 import { useEffect, useState } from 'react';
 import { Columns3, FileText, LayoutGrid } from 'lucide-react';
@@ -7,21 +8,31 @@ import { useStore } from '../state/state';
 import { ActionRow } from '../blocks/ActionRow';
 import { ViewBar } from './ViewBar';
 import { type PRef } from '../data/map';
-import { AiMark, Badge, CodePill, cx, Dot, FoldButton, FoldHead, ICON, Segmented, StatusBadge } from '../parts/ui';
+import { useProblemGroups } from './groups';
+import { AiMark, Badge, CodePill, cx, FoldButton, FoldHead, ICON, IdPill, Segmented, StatusBadge } from '../parts/ui';
 import { ACTION_STATUS, closed } from '../data/source';
 import { L } from '../data/i18n';
-import type { Action } from '../../domain/types';
+import type { Action, Approach } from '../../domain/types';
 import { Tip } from '../controls/controls';
 
 // Table columns, the same widths in the header row and each row. English headings are long, so the details and insights columns are wider
-const cols = () => (L.lang === 'en' ? 'grid grid-cols-[40px_64px_minmax(0,1fr)_48px_56px] items-start gap-x-3' : 'grid grid-cols-[40px_64px_minmax(0,1fr)_32px_32px] items-start gap-x-3');
+const cols = () => (L.lang === 'en' ? 'grid grid-cols-[40px_64px_minmax(0,1fr)_40px_48px_56px] items-start gap-x-3' : 'grid grid-cols-[40px_64px_minmax(0,1fr)_40px_32px_32px] items-start gap-x-3');
 
-// Order of area > main problem > action. Areas and problems left empty by filters are not shown
+// The actions of a problem: those under each approach (approaches in their order), then those directly under the problem
+interface ProblemActions { r: PRef; approaches: { x: Approach; actions: Action[] }[]; direct: Action[]; actions: Action[] }
+
+// Order of group (goal or area) > main problem > approach > action. Groups, problems and approaches left empty by filters are not shown
 function useGroups() {
-  const { m, visible, keepAction: keep } = useStore();
-  return m.d.areas.map((area, ci) => {
-    const problems = m.order.filter((r) => r.area.id === area.id && visible(r.p.id)).map((r) => ({ r, actions: m.actionsOf(r.p.id).filter(keep) })).filter((x) => x.actions.length);
-    return { area, ci, problems, actions: problems.flatMap((x) => x.actions) };
+  const { m, keepAction: keep } = useStore();
+  const of = (r: PRef): ProblemActions => {
+    const actions = m.actionsOf(r.p.id).filter(keep);
+    const approaches = m.approachesOf(r.p.id).map((x) => ({ x, actions: actions.filter((a) => a.approach === x.id) })).filter((y) => y.actions.length);
+    const under = new Set(approaches.flatMap((y) => y.actions.map((a) => a.id)));
+    return { r, approaches, direct: actions.filter((a) => !under.has(a.id)), actions: [...approaches.flatMap((y) => y.actions), ...actions.filter((a) => !under.has(a.id))] };
+  };
+  return useProblemGroups({ goal: 'g:', area: 'a:' }).map((g) => {
+    const problems = g.list.map(of).filter((x) => x.actions.length);
+    return { ...g, problems, actions: problems.flatMap((x) => x.actions) };
   }).filter((g) => g.problems.length);
 }
 // Actions without a problem (directly under a keep goal. ADR-0029). Shown together after the areas
@@ -46,8 +57,8 @@ function Bar({ all, extra, fold = true }: { all: Action[]; extra?: React.ReactNo
   return (
     <ViewBar
       count={<Counts list={all} />}
-      onFold={fold ? () => { setFolded('a:', []); setFolded('p:', m.order.map((r) => `p:${r.p.id}`)); } : undefined}
-      onOpen={fold ? () => { setFolded('a:', []); setFolded('p:', []); } : undefined}
+      onFold={fold ? () => { setFolded('a:', []); setFolded('g:', []); setFolded('p:', m.order.map((r) => `p:${r.p.id}`)); } : undefined}
+      onOpen={fold ? () => { setFolded('a:', []); setFolded('g:', []); setFolded('p:', []); } : undefined}
       foldLabel={L.fold.byProblem}
       extra={extra}
     />
@@ -75,8 +86,35 @@ function ProblemHead({ r, list, open }: { r: PRef; list: Action[]; open: boolean
         <CodePill code={r.p.id} ci={r.ci} /><span className="min-w-0">{r.p.name}</span>
       </button>
       <Counts list={list} />
+      <SpSum list={list} />
     </div>
   );
+}
+
+// The heading of an approach under a problem: its ID and name (opens the approach), the counts and the sum of SP, and its "why it may work" on one line
+function ApproachHead({ x, list }: { x: Approach; list: Action[] }) {
+  const { select } = useStore();
+  return (
+    <div className="grid gap-0.5">
+      <div className="flex min-w-0 items-center gap-2">
+        <button type="button" onClick={() => select({ k: 'approach', id: x.id })} className="inline-flex min-w-0 items-center gap-2 text-left text-[14px] font-semibold leading-[1.5] hover:underline hover:decoration-axis hover:underline-offset-4">
+          <IdPill code={x.id} /><span className="min-w-0">{x.name}</span>
+        </button>
+        <Counts list={list} />
+        <SpSum list={list} />
+      </div>
+      {x.why && <Tip text={x.why} full><p className="m-0 line-clamp-1 text-[12px] leading-[1.6] text-ink2">{x.why}</p></Tip>}
+    </div>
+  );
+}
+
+// The sum of SP of the actions shown, with done SP and the number without SP
+function SpSum({ list }: { list: Action[] }) {
+  const sized = list.filter((a) => a.sp !== undefined);
+  if (!list.length) return null;
+  const sp = sized.reduce((n, a) => n + a.sp!, 0);
+  const done = sized.filter((a) => a.status === 'done').reduce((n, a) => n + a.sp!, 0);
+  return <Tip text={L.actions.spSumTitle}><span className="shrink-0 whitespace-nowrap text-[12px] font-normal tabular-nums text-ink2">{L.actions.spSum(sized.length ? sp : null, done, list.length - sized.length)}</span></Tip>;
 }
 
 export function ActionListView() {
@@ -89,21 +127,29 @@ export function ActionListView() {
       <div className="mx-auto grid max-w-[980px] gap-8">
         <Bar all={[...groups.flatMap((g) => g.actions), ...loose]} />
         {!groups.length && !loose.length && <Empty />}
-        {groups.map(({ area, ci, problems, actions }) => {
-          const open = !folded.has(`a:${area.id}`);
+        {groups.map(({ key, label, head, note, problems, actions }) => {
+          const open = !folded.has(key);
           return (
-            <section key={area.id}>
-              <FoldHead open={open} onToggle={() => toggleFold(`a:${area.id}`)} label={area.name} count={<Counts list={actions} />} className="text-[16px] font-bold">
-                <Dot ci={ci} className="size-3 rounded-[4px]" />{area.name}
+            <section key={key}>
+              <FoldHead open={open} onToggle={() => toggleFold(key)} label={label} count={<span className="inline-flex items-center gap-2"><Counts list={actions} /><SpSum list={actions} /></span>} className="text-[16px] font-bold">
+                {head}
               </FoldHead>
+              {open && note && <p className="ml-10 mt-1 text-[12px] text-ink2">{note}</p>}
               {open && (
                 <div className="mt-4 grid gap-4">
-                  {problems.map(({ r, actions: as }) => {
-                    const pOpen = !folded.has(`p:${r.p.id}`);
+                  {problems.map((pa) => {
+                    const pOpen = !folded.has(`p:${pa.r.p.id}`);
                     return (
-                      <div key={r.p.id}>
-                        <ProblemHead r={r} list={as} open={pOpen} />
-                        {pOpen && <ActionTable list={as} />}
+                      <div key={pa.r.p.id}>
+                        <ProblemHead r={pa.r} list={pa.actions} open={pOpen} />
+                        {pOpen && (
+                          <div className="ml-10 mt-2 grid gap-3">
+                            {pa.approaches.map(({ x, actions: as }) => (
+                              <div key={x.id} className="grid gap-1.5"><ApproachHead x={x} list={as} /><ActionTable list={as} /></div>
+                            ))}
+                            {pa.direct.length > 0 && <ActionTable list={pa.direct} />}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -112,7 +158,7 @@ export function ActionListView() {
             </section>
           );
         })}
-        {loose.length > 0 && <section><NoProblemHead list={loose} /><ActionTable list={loose} /></section>}
+        {loose.length > 0 && <section><NoProblemHead list={loose} /><ActionTable list={loose} className="ml-10 mt-2" /></section>}
       </div>
     </div>
   );
@@ -138,21 +184,29 @@ export function ActionBoardView() {
       <div className="mx-auto grid max-w-[1440px] gap-8">
         <Bar all={all} extra={switcher} />
         {!all.length && <Empty />}
-        {groups.map(({ area, ci, problems, actions }) => {
-          const open = !folded.has(`a:${area.id}`);
+        {groups.map(({ key, label, head, note, problems, actions }) => {
+          const open = !folded.has(key);
           return (
-            <section key={area.id}>
-              <FoldHead open={open} onToggle={() => toggleFold(`a:${area.id}`)} label={area.name} count={<Counts list={actions} />} className="text-[16px] font-bold">
-                <Dot ci={ci} className="size-3 rounded-[4px]" />{area.name}
+            <section key={key}>
+              <FoldHead open={open} onToggle={() => toggleFold(key)} label={label} count={<span className="inline-flex items-center gap-2"><Counts list={actions} /><SpSum list={actions} /></span>} className="text-[16px] font-bold">
+                {head}
               </FoldHead>
+              {open && note && <p className="ml-10 mt-1 text-[12px] text-ink2">{note}</p>}
               {open && (
                 <div className="mt-3 grid gap-6">
-                  {problems.map(({ r, actions: as }) => {
-                    const pOpen = !folded.has(`p:${r.p.id}`);
+                  {problems.map((pa) => {
+                    const pOpen = !folded.has(`p:${pa.r.p.id}`);
                     return (
-                      <div key={r.p.id}>
-                        <ProblemHead r={r} list={as} open={pOpen} />
-                        {pOpen && <div className={cx('mt-2 pl-9', LANE)}>{as.map((a) => <ActionRow key={a.id} a={a} />)}</div>}
+                      <div key={pa.r.p.id}>
+                        <ProblemHead r={pa.r} list={pa.actions} open={pOpen} />
+                        {pOpen && (
+                          <div className="mt-2 grid gap-4 pl-9">
+                            {pa.approaches.map(({ x, actions: as }) => (
+                              <div key={x.id} className="grid gap-2"><ApproachHead x={x} list={as} /><div className={LANE}>{as.map((a) => <ActionRow key={a.id} a={a} />)}</div></div>
+                            ))}
+                            {pa.direct.length > 0 && <div className={LANE}>{pa.direct.map((a) => <ActionRow key={a.id} a={a} />)}</div>}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -204,12 +258,12 @@ function Counts({ list }: { list: Action[] }) {
   );
 }
 
-function ActionTable({ list }: { list: Action[] }) {
+function ActionTable({ list, className }: { list: Action[]; className?: string }) {
   const { m, sel, select } = useStore();
   return (
-    <div className="ml-10 mt-2 overflow-hidden rounded-xl border border-hair bg-surface">
+    <div className={cx('overflow-hidden rounded-xl border border-hair bg-surface', className)}>
       <div className={cx(cols(), 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
-        <span>ID</span><span>{L.actions.kind}</span><span>{L.noun.actions}</span><Tip text={L.doc.has}><span className="text-center">{L.doc.short}</span></Tip><Tip text={L.action.basisCount}><span className="text-right">{L.noun.insights}</span></Tip>
+        <span>ID</span><span>{L.actions.kind}</span><span>{L.noun.actions}</span><Tip text={L.action.sp}><span className="text-right">SP</span></Tip><Tip text={L.doc.has}><span className="text-center">{L.doc.short}</span></Tip><Tip text={L.action.basisCount}><span className="text-right">{L.noun.insights}</span></Tip>
       </div>
       {list.map((a) => {
         const active = sel.k === 'action' && sel.id === a.id;
@@ -227,6 +281,7 @@ function ActionTable({ list }: { list: Action[] }) {
             <span className={cx('min-w-0 text-[14px] leading-[22px]', active && 'font-semibold')}>
               {a.name}{a.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}{a.status !== 'idea' && <span className="ml-1.5 inline-block align-[-1px]"><StatusBadge status={a.status} /></span>}
             </span>
+            <span className={cx('flex h-[22px] items-center justify-end text-[12px] tabular-nums', a.sp !== undefined ? 'text-ink' : 'text-ink2')}>{a.sp ?? '-'}</span>
             <span className="flex h-[22px] items-center justify-center">{a.doc && <FileText size={16} strokeWidth={2} aria-label={L.doc.yes} />}</span>
             <span className="flex h-[22px] items-center justify-end text-[12px] tabular-nums text-ink2">{m.links.insights(a.id).length}</span>
           </button>
