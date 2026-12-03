@@ -10,7 +10,7 @@ import { useEdit } from '../edit/edit';
 import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, Bullets, Fold, GLink, InsightsBehind } from '../blocks/blocks';
 import { notChosen, OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
-import { EditableTitle, OpenFile, Pick, ProblemLinkAdder, ProblemStatusPick } from '../edit/EditControls';
+import { ColorPick, EditableTitle, OpenFile, Pick, ProblemLinkAdder, ProblemStatusPick } from '../edit/EditControls';
 import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
@@ -167,9 +167,9 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
   return (
     <>
       <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
-        <CodePill code={pr.id} ci={r.ci} />
+        <ColorPick id={pr.id} kind="problem" color={pr.color} fallback={L.edit.colorOfArea}><CodePill code={pr.id} ci={r.ci} /></ColorPick>
         <Pick label={L.edit.area} value={r.area.id} options={m.d.areas.map((a) => [a.id, a.name])} onChange={(v) => void edit?.run(['problem', 'set', pr.id, 'area', v])}>
-          <span className="inline-flex items-center gap-1.5"><Dot ci={r.ci} className="size-2.5 rounded-[3px]" />{r.area.name}</span>
+          <span className="inline-flex items-center gap-1.5"><Dot ci={r.ai} className="size-2.5 rounded-[3px]" />{r.area.name}</span>
         </Pick>
         <Pick label={L.edit.origin} value={pr.origin} options={Object.entries(L.origin)} onChange={(v) => void edit?.run(['problem', 'set', pr.id, 'origin', v])}>
           {pr.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[pr.origin]}</Badge>}

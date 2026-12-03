@@ -199,6 +199,7 @@ export function readDataFolder(root: string): DataFolder {
     const g: Goal = { id, kind: fm.kind as Goal['kind'], origin: fm.origin as Goal['origin'], status: (fm.status ?? 'idea') as Goal['status'], name: title(body) };
     const state = section(body, HG.state);
     if (state) g.state = state;
+    if (fm.color !== undefined) g.color = String(fm.color) as Goal['color'];
     if (fm.budget && typeof fm.budget === 'object' && !Array.isArray(fm.budget)) g.budget = Object.fromEntries(Object.entries(fm.budget as Record<string, unknown>).map(([k, n]) => [k, Number(n)]));
     const gg = arr(fm.groups);
     if (gg?.length) g.groups = gg;
@@ -215,6 +216,7 @@ export function readDataFolder(root: string): DataFolder {
     files.set(id, f);
     unknownKeys(fm, 'problem', rel(f), issues);
     const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bullets(section(body, HP.now)) ?? [] };
+    if (fm.color !== undefined) p.color = String(fm.color) as Problem['color'];
     const pg = arr(fm.groups);
     if (pg?.length) p.groups = pg;
     const concern = bullets(section(body, HP.concern));

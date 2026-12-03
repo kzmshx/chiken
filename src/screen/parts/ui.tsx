@@ -83,7 +83,7 @@ export function CodePill({ code, ci, className }: { code?: string; ci: number; c
   );
 }
 
-// The ID of items without an area color (goals, approaches). Same shape as CodePill, in the background color
+// The ID of items without an area color (approaches, questions). Same shape as CodePill, in the background color
 export function IdPill({ code, className }: { code: string; className?: string }) {
   return <span className={cx('inline-block shrink-0 whitespace-nowrap rounded-md border border-hair bg-sunken px-1.5 py-px text-[12px] font-bold tabular-nums tracking-wide text-ink', className)}>{code}</span>;
 }

@@ -28,6 +28,7 @@ classDiagram
     Status : idea / doing / done / dropped
     Name
     Target state?
+    Color? : blue / orange / teal / amber / pink / green / violet / red / brown
     Groups? : list
   }
   class GoalLink["Goal link"] {
@@ -42,6 +43,7 @@ classDiagram
     Concerns? : list
     My view? : list
     Why it is a problem?
+    Color? : blue / orange / teal / amber / pink / green / violet / red / brown
     Groups? : list
   }
   class ProblemLink["Problem link"] {
@@ -191,8 +193,10 @@ classDiagram
 | Goal | Kind | `improve` / `keep` | Improve (improve, closes the gap with now) or keep (keep, holds a good state) |
 | Goal | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
 | Goal | Status | `idea` / `doing` / `done` / `dropped` | Idea (idea) when not written |
+| Goal | Color | `blue` / `orange` / `teal` / `amber` / `pink` / `green` / `violet` / `red` / `brown` | Blue (blue), Orange (orange), Teal (teal), Amber (amber), Pink (pink), Green (green), Violet (violet), Red (red), Brown (brown) |
 | Problem | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
 | Problem | Status | `open` / `resolved` / `archived` | Open (open) when not written |
+| Problem | Color | `blue` / `orange` / `teal` / `amber` / `pink` / `green` / `violet` / `red` / `brown` | Blue (blue), Orange (orange), Teal (teal), Amber (amber), Pink (pink), Green (green), Violet (violet), Red (red), Brown (brown) |
 | Problem link | Kind | `pre` / `ease` / `same` | A prerequisite (pre), makes it easier (ease) or similar structure (same) |
 | Approach | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
 | Approach link | Kind | `pre` | Needed first (pre). Alternatives are the options of a question (ADR-0053) |

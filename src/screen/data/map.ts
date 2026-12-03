@@ -1,7 +1,7 @@
 // Reshapes the problem map data (the shape in src/domain/model.ts) into a form the screen can look up easily.
 
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, Problem, Area, ProblemLink, Question, QuestionLink, Session, SourceLink } from '../../domain/types';
-import type { SourceGroup } from '../../domain/fixed-values';
+import { COLOR, type SourceGroup } from '../../domain/fixed-values';
 import type { LaidOutKnowledgeBase } from '../payload';
 import { buildTree, problemOfAction, type Tree } from '../../domain/levels';
 import { indexInsightLinks, type InsightLinks } from '../../domain/insight-links';
@@ -16,7 +16,8 @@ export const GROUP_ORDER: SourceGroup[] = ['firsthand', 'slides', 'talk', 'inter
 
 export interface PRef {
   p: Problem;
-  ci: number; // Area index (color)
+  ci: number; // The palette index of the problem: its color, else that of its area (ADR-0055)
+  ai: number; // Area index (the color of the area)
   area: Area;
 }
 
@@ -74,7 +75,8 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
   const order: PRef[] = [];
   for (const a of d.areas) {
     for (const p of d.problems.filter((x) => x.area === a.id)) {
-      const r = { p, ci: areaIx.get(a.id)!, area: a };
+      const ai = areaIx.get(a.id)!;
+      const r = { p, ci: p.color ? COLOR.indexOf(p.color) : ai, ai, area: a };
       problems.set(p.id, r);
       order.push(r);
     }

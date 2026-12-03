@@ -10,8 +10,8 @@ import { dayOf, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
 import { VocabTag } from '../blocks/VocabIcon';
-import { Bullets } from '../blocks/blocks';
-import { CodePill, Dot, ICON, IdPill } from '../parts/ui';
+import { Bullets, GoalPill } from '../blocks/blocks';
+import { CodePill, Dot, ICON } from '../parts/ui';
 import { Meter } from '../plan/PlanView';
 import { Tip } from '../controls/controls';
 
@@ -119,7 +119,7 @@ function LedgerCard({ goals }: { goals: ReactNode }) {
           {led.goals.map((g) => (
             <li key={g.id}>
               <button type="button" onClick={() => open(g.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
-                <IdPill code={g.id} /><Tip text={m.goalById.get(g.id)?.name} full><span className="truncate">{m.goalById.get(g.id)?.name}</span></Tip>
+                <GoalPill g={m.goalById.get(g.id) ?? g} /><Tip text={m.goalById.get(g.id)?.name} full><span className="truncate">{m.goalById.get(g.id)?.name}</span></Tip>
                 <span className="text-[12px] tabular-nums text-ink2">{L.plan.budgetOf(g.sp, g.budget)}</span>
               </button>
             </li>

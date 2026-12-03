@@ -6,7 +6,7 @@
 // hint describes the expected form in the error messages of the CLI and check (on values with a fixed form)
 
 import { z } from 'zod';
-import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
+import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
 import { TERMS } from './glossary';
 
 // Descriptions go into the docs and the JSON Schema, so the display names are the English names of the values
@@ -49,6 +49,7 @@ export const ActionStatus = z.enum(ACTION_STATUS).meta({ description: described(
 export const ProblemStatus = z.enum(PROBLEM_STATUS).meta({ description: described(VALUE_NAMES.problemStatus) });
 export const QuestionStatus = z.enum(QUESTION_STATUS).meta({ description: described(VALUE_NAMES.questionStatus) });
 export const GoalStatus = z.enum(GOAL_STATUS).meta({ description: described(VALUE_NAMES.goalStatus) });
+export const Color = z.enum(COLOR).meta({ description: described(VALUE_NAMES.color) });
 export const GoalKind = z.enum(GOAL_KIND).meta({ description: 'Improve (improve, closes the gap with now) or keep (keep, holds a good state)' });
 // The estimate (ADR-0029). 1 SP is about 4 hours, 2 SP about 8 hours and 3 SP about 16 hours
 export const Sp = z.union([z.literal(1), z.literal(2), z.literal(3)]).meta({ description: '1, 2 or 3 (about 4, 8 or 16 hours)', hint: '1, 2 or 3 (about 4, 8 or 16 hours)' });
@@ -100,6 +101,7 @@ export const Goal = z.object({
   name: z.string().meta({ title: 'Name' }),
   state: z.string().optional().meta({ title: H.goal.state }),
   budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: V.budget.en, description: 'The SP planned for this goal in each milestone, taken from the capacity of the milestone. Not an estimate of what reaching the goal needs. Without it, nothing is allocated', ref: 'Milestone' }),
+  color: Color.optional().meta({ title: V.color.en, description: 'The color of the goal on the screen (ADR-0055). Without it, the color of its ID' }),
   groups,
 }).meta({ title: T.goal.en, description: T.goal.means });
 
@@ -114,6 +116,7 @@ export const Problem = z.object({
   own: z.array(z.string()).optional().meta({ title: H.problem.own }),
   why: z.string().optional().meta({ title: H.problem.why }),
   found: SourceId.optional().meta({ title: TERMS.links.found.en, ref: 'Source' }),
+  color: Color.optional().meta({ title: V.color.en, description: 'The color of the problem on the screen (ADR-0055). Without it, the color of its area' }),
   groups,
 }).meta({ title: T.problem.en, description: T.problem.means });
 
