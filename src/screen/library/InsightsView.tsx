@@ -41,7 +41,7 @@ export function InsightsView() {
       </PageToolbar>
       <div className="min-h-0 overflow-y-auto px-8 pb-16 pt-6">
         <div className="mx-auto grid max-w-[860px] gap-5">
-          {list.length ? <InsightList list={more ? list : list.slice(0, LIMIT)} withTargets /> : <p className="rounded-xl border border-dashed border-axis p-6 text-center text-ink2">{L.insights.none}</p>}
+          {list.length ? <InsightList list={more ? list : list.slice(0, LIMIT)} withTargets page /> : <p className="rounded-xl border border-dashed border-axis p-6 text-center text-ink2">{L.insights.none}</p>}
           {!more && list.length > LIMIT && <button type="button" onClick={() => setMore(true)} className="justify-self-center rounded-lg border border-hair px-4 py-1.5 text-[14px] text-ink2 hover:border-axis hover:text-ink">{L.insights.more(list.length - LIMIT)}</button>}
         </div>
       </div>

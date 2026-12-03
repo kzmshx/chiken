@@ -1,9 +1,11 @@
 // The source view. Sources of every kind (talks, articles, videos, docs, research, notes) by month, newest first, as a bento of cards (SourceCards.tsx).
+// Records (notes of what happened when an action was tried) are kept out of the cards and listed one per line under each month, folded at first,
+// so the talks and articles are not buried under them.
 // Pressing a card shows the session or source in the detail panel; while a session is shown, scrolling switches to the session that reaches the top.
 
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/state';
-import { Count, FilterSelect, PageToolbar, SearchBox } from '../parts/ui';
+import { Count, FilterSelect, FoldHead, IdPill, PageToolbar, SearchBox, cx } from '../parts/ui';
 import { L } from '../data/i18n';
 import { TAKEN, collectionsWord, dayOf, mediumMatch, mediumOptions, type Taken } from '../data/source';
 import { PageSwitch } from '../blocks/blocks';
@@ -40,6 +42,8 @@ export function SourcesView() {
   const [medium, setMedium] = useState('');
   const [taken, setTaken] = useState<Taken | ''>('');
   const [coll, setColl] = useState('');
+  const [openRecords, setOpenRecords] = useState<Set<string>>(() => new Set());
+  const toggleRecords = (month: string) => setOpenRecords((s) => { const n = new Set(s); if (n.has(month)) n.delete(month); else n.add(month); return n; });
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // Filters. Talks (sessions) also match on their fields as sources (medium, taken, collection, title)
   const keep = (x?: Source) => !!x && mediumMatch(m.d.vocab, x.medium, medium) && (!taken || x.taken === taken) && (!coll || (coll === '_none' ? !x.collection : x.collection === coll))
@@ -63,13 +67,52 @@ export function SourcesView() {
       </PageToolbar>
     <div ref={box} className="min-h-0 overflow-y-auto px-8 pb-12 pt-6">
       {!months.length && <p className="mx-auto max-w-[1100px] rounded-xl border border-dashed border-axis p-6 text-center text-ink2">{L.sources.none}</p>}
-      {months.map((g) => (
-        <section key={g.month} className="mx-auto mb-10 max-w-[1100px]">
-          <h2 className="mb-3 text-[14px] font-bold tabular-nums text-ink2">{g.month ? L.fmt.month(g.month) : L.sources.undated}</h2>
-          <Bento>{g.list.map((x) => <SourceCard key={x.id} x={x} />)}</Bento>
-        </section>
-      ))}
+      {months.map((g) => {
+        const records = g.list.filter((x) => m.groupOf(x) === 'record');
+        const cards = g.list.filter((x) => m.groupOf(x) !== 'record');
+        // A record selected from elsewhere opens its month, so it can be seen in the list
+        const open = openRecords.has(g.month) || (sel.k === 'source' && records.some((x) => x.id === sel.id));
+        return (
+          <section key={g.month} className="mx-auto mb-10 max-w-[1100px]">
+            <h2 className="mb-3 text-[14px] font-bold tabular-nums text-ink2">{g.month ? L.fmt.month(g.month) : L.sources.undated}</h2>
+            {cards.length > 0 && <Bento>{cards.map((x) => <SourceCard key={x.id} x={x} />)}</Bento>}
+            {records.length > 0 && <Records list={records} open={open} onToggle={() => toggleRecords(g.month)} spaced={cards.length > 0} />}
+          </section>
+        );
+      })}
     </div>
+    </div>
+  );
+}
+
+// The records of a month, one per line: the day, the title and the action whose result it records
+function Records({ list, open, onToggle, spaced }: { list: Source[]; open: boolean; onToggle: () => void; spaced: boolean }) {
+  const { m, sel, select } = useStore();
+  return (
+    <div className={spaced ? 'mt-4' : undefined}>
+      <FoldHead open={open} onToggle={onToggle} label={L.sources.recordsWhat} count={<span className="text-[12px] font-normal tabular-nums text-ink2">{L.fmt.count(list.length)}</span>} className="text-[14px] font-semibold text-ink2">
+        {L.sources.records}
+      </FoldHead>
+      {open && (
+        <>
+          <p className="mb-2 ml-9 mt-0.5 text-[12px] text-ink2">{L.sources.recordsNote}</p>
+          <ul className="m-0 ml-9 grid list-none overflow-hidden rounded-xl border border-hair bg-surface p-0">
+            {list.map((x) => {
+              const a = x.action ? m.actionById.get(x.action) : undefined;
+              const active = sel.k === 'source' && sel.id === x.id;
+              return (
+                <li key={x.id} className="border-b border-hair last:border-b-0">
+                  <button type="button" data-src={x.id} onClick={() => select({ k: 'source', id: x.id })} className={cx('grid w-full scroll-mt-3 grid-cols-[88px_minmax(0,1fr)_minmax(0,0.8fr)] items-center gap-3 px-4 py-2 text-left text-[14px] hover:bg-sunken', active && 'bg-sunken font-semibold')}>
+                    <span className="text-[12px] tabular-nums text-ink2">{dayOf(x)}</span>
+                    <span className="truncate">{x.title ?? x.label}</span>
+                    <span className="flex min-w-0 items-center gap-2 text-[12px] text-ink2">{a && <><IdPill code={a.id} /><span className="truncate">{a.name}</span></>}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

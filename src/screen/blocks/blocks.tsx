@@ -156,8 +156,9 @@ export function InsightsBehind({ target, to, focus }: { target: string; to: Insi
 
 // target is the list of insights supporting an item (goal, problem, approach, action details). Each card shows the reason of the link (ADR-0034)
 // withTargets shows what each insight supports (its link targets) on the card. onRemove, in edit mode, adds a button to remove it from the list
-// inSource is a list inside one source (no repeating the source name on each card). keepOrder keeps the given order in one column
-export function InsightList({ list, focus, flat, withTargets, inSource, target, onRemove, keepOrder, className }: { list: Insight[]; focus?: string; flat?: boolean; withTargets?: boolean; inSource?: boolean; target?: string; onRemove?: (id: string) => void; keepOrder?: boolean; className?: string }) {
+// inSource is a list inside one source (no repeating the source name on each card). keepOrder keeps the given order in one column.
+// page is the list that fills the insight page: the group headings are headings of the page, not the small labels of a panel
+export function InsightList({ list, focus, flat, withTargets, inSource, target, onRemove, keepOrder, page, className }: { list: Insight[]; focus?: string; flat?: boolean; withTargets?: boolean; inSource?: boolean; target?: string; onRemove?: (id: string) => void; keepOrder?: boolean; page?: boolean; className?: string }) {
   const { m } = useStore();
   if (!list.length) return <p className={cx('text-[14px] text-ink2', className)}>{L.insight.none}</p>;
   const gOf = (i: Insight): SourceGroup => { const s = m.sourceById.get(i.source); return s ? m.groupOf(s) : 'article'; };
@@ -166,12 +167,14 @@ export function InsightList({ list, focus, flat, withTargets, inSource, target, 
   const ul = (is: Insight[]) => <ul className="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-3 p-0">{is.map(item)}</ul>;
   if (keepOrder) return <div className={cx('min-w-0', className)}>{ul(list)}</div>;
   return (
-    <div className={cx('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-5', className)}>
+    <div className={cx('grid min-w-0 grid-cols-[minmax(0,1fr)]', page ? 'gap-10' : 'gap-5', className)}>
       {m.groups.filter((g) => list.some((i) => gOf(i) === g)).map((g) => {
         const is = list.filter((i) => gOf(i) === g).sort((a, b) => order(a) - order(b));
         return (
           <div key={g}>
-            {!flat && <div className="mb-2 text-[12px] font-semibold tracking-wide text-ink2">{L.fmt.withCount(L.sourceGroup[g], is.length)}</div>}
+            {!flat && (page
+              ? <h2 className="mb-3 flex items-baseline gap-2 text-[16px] font-bold">{L.sourceGroup[g]}<span className="text-[12px] font-normal tabular-nums text-ink2">{L.fmt.count(is.length)}</span></h2>
+              : <div className="mb-2 text-[12px] font-semibold tracking-wide text-ink2">{L.fmt.withCount(L.sourceGroup[g], is.length)}</div>)}
             {ul(is)}
           </div>
         );

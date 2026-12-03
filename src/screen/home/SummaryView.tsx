@@ -198,7 +198,7 @@ function MapCard() {
 function LibraryCard() {
   const { m, setMode, select, setLooseOnly } = useStore();
   const loose = m.d.insights.filter((i) => !m.links.from(i.id).length).length;
-  const recent = [...m.sources].filter((s) => dayOf(s)).sort((a, b) => (b.takenAt ?? b.at ?? '').localeCompare(a.takenAt ?? a.at ?? '')).slice(0, 3);
+  const recent = [...m.sources].filter((s) => dayOf(s) && m.groupOf(s) !== 'record').sort((a, b) => (b.takenAt ?? b.at ?? '').localeCompare(a.takenAt ?? a.at ?? '')).slice(0, 3);
   return (
     <Card icon={<Library {...ICON} />} title={L.nav.library} to="sources">
       <Stats cells={[[L.noun.sources, m.sources.length], [L.noun.insights, m.d.insights.length], [L.home.loose, loose]]} />
