@@ -87,6 +87,7 @@ export const en = {
   },
   noun: nouns('en'),
   common: { close: 'Close', none: 'None.', noneYet: 'None yet.', noMatch: 'No matches.' },
+  diagram: { none: 'None', reasons: (n: number) => `Reasons (${n})` },
 
   // ---- Screen: top bar and pages ----
   nav: {
@@ -256,14 +257,15 @@ export const en = {
   },
   problem: {
     openBoard: 'Open on the map board',
+    links: 'Links',
+    before: 'Earlier problems',
+    after: 'Later problems',
     approaches: 'Approaches',
     foundSession: (name: string) => `Noticed in the session by ${name}.`,
     foundSource: (name: string) => `Noticed in “${name}”.`,
     now: 'Now',
     concern: 'Concerns',
     own: 'My view',
-    ups: 'Problems before this one',
-    downs: 'Problems after this one',
     alsoNote: 'Mainly for other problems, also moving this one',
     insightsTitle: (n: number) => `${plural(n, 'insight', 'insights')} that help`,
     actionsTitle: (n: number) => plural(n, 'action', 'actions'),

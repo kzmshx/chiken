@@ -3,7 +3,8 @@
 // with the basis insights and links to other actions. An action with details uses the note body; otherwise it is built from the heading fields.
 
 import { useStore } from '../state/state';
-import type { Action } from '../../domain/types';
+import type { Action, ActionLink } from '../../domain/types';
+import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Markdown } from './Markdown';
 import { ApLink, GLink, InsightList, InsightsBehind, PLink } from '../blocks/blocks';
 import { AiMark, Badge, SectionTitle, StatusBadge } from '../parts/ui';
@@ -53,7 +54,13 @@ export function ActionPanel({ a }: { a: Action }) {
   const edit = useEdit();
   const links = m.actionLinksOf(a.id);
   const results = m.resultsOf(a.id);
-  const linkText = (l: (typeof links)[number]) => (l.kind === 'alt' ? L.actionLinkKind.alt : l.from === a.id ? L.action.linkAfter : L.action.linkBefore);
+  const node = (l: ActionLink, other: string, kind: string): DiagramNode[] => {
+    const o = m.actionById.get(other);
+    return o ? [{
+      id: other, head: <span className="text-[12px] font-semibold tabular-nums text-ink2">{other}</span>, name: o.name, kind, dashed: l.kind === 'alt', reason: l.reason,
+      onRemove: edit ? () => void edit.run(['unlink', '--from', l.from, '--to', l.to]) : undefined,
+    }] : [];
+  };
   return (
     <>
       <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -96,25 +103,18 @@ export function ActionPanel({ a }: { a: Action }) {
       </dl>
       <div className="mt-6"><Markdown src={wikiLinks(actionMarkdown(a))} compact /></div>
       {(links.length > 0 || edit) && (
-        <>
+        <section aria-label={L.action.links}>
           <SectionTitle>{L.action.links}</SectionTitle>
-          <ul className="m-0 grid list-none gap-2 p-0">
-            {links.map((l, i) => {
-              const other = m.actionById.get(l.from === a.id ? l.to : l.from);
-              if (!other) return null;
-              return (
-                <li key={i} className="rounded-xl border border-hair px-4 py-3">
-                  <button type="button" onClick={() => select({ k: 'action', id: other.id })} className="text-left hover:underline hover:decoration-axis hover:underline-offset-4">
-                    <Badge dashed={l.kind === 'alt'}>{linkText(l)}</Badge> <span className="font-semibold">{other.name}</span>
-                  </button>
-                  <RemoveButton label={L.edit.unlink} onClick={() => void edit?.run(['unlink', '--from', l.from, '--to', l.to])} />
-                  <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{L.actionLinkKind[l.kind]}: {l.reason}</p>
-                </li>
-              );
-            })}
-          </ul>
-          {__EDIT__ && <ActionLinkAdder id={a.id} />}
-        </>
+          <LinkDiagram
+            center={{ head: <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>, name: a.name }}
+            left={links.filter((l) => l.kind !== 'alt' && l.to === a.id).flatMap((l) => node(l, l.from, L.action.linkBefore))}
+            right={links.filter((l) => l.kind !== 'alt' && l.from === a.id).flatMap((l) => node(l, l.to, L.action.linkAfter))}
+            below={links.filter((l) => l.kind === 'alt').flatMap((l) => node(l, l.from === a.id ? l.to : l.from, L.actionLinkKind.alt))}
+            labels={{ left: L.action.linkBefore, right: L.action.linkAfter, below: L.actionLinkKind.alt }}
+            onOpen={(id) => select({ k: 'action', id })}
+            adder={__EDIT__ ? <ActionLinkAdder id={a.id} /> : undefined}
+          />
+        </section>
       )}
       {results.length > 0 && (
         <>
