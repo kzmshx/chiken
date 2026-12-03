@@ -1,6 +1,6 @@
 # Logo
 
-`tools/dev/logo.mjs` builds the chiken logo from fixed ratios. It writes two files: the tab icon (`src/screen/favicon.svg`) and the logo on the screen (`src/screen/components/Logo.tsx`). To change it, change the ratios and run the script; do not rewrite coordinates by hand.
+`tools/dev/logo.mjs` builds the chiken logo from fixed ratios. It writes two files: the tab icon (`src/screen/favicon.svg`) and the logo on the screen (`src/screen/parts/Logo.tsx`). To change it, change the ratios and run the script; do not rewrite coordinates by hand.
 
 ```sh
 node tools/dev/logo.mjs src/screen/favicon.svg

@@ -5,7 +5,7 @@ components:
   - store
   - domain
   - data
-  - sources
+  - library
 ---
 
 # Use one date and time, and let users add to the value lists

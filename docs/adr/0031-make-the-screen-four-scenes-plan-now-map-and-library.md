@@ -4,10 +4,12 @@ date: 2026-12-02
 components:
   - shell
   - state
-  - scenes
-  - problems
-  - sources
-  - panel
+  - plan
+  - now
+  - home
+  - map
+  - library
+  - panels
 ---
 
 # Make the screen four scenes, plan, now, map and library, and make the home a summary

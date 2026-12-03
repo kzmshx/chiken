@@ -6,7 +6,9 @@ components:
   - parts
   - edit
   - shell
-  - scenes
+  - plan
+  - now
+  - home
   - blocks
 ---
 

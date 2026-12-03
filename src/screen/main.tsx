@@ -1,10 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
-import { EditRoot } from './edit';
+import { App } from './shell/App';
+import { EditRoot } from './edit/edit';
 import type { Payload } from './payload';
-import './index.css';
-import { applyTheme, savedTheme } from './components/theme';
+import './shell/index.css';
+import { applyTheme, savedTheme } from './parts/theme';
 import { setLang } from './data/i18n';
 
 applyTheme(savedTheme());

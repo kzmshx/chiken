@@ -1,0 +1,138 @@
+// Action details. Shown in the detail panel, keeping the action list on the left.
+// Draws Markdown in a fixed shape (what to verify, done when, why it may work, prerequisites, steps, diagrams),
+// with the basis insights and links to other actions. An action with details uses the note body; otherwise it is built from the heading fields.
+
+import { useStore } from '../state/state';
+import type { Action } from '../../domain/types';
+import { Markdown } from './Markdown';
+import { ApLink, GLink, InsightList, InsightsBehind, PLink } from '../blocks/blocks';
+import { AiMark, Badge, SectionTitle, StatusBadge } from '../parts/ui';
+import { dayOf } from '../data/source';
+import { L } from '../data/i18n';
+import { ActionLinkAdder, AlsoAdder, EditableTitle, OpenFile, Pick, RemoveButton } from '../edit/EditControls';
+import { useEdit } from '../edit/edit';
+
+export function actionMarkdown(a: Action): string {
+  if (a.doc) return a.doc;
+  const out: string[] = [];
+  const sec = (h: string, body?: string | string[], ordered = false) => {
+    if (!body || (Array.isArray(body) && !body.length)) return;
+    out.push(`## ${h}`, '', Array.isArray(body) ? body.map((t, i) => `${ordered ? `${i + 1}.` : '-'} ${t}`).join('\n') : body, '');
+  };
+  sec(L.sections.action.verify, a.verify);
+  sec(L.sections.action.until, a.until);
+  sec(L.sections.action.why, a.why);
+  return out.join('\n');
+}
+
+// [[path|name]] in the data folder becomes just the name (so the map reads without an editor)
+function wikiLinks(md: string): string {
+  return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => label ?? target.split('/').pop() ?? target);
+}
+
+// Size and milestone (ADR-0029) can be picked right from their displayed values. Hours are written with the result record, so they are only shown here
+const NONE = '-';
+function PlanPicks({ a }: { a: Action }) {
+  const { m } = useStore();
+  const edit = useEdit();
+  return (
+    <span className="inline-flex flex-wrap items-center gap-x-1">
+      <Pick label={L.action.sp} value={a.sp === undefined ? NONE : String(a.sp)} options={[[NONE, L.plan.unsized], ['1', L.plan.sp(1)], ['2', L.plan.sp(2)], ['3', L.plan.sp(3)]]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'sp', v === NONE ? '' : v])}>
+        {a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized}
+      </Pick>
+      {m.d.milestones.length > 0 && (<>{L.fmt.sep}<Pick label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, L.action.noMilestone], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'milestone', v === NONE ? '' : v])}>
+        {a.milestone ?? L.action.noMilestone}
+      </Pick></>)}
+      {a.hours !== undefined && <>{L.fmt.sep}{L.plan.hoursOf(a.hours)}</>}
+    </span>
+  );
+}
+
+export function ActionPanel({ a }: { a: Action }) {
+  const { m, select, setMode } = useStore();
+  const edit = useEdit();
+  const links = m.actionLinksOf(a.id);
+  const results = m.resultsOf(a.id);
+  const linkText = (l: (typeof links)[number]) => (l.kind === 'alt' ? L.actionLinkKind.alt : l.from === a.id ? L.action.linkAfter : L.action.linkBefore);
+  return (
+    <>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
+        <Pick label={L.edit.kind} value={a.kind} options={Object.entries(L.actionKind)} onChange={(v) => void edit?.run(['action', 'set', a.id, 'kind', v])}>
+          <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
+        </Pick>
+        <Pick label={L.edit.status} value={a.status} options={Object.entries(L.actionStatus)} onChange={(v) => void edit?.run(['action', 'set', a.id, 'status', v === 'idea' ? '' : v])}>
+          <StatusBadge status={a.status} always={!!edit} />
+        </Pick>
+        {a.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[a.origin]}</Badge>}
+        {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
+        <OpenFile id={a.id} />
+      </div>
+      <EditableTitle id={a.id} name={a.name} className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]" />
+      <dl className="m-0 grid grid-cols-[minmax(0,1fr)] gap-y-1 rounded-xl bg-sunken px-4 py-3 [&>dd]:mb-2 [&>dd:last-child]:mb-0">
+        {/* Making a problem the main parent removes the approach and goal (ADR-0029). Items under an approach or goal are not reparented here */}
+        {(m.problemOf(a) || (edit && !a.approach && !a.goal)) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.problem}</dt>
+        <dd className="m-0 flex items-start gap-1">
+          {m.problemOf(a) && <PLink id={m.problemOf(a)!} />}
+          {!a.approach && !a.goal && <Pick label={L.action.problem} value={a.problem ?? ''} options={[...(a.problem ? [] : [['', L.edit.change(L.action.problem), true] as [string, string, boolean]]), ...m.order.map((r): [string, string] => [r.p.id, `${r.p.id} ${r.p.name}`])]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'problem', v])} caret><span className="h-[22px]" /></Pick>}
+        </dd></>)}
+        {a.approach && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.approach}</dt>
+        <dd className="m-0"><ApLink id={a.approach} /></dd></>)}
+        {a.goal && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
+        <dd className="m-0"><GLink id={a.goal} /></dd></>)}
+        {!a.goal && m.tree.goalOf(a.id) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
+        <dd className="m-0"><GLink id={m.tree.goalOf(a.id)!} /></dd></>)}
+        {(a.sp !== undefined || a.milestone || a.hours !== undefined || edit) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.plan}</dt>
+        <dd className="m-0 text-[14px] tabular-nums">{edit ? <PlanPicks a={a} /> : [a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized, a.milestone, a.hours !== undefined ? L.plan.hoursOf(a.hours) : undefined].filter(Boolean).join(L.fmt.sep)}</dd></>)}
+        {a.also?.length || edit ? (
+          <>
+            <dt className="text-[12px] font-semibold text-ink2">{L.action.also}</dt>
+            <dd className="m-0 grid gap-1">
+              {(a.also ?? []).map((id) => <span key={id} className="inline-flex max-w-full items-start"><PLink id={id} /><RemoveButton label={L.edit.removeAlso} onClick={() => void edit?.run(['action', 'set', a.id, 'also', id, '--remove'])} /></span>)}
+              {__EDIT__ && <span><AlsoAdder id={a.id} /></span>}
+            </dd>
+          </>
+        ) : null}
+      </dl>
+      <div className="mt-6"><Markdown src={wikiLinks(actionMarkdown(a))} compact /></div>
+      {(links.length > 0 || edit) && (
+        <>
+          <SectionTitle>{L.action.links}</SectionTitle>
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {links.map((l, i) => {
+              const other = m.actionById.get(l.from === a.id ? l.to : l.from);
+              if (!other) return null;
+              return (
+                <li key={i} className="rounded-xl border border-hair px-4 py-3">
+                  <button type="button" onClick={() => select({ k: 'action', id: other.id })} className="text-left hover:underline hover:decoration-axis hover:underline-offset-4">
+                    <Badge dashed={l.kind === 'alt'}>{linkText(l)}</Badge> <span className="font-semibold">{other.name}</span>
+                  </button>
+                  <RemoveButton label={L.edit.unlink} onClick={() => void edit?.run(['unlink', '--from', l.from, '--to', l.to])} />
+                  <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{L.actionLinkKind[l.kind]}: {l.reason}</p>
+                </li>
+              );
+            })}
+          </ul>
+          {__EDIT__ && <ActionLinkAdder id={a.id} />}
+        </>
+      )}
+      {results.length > 0 && (
+        <>
+          <SectionTitle>{L.action.results}</SectionTitle>
+          <div className="grid gap-4">
+            {results.map((r) => (
+              <div key={r.id}>
+                <button type="button" onClick={() => { setMode('sources'); select({ k: 'source', id: r.id }); }} className="mb-2 flex w-full items-baseline gap-3 text-left hover:underline hover:decoration-axis hover:underline-offset-4">
+                  {dayOf(r) && <span className="shrink-0 text-[12px] tabular-nums text-ink2">{dayOf(r)}</span>}
+                  <span className="min-w-0 text-[14px] font-semibold">{r.title ?? r.label}</span>
+                </button>
+                {m.insightsFrom(r.id).length ? <InsightList list={m.insightsFrom(r.id)} flat withTargets inSource /> : <p className="text-[14px] text-ink2">{L.action.noResults}</p>}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <InsightsBehind target={a.id} to="Action" />
+    </>
+  );
+}

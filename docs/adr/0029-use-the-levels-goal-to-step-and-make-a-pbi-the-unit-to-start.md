@@ -6,8 +6,8 @@ components:
   - store
   - cli
   - export
-  - problems
-  - panel
+  - map
+  - panels
 ---
 
 # Use the levels Goal to Step and make a PBI the unit to start

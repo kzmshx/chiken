@@ -6,7 +6,7 @@ components:
   - store
   - cli
   - edit
-  - panel
+  - panels
   - shell
   - state
 stories:

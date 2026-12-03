@@ -10,9 +10,9 @@ components:
   - shell
   - data
   - state
-  - problems
-  - sources
-  - panel
+  - map
+  - library
+  - panels
   - blocks
   - edit
   - parts

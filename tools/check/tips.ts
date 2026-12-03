@@ -1,4 +1,4 @@
-// Stops the title attribute on elements of the screen (src/). Notes on parts are shown with Tip (src/screen/components/controls.tsx, ADR-0040):
+// Stops the title attribute on elements of the screen (src/). Notes on parts are shown with Tip (src/screen/controls/controls.tsx, ADR-0040):
 // the title attribute shows late, looks like the OS, and never shows on touch or keyboard. A prop named title on a component is not stopped.
 // In pnpm lint.
 
@@ -39,7 +39,7 @@ for (const f of files(path.join(REPO, 'src'))) {
   }
 }
 if (found.length > 0) {
-  console.error(`tips: the title attribute on elements of the screen. Wrap the element in Tip (src/screen/components/controls.tsx) instead:\n${found.map((x) => `  ${x}`).join('\n')}`);
+  console.error(`tips: the title attribute on elements of the screen. Wrap the element in Tip (src/screen/controls/controls.tsx) instead:\n${found.map((x) => `  ${x}`).join('\n')}`);
   process.exit(1);
 }
 console.log('tips: ok');

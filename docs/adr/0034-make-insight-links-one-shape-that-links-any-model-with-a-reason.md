@@ -6,7 +6,7 @@ components:
   - store
   - export
   - cli
-  - panel
+  - panels
   - blocks
   - data
 stories:

@@ -4,9 +4,9 @@ date: 2026-12-02
 components:
   - cli
   - export
-  - scenes
+  - plan
   - edit
-  - panel
+  - panels
 stories:
   - S01
   - S02
