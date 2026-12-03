@@ -1,0 +1,169 @@
+// The tree of levels (ADR-0029). Reads goal → problem → approach → action as one tree followed through main parents.
+// The way to read the tree lives only here, so that the check (src/store/markdown-folder/check.ts), the report (src/export/report.ts) and the screen (src/) give the same answer.
+// SP and hours add up along the tree of main parents. "Also" (also, and the goals of a problem from the second on) does not add.
+// This goes into the screen bundle, so it does not import zod
+
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Source } from './types';
+import type { ActionStatus } from './fixed-values';
+
+export type Level = 'goal' | 'problem' | 'approach' | 'action';
+// The level from the shape of an ID. Not decided by the first letter (the AP of an approach and the A of an action overlap)
+export function levelOf(id: string): Level | undefined {
+  if (/^G[0-9]{2,}$/.test(id)) return 'goal';
+  if (/^P[0-9]{2,}$/.test(id)) return 'problem';
+  if (/^AP[0-9]{2,}$/.test(id)) return 'approach';
+  if (/^A[0-9]{3,}$/.test(id)) return 'action';
+  return undefined;
+}
+
+// The main parent of an action: whichever of problem, approach and goal is written (the check stops two or more; here approach, problem, goal are looked at in that order)
+export const parentOfAction = (a: Pick<Action, 'problem' | 'approach' | 'goal'>): string | undefined => a.approach ?? a.problem ?? a.goal;
+// The problem an action works on, held directly or through its approach. An action right under a keep goal has none
+export const problemOfAction = (approaches: Pick<Approach, 'id' | 'problem'>[], a: Pick<Action, 'problem' | 'approach'>): string | undefined =>
+  a.problem ?? (a.approach ? approaches.find((x) => x.id === a.approach)?.problem : undefined);
+
+// The status of an approach comes from the actions under it. None under it → idea. All dropped → dropped. Any doing → doing. Some done and none left as idea → done
+export function derivedStatus(children: Pick<Action, 'status'>[]): ActionStatus {
+  if (!children.length) return 'idea';
+  if (children.every((a) => a.status === 'dropped')) return 'dropped';
+  if (children.some((a) => a.status === 'doing')) return 'doing';
+  if (children.every((a) => a.status === 'done' || a.status === 'dropped')) return 'done';
+  return 'idea';
+}
+
+// The date in local time (YYYY-MM-DD). toISOString is UTC, so in Japan it gives the previous day from 0:00 to 9:00
+export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+// The milestone that contains today. Without one, the earliest that has not started yet
+export function currentMilestone(ms: Milestone[], today: string): Milestone | undefined {
+  return ms.find((m) => m.start <= today && today <= m.end) ?? [...ms].filter((m) => m.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];
+}
+
+// The ledger of a milestone (ADR-0029). What is left of the capacity after the budgets of goals, and the SP, done SP and hours of the actions put in it.
+// A budget is a plan, not what reaching the goal needs, so SP over the budget of a goal is not an error. Actions outside goals (under problems not bundled into a goal) also use the capacity
+export interface Ledger {
+  id: string;
+  capacity?: number;
+  allocated: number; // Sum of the budgets of goals
+  remaining?: number; // Capacity minus allocated. Absent without a capacity
+  sp: number; // Sum of SP of the actions put in
+  doneSp: number; // Of those, the done ones
+  hours: number;
+  actions: string[];
+  goals: { id: string; budget?: number; sp: number; doneSp: number; hours: number }[];
+  outside: { sp: number; actions: string[] }; // Actions not under any goal
+}
+export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: string, tree = buildTree(m)): Ledger {
+  const ms = m.milestones.find((x) => x.id === msId);
+  const acts = m.actions.filter((a) => a.milestone === msId);
+  const sum = (xs: Action[], f: (a: Action) => number | undefined) => xs.reduce((n, a) => n + (f(a) ?? 0), 0);
+  const done = (xs: Action[]) => xs.filter((a) => a.status === 'done');
+  const goals = m.goals.map((g) => {
+    const xs = acts.filter((a) => tree.goalOf(a.id) === g.id);
+    return { id: g.id, ...(g.budget?.[msId] !== undefined ? { budget: g.budget[msId] } : {}), sp: sum(xs, (a) => a.sp), doneSp: sum(done(xs), (a) => a.sp), hours: sum(xs, (a) => a.hours), n: xs.length };
+  }).filter((g) => g.budget !== undefined || g.n > 0).map(({ n: _n, ...g }) => g);
+  const allocated = goals.reduce((n, g) => n + (g.budget ?? 0), 0);
+  const outside = acts.filter((a) => !tree.goalOf(a.id));
+  return {
+    id: msId,
+    ...(ms?.capacity !== undefined ? { capacity: ms.capacity, remaining: ms.capacity - allocated } : {}),
+    allocated, sp: sum(acts, (a) => a.sp), doneSp: sum(done(acts), (a) => a.sp), hours: sum(acts, (a) => a.hours), actions: acts.map((a) => a.id),
+    goals, outside: { sp: sum(outside, (a) => a.sp), actions: outside.map((a) => a.id) },
+  };
+}
+
+// The now scene (ADR-0031): what can start now, what is in progress, and what is done but has no record of its result.
+// An action can start now when it is an idea, has SP, is in the current milestone, and the actions needed first (pre in needs) and the approaches needed first by its approach are done.
+// A dropped prerequisite is not done, so it does not let the action start (removing the link or setting another prerequisite is for a person to decide)
+export interface NowInput extends TreeInput {
+  milestones: Milestone[];
+  actionLinks: ActionLink[];
+  approachLinks: ApproachLink[];
+  sources: Pick<Source, 'action'>[];
+}
+export interface Now {
+  milestone?: Milestone;
+  ready: Action[];
+  blocked: Action[]; // Ideas in the current milestone whose prerequisites are not done, or that have no SP
+  doing: Action[];
+  unrecorded: Action[];
+}
+export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
+  const ms = currentMilestone(m.milestones, today);
+  const byId = new Map(m.actions.map((a) => [a.id, a]));
+  const pre = (to: string) => m.actionLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => byId.get(l.from)).filter((a): a is Action => !!a);
+  const apPre = (to: string) => m.approachLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => l.from);
+  const cleared = (a: Action) => pre(a.id).every((x) => x.status === 'done') && (!a.approach || apPre(a.approach).every((x) => tree.approachStatus(x) === 'done'));
+  const recorded = new Set(m.sources.map((s) => s.action).filter((x): x is string => !!x));
+  const planned = ms ? m.actions.filter((a) => a.milestone === ms.id && a.status === 'idea') : [];
+  return {
+    ...(ms ? { milestone: ms } : {}),
+    ready: planned.filter((a) => a.sp !== undefined && cleared(a)),
+    blocked: planned.filter((a) => a.sp === undefined || !cleared(a)),
+    doing: m.actions.filter((a) => a.status === 'doing'),
+    unrecorded: m.actions.filter((a) => a.status === 'done' && !recorded.has(a.id)),
+  };
+}
+
+export interface TreeInput {
+  goals: Goal[];
+  goalLinks: GoalLink[];
+  problems: Problem[];
+  approaches: Approach[];
+  actions: Action[];
+}
+
+export interface Tree {
+  parentOf(id: string): string | undefined;
+  childrenOf(id: string): string[];
+  // The actions under it in the tree of main parents (indirect ones too). An action gives itself
+  actionsUnder(id: string): Action[];
+  problemOf(a: Action): string | undefined;
+  // The goal reached by following the tree
+  goalOf(id: string): string | undefined;
+  // SP and hours added up along the tree of main parents. With milestone, only the actions in that milestone are added
+  spOf(id: string, milestone?: string): number;
+  hoursOf(id: string, milestone?: string): number;
+  approachStatus(id: string): ActionStatus;
+}
+
+export function buildTree(m: TreeInput): Tree {
+  const parent = new Map<string, string>();
+  for (const a of m.actions) { const p = parentOfAction(a); if (p) parent.set(a.id, p); }
+  for (const x of m.approaches) parent.set(x.id, x.problem);
+  for (const l of m.goalLinks) if (l.main) parent.set(l.problem, l.goal);
+  const children = new Map<string, string[]>();
+  for (const [c, p] of parent) (children.get(p) ?? children.set(p, []).get(p)!).push(c);
+  const actionById = new Map(m.actions.map((a) => [a.id, a]));
+  const under = (id: string): Action[] => {
+    const a = actionById.get(id);
+    if (a) return [a];
+    const out: Action[] = [];
+    const seen = new Set<string>();
+    const st = [...(children.get(id) ?? [])];
+    while (st.length) {
+      const x = st.pop()!;
+      if (seen.has(x)) continue;
+      seen.add(x);
+      const y = actionById.get(x);
+      if (y) out.push(y);
+      else st.push(...(children.get(x) ?? []));
+    }
+    return out;
+  };
+  const sum = (id: string, f: (a: Action) => number | undefined, ms?: string) => under(id).filter((a) => !ms || a.milestone === ms).reduce((n, a) => n + (f(a) ?? 0), 0);
+  return {
+    parentOf: (id) => parent.get(id),
+    childrenOf: (id) => children.get(id) ?? [],
+    actionsUnder: under,
+    problemOf: (a) => problemOfAction(m.approaches, a),
+    goalOf: (id) => {
+      let x: string | undefined = id;
+      for (let i = 0; x && i < 5; i++) { if (levelOf(x) === 'goal') return x; x = parent.get(x); }
+      return undefined;
+    },
+    spOf: (id, ms) => sum(id, (a) => a.sp, ms),
+    hoursOf: (id, ms) => sum(id, (a) => a.hours, ms),
+    approachStatus: (id) => derivedStatus((children.get(id) ?? []).map((c) => actionById.get(c)).filter((a): a is Action => !!a)),
+  };
+}

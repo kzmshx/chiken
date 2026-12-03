@@ -9,7 +9,7 @@
 ```
 
 - `type`: `feat` / `fix` / `refactor` / `chore` / `docs` / `style`
-- `scope`: optional (`cli` / `root` / `export` / `serve` / `schema` / `ui` / `panel` / `graph` / `docs`)
+- `scope`: optional (`domain` / `operations` / `store` / `export` / `cli` / `server` / `i18n` / `ui` / `panel` / `graph` / `docs`)
 - Imperative mood, lowercase start, no trailing period
 
 Add a body only when needed, after a blank line. Write why it changed, not what changed.

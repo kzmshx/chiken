@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import fs from 'node:fs';
 import { test } from 'node:test';
-import { indexInsightLinks, overlapsOf, SAME } from '../schema/insights';
-import type { InsightLink } from '../schema/types';
+import { indexInsightLinks, overlapsOf, SAME } from '../src/domain/insight-links';
+import type { InsightLink } from '../src/domain/types';
 import { fixture, inproc } from './helpers';
 
 const link = (insight: string, to: string) => ({ insight, to, toEntity: to.startsWith('P') ? 'Problem' : 'Action' }) as InsightLink;

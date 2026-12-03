@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { helpFor } from '../node/cli/commands';
+import { helpFor } from '../src/cli/commands';
 import { fixture, REPO, inproc, tempDir } from './helpers';
 
 // Whether the `chiken …` commands and options written in the instructions and the entry skills are in the help of the CLI.

@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-02
 components:
   - devtools
-  - schema
+  - domain
 ---
 
 # Move the structure model to TypeScript and write stories in the words of the domain model

@@ -1,8 +1,8 @@
 # Glossary
 
-<!-- Written by pnpm diagram from schema/i18n/terms.ts. Do not edit by hand -->
+<!-- Written by pnpm diagram from src/domain/glossary.ts. Do not edit by hand -->
 
-The words chiken uses in its docs, on its screen and in its data, with their Japanese words and where they live. The source of the types is [schema/model.ts](../schema/model.ts) and [schema/files.ts](../schema/files.ts) (JSON Schema in [schema/json/](../schema/json)), and how to write the files is in [data-layout.md](data-layout.md). To change a word, change [schema/i18n/terms.ts](../schema/i18n/terms.ts) and run `pnpm diagram`.
+The words chiken uses in its docs, on its screen and in its data, with their Japanese words and where they live. The source of the types is [src/domain/model.ts](../src/domain/model.ts) and [src/store/markdown-folder/layout.ts](../src/store/markdown-folder/layout.ts) (JSON Schema in [schema/json/](../schema/json)), and how to write the files is in [data-layout.md](data-layout.md). To change a word, change [src/domain/glossary.ts](../src/domain/glossary.ts) and run `pnpm diagram`.
 
 ## Things
 
@@ -32,11 +32,11 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 | :- | :- | :- | :- |
 | Earlier problem | 前にある課題・後に続く課題 | `before` of the later problem. `up` (earlier) and `down` (later) of `ProblemLink` | Order between problems: a prerequisite (`pre`), makes it easier (`ease`) or similar structure (`same`) |
 | Needed first | この前に要る・この後に続く・どちらか | `needs` of the later action. `from` (earlier) and `to` (later) of `ActionLink` | The order of actions: needed first (`pre`) or either one (`alt`) |
-| Priority inputs | 優先を決める材料 | `weighProblems` and `ProblemWeight` in `schema/priority.ts`. `chiken problem ls` | What to look at side by side when ranking problems: the number of strategy insights, the later and earlier problems (followed through indirect ones, not through similar structure), and the SP and unestimated count of actions not done yet. Not stored, worked out from the links (ADR-0035). Shown as columns of the problem list and in the problem detail |
+| Priority inputs | 優先を決める材料 | `weighProblems` and `ProblemWeight` in `src/domain/priority-inputs.ts`. `chiken problem ls` | What to look at side by side when ranking problems: the number of strategy insights, the later and earlier problems (followed through indirect ones, not through similar structure), and the SP and unestimated count of actions not done yet. Not stored, worked out from the links (ADR-0035). Shown as columns of the problem list and in the problem detail |
 | Insight link | 目指す理由になる知見・手がかりになる知見・根拠の知見・結ぶ先 | `to` of an insight (an ID or `{id, reason}`). `insight`, `to`, `toEntity` (the model at the other end) and `reason` of `InsightLink`. `tag` and `untag` of the CLI | What an insight supports. The meaning depends on the model at the other end: a reason behind a goal, a help for a problem, a basis for an approach or an action. The reason is optional (ADR-0034) |
 | Source link | 参照しているインプット・参照されているインプット・同じ話題のインプット | `refs` of the referring note. `from`, `to` and `kind` (`refer` / `same`) of `SourceLink` | A talk introduced an article, an article cites a paper, or two sources share a topic |
 | Main parent, also | 主な課題・アプローチ・Goal、あわせて進む課題 | `problem`, `approach`, `goal` and `also` of an action, `problem` and `also` of an approach, the first and later `goals` of a problem | The level above each level. There is one main parent, and following it gives a tree. SP and hours add up along this tree, and also does not add |
-| Grounds | 手がかり | `InsightLink` with a reason. `reviewProblems` in `schema/review.ts`, `grounds` and `loose` of `ProblemReview`. `grounds` of `chiken problem ls`, `insight ls --unreasoned` | Insights linked with a written reason. Read as checked grounds, and insights without a reason as not checked yet. Reviewing a problem means picking grounds, writing reasons and removing loosely related insights (ADR-0038). Shown as a column of the problem list and in the review of the problem detail |
+| Grounds | 手がかり | `InsightLink` with a reason. `reviewProblems` in `src/domain/review-inputs.ts`, `grounds` and `loose` of `ProblemReview`. `grounds` of `chiken problem ls`, `insight ls --unreasoned` | Insights linked with a written reason. Read as checked grounds, and insights without a reason as not checked yet. Reviewing a problem means picking grounds, writing reasons and removing loosely related insights (ADR-0038). Shown as a column of the problem list and in the review of the problem detail |
 | Reason author | AI の印 | `by: ai` in `to` of an insight. `InsightLink.by`. `tag … --reason … --by ai` of the CLI | The mark of a reason written by AI, next to the reason. It goes away when the user rewrites the reason (ADR-0038) |
 | Bundling goal | 主な Goal・あわせて束ねる Goal | `goals` of a problem (`id` and `reason`). `GoalLink` | Bundles a problem into a goal. The reason says why the problem stands in the way of the goal |
 | Result | 結果 | `action` of a record note (`type: record`) | What was learned by trying an action. Held as insights of the record note. Shown in the action detail |
@@ -72,12 +72,12 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 | :- | :- | :- | :- |
 | Check | 点検 | `chiken check` | Checks IDs, references, values and cycles in a data folder. After a write command, an error rolls back the write and a warning is only reported |
 | Lint | 検査 | `pnpm arch`, `pnpm lint` | Checks on the development side: the code components, ADRs and stories, types, and the language of the source |
-| Story | ストーリー | `architecture/stories.ts`, [stories.md](stories.md) | When a user looks at which levels and links to decide what. One deciding task is one story. Words come from the domain model (ADR-0033) |
+| Story | ストーリー | `src/domain/stories.ts`, [stories.md](stories.md) | When a user looks at which levels and links to decide what. One deciding task is one story. Words come from the domain model (ADR-0033) |
 | Transaction | トランザクション | `.chiken/history/`, `.chiken/lock` | The steps the CLI and edit mode follow to write a data folder: back up the files to `.chiken/history/`, write, check, and roll back if the write added an error. Never two at once (`.chiken/lock`) |
 | Edit mode | 編集モード | `chiken serve` | Opens the screen locally (127.0.0.1) to add and remove links and change kinds on the screen |
 | Detail panel | 詳細の欄 |  | The details of the selected item, on the right of the screen. Shown only when something is selected |
 | Scene | 場面 |  | The top-level division of the screen, switched on the top bar: plan, now, map and library, and the home that sums them up (ADR-0031) |
 | Plan | 計画 |  | The scene for setting the next states to aim for and deciding how to spend the quarter. The goal page (strategy, goals and problems in three columns) and the milestone page (capacity, allocations to goals and what is left, the actions and candidates of each goal). Shown even without milestones (ADR-0036) |
-| Now | 着手 | `nowOf` in `schema/tree.ts` | The scene for what to do today: what can start now, what is in progress, and what is done but has no record |
+| Now | 着手 | `nowOf` in `src/domain/levels.ts` | The scene for what to do today: what can start now, what is in progress, and what is done but has no record |
 | Map | 地図 |  | The scene for the shape of the whole knowledge base: the problem and action pages. Not the knowledge base itself, and not an export |
 | View | 表示 |  | The three ways to look at the problem and action pages of the map scene: list, board and diagram (lines that show the order) |

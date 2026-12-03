@@ -2,9 +2,9 @@
 status: accepted
 date: 2026-11-30
 components:
-  - build
-  - data
-  - schema
+  - export
+  - store
+  - domain
 ---
 
 # Decide what to export with groups and named rules

@@ -2,9 +2,9 @@
 status: accepted
 date: 2026-11-30
 components:
-  - schema
-  - model
+  - domain
   - data
+  - store
   - devtools
 ---
 

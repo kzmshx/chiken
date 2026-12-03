@@ -4,7 +4,7 @@ date: 2026-11-30
 components:
   - server
   - cli
-  - data
+  - store
   - edit
 ---
 

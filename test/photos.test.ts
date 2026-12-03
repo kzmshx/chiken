@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import sharp from 'sharp';
-import { SHOTS, shotTimes } from '../node/export/photos';
+import { SHOTS, shotTimes } from '../src/export/photos';
 
 test('shooting times come from shots.json, and only photos whose size or modified time changed are read again', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-photos-'));

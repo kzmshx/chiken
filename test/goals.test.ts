@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { strategyAims, unboundProblems, type AimInput } from '../schema/goals';
-import { weighProblems, type WeighInput } from '../schema/priority';
+import { strategyAims, unboundProblems, type AimInput } from '../src/domain/goal-inputs';
+import { weighProblems, type WeighInput } from '../src/domain/priority-inputs';
 import { fixture, inproc } from './helpers';
 
 const map = (x: Partial<WeighInput>): WeighInput => ({ goals: [], goalLinks: [], problems: [], problemLinks: [], approaches: [], actions: [], sources: [], insights: [], insightLinks: [], ...x }) as WeighInput;

@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-02
 components:
   - cli
-  - build
+  - export
   - scenes
   - edit
   - panel

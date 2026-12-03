@@ -1,9 +1,9 @@
 # Logo
 
-`tools/logo.mjs` builds the chiken logo from fixed ratios. It writes two files: the tab icon (`src/favicon.svg`) and the logo on the screen (`src/components/Logo.tsx`). To change it, change the ratios and run the script; do not rewrite coordinates by hand.
+`tools/dev/logo.mjs` builds the chiken logo from fixed ratios. It writes two files: the tab icon (`src/screen/favicon.svg`) and the logo on the screen (`src/screen/components/Logo.tsx`). To change it, change the ratios and run the script; do not rewrite coordinates by hand.
 
 ```sh
-node tools/logo.mjs src/favicon.svg
+node tools/dev/logo.mjs src/screen/favicon.svg
 ```
 
 ## Meaning
@@ -33,5 +33,5 @@ The large white dot is a problem, the blue dot on the left an insight, and the o
 
 ## Where it is used
 
-- The tab icon of the exported HTML (`node/export/app.ts` embeds it as a data URI)
+- The tab icon of the exported HTML (`src/export/app.ts` embeds it as a data URI)
 - The left end of the top bar of the screen. Clicking it goes back to the home

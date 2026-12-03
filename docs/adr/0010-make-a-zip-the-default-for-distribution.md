@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-11-30
 components:
-  - build
+  - export
 ---
 
 # Make a zip the default for exports handed to others

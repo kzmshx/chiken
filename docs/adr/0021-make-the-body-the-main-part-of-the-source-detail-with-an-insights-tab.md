@@ -3,9 +3,9 @@ status: accepted
 date: 2026-12-01
 components:
   - panel
-  - data
-  - schema
-  - build
+  - store
+  - domain
+  - export
 ---
 
 # Make the body the main part of the source detail, and switch to the insights with tabs

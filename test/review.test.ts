@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { reviewProblems, type ReviewInput } from '../schema/review';
+import { reviewProblems, type ReviewInput } from '../src/domain/review-inputs';
 import { fixture, inproc } from './helpers';
 
 type To = { id: string; reason?: string; by?: 'ai' };

@@ -3,7 +3,7 @@ status: superseded
 superseded-by: ADR-0011
 date: 2026-11-30
 components:
-  - build
+  - export
 ---
 
 # Export separately for oneself and for the organization, remove what the organization must not see by rules, and stop the export when a forbidden word remains

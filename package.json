@@ -33,18 +33,18 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit && tsx tools/arch.ts && tsx tools/lang.ts && tsx tools/tips.ts",
-    "diagram": "tsx tools/diagram.ts",
-    "arch": "tsx tools/arch.ts",
-    "chiken": "tsx node/cli.ts",
+    "lint": "tsc --noEmit && tsx tools/check/architecture.ts && tsx tools/check/lang.ts && tsx tools/check/tips.ts",
+    "diagram": "tsx tools/generate/docs.ts",
+    "arch": "tsx tools/check/architecture.ts",
+    "chiken": "tsx src/cli/bin.ts",
     "test": "node --import tsx --test \"test/*.test.ts\"",
-    "logo": "node tools/logo.mjs src/favicon.svg",
-    "leaks": "tsx tools/leaks.ts",
+    "logo": "node tools/dev/logo.mjs src/screen/favicon.svg",
+    "leaks": "tsx tools/check/leaks.ts",
     "prepare": "git config core.hooksPath tools/hooks || true",
-    "package": "tsx tools/package.ts",
-    "prepack": "tsx tools/package.ts",
-    "shots": "tsx tools/shots.ts",
-    "bench": "tsx tools/bench.ts"
+    "package": "tsx tools/dev/package.ts",
+    "prepack": "tsx tools/dev/package.ts",
+    "shots": "tsx tools/dev/shots.ts",
+    "bench": "tsx tools/dev/bench.ts"
   },
   "dependencies": {
     "elkjs": "^0.12.2",

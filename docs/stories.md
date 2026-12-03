@@ -2,7 +2,7 @@
 
 When users look at which levels and links, to decide what. One story is one deciding task. A guide for adding features and screens (ADR-0033).
 
-The source is [architecture/stories.ts](../architecture/stories.ts). What to look at, the inputs to the decision and so on are written with the names and fields of the domain model ([schema/model.ts](../schema/model.ts)), and domain words in the prose are embedded as `{Problem}`. Renaming in the model becomes a type error, and synonyms ("issue", "task" and so on) are stopped by `pnpm arch`. `pnpm arch` writes the table below. The scenes follow [ADR-0031](adr/0031-make-the-screen-four-scenes-plan-now-map-and-library.md).
+The source is [src/domain/stories.ts](../src/domain/stories.ts). What to look at, the inputs to the decision and so on are written with the names and fields of the domain model ([src/domain/model.ts](../src/domain/model.ts)), and domain words in the prose are embedded as `{Problem}`. Renaming in the model becomes a type error, and synonyms ("issue", "task" and so on) are stopped by `pnpm arch`. `pnpm arch` writes the table below. The scenes follow [ADR-0031](adr/0031-make-the-screen-four-scenes-plan-now-map-and-library.md).
 
 <!-- stories:start (written by pnpm arch. Do not edit by hand) -->
 

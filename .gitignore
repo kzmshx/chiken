@@ -13,6 +13,6 @@ dist/
 
 .DS_Store
 
-# Words that must not be published (tools/leaks.ts). The words themselves are never written in the repository
+# Words that must not be published (tools/check/leaks.ts). The words themselves are never written in the repository
 /.leakwords
 templates/

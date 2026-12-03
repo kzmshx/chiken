@@ -2,10 +2,10 @@
 status: accepted
 date: 2026-12-02
 components:
-  - schema
-  - data
+  - domain
+  - store
   - cli
-  - build
+  - export
 ---
 
 # Name the data fields with the canonical English words

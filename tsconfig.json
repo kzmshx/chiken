@@ -22,10 +22,8 @@
   },
   "include": [
     "src",
-    "node",
     "tools",
     "test",
-    "schema",
     "architecture"
   ]
 }

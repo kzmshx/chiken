@@ -1,0 +1,156 @@
+// The top bar (ADR-0031). The logo on the left, home and the 4 scenes (plan, now, map, library) in one row, and the color switch on the right.
+// Scenes without content are hidden (plan without milestones, now without actions, library without sources).
+// On the map scene, the toolbar below it (ProblemToolbar) shows the page (problems, actions), the view (list, board, map) and the filters.
+
+import type React from 'react';
+import { useEffect, useRef } from 'react';
+import { CalendarRange, House, Library, List, ListFilter, Map as MapIcon, Network, Play, Sparkles, SquareKanban, X } from 'lucide-react';
+import { pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type DocState, type Mode, type Scene, type View } from '../state';
+import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../data/source';
+import { L } from '../data/i18n';
+import { cx, ICON, PageToolbar, Segmented, ToggleChip } from './ui';
+import { PageSwitch } from './blocks';
+import { ThemeSwitch } from './ThemeSwitch';
+import { EditBadge } from './EditControls';
+import { Logo } from './Logo';
+import { PopoverButton, Tip } from './controls';
+
+type Opt<T> = { v: T; label: string; title: string; icon: React.ReactNode };
+
+// Problems and actions have the same 3 views. Words come from the catalog at draw time
+const views = (page: 'problems' | 'actions'): Opt<View>[] => {
+  const v = L.view;
+  return page === 'problems' ? [
+    { v: 'list', label: v.list, title: v.problemsList, icon: <List {...ICON} /> },
+    { v: 'board', label: v.board, title: v.problemsBoard, icon: <SquareKanban {...ICON} /> },
+    { v: 'diagram', label: v.diagram, title: v.problemsDiagram, icon: <Network {...ICON} /> },
+  ] : [
+    { v: 'list', label: v.list, title: v.actionsList, icon: <List {...ICON} /> },
+    { v: 'board', label: v.board, title: v.actionsBoard, icon: <SquareKanban {...ICON} /> },
+    { v: 'diagram', label: v.diagram, title: v.actionsDiagram, icon: <Network {...ICON} /> },
+  ];
+};
+const DOC_STATES: DocState[] = ['yes', 'no'];
+
+export function TopBar() {
+  const { p, m, mode, setMode } = useStore();
+  const scene = sceneOf(mode);
+  const scenes: Opt<Scene>[] = [
+    { v: 'home', label: L.nav.home, title: L.nav.homeTitle, icon: <House {...ICON} /> },
+    // The plan starts with setting goals, so it is shown even without milestones (ADR-0036)
+    { v: 'plan' as const, label: L.nav.plan, title: L.nav.planSceneTitle, icon: <CalendarRange {...ICON} /> },
+    ...(m.d.actions.length ? [{ v: 'now' as const, label: L.nav.now, title: L.nav.nowTitle, icon: <Play {...ICON} /> }] : []),
+    { v: 'map', label: L.nav.map, title: L.nav.mapTitle(p.front.map), icon: <MapIcon {...ICON} /> },
+    ...(m.sources.length ? [{ v: 'library' as const, label: L.nav.library, title: L.nav.libraryTitle(p.front.library), icon: <Library {...ICON} /> }] : []),
+  ];
+  // Coming back to a scene returns to the page and view last open there
+  const last = useRef<Record<Scene, Mode>>({ home: 'home', plan: m.d.milestones.length ? 'plan' : 'goals', now: 'now', map: 'pboard', library: 'sources' });
+  useEffect(() => { last.current[scene] = mode; }, [scene, mode]);
+  return (
+    <header className="flex h-[56px] items-center gap-4 border-b border-hair bg-surface px-5">
+      <Tip text={L.nav.toHome(p.title)}><button type="button" onClick={() => setMode('home')} aria-label={L.nav.logoLabel(p.title)} className="shrink-0 rounded-[8px] focus-visible:outline-2">
+        <Logo size={28} />
+      </button></Tip>
+      <nav aria-label={L.nav.scenes} className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-hair bg-sunken p-0.5">
+        {scenes.map((o, i) => (
+          <span key={o.v} className="inline-flex items-center">
+            {i === 1 && <span aria-hidden="true" className="mx-1 h-5 w-px bg-axis/60" />}
+            <Tip text={o.title}><button
+              type="button"
+              aria-current={scene === o.v ? 'page' : undefined}
+              onClick={() => setMode(last.current[o.v])}
+              className={cx('inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 text-[14px] transition-colors', scene === o.v ? 'bg-surface font-semibold text-ink shadow-[0_0_0_1px_var(--ring),0_1px_2px_var(--ring)]' : 'text-ink2 hover:text-ink')}
+            >
+              {o.icon}{o.label}
+            </button></Tip>
+          </span>
+        ))}
+      </nav>
+      <span className="ml-auto flex shrink-0 items-center gap-3">
+        {__EDIT__ && <EditBadge />}
+        <ThemeSwitch />
+      </span>
+    </header>
+  );
+}
+
+// The toolbar of the map scene. The page (problems, actions) and view switches, the filters, and the chip for filtering by source
+export function ProblemToolbar() {
+  const { p, m, mode, setMode, srcFilter, setSrcFilter } = useStore();
+  const page = pageOf(mode) as 'problems' | 'actions';
+  const view = viewOf(mode)!;
+  const filterName = srcFilter ? (p.collections.find((b) => b.id === srcFilter)?.name ?? m.sourceById.get(srcFilter)?.title ?? m.sourceById.get(srcFilter)?.label ?? srcFilter) : null;
+  return (
+    <PageToolbar>
+      <PageSwitch />
+      <Segmented label={L.view.label} value={view} onChange={(v) => setMode(`${page === 'problems' ? 'p' : 'a'}${v}`)} options={views(page)} />
+      <FilterMenu />
+      {filterName && (
+        <Tip text={L.filter.srcTitle}><span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">
+          <span className="truncate">{L.filter.src(filterName)}</span>
+          <button type="button" aria-label={L.filter.srcClear} onClick={() => setSrcFilter(null)} className="grid size-5 shrink-0 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink"><X size={12} /></button>
+        </span></Tip>
+      )}
+    </PageToolbar>
+  );
+}
+
+// The filter fields. Problem origin on every page; action kind and whether it has details only on the action page
+function FilterMenu() {
+  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, resetFilters } = useStore();
+  const actions = pageOf(mode) === 'actions';
+  const hidden = (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (ACTION_STATUS.length - astatus.size) : 0);
+  const visibleActions = m.d.actions;
+  return (
+    <PopoverButton
+      label={L.filter.label}
+      title={L.filter.title}
+      className={cx('inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[14px] transition-colors aria-expanded:border-ink aria-expanded:text-ink', hidden ? 'border-ink text-ink' : 'border-hair text-ink2 hover:border-axis hover:text-ink')}
+      button={<><ListFilter {...ICON} />{L.filter.label}{hidden > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[12px] font-semibold tabular-nums text-surface">{hidden}</span>}</>}
+    >
+        <div className="grid w-[360px] gap-4 p-4">
+          <Group label={L.filter.problemOrigin}>
+            {ORIGIN.map((o) => (
+              <ToggleChip key={o} icon={o === 'ai' ? <Sparkles size={12} strokeWidth={2} className="text-ink2" /> : undefined} label={L.origin[o]} what={L.filter.problemsWith(L.origin[o])} on={origins.has(o)} count={m.order.filter((r) => r.p.origin === o).length} onClick={() => toggleOrigin(o)} />
+            ))}
+          </Group>
+          <Group label={L.filter.problemStatus}>
+            {PROBLEM_STATUS.map((s) => (
+              <ToggleChip key={s} label={L.problemStatus[s]} what={L.filter.problemsWith(L.problemStatus[s])} on={pstatus.has(s)} count={m.order.filter((r) => r.p.status === s).length} onClick={() => togglePStatus(s)} />
+            ))}
+          </Group>
+          {actions && (
+            <>
+              <Group label={L.filter.actionStatus}>
+                {ACTION_STATUS.map((s) => (
+                  <ToggleChip key={s} label={L.actionStatus[s]} what={L.filter.actionsWith(L.actionStatus[s])} on={astatus.has(s)} count={visibleActions.filter((a) => a.status === s).length} onClick={() => toggleAStatus(s)} />
+                ))}
+              </Group>
+              <Group label={L.filter.actionKind}>
+                {ACTION_KIND.map((k) => (
+                  <ToggleChip key={k} label={L.actionKind[k]} what={L.filter.actionsWith(L.actionKind[k])} on={kinds.has(k)} count={visibleActions.filter((a) => a.kind === k).length} onClick={() => toggleActionKind(k)} />
+                ))}
+              </Group>
+              <Group label={L.filter.doc}>
+                {DOC_STATES.map((d) => (
+                  <ToggleChip key={d} label={L.doc[d]} what={L.filter.docActions(L.doc[d])} on={docs.has(d)} count={visibleActions.filter((a) => !!a.doc === (d === 'yes')).length} onClick={() => toggleDoc(d)} />
+                ))}
+              </Group>
+            </>
+          )}
+          <div className="flex justify-end border-t border-hair pt-3">
+            <button type="button" disabled={!hidden} onClick={resetFilters} className="text-[12px] text-ink2 underline decoration-axis underline-offset-4 enabled:hover:text-ink disabled:no-underline disabled:opacity-50">{L.filter.reset}</button>
+          </div>
+        </div>
+    </PopoverButton>
+  );
+}
+
+function Group({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={L.filter.by(label)} className="grid gap-2">
+      <span className="text-[12px] font-semibold text-ink2">{label}</span>
+      <div className="flex flex-wrap gap-1.5">{children}</div>
+    </div>
+  );
+}

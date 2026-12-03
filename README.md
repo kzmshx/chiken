@@ -1,4 +1,4 @@
-# <img src="src/favicon.svg" width="36" alt="" align="top"> chiken
+# <img src="src/screen/favicon.svg" width="36" alt="" align="top"> chiken
 
 chiken turns a folder of Markdown notes into one HTML file that shows what you learned from talks, articles and research, the problems you face, and the next actions you can start, each traceable to its evidence.
 
