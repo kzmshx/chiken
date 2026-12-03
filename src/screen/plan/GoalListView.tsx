@@ -7,7 +7,7 @@
 // In edit mode, drag a line from the handle of a strategy or goal card to link (ADR-0037, src/screen/edit/GoalEdit.tsx)
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRightFromLine, ChevronDown, ChevronRight, Compass } from 'lucide-react';
+import { ArrowRight, ArrowRightFromLine, ChevronDown, ChevronRight, Compass, Info } from 'lucide-react';
 import { useStore } from '../state/state';
 import { strategyAims } from '../../domain/goal-inputs';
 import { GOAL_STATUS } from '../../domain/fixed-values';
@@ -16,7 +16,7 @@ import { AiMark, Badge, CodePill, cx, IdPill, PageToolbar, StatusBadge } from '.
 import { PageSwitch } from '../blocks/blocks';
 import { useEdit } from '../edit/edit';
 import { dropProps, GoalDraft, Handle, isNew, NEW_GOAL, NEW_PROBLEM, NewDrop, ProblemDraft, ReasonForm, useReach } from '../edit/GoalEdit';
-import { Tip } from '../controls/controls';
+import { PopoverButton, Tip } from '../controls/controls';
 
 type Edge = { from: string; to: string; direct?: boolean; pending?: boolean };
 type Line = Edge & { d: string };
@@ -41,7 +41,7 @@ const lane = (x1: number, y1: number, x2: number, y2: number) => {
 const anchorY = (r: DOMRect) => r.top + Math.min(r.height / 2, 28);
 
 export function GoalListView() {
-  const { m, sel, select } = useStore();
+  const { m, sel, select, setMode } = useStore();
   const aims = useMemo(() => strategyAims(m.d), [m]);
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   const [hover, setHover] = useState<string | null>(null);
@@ -158,13 +158,16 @@ export function GoalListView() {
 
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
-    <PageToolbar><PageSwitch /></PageToolbar>
+    <PageToolbar>
+      <PageSwitch />
+      {/* How to read the page is there when asked for, not always above the columns */}
+      <PopoverButton label={L.glist.help} title={L.glist.help} button={<Info size={16} />} className="grid size-8 place-items-center rounded-lg text-ink2 hover:bg-sunken hover:text-ink">
+        <p className="m-0 max-w-[360px] p-4 text-[12px] leading-[1.7] text-ink2">{L.glist.lead}</p>
+      </PopoverButton>
+    </PageToolbar>
     <div className={cx('@container relative min-h-0 overflow-auto px-6 pb-16 pt-5', reaching && 'select-none')}>
-      {/* While dragging, the control hint overlays the description in the same place (so the height does not change and the targets do not move) */}
-      <div className="mb-4 grid max-w-[900px] text-[12px] leading-[1.6]">
-        <p className={cx('[grid-area:1/1] text-ink2', reaching && 'invisible')}>{L.glist.lead}</p>
-        {reaching && <p className="[grid-area:1/1] font-semibold text-ink">{L.edit.reachHint}</p>}
-      </div>
+      {/* While dragging, the control hint floats over the top of the page, so the columns do not move */}
+      {reaching && <p className="pointer-events-none absolute left-6 top-1 z-10 m-0 rounded-md bg-ink px-2 py-0.5 text-[12px] font-semibold text-surface">{L.edit.reachHint}</p>}
       {/* The gaps between the columns hold the lines. When narrow (such as with the detail panel open) they and the columns shrink before the page scrolls sideways */}
       <div ref={box} className="relative grid min-w-[680px] grid-cols-[repeat(3,minmax(200px,1fr))] gap-x-10 @min-[60rem]:gap-x-[64px]">
         {/* The lines are drawn behind the cards of the strategy and goal columns (their wrappers are positioned and come later) */}
@@ -199,6 +202,12 @@ export function GoalListView() {
                 <span className={cx('text-[13px] leading-[1.65]', !full && 'line-clamp-3')}>{i?.text ?? a.insight}</span>
               </button></Tip>
               {edit && (!reaching || reaching.from === a.insight) && <Handle id={a.insight} kind="aim" on={reaching?.from === a.insight || draft === a.insight} start={start} startByKey={startByKey} />}
+              {/* Read in full, the card leads on to the source it came from */}
+              {full && src && (
+                <button type="button" onClick={() => { setMode('sources'); select(src.session ? { k: 'session', id: src.session, insight: a.insight } : { k: 'source', id: src.id, insight: a.insight }); }} className="mt-1 inline-flex items-center gap-1 justify-self-start px-1 text-[12px] text-ink2 hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">
+                  {L.glist.openSource(src.title ?? src.label)}<ArrowRight size={12} aria-hidden />
+                </button>
+              )}
               </div>
             );
           }) : <p className="text-[13px] leading-[1.7] text-ink2">{L.glist.aimsEmpty}</p>}
