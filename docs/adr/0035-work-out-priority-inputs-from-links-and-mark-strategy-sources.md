@@ -6,9 +6,9 @@ components:
   - store
   - export
   - cli
-  - problems
-  - panel
-  - scenes
+  - map
+  - panels
+  - plan
 stories:
   - S03
 ---

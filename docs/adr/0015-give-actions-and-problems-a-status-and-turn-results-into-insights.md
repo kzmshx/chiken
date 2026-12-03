@@ -4,8 +4,8 @@ date: 2026-11-30
 components:
   - store
   - domain
-  - panel
-  - problems
+  - panels
+  - map
 ---
 
 # Give actions and problems a status, and turn the results of trying into insights

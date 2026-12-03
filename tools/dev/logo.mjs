@@ -42,5 +42,5 @@ export function Logo({ size = 28 }: { size?: number }) {
   );
 }
 `;
-fs.writeFileSync(new URL('../../src/screen/components/Logo.tsx', import.meta.url), tsx);
+fs.writeFileSync(new URL('../../src/screen/parts/Logo.tsx', import.meta.url), tsx);
 console.log({ R, M: f(M), rs, rl, xs, xe, dy, yi, yp });

@@ -4,7 +4,7 @@ date: 2026-12-02
 components:
   - domain
   - cli
-  - scenes
+  - plan
   - shell
   - blocks
 stories:

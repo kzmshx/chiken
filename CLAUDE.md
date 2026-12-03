@@ -51,11 +51,11 @@ src/
   i18n/               The catalogs of the screen and the report (en.ts, ja.ts)
   runtime/            Where the package and the work folder are (paths.ts), errors and exit codes (errors.ts)
   screen/             The screen (React). Built into a single HTML file
-    App.tsx state.tsx edit.tsx   Skeleton, screen state, edit mode mechanics
-    payload.ts        The shape of the data the screen receives and the diagram coordinates
-    data/             Reshaping the data into forms the screen can look up easily (map.ts), the vocabulary of sources (source.ts)
-    views/            Scenes and pages (home, plan, now, the problem and action pages of the map, the source and insight pages of the library. ADR-0031)
-    components/       Parts. panel/ (detail panel), graph/ (the diagrams), ui.tsx (shared parts), controls.tsx (the base of the control parts. The only place that reads React Aria. ADR-0040)
+    main.tsx payload.ts   The entry, and the shape of the data the screen receives with the diagram coordinates
+    <component>/      One directory per component of the screen, named by its ID in architecture/components.ts:
+                      shell/ (skeleton, top bar, global styles), state/, data/, edit/ (edit mode mechanics),
+                      home/ plan/ now/ map/ library/ (the scenes. ADR-0031), panels/ (detail panel), diagram/ (pan and zoom of the diagrams),
+                      blocks/ parts/ (shared parts, ui.tsx), controls/ (the base of the control parts. The only place that reads React Aria. ADR-0040)
 architecture/         The structure model (components.ts: the code components and the directions they may depend on; types.ts). tools/check/architecture.ts checks it and writes docs/architecture.md, docs/stories.md and the ADR index
 tools/                Development tools. check/ (architecture, lang, tips, leaks), generate/ (docs and JSON Schema), dev/ (shots, bench, package, logo), hooks/
 schema/json/          JSON Schema written from the domain model and the file layout by pnpm diagram

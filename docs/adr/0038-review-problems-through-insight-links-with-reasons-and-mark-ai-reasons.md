@@ -6,8 +6,8 @@ components:
   - store
   - export
   - cli
-  - problems
-  - panel
+  - map
+  - panels
   - blocks
   - edit
 stories:

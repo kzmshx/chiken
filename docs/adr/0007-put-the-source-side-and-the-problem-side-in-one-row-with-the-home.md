@@ -5,9 +5,10 @@ date: 2026-11-30
 components:
   - shell
   - state
-  - sources
-  - problems
-  - panel
+  - library
+  - map
+  - panels
+  - home
 ---
 
 # Give the screen a source side and a problem side, and put the home and four pages in one row
