@@ -4,7 +4,8 @@
 // Words follow the CLI nouns (problem, action, source, insight, collection, area, context, session, export), capitalized only at the start of a sentence.
 // This file goes into the screen bundle, so it does not import zod
 
-import type { ActionKind, ActionLinkKind, ActionStatus, Author, GoalKind, GoalStatus, CollectionKind, InsightKind, InsightTo, LinkKind, Medium, NoteType, Origin, ProblemStatus, SectionKey, SourceGroup, SourceLinkKind, SourceRole, Taken } from '../domain/fixed-values';
+import type { InsightTo, ProblemStatus, SourceGroup } from '../domain/fixed-values';
+import { DEFAULT_HEADINGS_EN, VALUE_NAMES } from '../domain/fixed-values';
 import { nouns } from '../domain/glossary';
 
 type Labels<K extends string> = Record<K, string>;
@@ -14,26 +15,8 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export const en = {
   lang: 'en',
 
-  // ---- Display names of the value lists (ADR-0005, ADR-0015, ADR-0016). The same words on the screen, in the report and in every export ----
-  medium: {
-    talk: 'Talk', article: 'Article', video: 'Video', podcast: 'Podcast', book: 'Book', paper: 'Paper', doc: 'Internal doc', note: 'Note', interview: 'Interview', meeting: 'Meeting',
-  } satisfies Labels<Medium>,
-  taken: { live: 'Heard live', watched: 'Watched a recording', read: 'Read in full', skimmed: 'Slides or summary only' } satisfies Labels<Taken>,
-  collection: { event: 'Event', series: 'Series', book: 'Book' } satisfies Labels<CollectionKind>,
-  noteType: { research: 'Research', plan: 'Plan', record: 'Record' } satisfies Labels<NoteType>,
-  sourceRole: { strategy: 'Strategy' } satisfies Labels<SourceRole>,
-  actionStatus: { idea: 'Idea', doing: 'In progress', done: 'Done', dropped: 'Dropped' } satisfies Labels<ActionStatus>,
-  problemStatus: { open: 'Open', resolved: 'Resolved', archived: 'Archived' } satisfies Labels<ProblemStatus>,
-  // A goal takes the same status values as an action and only changes the display names (ADR-0029)
-  goalStatus: { idea: 'Idea', doing: 'In progress', done: 'Achieved', dropped: 'Dropped' } satisfies Labels<GoalStatus>,
-  goalKind: { improve: 'Improve', keep: 'Keep' } satisfies Labels<GoalKind>,
-  origin: { self: 'Mine', ai: 'AI suggestion' } satisfies Labels<Origin>,
-  author: { self: 'Me', external: 'Speaker or source', ai: 'AI suggestion' } satisfies Labels<Author>,
-  insightKind: { fact: 'Fact', impression: 'Impression' } satisfies Labels<InsightKind>,
-  actionKind: { study: 'Study', try: 'Try', change: 'Change' } satisfies Labels<ActionKind>,
-  linkKind: { pre: 'Prerequisite', ease: 'Makes it easier', same: 'Similar structure' } satisfies Labels<LinkKind>,
-  actionLinkKind: { pre: 'Needed first', alt: 'Either one' } satisfies Labels<ActionLinkKind>,
-  sourceLinkKind: { refer: 'Refers to', same: 'Same topic' } satisfies Labels<SourceLinkKind>,
+  // ---- Display names of the value lists (ADR-0005, ADR-0015, ADR-0016). The English names live with the values (src/domain/fixed-values.ts). The same words on the screen, in the report and in every export ----
+  ...VALUE_NAMES,
   // Insight links (ADR-0034). The meaning depends on the model at the other end. insightTo heads the target side, insightFrom heads the insight side
   insightTo: { Goal: 'Insights behind the goal', Problem: 'Insights that help', Approach: 'Basis insights', Action: 'Basis insights' } satisfies Labels<InsightTo>,
   insightFrom: { Goal: 'Goals it gives a reason for', Problem: 'Helps with', Approach: 'Approaches based on it', Action: 'Actions based on it' } satisfies Labels<InsightTo>,
@@ -47,13 +30,8 @@ export const en = {
     article: 'Articles', video: 'Videos', podcast: 'Podcasts', book: 'Books', paper: 'Papers', doc: 'Internal docs', interview: 'Interviews', meeting: 'Meetings', other: 'Other',
   } satisfies Labels<SourceGroup>,
 
-  // ---- Default section headings of the body (ADR-0013). Picked by the data folder's lang and changed with sections in chiken.yaml ----
-  sections: {
-    goal: { state: 'Target state', unknown: 'Still unknown' } satisfies Labels<SectionKey<'goal'>>,
-    approach: { why: 'Why it may work' } satisfies Labels<SectionKey<'approach'>>,
-    problem: { now: 'Now', concern: 'Concerns', own: 'My view', why: 'Why it is a problem' } satisfies Labels<SectionKey<'problem'>>,
-    action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps' } satisfies Labels<SectionKey<'action'>>,
-  },
+  // ---- Default section headings of the body (ADR-0013). Picked by the data folder's lang and changed with sections in chiken.yaml. The English ones live with the section keys ----
+  sections: DEFAULT_HEADINGS_EN,
 
   // ---- Words that edits write into the body ----
   write: {

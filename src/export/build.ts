@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { writeReport } from './report';
-import type { Payload } from '../domain/types';
+import type { Payload } from '../screen/payload';
 import { readDataFolder } from '../store/markdown-folder/read';
 import { check } from '../store/markdown-folder/check';
 import { ChikenError } from '../runtime/errors';
@@ -63,7 +63,8 @@ export async function buildExports(root: string, only?: string, log: (s: string)
       // Zip contents: the report, index.html and photos. Photos are copied under assets/ and the paths in the HTML point there
       const dir = releaseDir(root, e.name);
       fs.rmSync(dir, { recursive: true, force: true }); // Keep photos and reports of an earlier build out of the zip
-      writeReport(dir, { ...m, flow: undefined, sessions: m.sessions.map(({ photos: _p, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])), payload.lang);
+      const { flow: _flow, ...kb } = m;
+      writeReport(dir, { ...kb, sessions: m.sessions.map(({ photos: _p, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])), payload.lang);
       // data/schema.json is chiken's data definition (the same text for every data folder), so forbidden words are not searched in it
       const text = fs.readdirSync(dir, { recursive: true }).filter((f) => (String(f).endsWith('.md') || String(f).endsWith('.json')) && String(f) !== path.join('data', 'schema.json')).map((f) => fs.readFileSync(path.join(dir, String(f)), 'utf8')).join('\n');
       assertClean(forbid, text, `the report (${e.name})`);

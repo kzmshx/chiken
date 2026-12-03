@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { EditRoot } from './edit';
-import type { Payload } from '../domain/types';
+import type { Payload } from './payload';
 import './index.css';
 import { applyTheme, savedTheme } from './components/theme';
 import { setLang } from './data/i18n';

@@ -10,7 +10,8 @@ import { L } from '../data/i18n';
 import { TAKEN, collectionsWord, dayOf, mediumMatch, mediumOf, mediumOptions, type Taken } from '../data/source';
 import { VocabTag } from '../components/VocabIcon';
 import { PageSwitch } from '../components/blocks';
-import type { Source, Payload, Session } from '../../domain/types';
+import type { Source, Session } from '../../domain/types';
+import type { Payload } from '../payload';
 import { Tip } from '../components/controls';
 
 export function SourcesView() {

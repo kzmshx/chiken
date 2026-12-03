@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Payload } from '../domain/types';
+import type { Payload } from '../screen/payload';
 import { langOf, type Lang } from '../i18n';
 import { CACHE, FROM_SOURCE, REPO } from '../runtime/paths';
 

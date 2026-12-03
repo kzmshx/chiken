@@ -25,8 +25,8 @@ const inner = (x: z.ZodType): z.ZodType => {
 };
 
 export function schemaFindings(m: KnowledgeBase): string[] {
-  // Detail Markdown (doc) and diagram coordinates (flow) are outside the definition, so they are not passed
-  const r = S.KnowledgeBase.safeParse({ ...m, flow: undefined, actions: m.actions.map(({ doc: _d, ...a }) => a) });
+  // Detail Markdown (doc) is outside the definition, so it is not passed
+  const r = S.KnowledgeBase.safeParse({ ...m, actions: m.actions.map(({ doc: _d, ...a }) => a) });
   if (r.success) return [];
   return r.error.issues.map((iss) => {
     const [list, idx, field] = iss.path as (string | number)[];

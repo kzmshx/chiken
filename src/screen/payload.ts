@@ -1,5 +1,9 @@
-// The shape of the coordinates of the map diagrams. ELK decides them at build time (src/export/flow.ts), and the screen only draws them.
+// The shape of the data the screen receives (Payload), built by the export (src/export/payload.ts) and the edit mode server.
+// The coordinates of the diagrams are decided by ELK at build time (src/export/flow.ts), and the screen only draws them.
 // There are three diagrams: actions grouped in area and problem frames, actions not grouped, and problems grouped in area frames.
+
+import type { KnowledgeBase, Summary } from '../domain/types';
+import type { Lang } from '../domain/fixed-values';
 
 export const FLOW = {
   action: { w: 264, h: 116 }, // Content: badge row 22 + gap 6 + 3 lines of name 63 + top and bottom padding 20 = 111. A little to spare
@@ -33,4 +37,40 @@ export interface Flows {
   actionsFlat: FlowLayout;
   problemsGrouped: FlowLayout;
   problemsFlat: FlowLayout;
+}
+
+// The entry of the screen and its names (ADR-0031): what the home shows, and the names of the library and the map
+export interface Front {
+  home: 'cover' | 'summary'; // What the home shows. An export that starts from sources (start: sources) shows the collection covers, others the summary of the four scenes
+  library: string; // The name of the library. The collection name in an export narrowed to one collection, otherwise "Library" (in the screen language)
+  map: string; // The name of the map: problems of <context>
+  context?: string; // The context name when all areas of the export belong to one context (src/export/payload.ts)
+}
+
+// Handed only in edit mode: the ID of a problem, action or source → its path relative to the data folder
+export interface EditInfo {
+  files: Record<string, string>;
+}
+
+// A collection in the range of the export (event, series, book). Each collection has its own summary
+export interface CollectionInfo {
+  id: string;
+  name: string;
+  kind: string; // The collection kind (event, series, book)
+  type?: string; // The type of the event
+  dates?: string[]; // The days it was held
+  kindLabel: string;
+  summary?: Summary;
+}
+
+// A knowledge base with the coordinates of its diagrams (flow), added at build time
+export type LaidOutKnowledgeBase = KnowledgeBase & { flow?: Flows };
+
+export interface Payload {
+  lang: Lang; // The language of the screen (ADR-0028). The lang of the export, or else the lang of chiken.yaml
+  front: Front;
+  edit?: EditInfo;
+  collections: CollectionInfo[];
+  title: string;
+  map: LaidOutKnowledgeBase;
 }
