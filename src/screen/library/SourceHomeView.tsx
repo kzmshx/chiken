@@ -125,7 +125,8 @@ function Library() {
   const { p, m, setMode, select } = useStore();
   const loose = m.sources.filter((s) => !s.collection);
   const byMedium = mediumCounts(m.d.vocab, m.sources.map((s) => s.medium));
-  const recent = [...m.sources].filter((s) => dayOf(s)).sort((a, b) => (b.takenAt ?? b.at ?? '').localeCompare(a.takenAt ?? a.at ?? '')).slice(0, 8);
+  // Records of tried actions are left out, as on the source page, so the talks and articles show
+  const recent = [...m.sources].filter((s) => dayOf(s) && m.groupOf(s) !== 'record').sort((a, b) => (b.takenAt ?? b.at ?? '').localeCompare(a.takenAt ?? a.at ?? '')).slice(0, 8);
   const cw = collectionsWord(p.collections.map((b) => b.kind), m.d.vocab);
   const openSource = (s: Source) => { setMode('sources'); select(s.session ? { k: 'session', id: s.session } : { k: 'source', id: s.id }); };
   return (
