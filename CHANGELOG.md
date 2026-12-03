@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/kzmshx/chiken/compare/v0.16.0...v0.17.0) (2026-12-03)
+
+
+### Features
+
+* **cli:** list insights of other sources that may say the same when adding an insight (story S11) ([#115](https://github.com/kzmshx/chiken/issues/115)) ([bb057ce](https://github.com/kzmshx/chiken/commit/bb057ceb3fbec2ec7f65bea35267513bc941a5df))
+
+
+### Bug Fixes
+
+* **ui:** keep problem names readable in narrow lists, lay out the action board in lanes, and darken the dashed edge of AI proposals ([#113](https://github.com/kzmshx/chiken/issues/113)) ([821fb20](https://github.com/kzmshx/chiken/commit/821fb20235577869af06d9fb6ddf91209cb7dd72))
+
 ## [0.16.0](https://github.com/kzmshx/chiken/compare/v0.15.0...v0.16.0) (2026-12-03)
 
 
