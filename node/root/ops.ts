@@ -7,6 +7,7 @@ import { SETTABLE, fieldError, fieldValue, isList, settable } from '../../schema
 import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, section, type Root } from './read';
 import { catalogOf } from '../../schema/i18n';
 import { localDate, problemOfAction } from '../../schema/tree';
+import { indexInsightLinks, overlapsOf } from '../../schema/insights';
 import type { Tx } from './tx';
 import { editFm as editNote, editFmDoc, keyOf, newMd, parseMd, yamlText, type Fm } from './md';
 import YAML from 'yaml';
@@ -315,7 +316,9 @@ export const ops = {
       list.push(Object.fromEntries(Object.entries({ n, ...a, to: a.to?.length ? a.to : undefined }).filter(([, x]) => x !== undefined)));
       fm.insights = list;
     });
-    return { id: `${sid}#${n}` };
+    // Insights of other sources that support the same targets and may say the same (proposed, not stopped)
+    const overlaps = overlapsOf(a.text, sid, a.to ?? [], v.map.insights, indexInsightLinks(v.map.insightLinks));
+    return { id: `${sid}#${n}`, overlaps };
   },
   // Renames a problem or action: changes the heading on the first line of the body and the file name, and repoints wiki links in the data folder. The ID stays.
   // Names with origin: self are the user's own words, so they change only with force

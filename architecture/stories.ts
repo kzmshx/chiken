@@ -40,6 +40,17 @@ export const SYNONYMS: Partial<Record<Entity, string[]>> = {
 
 export const stories: Story[] = [
   {
+    id: 'S11',
+    name: 'Add an {Insight} from a {Source}',
+    when: 'When ingesting a {Source} and writing down what it says, before deciding whether the fact is new or already held by an {Insight} of another {Source}',
+    sees: ['Source', 'Insight', 'InsightLink'],
+    groupBy: 'InsightLink.to',
+    weighs: ['Insight.text', 'Insight.source', 'InsightLink.to'],
+    needs: [],
+    scene: null,
+    avoid: [],
+  },
+  {
     id: 'S01',
     name: 'Set a {Goal}',
     when: 'When deciding the next state to aim for, from the strategy above and each {Problem} felt strongly',

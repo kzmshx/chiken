@@ -11,7 +11,8 @@ import { LANGS, isLang } from '../../../schema/i18n';
 import { migrate } from '../../root/migrate';
 import { serve } from '../../serve';
 import { usage } from '../args';
-import { writeCmd, type Cmd } from '../command';
+import { overlapLines, writeCmd, type Cmd } from '../command';
+import type { Overlap } from '../../../schema/insights';
 import { KINDS, draft, submit, type FeedbackKind } from '../feedback';
 import type { Root } from '../../root/read';
 
@@ -131,7 +132,7 @@ export const FOLDER: Record<string, Cmd> = {
       const root = c.root();
       const x = c.execute(root, plans, { dryRun: a.has('dry-run'), force: a.has('force') });
       const results = x.results.map((r, i) => ({ cmd: plans[i].key, result: r }));
-      const made = results.flatMap((r) => (r.result && typeof r.result === 'object' && 'id' in r.result ? [`  ${r.cmd} → ${String((r.result as { id: unknown }).id)}`] : []));
+      const made = results.flatMap((r) => (r.result && typeof r.result === 'object' && 'id' in r.result ? [`  ${r.cmd} → ${String((r.result as { id: unknown }).id)}`, ...overlapLines((r.result as { overlaps?: Overlap[] }).overlaps).map((l) => `  ${l}`)] : []));
       c.report(root, x, [`ran ${entries.length} commands${x.changed ? '' : ' (nothing changed)'}`, ...made].join('\n'), { results, changed: x.changed });
     },
   },
