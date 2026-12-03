@@ -27,6 +27,17 @@ const curve = (x1: number, y1: number, x2: number, y2: number) => {
   const dx = Math.max((x2 - x1) / 2, 24);
   return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
 };
+// A link from a strategy straight to a problem skips the goal column. It runs across at the strategy's height, turns down in the gap
+// in front of the problem column (closer to the problems than the turns of the goal -> problem lines) and enters the problem from the left.
+// Its vertical run stays out of the goal column, and where it crosses that column it passes behind a goal card
+const lane = (x1: number, y1: number, x2: number, y2: number) => {
+  const x = x2 - 16;
+  const dy = y2 - y1;
+  if (Math.abs(dy) < 1) return `M${x1},${y1} L${x2},${y2}`;
+  const r = Math.min(12, Math.abs(dy) / 2);
+  const s = Math.sign(dy);
+  return `M${x1},${y1} L${x - r},${y1} Q${x},${y1} ${x},${y1 + s * r} L${x},${y2 - s * r} Q${x},${y2} ${x + r},${y2} L${x2},${y2}`;
+};
 const anchorY = (r: DOMRect) => r.top + Math.min(r.height / 2, 28);
 
 export function GoalListView() {
@@ -70,7 +81,7 @@ export function GoalListView() {
     ...m.d.goalLinks.filter((l) => m.problems.has(l.problem)).map((l) => ({ from: l.goal, to: l.problem })),
   ];
   const focusAim = hover && aimIx.has(hover) ? hover : null;
-  const direct: Edge[] = [...open].filter((x) => aimIx.has(x)).concat(focusAim ? [focusAim] : [])
+  const direct: Edge[] = [...new Set([...open, ...(focusAim ? [focusAim] : [])])].filter((x) => aimIx.has(x))
     .flatMap((x) => aims[aimIx.get(x)!].problems.map((l) => ({ from: x, to: l.to, direct: true })));
   // While dragging from a goal (and writing the reason), other problems are also unfolded
   const showRest = rest || reaching?.kind === 'goal' || picked?.kind === 'goal';
@@ -116,7 +127,7 @@ export function GoalListView() {
       const a = at(e.from);
       const b = at(e.to);
       if (!a || !b) return [];
-      return [{ ...e, d: curve(a.right - o.left, anchorY(a) - o.top, b.left - o.left, anchorY(b) - o.top) }];
+      return [{ ...e, d: (e.direct ? lane : curve)(a.right - o.left, anchorY(a) - o.top, b.left - o.left, anchorY(b) - o.top) }];
     }));
     // The reason field overlaps right below the target card. In the right column, it aligns to the right edge so it does not overflow
     const t = picked && !isNew(picked.to) ? at(picked.to) : undefined;
@@ -155,6 +166,7 @@ export function GoalListView() {
         {reaching && <p className="[grid-area:1/1] font-semibold text-ink">{L.edit.reachHint}</p>}
       </div>
       <div ref={box} className="relative grid min-w-[840px] grid-cols-[repeat(3,minmax(240px,1fr))] gap-x-[64px]">
+        {/* The lines are drawn behind the cards of the strategy and goal columns (their wrappers are positioned and come later) */}
         <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
           {lines.map((l) => {
             if (l.pending) return <path key={`${l.from}>${l.to}:p`} d={l.d} fill="none" strokeWidth={2} strokeDasharray="6 4" className="stroke-ink" />;
@@ -196,7 +208,8 @@ export function GoalListView() {
             if (!g) return at;
             const active = sel.k === 'goal' && sel.id === g.id;
             return [at,
-              <div key={g.id} className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)]">
+              // The page color under the card keeps a dimmed (translucent) card from showing the lines that pass behind it
+              <div key={g.id} className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)] rounded-xl bg-page">
               <button
                 type="button"
                 data-node={g.id}
