@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { runCheck, type CheckResult } from './check';
-import { readRoot, type Root } from './read';
+import { readDataFolder, type DataFolder } from './read';
 import { ChikenError } from './errors';
 
 export class Tx {
@@ -76,7 +76,7 @@ const key = (f: CheckResult['findings'][number]) => f.msg;
 
 // Runs edits as one transaction. Rolls back if they add errors (keeps them with force).
 // Errors that existed before (such as mistakes in hand-edited files) do not stop unrelated edits
-export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { force?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; changed: boolean; history: string; introduced: CheckResult['findings']; warned: CheckResult['findings'] } {
+export function transact<R>(root: string, fn: (tx: Tx, v: DataFolder) => R, opts: { force?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; changed: boolean; history: string; introduced: CheckResult['findings']; warned: CheckResult['findings'] } {
   const release = lock(root);
   try {
     const tx = new Tx(root);
@@ -84,7 +84,7 @@ export function transact<R>(root: string, fn: (tx: Tx, v: Root) => R, opts: { fo
     const had = new Set(before.findings.filter((f) => f.level === 'error').map(key));
     const hadWarn = new Set(before.findings.filter((f) => f.level === 'warn').map(key));
     let result: R;
-    try { result = fn(tx, readRoot(root)); } catch (e) { tx.rollback(); throw e; }
+    try { result = fn(tx, readDataFolder(root)); } catch (e) { tx.rollback(); throw e; }
     if (!tx.touched) return { result, check: null, rolledBack: false, changed: false, history: tx.historyDir, introduced: [], warned: [] };
     let c: CheckResult;
     // Also roll back when the check itself throws (e.g. the edit made the data folder unreadable)

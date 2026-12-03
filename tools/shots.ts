@@ -1,13 +1,13 @@
-// Takes screenshots of the screen. Opens the example data folder (or the data folder of --root) with serve, and shoots the scenes and the detail panel in light and dark, at widths 1000, 1280 and 1600, in one run.
+// Takes screenshots of the screen. Opens the example data folder (or the data folder of --folder) with serve, and shoots the scenes and the detail panel in light and dark, at widths 1000, 1280 and 1600, in one run.
 // Keeps each image, and puts them together into one contact sheet per color and width (sheet-<color>-<width>.png). Look at the sheets, and open single images only where needed.
 // Does not wait on time. Waits for the mark that the screen has read the data (data-ready on html) and for no mark of writing back (data-busy).
 //
 //   pnpm shots                                   shoot a copy of the example data in edit mode
-//   pnpm shots --root <data folder> --view       shoot the view-only screen (does not write the data folder)
-//   pnpm shots --html <exported HTML>            shoot one exported HTML file (IDs come from the data folder of --root)
+//   pnpm shots --folder <data folder> --view       shoot the view-only screen (does not write the data folder)
+//   pnpm shots --html <exported HTML>            shoot one exported HTML file (IDs come from the data folder of --folder)
 //   pnpm shots --only plist:P01,alist:A001 --widths 1280 --schemes light
 //   pnpm shots --lang ja                         shoot the copy of the example data in another language (lang in its chiken.yaml)
-//   pnpm shots --root examples/acme --view --only pmap:P07 --widths 1200 --height 680 --scale 2 --schemes light --out .cache/readme
+//   pnpm shots --folder examples/acme --view --only pmap:P07 --widths 1200 --height 680 --scale 2 --schemes light --out .cache/readme
 //                                                the image of the README (copy light-1200-pmap-P07.png to docs/images/map.png)
 //
 // Uses the local Chrome as the browser (the Playwright browser if there is none). Output goes to --out (default .cache/shots)
@@ -39,14 +39,14 @@ const html = flag('html');
 const base = html ? pathToFileURL(path.resolve(html)).href : `http://127.0.0.1:${port}/`;
 
 // The data folder. Without one, a copy of the example data is used (so edit mode does not change the example)
-const temp = !flag('root');
-const root = !temp ? path.resolve(flag('root')!) : (() => {
+const temp = !flag('folder');
+const root = !temp ? path.resolve(flag('folder')!) : (() => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-shots-'));
   fs.cpSync(path.join(REPO, 'test', 'fixtures', 'root'), d, { recursive: true });
   return d;
 })();
 
-// The language of the screen. Only for the copy of the example data, so that a data folder passed with --root is never rewritten
+// The language of the screen. Only for the copy of the example data, so that a data folder passed with --folder is never rewritten
 const lang = flag('lang');
 if (lang) {
   if (!temp) {
@@ -67,7 +67,7 @@ if (lang) {
 }
 
 const cli = (...a: string[]) => new Promise<string>((ok, ng) => {
-  const p = spawn(process.execPath, ['--import', 'tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, ...a], { cwd: REPO });
+  const p = spawn(process.execPath, ['--import', 'tsx', path.join(REPO, 'node', 'cli.ts'), '--folder', root, ...a], { cwd: REPO });
   let s = '';
   p.stdout.on('data', (c) => { s += c; });
   p.on('close', (code) => (code === 0 ? ok(s) : ng(new Error(`chiken ${a.join(' ')} exited with ${code}`))));
@@ -89,7 +89,7 @@ async function targets(): Promise<[string, string][]> {
 }
 
 async function startServer(): Promise<ChildProcess> {
-  const p = spawn(process.execPath, ['--import', 'tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'serve', '--port', String(port), ...(edit ? [] : ['--view'])], { cwd: REPO });
+  const p = spawn(process.execPath, ['--import', 'tsx', path.join(REPO, 'node', 'cli.ts'), '--folder', root, 'serve', '--port', String(port), ...(edit ? [] : ['--view'])], { cwd: REPO });
   await new Promise<void>((ok, ng) => {
     const t = setTimeout(() => ng(new Error('the server did not start in 60 s')), 60_000);
     p.stdout.on('data', (c) => { if (String(c).includes('http://')) { clearTimeout(t); ok(); } });

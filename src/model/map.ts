@@ -1,6 +1,6 @@
 // Reshapes the problem map data (the shape in schema/model.ts) into a form the screen can look up easily.
 
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink } from '../../schema/types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, KnowledgeBase, Problem, Area, ProblemLink, Session, SourceLink } from '../../schema/types';
 import type { SourceGroup } from '../../schema/vocab';
 import { buildTree, problemOfAction, type Tree } from '../../schema/tree';
 import { indexInsightLinks, type InsightLinks } from '../../schema/insights';
@@ -21,7 +21,7 @@ export interface PRef {
 
 
 export interface Model {
-  d: MapData;
+  d: KnowledgeBase;
   problems: Map<string, PRef>;
   order: PRef[];
   sessions: Map<string, Session>;
@@ -63,7 +63,7 @@ export interface Model {
   approachLinksOf: (apid: string) => ApproachLink[];
 }
 
-export function buildModel(d: MapData): Model {
+export function buildModel(d: KnowledgeBase): Model {
   const areaIx = new Map(d.areas.map((a, i) => [a.id, i]));
   const problems = new Map<string, PRef>();
   const order: PRef[] = [];

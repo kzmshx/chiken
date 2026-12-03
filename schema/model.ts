@@ -1,4 +1,4 @@
-// The domain model (ADR-0014). Describes with zod the shape of the map (MapData) built from a data folder.
+// The domain model (ADR-0014). Describes with zod the shape of the knowledge base (KnowledgeBase) read from a data folder.
 // From here come the value and shape checks of check (node/root/check.ts), the TypeScript types (schema/types.ts), the JSON Schema,
 // and the domain model diagram and term table (tools/diagram.ts → docs/domain-model.md).
 // In meta, title is the name shown in the diagram and tables, description explains it, and ref is what the field points to.
@@ -76,21 +76,21 @@ export const Context = z.object({
   id: ContextId,
   name: z.string().meta({ title: 'Name' }),
   sum: z.string().optional().meta({ title: 'Summary' }),
-}).meta({ title: T.context.en, description: 'The organization or project a problem belongs to (a company, personal development and so on). One data folder can hold more than one, and each area belongs to one of them. Insights can be used across contexts' });
+}).meta({ title: T.context.en, description: T.context.means });
 
 export const Area = z.object({
   id: AreaId,
   name: z.string().meta({ title: 'Name' }),
   sum: z.string().meta({ title: 'Summary' }),
   context: ContextId.optional().meta({ title: T.context.en, ref: 'Context' }),
-}).meta({ title: T.area.en, description: 'A category of problems, such as architecture and API, or databases' });
+}).meta({ title: T.area.en, description: T.area.means });
 
 export const Milestone = z.object({
   id: MilestoneId,
   start: Day.meta({ title: 'Start' }),
   end: Day.meta({ title: 'End' }),
   capacity: z.number().min(0).optional().meta({ title: V.capacity.en, description: 'The SP that can be used in the period. The budgets of goals are taken from it', hint: 'a number of SP, 0 or more' }),
-}).meta({ title: T.milestone.en, description: 'The period an action goes into (a quarter, for example). Listed in milestones of chiken.yaml' });
+}).meta({ title: T.milestone.en, description: T.milestone.means });
 
 export const Goal = z.object({
   id: GoalId,
@@ -102,7 +102,7 @@ export const Goal = z.object({
   unknown: z.string().optional().meta({ title: H.goal.unknown }),
   budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: V.budget.en, description: 'The SP planned for this goal in each milestone, taken from the capacity of the milestone. Not an estimate of what reaching the goal needs. Without it, nothing is allocated', ref: 'Milestone' }),
   groups,
-}).meta({ title: T.goal.en, description: 'The next state to aim for, bundling some problems when deciding what to start. Not the ultimate ideal (ADR-0029)' });
+}).meta({ title: T.goal.en, description: T.goal.means });
 
 export const Problem = z.object({
   id: ProblemId,
@@ -116,7 +116,7 @@ export const Problem = z.object({
   why: z.string().optional().meta({ title: H.problem.why }),
   found: SourceId.optional().meta({ title: TERMS.links.found.en, ref: 'Source' }),
   groups,
-}).meta({ title: T.problem.en, description: 'Something in a context that the user feels, or that AI proposes' });
+}).meta({ title: T.problem.en, description: T.problem.means });
 
 export const ProblemLink = z.object({
   up: ProblemId.meta({ title: 'Earlier problem', ref: 'Problem' }),
@@ -151,7 +151,7 @@ export const Session = z.object({
   take: z.string().optional().meta({ title: 'Takeaway' }),
   points: z.array(z.string()).optional().meta({ title: 'Key points of the slides' }),
   slides: z.array(Slide).optional().meta({ title: 'Slides' }),
-}).meta({ title: T.session.en, description: 'A source in an event collection whose date and time has a time (not a note. Includes ones not heard)' });
+}).meta({ title: T.session.en, description: T.session.means });
 
 export const Source = z.object({
   id: SourceId,
@@ -172,7 +172,7 @@ export const Source = z.object({
   body: z.string().optional().meta({ title: 'Body', description: 'The Markdown body of the note (without the title line and HTML comments)' }),
   action: ActionId.optional().meta({ title: 'Action of the result', description: 'Written in a note (record). The insights from trying it are shown as the result of the action', ref: 'Action' }),
   groups,
-}).meta({ title: T.source.en, description: 'Where insights are written' });
+}).meta({ title: T.source.en, description: T.source.means });
 
 export const Insight = z.object({
   id: InsightId,
@@ -185,7 +185,7 @@ export const Insight = z.object({
   scope: z.string().optional().meta({ title: 'Scope', description: 'The situation the insight held in (scale, shape of the organization, what was used). Lets a reader who uses it as grounds check whether it applies to them' }),
   cite: z.string().optional().meta({ title: 'Cite', description: 'Where in the source it is (a slide number, a time in a video, a section of an article). Lets a reader check it against the original' }),
   groups,
-}).meta({ title: T.insight.en, description: 'Something picked up from a source. Facts, cases and numbers (fact), or how the user took it (impression)' });
+}).meta({ title: T.insight.en, description: T.insight.means });
 
 export const Approach = z.object({
   id: ApproachId,
@@ -195,7 +195,7 @@ export const Approach = z.object({
   problem: ProblemId.meta({ title: 'Main problem', ref: 'Problem' }),
   also: z.array(ProblemId).optional().meta({ title: 'Also moves', ref: 'Problem' }),
   groups,
-}).meta({ title: T.approach.en, description: 'A way that should move a problem forward. Held as a hypothesis and tested by the results of the actions under it. Used when two or more actions share the same hypothesis. Its status and SP come from the actions under it (ADR-0029)' });
+}).meta({ title: T.approach.en, description: T.approach.means });
 
 export const ApproachLink = z.object({
   from: ApproachId.meta({ title: 'Earlier approach', ref: 'Approach' }),
@@ -222,7 +222,7 @@ export const Action = z.object({
   until: z.string().optional().meta({ title: H.action.until }),
   groups,
   doc: z.string().optional().meta({ title: 'Details' }),
-}).meta({ title: T.action.en, description: 'A unit that can be started (a PBI). The next thing to do for a problem. Study, try or change' });
+}).meta({ title: T.action.en, description: T.action.means });
 
 export const InsightLink = z.object({
   insight: InsightId.meta({ title: T.insight.en, ref: 'Insight' }),
@@ -230,7 +230,7 @@ export const InsightLink = z.object({
   toEntity: InsightTo.meta({ title: 'Model at the other end', description: 'Set when reading, from which model the ID at the other end belongs to. The screen and the report read this, not the form of the ID' }),
   reason: z.string().optional().meta({ title: 'Reason', description: 'Why this insight supports the other end' }),
   by: z.literal('ai').optional().meta({ title: TERMS.links.reasonBy.en, description: 'ai for a reason written by AI. Goes away when the user rewrites it (ADR-0038)' }),
-}).meta({ title: TERMS.links.insightLink.en, description: 'An insight supports a goal, problem, approach or action. The meaning depends on the model at the other end (goal: a reason to aim for it, problem: a help, approach: grounds for why it should work, action: grounds). Written in to of the insight in the source note (ADR-0034)' });
+}).meta({ title: TERMS.links.insightLink.en, description: TERMS.links.insightLink.means });
 
 export const ActionLink = z.object({
   from: ActionId.meta({ title: 'Earlier action', ref: 'Action' }),
@@ -244,7 +244,7 @@ export const SourceLink = z.object({
   to: SourceId.meta({ title: 'Referred source', ref: 'Source' }),
   kind: SourceLinkKind.meta({ title: 'Kind' }),
   reason: z.string().optional().meta({ title: 'Reason' }),
-}).meta({ title: TERMS.links.sourceLink.en, description: 'A talk introduced an article, an article cites a paper, two sources share a topic, and so on (ADR-0018). Written in refs of the referring note' });
+}).meta({ title: TERMS.links.sourceLink.en, description: TERMS.links.sourceLink.means });
 
 export const VocabEntry = z.object({
   id: z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ title: 'ID', description: 'The value written in notes. Never changed' }),
@@ -262,7 +262,7 @@ export const PriorityNote = z.object({
   text: z.array(z.string()),
 });
 
-export const MapData = z.object({
+export const KnowledgeBase = z.object({
   title: z.string(),
   lead: z.string(),
   priorityNote: PriorityNote.optional().meta({ description: 'Where to start (an AI proposal)' }),
@@ -283,7 +283,7 @@ export const MapData = z.object({
   actionLinks: z.array(ActionLink),
   sourceLinks: z.array(SourceLink),
   vocab: Vocab,
-}).meta({ title: 'Map', description: 'Holds everything' });
+}).meta({ title: T.knowledgeBase.en, description: T.knowledgeBase.means });
 
 // What goes into the diagram and tables (in this order)
 export const ENTITIES = { Context, Area, Milestone, Goal, GoalLink, Problem, ProblemLink, Approach, ApproachLink, Session, Slide, Source, Insight, InsightLink, Action, ActionLink, SourceLink, VocabEntry } as const;

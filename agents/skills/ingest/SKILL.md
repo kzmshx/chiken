@@ -1,6 +1,6 @@
 ---
 name: ingest
-description: Ingest a conference or meetup talk, article, video, document or research into a chiken data folder (knowledge map) - create source notes, read the slides and materials, write key points and insights, link the insights to problems, then check and export the map
+description: Ingest a conference or meetup talk, article, video, document or research into a chiken data folder (where a knowledge base is kept) - create source notes, read the slides and materials, write key points and insights, link the insights to problems, then check and export it
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch, WebSearch, Agent
 argument-hint: "<event|article|video|doc|memo> <URL, file or name>"
 ---

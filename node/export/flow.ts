@@ -4,7 +4,7 @@
 
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { FLOW, type FlowFrame, type FlowLayout, type Flows } from '../../schema/flow';
-import type { MapData } from '../../schema/types';
+import type { KnowledgeBase } from '../../schema/types';
 import { problemOfAction } from '../../schema/tree';
 
 type Pt = { x: number; y: number };
@@ -59,7 +59,7 @@ const elk = new ELK();
 const run = async (g: ElkNode) => (await elk.layout(g as never)) as unknown as ElkNode;
 
 // Problems: no frames. Linked problems are layered left to right; unlinked problems (with no similar-structure links either) are packed in rows below under a heading (a note frame)
-async function problemsFlat(d: MapData, links: Link[]): Promise<FlowLayout> {
+async function problemsFlat(d: KnowledgeBase, links: Link[]): Promise<FlowLayout> {
   const touched = new Set(d.problemLinks.flatMap((l) => [l.up, l.down]));
   const ids = d.problems.map((p) => p.id);
   const linked = flatten(await run(leaf('root', ids.filter((id) => touched.has(id)), links, FLOW.problem, layered(pad(FLOW.rootPad, FLOW.rootPad), '1.8'))), FLOW.problem, []);
@@ -78,9 +78,9 @@ async function problemsFlat(d: MapData, links: Link[]): Promise<FlowLayout> {
   return { ...linked, width, height: top + h + FLOW.rootPad, cards, frames: [...linked.frames, { id: 'alone', kind: 'note', x: FLOW.rootPad, y: top - head, w: width - FLOW.rootPad * 2, h: head + h }] };
 }
 
-export async function flowLayouts(d: MapData): Promise<Flows> {
+export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
   // Actions under an approach go in that problem's frame (ADR-0029)
-  const problemOf = (a: MapData['actions'][number]) => problemOfAction(d.approaches, a);
+  const problemOf = (a: KnowledgeBase['actions'][number]) => problemOfAction(d.approaches, a);
   const actionLinks: Link[] = d.actionLinks.map((l) => ({ from: l.from, to: l.to }));
   const problemLinks: Link[] = d.problemLinks.filter((l) => l.kind !== 'same').map((l) => ({ from: l.up, to: l.down }));
   const rootOpts = packed('1.6', FLOW.rootGap, pad(FLOW.rootPad, FLOW.rootPad));

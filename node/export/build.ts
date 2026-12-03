@@ -1,8 +1,8 @@
 // Reads the data folder (docs/data-layout.md) and builds the HTML of the exports in chiken.yaml.
 //
-//   pnpm chiken --root <data folder> build [<export name>]
+//   pnpm chiken --folder <data folder> build [<export name>]
 //
-// The data folder is Markdown only; the map (MapData) is built here (node/root/read.ts). The check (node/root/check.ts) runs before building.
+// The data folder is Markdown only; the knowledge base (KnowledgeBase) is built here (node/root/read.ts). The check (node/root/check.ts) runs before building.
 // Venue photos are assigned to sessions by capture time per collection; thumbnails and large images go to thumbs/ in the photo folder and are loaded by paths relative to the HTML.
 // An export with release writes the zip contents (report, index.html, photos) to .cache/report-<name>/ (ADR-0010).
 
@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { writeReport } from './report';
 import type { Payload } from '../../schema/types';
-import { readRoot } from '../root/read';
+import { readDataFolder } from '../root/read';
 import { check } from '../root/check';
 import { ChikenError } from '../root/errors';
 import { releaseDir } from './release';
@@ -38,7 +38,7 @@ export interface Built { name: string; out: string; bytes: number; report?: stri
 // Builds the exports in chiken.yaml, or only the one named by only. log receives progress (stderr with --json)
 export async function buildExports(root: string, only?: string, log: (s: string) => void = console.log): Promise<Built[]> {
   if (!fs.existsSync(path.join(root, 'chiken.yaml'))) throw new Error(`no chiken.yaml; pass a chiken data folder: ${root}`);
-  const v = readRoot(root);
+  const v = readDataFolder(root);
   // A data folder with check errors is not built (what should be hidden could show, or the map could be broken)
   const errors = check(v).filter((f) => f.level === 'error');
   if (errors.length) throw new ChikenError('check_failed', `not building because the check found errors (see chiken check):\n${errors.slice(0, 10).map((f) => `  ${f.msg}`).join('\n')}${errors.length > 10 ? `\n  and ${errors.length - 10} more` : ''}`);

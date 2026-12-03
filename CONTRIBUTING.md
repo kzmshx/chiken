@@ -6,7 +6,7 @@ To run from a clone, use [mise](https://mise.jdx.dev/) (it installs Node) and pn
 
 ```sh
 mise install && pnpm install
-pnpm chiken --root examples/acme build
+pnpm chiken --folder examples/acme build
 pnpm lint && pnpm test
 ```
 

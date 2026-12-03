@@ -2,12 +2,12 @@
 
 import type { Component, External } from './model';
 
-export type ExternalId = 'root' | 'map-html' | 'zip' | 'reader';
+export type ExternalId = 'data-folder' | 'export-html' | 'zip' | 'reader';
 export type ComponentId = 'chiken' | 'lib' | 'data' | 'build' | 'server' | 'cli' | 'schema' | 'devtools' | 'app' | 'shell' | 'state' | 'model' | 'problems' | 'sources' | 'scenes' | 'panel' | 'blocks' | 'edit' | 'parts' | 'controls';
 
 export const externals: External<ExternalId>[] = [
-  { id: 'root', name: 'Data folder', sum: 'chiken.yaml, contexts and areas, where to start (priority.md), problems, actions, source notes (with insights) and venue photos. A Markdown folder' },
-  { id: 'map-html', name: 'Map', sum: 'One HTML file. Written to exports/ of the data folder and opened' },
+  { id: 'data-folder', name: 'Data folder', sum: 'chiken.yaml, contexts and areas, where to start (priority.md), problems, actions, source notes (with insights) and venue photos. A Markdown folder' },
+  { id: 'export-html', name: 'Export', sum: 'One HTML file that shows a knowledge base. Written to exports/ of the data folder and opened' },
   { id: 'zip', name: 'Shared zip', sum: 'The map of an export with release (index.html) and the Markdown report for AI to read', links: [{ to: 'reader', label: 'open, give to AI' }] },
   { id: 'reader', name: 'Readers and AI', sum: 'People on the team open the map in a browser and give the report to their own AI' },
 ];
@@ -17,11 +17,11 @@ export const components: Component<ComponentId, ExternalId>[] = [
 
   // ---- Node side (node/) ----
   { id: 'lib', kind: 'container', parent: 'chiken', name: 'Common', sum: 'The location of the chiken package and the working place (the screen template)', paths: ['node/lib/*.ts'], dependsOn: [] },
-  { id: 'data', kind: 'container', parent: 'chiken', name: 'Data folder I/O', sum: 'Reads a data folder and builds the map (MapData), wraps writes in a transaction, checks, and rolls back on errors', paths: ['node/root/*.ts'], dependsOn: ['lib', 'schema'], flows: [{ to: 'root', label: 'read, rewrite frontmatter', dir: 'out' }] },
-  { id: 'build', kind: 'container', parent: 'chiken', name: 'Export', sum: 'Narrows by the range and groups of an export, rewrites by rules, assigns photos, lays out the diagrams with ELK, bundles the screen into one HTML file, and makes the report and the zip', paths: ['node/export/*.ts'], dependsOn: ['lib', 'data', 'schema'], flows: [{ to: 'map-html', label: 'write', dir: 'out' }, { to: 'zip', label: 'zip those with release', dir: 'out' }] },
+  { id: 'data', kind: 'container', parent: 'chiken', name: 'Data folder I/O', sum: 'Reads a data folder and builds the knowledge base (KnowledgeBase), wraps writes in a transaction, checks, and rolls back on errors', paths: ['node/root/*.ts'], dependsOn: ['lib', 'schema'], flows: [{ to: 'data-folder', label: 'read, rewrite frontmatter', dir: 'out' }] },
+  { id: 'build', kind: 'container', parent: 'chiken', name: 'Export', sum: 'Narrows by the range and groups of an export, rewrites by rules, assigns photos, lays out the diagrams with ELK, bundles the screen into one HTML file, and makes the report and the zip', paths: ['node/export/*.ts'], dependsOn: ['lib', 'data', 'schema'], flows: [{ to: 'export-html', label: 'write', dir: 'out' }, { to: 'zip', label: 'zip those with release', dir: 'out' }] },
   { id: 'server', kind: 'container', parent: 'chiken', name: 'Edit mode server', sum: 'Opens the screen locally (127.0.0.1), hands it the data, and writes the changes the screen asks for back to the data folder in the same transaction as the CLI', paths: ['node/serve.ts'], dependsOn: ['build', 'data', 'lib', 'schema'] },
   { id: 'cli', kind: 'container', parent: 'chiken', name: 'CLI', sum: 'Lists, searches, adds, links, renames, removes and checks in a data folder, and is the entry to export, release and edit mode. AI works on the data folder through it', paths: ['node/cli.ts', 'node/cli/*.ts', 'node/cli/commands/*.ts', 'node/agents.ts'], dependsOn: ['build', 'server', 'data', 'lib', 'schema'] },
-  { id: 'schema', kind: 'container', parent: 'chiken', name: 'Data definition', sum: 'The files of a data folder and the shape of the built map (zod), the types of the data handed to the map and the screen, the fixed values, the catalogs of display names and fixed words per language, and the shape of the map diagram coordinates. The CLI, the export and the screen use the same definitions. Checks, JSON Schema and diagrams are made from here too', paths: ['schema/*.ts', 'schema/i18n/*.ts'], dependsOn: [] },
+  { id: 'schema', kind: 'container', parent: 'chiken', name: 'Data definition', sum: 'The files of a data folder and the shape of the knowledge base (zod), the types of the data handed to the map and the screen, the fixed values, the catalogs of display names and fixed words per language, and the shape of the map diagram coordinates. The CLI, the export and the screen use the same definitions. Checks, JSON Schema and diagrams are made from here too', paths: ['schema/*.ts', 'schema/i18n/*.ts'], dependsOn: [] },
   { id: 'devtools', kind: 'container', parent: 'chiken', name: 'Dev tools and lint', sum: 'The domain model diagram, the lint and diagrams of the structure model, the ADR index, the logo, tests, and packaging before npm', paths: ['tools/*.ts', 'tools/*.mjs', 'architecture/*.ts', 'test/*.ts'], dependsOn: ['build', 'cli', 'data', 'lib', 'schema'] },
 
   // ---- Screen ----

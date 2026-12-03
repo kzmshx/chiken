@@ -20,7 +20,7 @@ If this guide and data-layout.md disagree, follow data-layout.md.
 ## Calling the CLI
 
 - If the data folder's `AGENTS.md` or the rules of the open project say how to call the CLI, follow them
-- The data folder is found in this order: `--root <folder>`, the environment variable `CHIKEN_ROOT`, then the nearest `chiken.yaml` from the current folder upward. If none is found, ask the user
+- The data folder is found in this order: `--folder <folder>`, the environment variable `CHIKEN_FOLDER`, then the nearest `chiken.yaml` from the current folder upward. If none is found, ask the user
 - `chiken help` lists the commands. `chiken <noun> <verb> --help` shows usage and examples
 - Read results with `--json`. Every command returns `{version, ok, data, error: {code, message}, check}`. Decide by `ok` and `error.code` (`not_found`, `rolled_back` and so on), not by the text of `message`
 - A command that changes data returns in `check.findings` only the warnings that the change added

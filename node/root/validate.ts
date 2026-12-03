@@ -1,8 +1,8 @@
-// Checks the built map against the data definition (schema/model.ts). Turns zod errors into messages that name the ID and field
+// Checks the knowledge base against the data definition (schema/model.ts). Turns zod errors into messages that name the ID and field
 
 import type { z } from 'zod';
 import * as S from '../../schema/model';
-import type { MapData } from '../../schema/types';
+import type { KnowledgeBase } from '../../schema/types';
 
 // Name of a map list → definition of its items
 const LISTS: Record<string, z.ZodObject> = {
@@ -24,9 +24,9 @@ const inner = (x: z.ZodType): z.ZodType => {
   return d.type === 'optional' ? inner(d.innerType!) : d.type === 'array' ? inner(d.element!) : x;
 };
 
-export function schemaFindings(m: MapData): string[] {
+export function schemaFindings(m: KnowledgeBase): string[] {
   // Detail Markdown (doc) and diagram coordinates (flow) are outside the definition, so they are not passed
-  const r = S.MapData.safeParse({ ...m, flow: undefined, actions: m.actions.map(({ doc: _d, ...a }) => a) });
+  const r = S.KnowledgeBase.safeParse({ ...m, flow: undefined, actions: m.actions.map(({ doc: _d, ...a }) => a) });
   if (r.success) return [];
   return r.error.issues.map((iss) => {
     const [list, idx, field] = iss.path as (string | number)[];

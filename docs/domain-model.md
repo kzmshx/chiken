@@ -1,6 +1,6 @@
 # Domain model
 
-What chiken handles, and how they connect. The source of the definitions is [schema/model.ts](../schema/model.ts) (zod), and `pnpm diagram` writes the diagram, terms, value rules and JSON Schema below from it. Rules across files (broken references, cycles of order) are checked by the check (node/root/check.ts). How they are laid out as files is in [data-layout.md](data-layout.md).
+What chiken handles, and how they connect. The source of the definitions is [schema/model.ts](../schema/model.ts) (zod), and `pnpm diagram` writes the diagram, value rules and JSON Schema below from it. The meaning of each entity is in the [glossary](glossary.md) (the names and meanings in the model come from it). Rules across files (broken references, cycles of order) are checked by the check (node/root/check.ts). How they are laid out as files is in [data-layout.md](data-layout.md).
 
 <!-- generated:start (written by pnpm diagram. Do not edit by hand) -->
 
@@ -162,29 +162,6 @@ classDiagram
   SourceLink "*" --> "1" Source : Referring source
   SourceLink "*" --> "1" Source : Referred source
 ```
-
-## Terms
-
-| Entity | Meaning |
-| :- | :- |
-| Context | The organization or project a problem belongs to (a company, personal development and so on). One data folder can hold more than one, and each area belongs to one of them. Insights can be used across contexts |
-| Area | A category of problems, such as architecture and API, or databases |
-| Milestone | The period an action goes into (a quarter, for example). Listed in milestones of chiken.yaml |
-| Goal | The next state to aim for, bundling some problems when deciding what to start. Not the ultimate ideal (ADR-0029) |
-| Goal link | Bundles a problem into a goal. Written with a reason in goals of the problem |
-| Problem | Something in a context that the user feels, or that AI proposes |
-| Problem link | The order between problems. Links inferred by AI are treated as accepted too |
-| Approach | A way that should move a problem forward. Held as a hypothesis and tested by the results of the actions under it. Used when two or more actions share the same hypothesis. Its status and SP come from the actions under it (ADR-0029) |
-| Approach link | The same shape as an action link. Alternative ways are written as either one (alt) |
-| Session | A source in an event collection whose date and time has a time (not a note. Includes ones not heard) |
-| Slides | The published slides of a session (Speaker Deck and so on) |
-| Source | Where insights are written |
-| Insight | Something picked up from a source. Facts, cases and numbers (fact), or how the user took it (impression) |
-| Insight link | An insight supports a goal, problem, approach or action. The meaning depends on the model at the other end (goal: a reason to aim for it, problem: a help, approach: grounds for why it should work, action: grounds). Written in to of the insight in the source note (ADR-0034) |
-| Action | A unit that can be started (a PBI). The next thing to do for a problem. Study, try or change |
-| Action link | The order of the work. Held apart from problem links |
-| Source link | A talk introduced an article, an article cites a paper, two sources share a topic, and so on (ADR-0018). Written in refs of the referring note |
-| Value | A value of medium or collection kind. The core values and those added in vocab of chiken.yaml |
 
 ## Values
 

@@ -34,6 +34,6 @@ Add the problems the user named with `chiken problem add --name <name> --area <a
 
 ## Check and export
 
-1. Run `chiken --root <folder> check`. Fix any errors
-2. Export to `exports/all.html` with `chiken --root <folder> build` and tell the user how to open it
+1. Run `chiken --folder <folder> check`. Fix any errors
+2. Export to `exports/all.html` with `chiken --folder <folder> build` and tell the user how to open it
 3. Tell the user what comes next: `chiken agents ingest` to bring in insights, `chiken agents share` to make a map for others

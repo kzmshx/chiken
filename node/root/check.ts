@@ -1,6 +1,6 @@
 // Check of the data folder (chiken check). Stops broken references, wrong values and cycles, and reports problems without links and the like. Values and shapes are checked against the data definition (schema/model.ts)
 
-import { headingsOf, readRoot, type Root } from './read';
+import { headingsOf, readDataFolder, type DataFolder } from './read';
 import { schemaFindings } from './validate';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { hasAgentsLead } from './init';
@@ -11,7 +11,7 @@ import { indexInsightLinks } from '../../schema/insights';
 export interface Finding { level: 'error' | 'warn'; code: string; msg: string; id?: string }
 export interface CheckResult { ok: boolean; findings: Finding[] }
 
-export function check(v: Root): Finding[] {
+export function check(v: DataFolder): Finding[] {
   const f: Finding[] = [];
   const err = (code: string, msg: string, id?: string) => f.push({ level: 'error', code, msg, ...(id ? { id } : {}) });
   const warn = (code: string, msg: string, id?: string) => f.push({ level: 'warn', code, msg, ...(id ? { id } : {}) });
@@ -171,7 +171,7 @@ export function check(v: Root): Finding[] {
 }
 
 export function runCheck(root: string): CheckResult {
-  const v = readRoot(root);
+  const v = readDataFolder(root);
   const findings = check(v);
   return { ok: !findings.some((x) => x.level === 'error'), findings };
 }

@@ -8,7 +8,8 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 
 | Term | Japanese | Data and code | Meaning |
 | :- | :- | :- | :- |
-| Data folder | データフォルダ | `--root`, `Root` | The Markdown folder with a fixed structure that chiken reads and writes. It holds problems, actions, source notes and settings. Each user has their own |
+| Knowledge base | ナレッジベース | `KnowledgeBase` | Everything chiken works on: sources, insights, problems, goals, approaches and actions, and the links between them. Kept in a data folder, shown by the screen and by exports. Each user has their own |
+| Data folder | データフォルダ | `--folder`, `CHIKEN_FOLDER`, `DataFolder` | The Markdown folder with a fixed structure where a knowledge base is kept (ADR-0002). It holds problems, actions, source notes and settings. chiken reads and writes it, and keeps no data of its own |
 | Context | コンテキスト | `contexts`, `Context` | The organization or project a problem belongs to. One data folder can hold more than one. Shown in the home title ("Problems of <context>") |
 | Area | 領域 | `areas`, `Area` | A category of problems. Each area belongs to a context |
 | Goal | Goal | `goals/`, `Goal` | The next state to aim for, bundling some problems when deciding what to start. Not the ultimate ideal. Either improve (`improve`) or keep (`keep`) (ADR-0029) |
@@ -22,7 +23,7 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 | Session | セッション | `sessions`, `Session` | A source in an event collection whose `at` has a time (not a note). Its ID is the source ID. The day number is counted from `dates` of the collection and `at` |
 | Note | ノート | The body of a source note, `body` of `Source` | What is written about a source, shown on a tab of the source detail. For research it is the report itself, for a talk the flow and the numbers. The title line and a body of only a URL are left out (ADR-0021) |
 | Insight | 知見 | `insights` of a source note, `Insight` | Something picked up from a source. Either a fact (`fact`) or an impression (`impression`). Not a file of its own, pointed to as `<source ID>#<n>` |
-| Export | エクスポート | `exports` in `chiken.yaml`, `chiken build` | One HTML file made from a data folder. Its title is on the top bar. An export with `release` can also be a zip (`chiken release`) |
+| Export | エクスポート | `exports` in `chiken.yaml`, `chiken build` | One HTML file that shows a knowledge base, narrowed to what the export shows. Its title is on the top bar. An export with `release` can also be a zip (`chiken release`) |
 | Library | ライブラリ | `Front.library` | The scene for reading sources and insights. Its name in an export that does not narrow the range to one collection |
 
 ## Links
@@ -78,5 +79,5 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 | Scene | 場面 |  | The top-level division of the screen, switched on the top bar: plan, now, map and library, and the home that sums them up (ADR-0031) |
 | Plan | 計画 |  | The scene for setting the next states to aim for and deciding how to spend the quarter. The goal page (strategy, goals and problems in three columns) and the milestone page (capacity, allocations to goals and what is left, the actions and candidates of each goal). Shown even without milestones (ADR-0036) |
 | Now | 着手 | `nowOf` in `schema/tree.ts` | The scene for what to do today: what can start now, what is in progress, and what is done but has no record |
-| Map | 地図 |  | The scene for the shape of the whole. The problem and action pages |
+| Map | 地図 |  | The scene for the shape of the whole knowledge base: the problem and action pages. Not the knowledge base itself, and not an export |
 | View | 表示 |  | The three ways to look at the problem and action pages of the map scene: list, board and map |

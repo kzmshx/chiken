@@ -3,7 +3,7 @@
 // A command that reads writes to its output (Ctx).
 
 import path from 'node:path';
-import type { Root } from '../root/read';
+import type { DataFolder } from '../root/read';
 import type { Tx } from '../root/tx';
 import type { Finding, CheckResult } from '../root/check';
 import { ChikenError } from '../root/errors';
@@ -12,7 +12,7 @@ import { usage, type Args } from './args';
 import { SAME, type Overlap } from '../../schema/insights';
 
 // An edit. op runs inside the transaction and receives the data folder as it is at that point (v). human is the one-line result
-export interface Op<R = unknown> { op: (tx: Tx, v: Root) => R; human: (r: R) => string }
+export interface Op<R = unknown> { op: (tx: Tx, v: DataFolder) => R; human: (r: R) => string }
 
 interface Base {
   usage: string; // Usage (without the noun and verb)
@@ -47,7 +47,7 @@ export interface Executed {
 export interface Ctx {
   json: boolean;
   root(): string;
-  v(): Root;
+  v(): DataFolder;
   out(human: string, data: unknown): void;
   emit(ok: boolean, data: unknown): void;
   log(s: string): void;
@@ -61,7 +61,7 @@ export interface Ctx {
 // ---- Checks shared by commands ----
 
 export type Kind = 'goal' | 'problem' | 'approach' | 'action' | 'source' | 'insight';
-export function ofKind(v: Root, id: string, k: Kind): string {
+export function ofKind(v: DataFolder, id: string, k: Kind): string {
   const got = kindOf(v, id);
   if (!got) throw new ChikenError('not_found', `not found: ${id}`, id);
   if (got !== k) usage(`${id} is ${got === 'insight' || got === 'action' || got === 'approach' ? 'an' : 'a'} ${got} (use chiken ${got} …)`);
@@ -74,13 +74,13 @@ export function originOf(a: Args): 'self' | 'ai' {
   return x as 'self' | 'ai';
 }
 // Current value of a list field
-export function currentList(v: Root, k: Exclude<Kind, 'insight'>, id: string, field: string): string[] {
+export function currentList(v: DataFolder, k: Exclude<Kind, 'insight'>, id: string, field: string): string[] {
   const m = v.map;
   const list = { goal: m.goals, problem: m.problems, approach: m.approaches, action: m.actions, source: m.sources }[k] as { id: string }[];
   const o = list.find((x) => x.id === id) as Record<string, unknown> | undefined;
   return Array.isArray(o?.[field]) ? (o[field] as string[]) : [];
 }
-export const relOf = (v: Root, id: string) => path.relative(v.root, v.files.get(id) ?? v.root);
+export const relOf = (v: DataFolder, id: string) => path.relative(v.root, v.files.get(id) ?? v.root);
 
 // Insights that may say the same as one just added (insight add, apply). One line each, under the result
 export const overlapLines = (xs: Overlap[] | undefined) => (xs ?? []).map((o) => `  may overlap: ${o.id} [${o.to.join(',')}] (${[o.similarity >= SAME ? `similarity ${o.similarity}` : '', o.words.length ? `shares ${o.words.slice(0, 4).join(', ')}` : ''].filter(Boolean).join('; ')})  ${o.text.slice(0, 60)}`);

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import * as F from '../schema/files';
-import { ENTITIES, MapData } from '../schema/model';
+import { ENTITIES, KnowledgeBase } from '../schema/model';
 import { TERMS, TERM_GROUPS, type Term } from '../schema/i18n/terms';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -62,8 +62,7 @@ function main() {
     lines.push(`  class ${name}["${em.title}"] {`, ...attrs, '  }');
   }
   lines.push(...rels, '```');
-  const glossary = ['| Entity | Meaning |', '| :- | :- |', ...Object.values(ENTITIES).map((o) => `| ${meta(o).title} | ${meta(o).description ?? ''} |`)];
-  const body = [START, '', '## Diagram', '', ...lines, '', '## Terms', '', ...glossary, '', '## Values', '', '| Entity | Field | Values | Meaning |', '| :- | :- | :- | :- |', ...enums, '', END].join('\n');
+  const body = [START, '', '## Diagram', '', ...lines, '', '## Values', '', '| Entity | Field | Values | Meaning |', '| :- | :- | :- | :- |', ...enums, '', END].join('\n');
   const doc = fs.existsSync(DOC) ? fs.readFileSync(DOC, 'utf8') : '';
   fs.writeFileSync(DOC, doc.includes(START) ? doc.slice(0, doc.indexOf(START)) + body + doc.slice(doc.indexOf(END) + END.length) : `${doc.trimEnd()}\n\n${body}\n`);
 
@@ -71,7 +70,7 @@ function main() {
   const out = path.join(ROOT, 'schema', 'json');
   fs.mkdirSync(out, { recursive: true });
   const schemas: Record<string, z.ZodType> = {
-    'map.schema.json': MapData, 'chiken.yaml.schema.json': F.ConfigFile, 'areas.schema.json': F.AreasFile, 'goal.schema.json': F.GoalFile, 'problem.schema.json': F.ProblemFile, 'approach.schema.json': F.ApproachFile,
+    'map.schema.json': KnowledgeBase, 'chiken.yaml.schema.json': F.ConfigFile, 'areas.schema.json': F.AreasFile, 'goal.schema.json': F.GoalFile, 'problem.schema.json': F.ProblemFile, 'approach.schema.json': F.ApproachFile,
     'action.schema.json': F.ActionFile, 'collection.schema.json': F.CollectionFile, 'source.schema.json': F.SourceFile,
   };
   for (const [f, s] of Object.entries(schemas)) fs.writeFileSync(path.join(out, f), `${JSON.stringify(z.toJSONSchema(s, { unrepresentable: 'any' }), null, 2)}\n`);

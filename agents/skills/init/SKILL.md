@@ -1,6 +1,6 @@
 ---
 name: init
-description: Create a new chiken data folder (knowledge map) - choose its location and title, create the scaffold, ask for contexts (organizations, projects) and areas and write them to areas.md, then run check and export the map
+description: Create a new chiken data folder (where a knowledge base is kept) - choose its location and title, create the scaffold, ask for contexts (organizations, projects) and areas and write them to areas.md, then run check and export it
 allowed-tools: Read, Write, Edit, Bash
 argument-hint: "[<folder>]"
 ---

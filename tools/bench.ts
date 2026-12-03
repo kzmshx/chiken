@@ -13,7 +13,7 @@ import { format } from 'node:util';
 import { main } from '../node/cli/main';
 import { makePayload } from '../node/export/payload';
 import { runCheck } from '../node/root/check';
-import { readRoot, type ExportConf } from '../node/root/read';
+import { readDataFolder, type ExportConf } from '../node/root/read';
 import { en } from '../schema/i18n/en';
 
 const argv = process.argv.slice(2);
@@ -96,7 +96,7 @@ async function cli(root: string, ...a: string[]) {
   const err: string[] = [];
   console.log = () => {};
   console.error = (...x: unknown[]) => { err.push(format(...x)); };
-  try { await main(['--root', root, ...a]); } finally { console.log = saved.log; console.error = saved.error; }
+  try { await main(['--folder', root, ...a]); } finally { console.log = saved.log; console.error = saved.error; }
   const failed = Number(process.exitCode ?? 0) !== 0;
   process.exitCode = saved.code;
   if (failed) throw new Error(`chiken ${a.join(' ')} failed: ${err.join('\n')}`);
@@ -105,7 +105,7 @@ async function cli(root: string, ...a: string[]) {
 // The same assembly as the data the edit mode server gives the screen (payload in node/serve.ts)
 const editConf = (title: string): ExportConf => ({ name: 'edit', title, problems: 'all', out: '' } as ExportConf);
 async function screen(root: string) {
-  const v = readRoot(root);
+  const v = readDataFolder(root);
   await makePayload(v, editConf(v.config.title), new Map(), (x) => x, () => {});
 }
 
@@ -131,14 +131,14 @@ async function bench(scale: number) {
     const c = runCheck(root);
     const errors = c.findings.filter((f) => f.level === 'error');
     if (errors.length) throw new Error(`the generated folder (scale ${scale}) has ${errors.length} errors: ${errors.slice(0, 3).map((e) => e.msg).join('; ')}`);
-    const v = readRoot(root);
+    const v = readDataFolder(root);
     const target = [...v.files.keys()].find((id) => /^A\d+$/.test(id))!;
     let sp = 1;
     return {
       scale,
       notes: files.length,
       kb: Math.round(bytes / 1024),
-      read: await measure(() => readRoot(root)),
+      read: await measure(() => readDataFolder(root)),
       check: await measure(() => runCheck(root)),
       payload: await measure(async () => { await makePayload(v, editConf(v.config.title), new Map(), (x) => x, () => {}); }),
       // One operation: a write through the same command table and transaction as the CLI, then reloading the screen (read and assemble)

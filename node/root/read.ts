@@ -1,4 +1,4 @@
-// Reads the data folder (docs/data-layout.md) and builds the shape the screen and the report use (MapData and summaries).
+// Reads the data folder (docs/data-layout.md) and builds the shape the screen and the report use (KnowledgeBase and summaries).
 // The data folder is Markdown only; what is built here is derived.
 
 import fs from 'node:fs';
@@ -9,10 +9,10 @@ import { COLLECTION_ICON, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headin
 import { LANGS, catalogOf, isLang } from '../../schema/i18n';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './md';
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../schema/types';
 
 // Config types come from the file definitions (schema/files.ts)
-export type RootConfig = Config;
+export type DataFolderConfig = Config;
 export type { ExportConf, Rules };
 
 export interface Collection {
@@ -28,11 +28,11 @@ export interface Collection {
   summary?: Summary;
 }
 
-export interface Root {
+export interface DataFolder {
   root: string;
-  config: RootConfig;
+  config: DataFolderConfig;
   collections: Collection[];
-  map: MapData;
+  map: KnowledgeBase;
   issues: Issue[]; // Errors found while reading (unknown field names, notes without id, and so on). Reported by the check (check.ts)
   sourceOf: Map<string, string>; // Source id → collection id (its own id for a source without a collection)
   files: Map<string, string>; // id of a problem, action, source or collection → absolute file path
@@ -40,8 +40,8 @@ export interface Root {
 
 // Base of wiki link ([[path]]) paths. Set by linkBase in chiken.yaml (relative to the data folder); defaults to the folder above the data folder.
 // Does not depend on editor-specific settings folders
-export function linkRoot(root: string, config?: Pick<RootConfig, 'linkBase'>): string {
-  const c = config ?? (YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as RootConfig);
+export function linkRoot(root: string, config?: Pick<DataFolderConfig, 'linkBase'>): string {
+  const c = config ?? (YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as DataFolderConfig);
   return path.resolve(root, c.linkBase ?? '..');
 }
 
@@ -108,7 +108,7 @@ const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : undefined);
 // Value lists (ADR-0016). Core values first, then values added in vocab in chiken.yaml, in the order written.
 // Writing the id of a core value replaces only its display name and icon. Added values inherit a core value's behavior through base.
 // Display names of core values come from the lang catalog (exports look them up again in the screen language. node/export/payload.ts)
-export function resolveVocab(conf: RootConfig['vocab'], issues: Issue[], lang?: string): Vocab {
+export function resolveVocab(conf: DataFolderConfig['vocab'], issues: Issue[], lang?: string): Vocab {
   const c = catalogOf(lang);
   const one = (what: 'medium' | 'collection', core: Record<string, string>, icons: Record<string, Icon>): VocabEntry[] => {
     const out: VocabEntry[] = Object.entries(core).map(([id, label]) => ({ id, label, icon: icons[id], base: id }));
@@ -137,7 +137,7 @@ export function resolveVocab(conf: RootConfig['vocab'], issues: Issue[], lang?: 
   return { medium: one('medium', c.medium, MEDIUM_ICON), collection: one('collection', c.collection, COLLECTION_ICON) };
 }
 // Words of the body headings. Unset ones default to the data folder's lang (ADR-0028)
-export const headingsOf = (config: Pick<RootConfig, 'sections' | 'lang'>): Headings => {
+export const headingsOf = (config: Pick<DataFolderConfig, 'sections' | 'lang'>): Headings => {
   const d = catalogOf(config.lang).sections;
   const s = config.sections;
   return { goal: { ...d.goal, ...s?.goal }, problem: { ...d.problem, ...s?.problem }, approach: { ...d.approach, ...s?.approach }, action: { ...d.action, ...s?.action } };
@@ -147,8 +147,8 @@ const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matc
 
 export const baseOf = (entries: VocabEntry[], id: string | undefined) => entries.find((e) => e.id === id)?.base;
 
-export function readRoot(root: string): Root {
-  const config = YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as RootConfig;
+export function readDataFolder(root: string): DataFolder {
+  const config = YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as DataFolderConfig;
   if (formatOf(config) > CURRENT_FORMAT) throw new Error(`this data folder has format ${formatOf(config)}, newer than this chiken reads (format ${CURRENT_FORMAT}); upgrade chiken (npm install -g @kzmshx/chiken@latest)`);
   const issues: Issue[] = [];
   const rel = (f: string) => path.relative(root, f);
@@ -416,7 +416,7 @@ export function readRoot(root: string): Root {
   }
 
   const prio = fs.existsSync(path.join(root, LAYOUT.priority)) ? readMd(path.join(root, LAYOUT.priority)).fm : undefined;
-  const map: MapData = {
+  const map: KnowledgeBase = {
     title: config.title,
     lead: config.lead,
     priorityNote: prio ? { text: arr(prio.text) ?? [] } : undefined,

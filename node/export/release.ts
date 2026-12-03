@@ -1,20 +1,20 @@
 // Packs an export with release into a zip to hand out (ADR-0010). Run chiken build first.
 //
-//   chiken --root <data folder> release [<export name>]
+//   chiken --folder <data folder> release [<export name>]
 //
 // Zips the contents of <data folder>/.chiken/release/<name>/ (index.html, report, photos) into <release.name>-site.zip next to the built HTML.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { zipSync } from 'fflate';
-import { readRoot } from '../root/read';
+import { readDataFolder } from '../root/read';
 import { ChikenError } from '../root/errors';
 
 // Where the zip contents are assembled. Separate per data folder (under .chiken/) so exports with the same name in other data folders do not mix
 export const releaseDir = (root: string, name: string) => path.join(root, '.chiken', 'release', name);
 
 export function releaseZip(root: string, only?: string, dir?: string, log: (s: string) => void = console.log): string {
-  const v = readRoot(root);
+  const v = readDataFolder(root);
   const e = v.config.exports.find((x) => (only ? x.name === only : !!x.release));
   if (!e?.release) throw new ChikenError('not_found', only ? `no such export, or it has no release: ${only} (exports in chiken.yaml)` : 'no export has a release (exports in chiken.yaml)', only);
   // The zip goes next to the built HTML

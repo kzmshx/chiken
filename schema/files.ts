@@ -1,6 +1,6 @@
 // The fields of each file in a data folder (ADR-0014). Describes the shape in docs/data-layout.md with zod.
 // Check (node/root/read.ts) reports fields not listed here as unknown fields. The JSON Schema (schema/json/) is also made from here.
-// The detailed rules of values are checked by the definition of the built map (schema/model.ts)
+// The detailed rules of values are checked by the definition of the knowledge base (schema/model.ts)
 
 import { z } from 'zod';
 import { SECTION_KEYS } from './vocab';
