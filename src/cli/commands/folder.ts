@@ -39,7 +39,7 @@ function readEntries(file: string): string[][] {
 export const FOLDER: Record<string, Cmd> = {
   feedback: {
     usage: '--title … (--body … | --body-file <file>) [--kind bug|request|docs] [--submit]',
-    about: 'Draft feedback on chiken itself (a bug, a request or a docs problem) as an issue on its public repository (ADR-0030). Without --submit it only prints the draft and the words from your data folder or machine that it contains. With --submit, a draft with such words is refused; otherwise it is filed with gh if gh is installed and logged in, or a prefilled issue URL is printed to open in a browser. Describe the problem with made-up examples (Acme, the example data folder), never with the contents of your data folder, and submit only after the user has read the draft',
+    about: 'Draft feedback on chiken itself (a bug, a request or a docs problem) as an issue on its public repository (ADR-0030). Without --submit it only prints the draft and the words from your data folder or machine that it contains. With --submit, a draft with such words is refused; otherwise it is filed with gh if gh is installed and logged in, or a prefilled issue URL is printed to open in a browser. Describe the problem with made-up examples (Acme, the example data folder), never with the contents of your data folder, and submit only after the user has read the draft. The version, the data folder format, Node and the OS are added to the body. Works outside a data folder too',
     flags: ['title', 'body', 'body-file', 'kind', 'submit'],
     examples: ['chiken feedback --kind bug --title "action fold drops the needs of the folded action" --body-file draft.md', 'chiken feedback --kind request --title "Set the capacity from milestone add" --body "…" --submit'],
     run: (a, c) => {
@@ -70,7 +70,7 @@ export const FOLDER: Record<string, Cmd> = {
   }),
   init: {
     usage: '[<folder>] [--title …] [--lang ja|en]',
-    about: 'Place the data folder scaffold (chiken.yaml, areas.md, empty folders, and AGENTS.md and CLAUDE.md for AI tools). --lang is the language the data folder is written in (default ja). In an existing data folder, place only what is missing',
+    about: 'Place the data folder scaffold (chiken.yaml, areas.md, empty folders, and AGENTS.md and CLAUDE.md for AI tools). --lang is the language the data folder is written in (default ja). In an existing data folder, place only what is missing; when AGENTS.md or CLAUDE.md is there without a pointer to chiken agents, add one at the end',
     flags: ['title', 'lang'],
     max: 1,
     run: (a, c) => {
@@ -104,7 +104,7 @@ export const FOLDER: Record<string, Cmd> = {
   },
   serve: {
     usage: '[--view] [--port 5178] [--export <export name>] [--watch]',
-    about: 'Open the screen on this machine (127.0.0.1) in edit mode. --view opens it for viewing only. --watch (only when run from a clone of the source) rebuilds the screen when src/ or schema/ changes and reloads the page',
+    about: 'Open the screen on this machine (127.0.0.1) in edit mode. --view opens it for viewing only. --watch (only when run from a clone of the source) rebuilds the screen when src/ changes and reloads the page',
     flags: ['view', 'port', 'export', 'watch'],
     run: async (a, c) => {
       const port = a.flag('port');
@@ -116,7 +116,7 @@ export const FOLDER: Record<string, Cmd> = {
   },
   apply: {
     usage: '<file>',
-    about: 'Run the writing commands listed in a file (a JSON array, or NDJSON with one per line) in one transaction (one lock, one check). If one fails, everything is undone. With --dry-run, run them on a copy of the data folder and show what would change',
+    about: 'Run the writing commands listed in a file (a JSON array, or NDJSON with one per line) in one transaction (one lock, one check). Each entry is an argument list (["problem", "add", …]) or {"cmd": "link", "args": […], "flags": {…}}. The result lists the result of each command (the ID made, for add commands). If one fails, everything is undone. With --dry-run, run them on a copy of the data folder and show what would change',
     max: 1,
     examples: [
       'chiken apply plan.ndjson --dry-run',
@@ -140,7 +140,7 @@ export const FOLDER: Record<string, Cmd> = {
 
   agents: {
     usage: '[<topic>]',
-    about: 'Print the guide for AI tools, for this version. Without a topic, print the overall rules and the list of topics. chiken skill install places the entry skills in AI tools',
+    about: 'Print the guide for AI tools, for this version. Without a topic, print the overall rules and the list of topics. chiken skill install places the entry skills in AI tools. When the installed entry skills differ from this version, it says to install them again',
     max: 1,
     examples: ['chiken agents', 'chiken agents ingest'],
     run: (a, c) => {
@@ -153,7 +153,7 @@ export const FOLDER: Record<string, Cmd> = {
   },
   'skill install': {
     usage: '--to claude|agents',
-    about: 'Write the entry skills (chiken-init, chiken-ingest, chiken-cli) where AI tools read them: claude is ~/.claude/skills/ (Claude Code), agents is ~/.agents/skills/ (Codex, GitHub Copilot, Cursor, Gemini CLI and others). Comma-separate for both. The skills are the same for every target; the guide comes from chiken agents',
+    about: 'Write the entry skills (chiken-init, chiken-ingest, chiken-cli) where AI tools read them: claude is ~/.claude/skills/ (Claude Code), agents is ~/.agents/skills/ (Codex, GitHub Copilot, Cursor, Gemini CLI and others). Comma-separate for both. The skills are the same for every target; the guide comes from chiken agents. When a skill of the same name without the mark of chiken skill install is there, nothing is written (exists)',
     flags: ['to'],
     examples: ['chiken skill install --to claude', 'chiken skill install --to claude,agents'],
     run: (a, c) => {

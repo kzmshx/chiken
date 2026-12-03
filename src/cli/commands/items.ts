@@ -53,11 +53,13 @@ const renameCmd = (k: 'goal' | 'problem' | 'approach' | 'action'): Cmd => writeC
     };
   },
 });
+// What stops removing an item: what has it as the main parent
+const HOLDS: Partial<Record<Kind, string>> = { goal: 'actions are', approach: 'actions are', problem: 'actions or approaches are' };
 const rmCmd = (k: Kind): Cmd => writeCmd({
   usage: k === 'insight' ? '<source>#<n>' : '<ID>',
   about: k === 'source'
     ? 'Delete the source note, and remove what points at its insights (action basis, the source a problem was found in, collection summaries)'
-    : `Delete the ${k} and remove what points at it`,
+    : `Delete the ${k} and remove what points at it${HOLDS[k] ? `. Stops while ${HOLDS[k]} under it as the main parent (move or remove them first)` : ''}`,
   max: 1,
   write: (a) => {
     const id = a.arg(0, 'ID');
@@ -203,7 +205,7 @@ export const ITEMS: Record<string, Cmd> = {
   }),
   'action fold': writeCmd({
     usage: '<action> --into <action>',
-    about: 'Fold an action into the steps of another one and delete it (ADR-0029). Its body goes to the end of the "steps" section of the other action (created if missing) under a sub-heading with its name; its basis and needs move over; what points at it (other actions\' needs, record notes, wiki links) is moved to the other action. An owner\'s action (origin: self) needs --force',
+    about: 'Fold an action into the steps of another one and delete it (ADR-0029). Its body goes to the end of the "steps" section of the other action (created if missing) under a sub-heading with its name; its basis and needs move over, and its problems are added to also of the other action when they differ; what points at it (other actions\' needs, record notes, wiki links) is moved to the other action, and links that would then point at itself are removed. An owner\'s action (origin: self) needs --force',
     flags: ['into'],
     max: 1,
     examples: ['chiken action fold A010 --into A007'],
@@ -217,7 +219,7 @@ export const ITEMS: Record<string, Cmd> = {
 
   'source add': writeCmd({
     usage: '<medium> --id <short name> --title … --taken live|watched|read|skimmed [--collection <collection>] [--at <date or datetime>] [--taken-at <date>] [--type <note type>] [--action <action>] [--url …] [--org …] [--who …] [--file <file name>]',
-    about: 'Create a source note. Dates are 2026-11-26 or 2026-11-26T10:40+09:00 with an offset. A note needs no --taken. A source inside an event with a time becomes a session. Record what you learned from an action with note --type record --action <action>',
+    about: 'Create a source note. Dates are 2026-11-26 or 2026-11-26T10:40+09:00 with an offset. A note needs no --taken. A source inside an event with a time becomes a session. Record what you learned from an action with note --type record --action <action>. Write the summary (sum), takeaway (take) and key points (points) in the frontmatter of the note',
     flags: ['id', 'title', 'taken', 'collection', 'type', 'at', 'taken-at', 'action', 'url', 'org', 'who', 'file'],
     max: 1,
     examples: [
@@ -324,7 +326,7 @@ export const ITEMS: Record<string, Cmd> = {
   },
   'milestone add': writeCmd({
     usage: '--id <ID> --start <YYYY-MM-DD> --end <YYYY-MM-DD> [--capacity <SP>]',
-    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. --capacity is the SP you can use in it; budgets given to goals are taken from it, and the check warns when they go over. Put actions into it with action set <action> milestone <ID>, and give goals a budget with goal set <goal> budget <ID>:<SP> (a goal without a budget takes nothing)',
+    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. --capacity is the SP you can use in it; budgets given to goals are taken from it, and the check warns when they go over. Put actions into it with action set <action> milestone <ID>, and give goals a budget with goal set <goal> budget <ID>:<SP> (a goal without a budget takes nothing). Keeps the comments and layout of chiken.yaml; the form of the ID, the dates and start before end are checked before writing',
     flags: ['id', 'start', 'end', 'capacity'],
     examples: ['chiken milestone add --id 2027Q1 --start 2027-01-01 --end 2027-03-31 --capacity 36'],
     write: (a) => {

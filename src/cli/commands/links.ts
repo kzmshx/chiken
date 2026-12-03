@@ -10,7 +10,7 @@ import { indexInsightLinks } from '../../domain/insight-links';
 export const LINKS: Record<string, Cmd> = {
   show: {
     usage: '<ID> [--insights]',
-    about: 'Show one item and its links in both directions. --insights also prints the start of each insight of a problem or source',
+    about: 'Show one item and its links in both directions. --insights also prints the start of each insight of a problem or source (the first 60 characters; in JSON, insightList holds the full text)',
     flags: ['insights'],
     examples: ['chiken show P01 --insights'],
     max: 1,
@@ -90,7 +90,7 @@ export const LINKS: Record<string, Cmd> = {
   },
   link: writeCmd({
     usage: '--from <earlier ID> --to <later ID> --kind … --reason … [--main]',
-    about: 'Link problems (pre|ease|same), approaches or actions (pre|alt) or sources (refer|same), from the earlier to the later one. For sources, --from is the one that refers. A goal binds a problem with --from <goal> --to <problem> --reason <why the problem stands in the way of the goal>; the first goal of a problem is its main goal, and --main makes this one the main goal. Problems, approaches, actions and goals need --reason',
+    about: 'Link problems (pre|ease|same), approaches or actions (pre|alt) or sources (refer|same), from the earlier to the later one. For sources, --from is the one that refers. A goal binds a problem with --from <goal> --to <problem> --reason <why the problem stands in the way of the goal> (without --kind), written in goals of the problem; the first goal of a problem is its main goal, and --main makes this one the main goal. Problems, approaches, actions and goals need --reason',
     flags: ['from', 'to', 'kind', 'reason', 'main'],
     examples: ['chiken link --from P01 --to P02 --kind ease --reason "Splitting the API makes table ownership easier to decide"', 'chiken link --from G01 --to P02 --reason "Locks during DDL make releases need a person watching"', 'chiken link --from conf/keynote --to expert-generalist --kind refer'],
     max: Infinity,
