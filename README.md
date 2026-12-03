@@ -19,11 +19,11 @@ The exported HTML opens in any browser with no server. chiken needs Node 22 or l
 
 ## Philosophy
 
-- **Your notes stay yours.** chiken holds no data. Everything lives in a plain Markdown folder you can edit with any editor; chiken reads it and writes the map. [Data layout](docs/data-layout.md)
-- **Evidence first.** Every action points to the insights behind it, and every insight to the talk, article or note it came from. [Glossary](docs/glossary.md)
-- **From a target state to the next step.** Goals bind problems, approaches hold hypotheses, and actions are units you can start (1–3 SP). Draw goals and size actions only when you decide what to start. [ADR-0029](docs/adr/0029-use-the-levels-goal-to-step-and-make-a-pbi-the-unit-to-start.md)
-- **People decide the status.** Points and milestones help you plan a quarter, but whether a goal is reached or a problem is gone is your call. [ADR-0029](docs/adr/0029-use-the-levels-goal-to-step-and-make-a-pbi-the-unit-to-start.md)
-- **Share without leaking.** Groups and rules decide what an export shows, and forbidden words stop it. [ADR-0011](docs/adr/0011-decide-what-to-export-with-groups-and-rules.md)
+chiken keeps no data of its own. Your notes are a plain Markdown folder ([data layout](docs/data-layout.md)), you edit them in any editor, and chiken only reads them to write the map.
+
+Every action points to the insights behind it, and every insight to the talk, article or note it came from ([glossary](docs/glossary.md)). Goals bind problems, approaches hold the hypotheses, and an action is something you can start (1–3 SP). You don't have to draw goals or size actions up front; do it when you decide what to start. Points and milestones help you plan a quarter, but whether a goal is reached or a problem is gone stays your call ([ADR-0029](docs/adr/0029-use-the-levels-goal-to-step-and-make-a-pbi-the-unit-to-start.md)).
+
+When you share a map, groups and rules decide what it shows, and a forbidden word stops the export ([ADR-0011](docs/adr/0011-decide-what-to-export-with-groups-and-rules.md)).
 
 ## Working with AI
 
