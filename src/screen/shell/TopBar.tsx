@@ -83,7 +83,7 @@ export function ProblemToolbar() {
     <PageToolbar>
       <PageSwitch />
       <Segmented label={L.view.label} value={view} onChange={(v) => setMode(mapMode(page, v))} options={views(page)} />
-      <Segmented<GroupBy> label={L.group.label} value={groupBy} onChange={setGroupBy} options={[
+      <Segmented<GroupBy> squeeze label={L.group.label} value={groupBy} onChange={setGroupBy} options={[
         { v: 'goal', label: L.group.goal, title: L.group.goalTitle, icon: <Flag {...ICON} /> },
         { v: 'area', label: L.group.area, title: L.group.areaTitle, icon: <Shapes {...ICON} /> },
       ]} />
