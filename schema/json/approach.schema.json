@@ -11,7 +11,7 @@
         "self",
         "ai"
       ],
-      "description": "自分（self）か AI の提案（ai）か"
+      "description": "The user (self) or an AI proposal (ai)"
     },
     "problem": {
       "type": "string"
@@ -36,7 +36,7 @@
               "pre",
               "alt"
             ],
-            "description": "前に要る（pre）・どちらか（alt）。alt は向きを持たない"
+            "description": "Needed first (pre) or either one (alt). alt has no direction"
           },
           "reason": {
             "type": "string"
@@ -55,7 +55,7 @@
       "items": {
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9-]*$",
-        "description": "英小文字・数字・ハイフン",
+        "description": "Lowercase letters, digits and hyphens",
         "hint": "lowercase letters, digits and hyphens"
       }
     },
@@ -69,5 +69,5 @@
     "problem"
   ],
   "additionalProperties": false,
-  "title": "アプローチのノートの frontmatter"
+  "title": "frontmatter of an approach note"
 }

@@ -1,7 +1,7 @@
-// 課題のマップ。前にある課題ほど左に、後に続く課題ほど右に置き、つながりを線で引く。
-// 「領域ごと」では領域の枠の中に課題を置く（座標はビルドのときに決めたもの）。
-// 「まとめない」では枠を外し、課題を層に並べる。ほかとつながらない課題は下にまとめる。座標はどちらもビルドのときに決めたもの（node/export/flow.ts）。
-// どちらも描くのは FramedGraph。絞り込みで外れた課題は薄くするだけで、位置は動かさない。
+// The problem map. Earlier problems to the left, later ones to the right, with lines for the links.
+// "By area" puts problems inside area frames (coordinates decided at build time).
+// "Ungrouped" removes the frames and lays problems in layers, with unlinked problems gathered below. Both use coordinates decided at build time (node/export/flow.ts).
+// Both are drawn by FramedGraph. Problems filtered out are only dimmed, not moved.
 
 import { useCallback, type CSSProperties } from 'react';
 import { useStore } from '../state';
@@ -20,7 +20,7 @@ export function ProblemMapView() {
   if (!layout) return null;
 
   const focus = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : hover && m.problems.has(hover) ? hover : null;
-  // 選んだ課題の前と後を、間接のものまで含めてたどる。直接つながるものだけを強調すると、経路の途中で切れて見えるため
+  // Follow what comes before and after the selected problem, including indirect ones. Highlighting only direct links would look broken mid-path
   const chain = new Set<string>();
   if (focus) {
     chain.add(focus);

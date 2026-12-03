@@ -1,21 +1,21 @@
-// Markdown のノートの frontmatter と本文を読み書きする、ただ 1 つの場所。
-// 読むのは read.ts（ディスク）と ops.ts（トランザクションの中）、書くのは ops.ts と migrate.ts。
-// 前からあるノートは、frontmatter のコメントと書き方（並びの順、1 行の並び）を残したまま、変えた項目だけを書き直す。
-// 新しいノートだけを、決まった書き方で一から書く。
+// The one place that reads and writes the frontmatter and body of Markdown notes.
+// read.ts (disk) and ops.ts (inside a transaction) read; ops.ts and migrate.ts write.
+// Existing notes keep their frontmatter comments and style (order, inline lists); only changed fields are rewritten.
+// Only new notes are written from scratch in a fixed style.
 
 import YAML from 'yaml';
 import type { Tx } from './tx';
 
 export type Fm = Record<string, unknown>;
 
-// YAML を書くときの書き方。行を折り返さず、1 行の並びの括弧の内側に空白を入れない
+// YAML output style. No line wrapping, no spaces inside the brackets of inline lists
 const STYLE = { lineWidth: 0, flowCollectionPadding: false } as const;
 export const yamlText = (doc: YAML.Document) => doc.toString(STYLE);
 
-// 短い文字列や数だけの並びは 1 行に書く
+// Lists of only short strings or numbers are written inline
 const flowShort = (node: YAML.Node | YAML.Document) => YAML.visit(node, { Seq(_, n) { if (n.items.every((x) => YAML.isScalar(x) && String(x.value).length <= 32)) n.flow = true; } });
 
-// frontmatter と本文に分ける。改行は LF にそろえる。frontmatter がなければ fm は null
+// Splits into frontmatter and body, normalizing line endings to LF. fm is null without frontmatter
 export function splitMd(raw: string): { fm: string | null; body: string } {
   const text = raw.replace(/\r\n/g, '\n');
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(text);
@@ -32,10 +32,10 @@ export function parseMd(raw: string, file: string): { fm: Fm; body: string } {
   }
 }
 
-// 空の値（undefined・null・空の並び）は書かない
+// Empty values (undefined, null, empty lists) are not written
 const empty = (v: unknown) => v === undefined || v === null || (Array.isArray(v) && !v.length);
 
-// 新しいノートの中身
+// Content of a new note
 export function newMd(fm: Fm, body: string): string {
   const doc = new YAML.Document(Object.fromEntries(Object.entries(fm).filter(([, v]) => !empty(v))));
   flowShort(doc);
@@ -44,7 +44,7 @@ export function newMd(fm: Fm, body: string): string {
 
 export const keyOf = (p: YAML.Pair) => (YAML.isScalar(p.key) ? p.key.value : p.key);
 
-// frontmatter を YAML の文書として直す（並びの途中に足すなど、値ではなく形に触るとき）。fn が false を返したら書かない
+// Edits the frontmatter as a YAML document (when touching the structure rather than values, such as inserting into a list). Nothing is written if fn returns false
 export function editFmDoc(tx: Tx, file: string, fn: (doc: YAML.Document) => boolean | void, opts: { body?: (b: string) => string; to?: string } = {}): boolean {
   const { fm, body } = splitMd(tx.read(file));
   if (fm === null) throw new Error(`${file} has no frontmatter`);
@@ -57,9 +57,9 @@ export function editFmDoc(tx: Tx, file: string, fn: (doc: YAML.Document) => bool
   return true;
 }
 
-// frontmatter の値を直す。fn は値を書き換え、変えなかったら false を返してよい。
-// 変えた項目だけを書き直し、消した項目と空にした項目は外す。新しい項目は、消した項目のうち最も前にあったものの位置か、最後に置く。
-// body で本文も直し、to でファイルを移せる（名前を変えるとき、インプットの ID を変えるとき）
+// Edits frontmatter values. fn changes the values and may return false if nothing changed.
+// Only changed fields are rewritten; deleted and emptied fields are removed. New fields go where the earliest deleted field was, or at the end.
+// body edits the body too, and to moves the file (on rename, or when a source ID changes)
 export function editFm(tx: Tx, file: string, fn: (fm: Fm) => boolean | void, opts: { body?: (b: string) => string; to?: string } = {}): boolean {
   let changed = false;
   const wrote = editFmDoc(tx, file, (doc) => {

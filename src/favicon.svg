@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- chiken のロゴ。比の決め方は docs/logo.md。tools/logo.mjs で組み立てたもの -->
+  <!-- The chiken logo. The ratios are explained in docs/logo.md. Built by tools/logo.mjs -->
   <style>.bg{fill:#1f1f1f}.fg{fill:#f5f5f4}.ln{stroke:#f5f5f4}@media (prefers-color-scheme: dark){.bg{fill:#f5f5f4}.fg{fill:#1f1f1f}.ln{stroke:#1f1f1f}}</style>
   <rect class="bg" width="64" height="64" rx="14.3"/>
   <path class="ln" d="M17.7 20.9 L32 38.6 L46.3 20.9" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>

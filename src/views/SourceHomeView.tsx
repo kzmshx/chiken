@@ -1,5 +1,5 @@
-// まとまりの表紙（ADR-0031。インプットから始めるエクスポートのホーム）。範囲が 1 つのまとまりなら、その表紙（題・期間・数・関係する課題・まとめ）を出す。
-// 範囲を絞らないエクスポート（ライブラリ）なら、まとまりの一覧と最近のインプットを出す。
+// The collection cover (ADR-0031. The home of an export starting from sources). If the range is one collection, show its cover (title, period, counts, related problems, summary).
+// For an export not narrowing the range (library), show the list of collections and recent sources.
 
 import { useStore } from '../state';
 import { TAKEN, collectionsWord, dayOf, firsthand, mediumCounts, mediumOf } from '../model/source';
@@ -35,7 +35,7 @@ export function SourceHomeView() {
   );
 }
 
-// 関係する課題。この範囲のインプットから拾った知見が多い順に並べ、押すと地図の場面へ移って、この範囲で絞る
+// Related problems. Ordered by most insights from sources in this range; pressing moves to the map scene filtered by this range
 function Related({ scope, ids }: { scope: string; ids: Set<string> }) {
   const { m, setMode, select, setSrcFilter } = useStore();
   const count = new Map<string, number>();

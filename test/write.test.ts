@@ -1,4 +1,4 @@
-// 課題・知見・つながりの書き換え: 足す・変える・名前を変える・消す・結ぶ・まとめる、apply、dry-run、書き方を残すこと、戻し。
+// Writes on problems, insights and links: add, set, rename, remove, link, merge, apply, dry-run, keeping the formatting, rollback.
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -9,7 +9,7 @@ import { fixture, REPO, inproc, runner, tempDir } from './helpers';
 
 const TALK1 = path.join('sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md');
 
-test('課題を足し、知見を結び、名前を変え、消せる', async (t) => {
+test('a problem can be added, linked from an insight, renamed and removed', async (t) => {
   const { root, cli, json } = inproc(fixture(t));
   assert.ok((await cli('problem', 'add', '--name', 'A problem for the test', '--area', 'db', '--now', 'state', '--origin', 'ai')).ok);
   assert.equal((await json('problem', 'ls')).length, 4);
@@ -22,7 +22,7 @@ test('課題を足し、知見を結び、名前を変え、消せる', async (t
   assert.deepEqual(await to(), ['P02', 'AP01', 'A002', 'G01']);
 });
 
-test('apply は複数の書き換えを 1 回で流し、途中で失敗したらすべて戻す。dry-run は書かない', async (t) => {
+test('apply runs several writes in one go and rolls all back if one fails; dry-run writes nothing', async (t) => {
   const { root, cli, json, exec } = inproc(fixture(t));
   const plan = path.join(tempDir(t, 'plan'), 'plan.ndjson');
   fs.writeFileSync(plan, [
@@ -44,7 +44,7 @@ test('apply は複数の書き換えを 1 回で流し、途中で失敗した�
   assert.ok((await cli('problem', 'rm', 'P04')).ok);
 });
 
-test('apply は作った ID を並べ、書き換えで増えた警告を添える。set の --add・--remove は今の値に足し・外す。show --insights は知見を並べる。--version は clone のコミットを出す', async (t) => {
+test('apply lists the created IDs with the warnings the write added; --add and --remove of set add to and remove from the current value; show --insights lists insights; --version prints the commit of a clone', async (t) => {
   const { root, cli, json, exec } = inproc(fixture(t));
   const f = path.join(root, 'ops-made.jsonl');
   fs.writeFileSync(f, '["insight","add","conf/r1","--text","An insight linked to nothing","--kind","fact","--author","ai"]\n');
@@ -67,12 +67,12 @@ test('apply は作った ID を並べ、書き換えで増えた警告を添え�
   assert.match((await json('--version')).commit ?? '', /^[0-9a-f]{7,}$/);
 });
 
-test('本人が付けた名前は --force なしでは変えない', async (t) => {
+test('a name with origin self is not changed without --force', async (t) => {
   const { cli } = inproc(fixture(t));
   assert.equal((await cli('rename', 'P01', 'Another name')).ok, false);
 });
 
-test('輪になるつながりは止めて戻す', async (t) => {
+test('a link that makes a cycle is rejected and rolled back', async (t) => {
   const { root, cli } = inproc(fixture(t));
   const file = path.join(root, 'problems', 'P01 Screens and API are not separated.md');
   const before = fs.readFileSync(file, 'utf8');
@@ -82,7 +82,7 @@ test('輪になるつながりは止めて戻す', async (t) => {
   assert.equal(fs.readFileSync(file, 'utf8'), before);
 });
 
-test('グループの名前の誤りと、今は使わない share を止める', async (t) => {
+test('bad group names and the retired share are rejected', async (t) => {
   const { cli } = inproc(fixture(t));
   assert.equal((await cli('problem', 'set', 'P01', 'groups', 'Bad_Name')).ok, false);
   assert.equal((await cli('problem', 'set', 'P01', 'share', 'self')).ok, false);
@@ -90,14 +90,14 @@ test('グループの名前の誤りと、今は使わない share を止める'
   assert.ok((await cli('problem', 'set', 'P01', 'groups', '')).ok);
 });
 
-test('知見を足し、同じインプットの知見をまとめられる', async (t) => {
+test('insights can be added, and insights of the same source merged', async (t) => {
   const { cli, json } = inproc(fixture(t));
   assert.equal((await json('insight', 'add', 'conf/talk1', '--text', 'An added insight', '--kind', 'fact', '--author', 'ai', '--to', 'P01,G01', '--scope', 'A small team', '--cite', 'Slide 3')).id, 'conf/talk1#4');
   assert.ok((await cli('tag', 'conf/talk1#4', 'G01', '--reason', 'Shows the target state as is')).ok);
   const added = await json('show', 'conf/talk1#4');
   assert.equal(added.scope, 'A small team');
   assert.equal(added.cite, 'Slide 3');
-  // まとめると、まとめた知見のつながりが理由ごと残す知見に移る
+  // Merging moves the links of the merged insight, with their reasons, to the kept insight
   assert.ok((await cli('insight', 'merge', 'conf/talk1#1', 'conf/talk1#4')).ok);
   assert.equal((await json('insight', 'ls', '--source', 'conf/talk1')).length, 3);
   const kept = (await json('show', 'conf/talk1#1')).to as { id: string; reason?: string }[];
@@ -105,7 +105,7 @@ test('知見を足し、同じインプットの知見をまとめられる', as
   assert.equal(kept.find((x) => x.id === 'G01')?.reason, 'Shows the target state as is');
 });
 
-test('同じノートに同時に知見を足しても、どれも消えない', async (t) => {
+test('insights added to the same note at the same time are all kept', async (t) => {
   const d = fixture(t);
   const { argv } = runner(d);
   const { json } = inproc(d);
@@ -118,9 +118,9 @@ test('同じノートに同時に知見を足しても、どれも消えない',
   for (const text of ['parallel 1', 'parallel 2', 'parallel 3']) assert.ok(ins.some((i) => i.text === text), text);
 });
 
-test('dry-run の差分は、同じファイルを何度書き換える命令でも、実際に書く中身と同じ', async (t) => {
+test('the dry-run diff matches what is actually written, even for a command that rewrites the same file more than once', async (t) => {
   const { root, run } = inproc(fixture(t));
-  // merge は、同じインプットのノートに、知見を結び直す書き換え（#2 だけが結んでいる P02 を #1 にも）と、まとめた知見を消す書き換えを続けて当てる
+  // merge applies two writes in a row to the same source note: relinking insights (P02, linked only from #2, also from #1) and removing the merged insight
   await run('--json', 'tag', 'conf/talk1#2', 'P02');
   const plan = JSON.parse(await run('--json', '--dry-run', 'insight', 'merge', 'conf/talk1#1', 'conf/talk1#2')).data.planned as { file: string; after: string | null }[];
   await run('--json', 'insight', 'merge', 'conf/talk1#1', 'conf/talk1#2');
@@ -128,7 +128,7 @@ test('dry-run の差分は、同じファイルを何度書き換える命令で
   for (const p of plan) assert.equal(fs.readFileSync(path.join(root, p.file), 'utf8'), p.after, p.file);
 });
 
-test('書き換えは、frontmatter のコメントと書き方を残し、変えた項目だけを書き直す', async (t) => {
+test('writes keep the comments and formatting of the frontmatter and rewrite only the changed fields', async (t) => {
   const { root, run } = inproc(fixture(t));
   const pf = path.join(root, 'problems', fs.readdirSync(path.join(root, 'problems')).find((f) => f.startsWith('P01'))!);
   fs.writeFileSync(pf, fs.readFileSync(pf, 'utf8').replace(/^id: P01$/m, 'id: P01 # the first problem'));
@@ -136,17 +136,17 @@ test('書き換えは、frontmatter のコメントと書き方を残し、変�
   const after = fs.readFileSync(pf, 'utf8');
   assert.match(after, /^id: P01 # the first problem$/m);
   assert.match(after, /^status: resolved$/m);
-  // 知見を足しても、ほかの知見の 1 行の書き方は変えない
+  // Adding an insight does not change the one-line formatting of the others
   const tf = path.join(root, TALK1);
   await run('insight', 'add', 'conf/talk1', '--text', 'An added insight', '--kind', 'fact', '--author', 'ai');
   assert.match(fs.readFileSync(tf, 'utf8'), /^title: Moving screens one at a time$/m);
   assert.match(fs.readFileSync(tf, 'utf8'), /^points: \[Move screen by screen, Switching is one line of routing\]$/m);
 });
 
-test('改行が CRLF のファイルは、書き換えても CRLF のまま残す', async (t) => {
+test('a file with CRLF line breaks keeps CRLF after a write', async (t) => {
   const { root, cli } = inproc(fixture(t));
   const f = path.join(root, 'areas.md');
-  // 写すときに LF にそろえているので、ここで CRLF にする
+  // The copy is normalized to LF, so make it CRLF here
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/\n/g, '\r\n'));
   assert.ok((await cli('area', 'add', '--id', 'crlf', '--name', 'Line breaks', '--sum', 'Stays CRLF', '--context', 'acme')).ok);
   const after = fs.readFileSync(f, 'utf8');

@@ -1,5 +1,5 @@
-// Goal を立てる材料（ストーリー S01、ADR-0036）。構想の知見ごとに、結ばれた Goal と課題、そのうちどの Goal にも束ねていない課題を出す。
-// どれも保存せず、つながりから出す。CLI・レポート・画面が同じものを使う。ここは zod を読まない（画面の bundle に zod を入れないため）
+// Inputs for setting goals (story S01, ADR-0036). For each strategy insight, the goals and problems it is linked to, and those problems not bundled into any goal.
+// Nothing is stored; all is worked out from the links. The CLI, the report and the screen use the same code. No zod here (to keep zod out of the screen bundle)
 
 import type { GoalLink, Insight, InsightLink, Problem, Source } from './types';
 import type { ProblemWeight } from './priority';
@@ -13,13 +13,13 @@ export interface AimInput {
 }
 
 export interface StrategyAim {
-  insight: string; // 構想の知見（role: strategy のインプットの知見）
-  goals: InsightLink[]; // この知見から Goal へのつながり
-  problems: InsightLink[]; // この知見から課題へのつながり
-  unbound: string[]; // そのうち、どの Goal にも束ねていない課題
+  insight: string; // A strategy insight (an insight of a source with role: strategy)
+  goals: InsightLink[]; // Links from this insight to goals
+  problems: InsightLink[]; // Links from this insight to problems
+  unbound: string[]; // Of those, the problems not bundled into any goal
 }
 
-// 構想のインプットの知見を、インプットの中の順に並べる
+// The insights of strategy sources, in their order within the source
 export function strategyAims(m: AimInput): StrategyAim[] {
   const strategic = new Set(m.sources.filter((s) => s.role === 'strategy').map((s) => s.id));
   const bound = new Set(m.goalLinks.map((l) => l.problem));
@@ -31,7 +31,7 @@ export function strategyAims(m: AimInput): StrategyAim[] {
   });
 }
 
-// どの Goal にも束ねていない、向き合っている課題。構想の知見の多いもの、後ろに続く課題の多いものから並べる（S03 の材料）
+// Open problems not bundled into any goal. Those with more strategy insights come first, then those with more later problems (an input of S03)
 export function unboundProblems(m: AimInput, w: Map<string, ProblemWeight>): string[] {
   const bound = new Set(m.goalLinks.map((l) => l.problem));
   const n = (id: string) => w.get(id) ?? { strategy: [], downstream: [] };

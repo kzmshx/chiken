@@ -1,6 +1,6 @@
-// 命令の形。CLI・apply・編集モードの画面が、同じ命令の表（commands/index.ts）を使う（ADR-0017）。
-// 書き換える命令は、引数を確かめて書き換え（op）を返すだけにし、トランザクションに流すのは呼ぶ側が行う。
-// 読む命令は、出力の先（Ctx）に書く。
+// Shape of a command. The CLI, apply and the edit mode screen share one command table (commands/index.ts) (ADR-0017).
+// A command that edits only validates its arguments and returns the edit (op); the caller runs it in a transaction.
+// A command that reads writes to its output (Ctx).
 
 import path from 'node:path';
 import type { Root } from '../root/read';
@@ -10,26 +10,26 @@ import { ChikenError } from '../root/errors';
 import { kindOf } from '../root/ops';
 import { usage, type Args } from './args';
 
-// 書き換え。op はトランザクションの中で、その時点のデータフォルダ（v）を受けて流れる。human は結果の 1 行
+// An edit. op runs inside the transaction and receives the data folder as it is at that point (v). human is the one-line result
 export interface Op<R = unknown> { op: (tx: Tx, v: Root) => R; human: (r: R) => string }
 
 interface Base {
-  usage: string; // 使い方（名詞と動詞を除く）
+  usage: string; // Usage (without the noun and verb)
   about: string;
-  flags?: string[]; // この命令が受け付けるオプション（どの命令でも受け付けるものを除く）
-  max?: number; // 位置引数の数の上限（既定 0）。Infinity は文として後ろを全部使う
+  flags?: string[]; // Options this command accepts (besides those every command accepts)
+  max?: number; // Maximum number of positional arguments (default 0). Infinity takes all the rest as one text
   examples?: string[];
 }
 export interface WriteCmd<R = unknown> extends Base { write: (a: Args) => Op<R> }
 export interface ReadCmd extends Base { run: (a: Args, c: Ctx) => void | Promise<void> }
 export type Cmd = WriteCmd | ReadCmd;
 export const isWrite = (c: Cmd): c is WriteCmd => 'write' in c;
-// 書き換える命令を、結果の型を保ったまま表に入れる
+// Puts an editing command into the table while keeping its result type
 export const writeCmd = <R>(c: WriteCmd<R>): WriteCmd => c as WriteCmd;
 
-// 1 件の書き換えの計画。apply と編集モードは、これを並べて 1 回のトランザクションに流す
+// The plan of one edit. apply and edit mode list these and run them in one transaction
 export interface Planned { key: string; op: Op }
-// 変わるファイル（dry-run で見せる）
+// A file that changes (shown by dry-run)
 export interface Change { file: string; before: string | null; after: string | null }
 export interface Executed {
   results: unknown[];
@@ -39,10 +39,10 @@ export interface Executed {
   history: string;
   introduced: Finding[];
   warned: Finding[];
-  planned: Change[] | null; // dry-run のときだけ
+  planned: Change[] | null; // Only on dry-run
 }
 
-// 読む命令と、命令をまとめて流す命令（apply・serve）に渡すもの
+// What reading commands and commands that run other commands (apply, serve) receive
 export interface Ctx {
   json: boolean;
   root(): string;
@@ -51,13 +51,13 @@ export interface Ctx {
   emit(ok: boolean, data: unknown): void;
   log(s: string): void;
   printCheck(c: CheckResult): void;
-  // 引数の並びを、書き換えの計画にする（apply の 1 件、編集モードの 1 件）
+  // Turns an argument list into an edit plan (one apply entry, one edit mode command)
   plan(words: string[]): Planned;
   execute(root: string, plans: Planned[], opts: { dryRun?: boolean; force?: boolean }): Executed;
   report(root: string, x: Executed, human: string, data: unknown): void;
 }
 
-// ---- 命令が共通に使う確かめ ----
+// ---- Checks shared by commands ----
 
 export type Kind = 'goal' | 'problem' | 'approach' | 'action' | 'source' | 'insight';
 export function ofKind(v: Root, id: string, k: Kind): string {
@@ -66,13 +66,13 @@ export function ofKind(v: Root, id: string, k: Kind): string {
   if (got !== k) usage(`${id} is ${got === 'insight' || got === 'action' || got === 'approach' ? 'an' : 'a'} ${got} (use chiken ${got} …)`);
   return id;
 }
-// add は --origin を省けない（AI が足したものを自分のものと取り違えないため）
+// add requires --origin (so what AI added is not mistaken for the user's own)
 export function originOf(a: Args): 'self' | 'ai' {
   const x = a.flag('origin') ?? usage('--origin is required: self if you came up with it, ai if an AI suggested it');
   if (x !== 'self' && x !== 'ai') usage(`--origin must be self or ai: ${x}`);
   return x as 'self' | 'ai';
 }
-// 並びの項目の今の値
+// Current value of a list field
 export function currentList(v: Root, k: Exclude<Kind, 'insight'>, id: string, field: string): string[] {
   const m = v.map;
   const list = { goal: m.goals, problem: m.problems, approach: m.approaches, action: m.actions, source: m.sources }[k] as { id: string }[];

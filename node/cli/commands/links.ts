@@ -1,4 +1,4 @@
-// 1 件を見る・探す命令と、つながりを付け外しする命令。
+// Commands that show or search one item, and commands that add or remove links.
 
 import { ChikenError } from '../../root/errors';
 import { ops } from '../../root/ops';
@@ -19,14 +19,14 @@ export const LINKS: Record<string, Cmd> = {
       const v = c.v();
       const m = v.map;
       const link = (l: { up: string; down: string; kind: string; reason: string }) => ({ from: l.up, to: l.down, kind: l.kind, reason: l.reason });
-      // --insights: 知見を 1 行ずつ（本文は冒頭 60 字）。JSON では insightList に本文ごと入れる
+      // --insights: one insight per line (first 60 characters of the text). In JSON, insightList holds the full text
       const withIns = a.has('insights');
       const head = (t: string) => (t.length > 60 ? `${t.slice(0, 60)}…` : t);
       const L = indexInsightLinks(m.insightLinks);
       const toOf = (iid: string) => L.from(iid).map(({ to, reason, by }) => ({ id: to, ...(reason ? { reason } : {}), ...(by ? { by } : {}) }));
       const insLines = (is: typeof m.insights) => (withIns ? is.map((x) => `  ${x.id}  ${x.kind}/${x.author}  [${L.targets(x.id).join(',')}]  ${head(x.text)}`) : []);
       const insList = (is: typeof m.insights) => (withIns ? { insightList: is.map((x) => ({ id: x.id, kind: x.kind, author: x.author, to: toOf(x.id), text: x.text })) } : {});
-      // その項目を支える知見（ADR-0034）
+      // Insights that support the item (ADR-0034)
       const behind = (target: string) => L.to(target).map(({ insight, reason, by }) => ({ id: insight, ...(reason ? { reason } : {}), ...(by ? { by } : {}) }));
       const behindLine = (target: string) => `insights ${L.insights(target).join(' ') || '-'}`;
       const t = buildTree(m);

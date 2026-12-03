@@ -1,5 +1,5 @@
-// 写真を大きく見る重ね表示。矢印のキーで前後に送り、Esc で閉じる。
-// 大きい画像が読めないとき（zip の HTML だけを開いたときなど）は、縮小画像に戻す。
+// An overlay to view photos large. Arrow keys go back and forth, Esc closes.
+// When the large image cannot be read (such as when opening only the HTML of a zip), fall back to the thumbnail.
 
 import { useEffect } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
@@ -19,7 +19,7 @@ export function Lightbox({ list, i, title, onClose, onStep }: { list: Photo[]; i
   }, [onClose, onStep]);
   const btn = 'absolute grid size-11 place-items-center rounded-full border border-white/25 bg-black/40 text-white hover:bg-white/15';
   return (
-    // Esc で閉じること、フォーカスを中に閉じ込めて閉じたら戻すことは Overlay が持つ。外（暗いところ）を押したら閉じる
+    // Overlay handles closing with Esc and trapping focus inside and restoring it on close. Pressing outside (the dark area) closes
     <Overlay label={L.photo.alt(title, i + 1)} onClose={onClose}>
     <div className="grid size-full place-items-center bg-black/80" onClick={onClose}>
       <figure className="m-0 grid justify-items-center gap-2.5" onClick={(e) => e.stopPropagation()}>

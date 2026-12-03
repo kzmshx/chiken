@@ -1,4 +1,4 @@
-// インプットまわりの詳細。インプットと課題の組（その課題の手がかりになる知見）と、インプットの詳細（セッションも同じ形）
+// Details around sources. The source-problem pair (insights that help that problem) and the source detail (sessions have the same form)
 
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
@@ -15,8 +15,8 @@ import { PointList, Section, Title } from './parts';
 import { Markdown } from '../Markdown';
 import type { Model } from '../../model/map';
 
-// 本文の [[src:<インプットの ID>|名前]]（読むときに解いたリンク）は、地図に残っていればそのインプットへのリンクに、なければ名前だけにする。
-// ほかの [[パス|名前]] は名前だけにする（地図はエディタがなくても読めるようにする）
+// [[src:<source ID>|name]] in the body (links resolved on read) becomes a link to that source if it is still in the map, otherwise just the name.
+// Other [[path|name]] become just the name (so the map reads without an editor)
 function bodyMarkdown(md: string, m: Model): string {
   return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_x, t: string, l?: string) => {
     if (t.startsWith('src:')) {
@@ -29,7 +29,7 @@ function bodyMarkdown(md: string, m: Model): string {
   });
 }
 
-// インプットのつながり（ADR-0018）。参照しているもの・参照されているもの・同じ話題を、両向きに出す
+// Source links (ADR-0018). What it refers to, what refers to it, and the same topic, in both directions
 function SourceLinks({ id }: { id: string }) {
   const { m, select } = useStore();
   const ls = m.sourceLinksOf(id);
@@ -81,8 +81,8 @@ export function CellPanel({ src, pid }: { src: string; pid: string }) {
   );
 }
 
-// インプットの詳細の 1 件の知見。地図の本体なので本文を 15px で出し、種類・誰の言葉か・課題は 1 行にまとめる。
-// 確かめられることは押したときだけ開く。hide は、課題で絞っているときにその課題の番号を繰り返さないため
+// One insight in the source detail. It is the core of the map, so the body is 15px; kind, whose words and problems go in one line.
+// What can be verified opens only on press. hide avoids repeating the problem number when filtering by that problem
 function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean }) {
   const { m, select } = useStore();
   const [open, setOpen] = useState(false);
@@ -109,16 +109,16 @@ function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean
   );
 }
 
-// インプットの詳細（セッションも同じ形）。本文のあるインプットは、本文（そのインプットのノート）を主にし、
-// 「ノート」と「知見」のタブで切り替える（ADR-0021）。知見から来たときは知見のタブを開き、その知見を目立たせる。
-// 本文のないインプットは、要約（何の話か）・持ち帰ったこと・知見を節で並べる（ADR-0020）。
-// 所感・会場の写真・つながるインプットは、どちらでも、たたんだ節として後ろに置く
+// Source detail (sessions have the same form). A source with a body centers on the body (its note),
+// switched with "Note" and "Insights" tabs (ADR-0021). Coming from an insight opens the insights tab and highlights it.
+// A source without a body lists the summary (what it is about), takeaways and insights as sections (ADR-0020).
+// Impressions, venue photos and linked sources go after, as folded sections, in either case
 export function InputPanel({ id }: { id: string }) {
   const { m, p, setMode, select, sel } = useStore();
   const focus = sel.k === 'session' || sel.k === 'source' ? sel.insight : undefined;
   const [tab, setTab] = useState<'doc' | 'ins'>(focus ? 'ins' : 'doc');
   useEffect(() => {
-    // 知見のタブが描かれてから、その知見まで送る
+    // Scroll to the insight after the insights tab is drawn
     if (focus) requestAnimationFrame(() => document.getElementById(`in-${focus}`)?.scrollIntoView({ block: 'center' }));
   }, [focus]);
   const src = m.sourceById.get(id)!;
@@ -127,7 +127,7 @@ export function InputPanel({ id }: { id: string }) {
   const [pf, setPf] = useState<string | null>(null);
   const [lb, setLb] = useState<number | null>(null);
   const title = s?.title ?? src.title ?? src.label;
-  const sub = s ? [s.name, s.who].filter(Boolean).join('　') : src.title && src.label !== src.title ? src.label : '';
+  const sub = s ? [s.name, s.who].filter(Boolean).join(L.fmt.gap) : src.title && src.label !== src.title ? src.label : '';
   const coll = p.collections.find((b) => b.id === src.collection);
   const group = m.groupOf(src);
   const links = [...(src.url ? [{ label: L.source.original, url: src.url }] : []), ...(s?.slides ?? src.links ?? []).map((x) => ({ label: x.host || L.source.slides, url: x.url }))];
@@ -138,7 +138,7 @@ export function InputPanel({ id }: { id: string }) {
   const shown = pf ? ins.filter((i) => m.links.targets(i.id, 'Problem').includes(pf)) : ins;
   const action = src.action ? m.actionById.get(src.action) : undefined;
   const body = src.body ? bodyMarkdown(src.body, m) : undefined;
-  // 本文の中のインプットへのリンクは、ページを読み直さずに詳細を切り替える
+  // Links to sources in the body switch the details without reloading the page
   const openLink = (e: React.MouseEvent) => {
     const a = (e.target as HTMLElement).closest('a');
     const h = a?.getAttribute('href');

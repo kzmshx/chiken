@@ -1,4 +1,4 @@
-// 課題のレビュー（ADR-0038）と課題の状態（ADR-0039）: 理由のあるつながりを手がかり、ないものをまだ確かめていない知見と読む。AI の理由の印（by: ai）の付け外し、CLI の旗、配るエクスポートでの扱い、形式 6 からの移し替え。
+// Problem review (ADR-0038) and problem status (ADR-0039): links with a reason are read as grounds, those without as insights not checked yet. Setting and clearing the mark of an AI reason (by: ai), CLI flags, handling in shared exports, migration from format 6.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { fixture, inproc } from './helpers';
 type To = { id: string; reason?: string; by?: 'ai' };
 const toOf = async (json: (...a: string[]) => Promise<{ to: To[] }>, ins: string, target: string) => (await json('show', ins)).to.find((x) => x.id === target);
 
-test('材料: 理由のあるつながりを手がかりに、本人の理由を先に並べ、理由のないものは分ける', () => {
+test('review inputs: links with a reason are grounds, with the reasons of the user first, and links without a reason are kept apart', () => {
   const m: ReviewInput = {
     problems: [{ id: 'P01', why: '  ' }, { id: 'P02', why: 'People leave when waits are long' }],
     goalLinks: [{ goal: 'G01', problem: 'P02', reason: 'It stands in the way', main: true }] as ReviewInput['goalLinks'],
@@ -29,29 +29,29 @@ test('材料: 理由のあるつながりを手がかりに、本人の理由を
   assert.deepEqual(r.get('P02'), { id: 'P02', goals: m.goalLinks, why: true, grounds: [], loose: [] });
 });
 
-test('AI の理由の印: --by ai で付き、理由なしの結び直しでは残り、本人が理由を書くと外れる', async (t) => {
+test('mark of an AI reason: set by --by ai, kept when relinking without a reason, cleared when the user writes a reason', async (t) => {
   const d = fixture(t);
   const { cli, json } = inproc(d);
   const ins = 'conf/talk1#2';
   assert.ok((await cli('tag', ins, 'P01', '--reason', 'A clue for measuring how long waits are', '--by', 'ai')).ok);
   assert.deepEqual(await toOf(json, ins, 'P01'), { id: 'P01', reason: 'A clue for measuring how long waits are', by: 'ai' });
-  // ファイルにも by: ai と書く
+  // by: ai is written to the file too
   assert.match(fs.readFileSync(path.join(d, 'sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md'), 'utf8'), /by: ai/);
-  // 理由を渡さずに結び直すと、理由も印も残る
+  // Relinking without a reason keeps both the reason and the mark
   assert.ok((await cli('tag', ins, 'P01')).ok);
   assert.equal((await toOf(json, ins, 'P01'))?.by, 'ai');
-  // 行き先の側から引いても印が出る
+  // The mark also shows when read from the target side
   assert.equal(((await json('show', 'P01', '--insights')).insightList as { id: string; to: To[] }[]).find((x) => x.id === ins)?.to.find((x) => x.id === 'P01')?.by, 'ai');
-  // 本人が理由を書くと、印は外れる
+  // When the user writes a reason, the mark is cleared
   assert.ok((await cli('tag', ins, 'P01', '--reason', 'I checked it myself')).ok);
   assert.deepEqual(await toOf(json, ins, 'P01'), { id: 'P01', reason: 'I checked it myself' });
-  // --by だけ、ai 以外の --by は止める
+  // --by alone and --by other than ai are rejected
   assert.equal((await cli('tag', ins, 'P01', '--by', 'ai')).ok, false);
   assert.equal((await cli('tag', ins, 'P01', '--reason', 'x', '--by', 'me')).ok, false);
   assert.match((await cli('check')).out, /^0 errors/m);
 });
 
-test('CLI: problem ls の grounds と --sort unreasoned、insight ls --unreasoned', async (t) => {
+test('CLI: grounds and --sort unreasoned of problem ls, insight ls --unreasoned', async (t) => {
   const { cli, json, run } = inproc(fixture(t));
   type Row = { id: string; grounds: string[]; unreasoned: number };
   const before = (await json('problem', 'ls')) as Row[];
@@ -62,18 +62,18 @@ test('CLI: problem ls の grounds と --sort unreasoned、insight ls --unreasone
   const after = (await json('problem', 'ls', '--sort', 'unreasoned')) as Row[];
   assert.deepEqual(after.find((r) => r.id === 'P01')!.grounds, ['conf/talk1#2']);
   assert.equal(after.find((r) => r.id === 'P01')!.unreasoned, p1.unreasoned - 1);
-  // 理由のない知見の多い順
+  // Most insights without a reason first
   for (let i = 1; i < after.length; i++) assert.ok(after[i - 1].unreasoned >= after[i].unreasoned);
-  // 理由のない知見だけ。理由のあるものは出さない
+  // Only insights without a reason; those with one are left out
   const loose = (await json('insight', 'ls', '--to', 'P01', '--unreasoned')) as { id: string }[];
   assert.ok(loose.length === p1.unreasoned - 1);
   assert.ok(!loose.some((i) => i.id === 'conf/talk1#2'));
-  // --unreasoned は --to と一緒に使う
+  // --unreasoned is used together with --to
   assert.equal((await cli('insight', 'ls', '--unreasoned')).ok, false);
   assert.equal((await cli('problem', 'ls', '--sort', 'nope')).ok, false);
 });
 
-test('配るエクスポート: 外す語を含む理由を外すとき、AI の印も外す', async (t) => {
+test('shared export: removing a reason with dropped words also removes the AI mark', async (t) => {
   const d = fixture(t);
   const { root, cli, run } = inproc(d);
   await run('tag', 'conf/talk1#2', 'P01', '--reason', 'I want to check it with my own hands', '--by', 'ai');
@@ -90,7 +90,7 @@ test('配るエクスポート: 外す語を含む理由を外すとき、AI の
   assert.equal(org.find((l) => l.insight === 'conf/r1#1' && l.to === 'P01')?.by, 'ai');
 });
 
-test('形式 6 から 7 への移し替えは、format を書き換えるだけ', async (t) => {
+test('migration from format 6 to 7 only rewrites format', async (t) => {
   const d = fixture(t);
   const cfg = path.join(d, 'chiken.yaml');
   fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 7/m, 'format: 6'));
@@ -103,15 +103,15 @@ test('形式 6 から 7 への移し替えは、format を書き換えるだけ'
   assert.match((await cli('check')).out, /^0 errors/m);
 });
 
-test('課題の状態: アーカイブして戻せ、アーカイブした課題の下の進行中のアクションは点検が知らせる', async (t) => {
+test('problem status: a problem can be archived and restored, and the check reports actions in progress under an archived problem', async (t) => {
   const { cli, json, run } = inproc(fixture(t));
   type Row = { id: string; status: string };
   await run('problem', 'set', 'P01', 'status', 'archived');
   assert.deepEqual(((await json('problem', 'ls', '--status', 'archived')) as Row[]).map((r) => r.id), ['P01']);
-  // P01 の下で進行中のアクションを作ると、点検が知らせる
+  // An action in progress under P01 is reported by the check
   await run('action', 'set', 'A001', 'status', 'doing');
   assert.match((await cli('check')).out, /A001 is in progress under P01, which is archived/);
-  // 戻す（状態を消すと向き合っている）
+  // Restore (clearing the status makes it open)
   await run('problem', 'set', 'P01', 'status', '');
   assert.equal(((await json('problem', 'ls')) as Row[]).find((r) => r.id === 'P01')?.status, 'open');
   assert.equal((await cli('problem', 'set', 'P01', 'status', 'parked')).ok, false);

@@ -11,7 +11,7 @@
         "improve",
         "keep"
       ],
-      "description": "改善（improve、今との差を埋める）か維持（keep、今のよい状態を保つ）か"
+      "description": "Improve (improve, closes the gap with now) or keep (keep, holds a good state)"
     },
     "origin": {
       "type": "string",
@@ -19,7 +19,7 @@
         "self",
         "ai"
       ],
-      "description": "自分（self）か AI の提案（ai）か"
+      "description": "The user (self) or an AI proposal (ai)"
     },
     "status": {
       "type": "string",
@@ -29,7 +29,7 @@
         "done",
         "dropped"
       ],
-      "description": "候補（idea）・進行中（doing）・達した（done）・やめた（dropped）"
+      "description": "Idea (idea), In progress (doing), Achieved (done), Dropped (dropped)"
     },
     "budget": {
       "hint": "milestone:SP, comma-separated, e.g. 2027Q1:12",
@@ -37,7 +37,7 @@
       "propertyNames": {
         "type": "string",
         "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$",
-        "description": "英数字とハイフン（2027Q1 など）",
+        "description": "Letters, digits and hyphens (2027Q1, for example)",
         "hint": "letters, digits and hyphens, e.g. 2027Q1"
       },
       "additionalProperties": {
@@ -50,7 +50,7 @@
       "items": {
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9-]*$",
-        "description": "英小文字・数字・ハイフン",
+        "description": "Lowercase letters, digits and hyphens",
         "hint": "lowercase letters, digits and hyphens"
       }
     },
@@ -64,5 +64,5 @@
     "origin"
   ],
   "additionalProperties": false,
-  "title": "Goal のノートの frontmatter"
+  "title": "frontmatter of a goal note"
 }

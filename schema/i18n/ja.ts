@@ -43,6 +43,7 @@ export const ja: Catalog = {
 
   write: {
     foldedFrom: (id: string) => `（もとの ${id}）`,
+    selfDrop: '自分',
   },
 
   init: {

@@ -1,17 +1,18 @@
-// データフォルダの形式の版と、版の移し替え（chiken migrate）。ADR-0019
-// chiken.yaml の format が、このデータフォルダの形式の版。書いていなければ 0（版を持つ前の形）とみなす。
-// 移し替えは 1 版ずつの手順を順に流す。書き換えはトランザクション（tx.ts）の中で行い、dry-run なら書かずに見せる
+// Format versions of the data folder and migration between them (chiken migrate). ADR-0019
+// format in chiken.yaml is the data folder's format version. Missing means 0 (the shape before versions).
+// Migration runs one step per version in order. Edits happen in a transaction (tx.ts); dry-run shows them without writing
 
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
+import { catalogOf } from '../../schema/i18n';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { LAYOUT, mdFiles } from './read';
 import type { Tx } from './tx';
 import { editFm, editFmDoc, keyOf, yamlText } from './md';
 
 
-export interface MigrateOptions { offset?: string } // 時刻に付ける時差（+09:00）。省くと手元の時計の時差
+export interface MigrateOptions { offset?: string } // UTC offset added to times (+09:00). Defaults to the local clock's offset
 interface Step { from: number; to: number; title: string; run: (tx: Tx, root: string, o: MigrateOptions) => string[] }
 
 const STEPS: Step[] = [
@@ -22,7 +23,7 @@ const STEPS: Step[] = [
     run(tx, root) {
       const done: string[] = [];
       const rel = (f: string) => path.relative(root, f);
-      // chiken.yaml（コメントを残すため、YAML の文書として直す）
+      // chiken.yaml (edited as a YAML document to keep comments)
       const cfgFile = path.join(root, LAYOUT.config);
       const doc = YAML.parseDocument(tx.read(cfgFile));
       const org = doc.get('org') as YAML.YAMLMap | undefined;
@@ -30,9 +31,10 @@ const STEPS: Step[] = [
         const rules = org.toJSON() as Record<string, unknown>;
         delete rules.title;
         delete rules.subtitle;
-        doc.setIn(['rules', 'team'], { ...rules, drop: ['自分', ...((rules.drop as string[]) ?? [])] });
+        const self = catalogOf(doc.get('lang')).write.selfDrop;
+        doc.setIn(['rules', 'team'], { ...rules, drop: [self, ...((rules.drop as string[]) ?? [])] });
         doc.delete('org');
-        done.push(`${LAYOUT.config}: moved org to rules.team (added a drop for sentences with "自分", as the old org audience did)`);
+        done.push(`${LAYOUT.config}: moved org to rules.team (added a drop for sentences with "${self}", as the old org audience did)`);
       }
       const exps = doc.get('exports') as YAML.YAMLSeq | undefined;
       for (const e of exps?.items ?? []) {
@@ -77,7 +79,7 @@ const STEPS: Step[] = [
       const pad = (n: number) => String(n).padStart(2, '0');
       if (o.offset && !/^([+-]\d{2}:\d{2}|Z)$/.test(o.offset)) throw new Error(`--offset takes the form +09:00: ${o.offset}`);
       const offsets = new Set<string>();
-      // 時差: --offset か、手元の時計のその日時の時差（夏時間でも合うように、日時ごとに求める）
+      // Offset: --offset, or the local clock's offset at that date and time (computed per date so daylight saving time is right)
       const offsetAt = (date: string, time: string) => {
         if (o.offset) return o.offset;
         const m = -new Date(`${date}T${time}:00`).getTimezoneOffset();
@@ -88,7 +90,7 @@ const STEPS: Step[] = [
       doc.set('format', 2);
       tx.writeRaw(cfgFile, yamlText(doc));
       done.push(`${LAYOUT.config}: wrote format: 2`);
-      // まとまり: days（何日目 → 日付）は dates にまとめる。インプットの移し替えに使うので、先に読んでおく
+      // Collections: days (day number → date) become dates. Read first, since migrating sources uses them
       const days = new Map<string, Record<string, string>>();
       const index = mdFiles(path.join(root, LAYOUT.sources)).filter((f) => path.basename(f) === '_index.md');
       for (const f of index) {
@@ -104,7 +106,7 @@ const STEPS: Step[] = [
           return true;
         });
       }
-      // インプット: day・time・date → at
+      // Sources: day, time, date → at
       for (const f of mdFiles(path.join(root, LAYOUT.sources)).filter((x) => path.basename(x) !== '_index.md')) {
         editFm(tx, f, (fm) => {
           if (!fm.id || (fm.day === undefined && fm.time === undefined && fm.date === undefined)) return false;
@@ -127,7 +129,7 @@ const STEPS: Step[] = [
           return true;
         });
       }
-      // 課題: session（気づいたセッション）→ found（気づいたインプット）。セッションの ID はインプットの ID と同じ
+      // Problems: session (the session where it was noticed) → found (the source where it was noticed). A session's ID is the same as its source's ID
       for (const f of mdFiles(path.join(root, LAYOUT.problems))) {
         editFm(tx, f, (fm) => {
           if (fm.session === undefined) return false;
@@ -151,7 +153,7 @@ const STEPS: Step[] = [
       const cfgFile = path.join(root, LAYOUT.config);
       const doc = YAML.parseDocument(tx.read(cfgFile));
       doc.set('format', 3);
-      // sections: 課題とアクションの見出しを、種類ごとに分ける。アクションの項目名は check → verify、done → until、reason → why
+      // sections: split the problem and action headings by kind. Action keys: check → verify, done → until, reason → why
       const old = doc.get('sections') as YAML.YAMLMap | undefined;
       if (old && YAML.isMap(old) && !old.has('problem') && !old.has('action')) {
         const flat = old.toJSON() as Record<string, string>;
@@ -172,7 +174,7 @@ const STEPS: Step[] = [
           delete fm.taken_at;
           return true;
         })) done.push(`${rel(f)}: renamed taken_at to takenAt`);
-        // notes（所感）→ 所感の知見（kind: impression、author: self）。並びの最後に、続きの番号で足す
+        // notes (impressions) → impression insights (kind: impression, author: self), appended with the next numbers
         editFmDoc(tx, f, (d) => {
           const notes = d.get('notes');
           if (notes === undefined) return false;
@@ -183,7 +185,7 @@ const STEPS: Step[] = [
             if (!YAML.isSeq(list)) { list = d.createNode([]); d.set('insights', list); }
             const seq = list as YAML.YAMLSeq;
             let n = Math.max(0, ...(seq.toJSON() as { n?: unknown }[]).map((x) => Number(x?.n)).filter((x) => Number.isInteger(x)));
-            // 前からある知見が 1 行の書き方なら、足すものもそろえる
+            // If the existing insights are written inline, write the new ones the same way
             const flow = seq.items.length > 0 && YAML.isMap(seq.items[0]) && !!(seq.items[0] as YAML.YAMLMap).flow;
             for (const text of texts) {
               const node = d.createNode({ n: ++n, text, kind: 'impression', author: 'self' }) as YAML.YAMLMap;
@@ -210,7 +212,7 @@ const STEPS: Step[] = [
       doc.set('format', 4);
       tx.writeRaw(cfgFile, yamlText(doc));
       done.push(`${LAYOUT.config}: wrote format: 4`);
-      // 寝かせている（parked）課題は、どの Goal にも束ねていない課題として、向き合っている（open、書かない）にする
+      // Parked problems become open (not written) problems not tied to any goal
       for (const f of mdFiles(path.join(root, LAYOUT.problems))) {
         if (editFm(tx, f, (fm) => {
           if (fm.status !== 'parked') return false;
@@ -233,7 +235,7 @@ const STEPS: Step[] = [
       doc.set('format', 5);
       tx.writeRaw(cfgFile, yamlText(doc));
       done.push(`${LAYOUT.config}: wrote format: 5`);
-      // アプローチ・アクションの basis を外し、指している知見ごとに行き先を集める
+      // Remove basis from approaches and actions, collecting the targets per insight they point to
       const adds = new Map<string, string[]>();
       for (const f of [...mdFiles(path.join(root, LAYOUT.approaches)), ...mdFiles(path.join(root, LAYOUT.actions))]) {
         let moved: string[] = [];
@@ -245,7 +247,7 @@ const STEPS: Step[] = [
           return true;
         })) done.push(`${rel(f)}: moved basis (${moved.join(', ') || 'none'}) to the to of those insights`);
       }
-      // インプットのノート: 知見の problems を to に名前を変え、集めた行き先を足す
+      // Source notes: rename the insights' problems to to, and add the collected targets
       const used = new Set<string>();
       for (const f of mdFiles(path.join(root, LAYOUT.sources))) {
         editFmDoc(tx, f, (d) => {

@@ -58,6 +58,8 @@ export const en = {
   // ---- Words that edits write into the body ----
   write: {
     foldedFrom: (id: string) => ` (was ${id})`,
+    // The word chiken migrate adds to drop in the team rules when moving org out of chiken.yaml (format 0 → 1), as the old org audience did
+    selfDrop: 'myself',
   },
 
   // ---- Scaffold (chiken init) ----

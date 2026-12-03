@@ -1,4 +1,4 @@
-// 古い形式のデータフォルダ（test/fixtures/legacy）を chiken migrate で今の形式に移す。
+// Migrating a data folder in an old format (test/fixtures/legacy) to the current format with chiken migrate.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,7 +9,7 @@ import { fixture, inproc } from './helpers';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-test('古い形式（版なし、share、org、audience、day・time・date、session、平らな sections、taken_at、notes、parked）を migrate で移せ、dry-run は書かない', async (t) => {
+test('migrate moves old formats (no version, share, org, audience, day/time/date, session, flat sections, taken_at, notes, parked), and dry-run writes nothing', async (t) => {
   const old = fixture(t, 'legacy');
   const y = path.join(old, 'chiken.yaml');
   fs.writeFileSync(y, [
@@ -25,14 +25,14 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   fs.writeFileSync(t1, fs.readFileSync(t1, 'utf8').replace('take: ', 'taken_at: 2026-01-20\nnotes: [It clicked when I heard it at the venue]\ntake: '));
   const p = path.join(old, 'problems', fs.readdirSync(path.join(old, 'problems')).find((f) => f.startsWith('P03'))!);
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('groups: [private]', 'share: self\nstatus: parked'));
-  // 形式 5 までの priority.md は、前後の課題（up・down）を持っていた（ADR-0035 で文章だけにした）
+  // Up to format 5, priority.md held earlier and later problems (up, down) (ADR-0035 made it text only)
   const prio = path.join(old, 'priority.md');
   fs.writeFileSync(prio, '---\ntext: [Start with P01]\nup: [P01]\ndown: [P02]\n---\n');
   const { cli, run } = inproc(old);
   const before = fs.readFileSync(y, 'utf8');
   await run('migrate', '--dry-run');
   assert.equal(fs.readFileSync(y, 'utf8'), before);
-  assert.equal((await cli('build')).ok, false); // 古い形式のままでは書き出さない
+  assert.equal((await cli('build')).ok, false); // no build while the format is old
   await run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
   assert.match(after, /^format: 7/);
@@ -47,7 +47,7 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   assert.match(after, /exclude:/);
   assert.doesNotMatch(after, /audience|^org:/m);
   assert.match(fs.readFileSync(p, 'utf8'), /groups: \[private\]/);
-  assert.doesNotMatch(fs.readFileSync(p, 'utf8'), /^status:/m); // 寝かせている課題は、向き合っている（書かない）にする
+  assert.doesNotMatch(fs.readFileSync(p, 'utf8'), /^status:/m); // a parked problem becomes open (no status written)
   const conf = path.join(old, 'sources', 'events', '2026-01 Example Conf');
   assert.match(fs.readFileSync(path.join(conf, 'D2-1100 Talk Two.md'), 'utf8'), /\nat: 2026-01-09T11:00\+09:00\n/);
   assert.doesNotMatch(fs.readFileSync(path.join(conf, 'D2-1100 Talk Two.md'), 'utf8'), /^(day|time|date):/m);
@@ -56,7 +56,7 @@ test('古い形式（版なし、share、org、audience、day・time・date、se
   assert.match(fs.readFileSync(p1, 'utf8'), /\nfound: conf\/talk1\n/);
   await run('check');
   assert.match(await run('migrate'), /format is current/);
-  // 値の一覧（vocab）: 足した媒体は核の値の振る舞いを継ぎ、値の一覧にない媒体は警告にとどめる
+  // Value list (vocab): an added medium inherits the behavior of a core value, and a medium not in the list is only a warning
   fs.appendFileSync(y, 'vocab:\n  medium:\n    - {id: workshop, label: Hands-on workshop, icon: wrench, base: talk}\n');
   assert.equal((await cli('source', 'add', 'workshop', '--id', 'ws', '--title', 'Hands-on session', '--taken', 'live', '--collection', 'conf', '--at', '2026-01-08T15:00+09:00')).ok, true);
   assert.equal((await cli('source', 'add', 'zine', '--id', 'z', '--title', 'x', '--taken', 'read')).ok, false);

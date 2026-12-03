@@ -1,24 +1,24 @@
-// Markdown を描く。```mermaid のブロックは図にする（図を含むアクションがあるビルドだけ mermaid を読み込む）。
+// Draws Markdown. ```mermaid blocks become diagrams (mermaid is loaded only in builds with actions that contain diagrams).
 
 import { useEffect, useMemo, useRef } from 'react';
 import { marked } from 'marked';
 import { isDark } from './theme';
 
-// データフォルダに書かれた生の HTML は描かずに文字として出す（書き出した HTML に、データフォルダの script や埋め込みが紛れ込まないように）
+// Raw HTML in the data folder is shown as text, not rendered (so scripts and embeds from the data folder do not slip into the exported HTML)
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 marked.use({ renderer: { html: ({ text }) => esc(text) } });
-// 打ち消し線は ~~ で囲んだときだけにする。GFM の決まりでは ~ 1 つでも打ち消し線になり、「~ドメイン・設計・仕様~」のような書き方が消える
+// Strikethrough only with ~~. By GFM rules a single ~ also strikes through, which would strike text written like "~domain, design, spec~"
 marked.use({
   tokenizer: {
     del(src) {
       const m = /^~~(?=[^\s~])([\s\S]*?[^\s~])~~(?!~)/.exec(src);
-      // false を返すと既定の（~ 1 つでも取る）規則に戻るので、当たらないときは undefined を返す
+      // Returning false falls back to the default rule (which also takes a single ~), so return undefined when it does not match
       return m ? { type: 'del', raw: m[0], text: m[1], tokens: this.lexer.inlineTokens(m[1]) } : (undefined as unknown as false);
     },
   },
 });
 
-// compact は詳細の欄のように狭い場所で使う、1 段階小さい文字の版
+// compact is a version one step smaller in type, for narrow places such as the detail panel
 export function Markdown({ src, compact }: { src: string; compact?: boolean }) {
   const html = useMemo(() => marked.parse(src, { async: false, gfm: true }) as string, [src]);
   const ref = useRef<HTMLDivElement>(null);

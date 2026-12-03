@@ -1,14 +1,14 @@
-// 公開してはいけない語が、リポジトリのファイル（または履歴）に入っていないかを確かめる。
+// Checks that no word that must not be published is in the files of the repository (or its history).
 //
-//   pnpm leaks              追跡しているファイルと、まだ追跡していないファイル（.gitignore で外したものを除く）
-//   pnpm leaks --staged     コミットしようとしている変更だけ（pre-commit の hook が使う）
-//   pnpm leaks --history    すべてのコミットの差分（公開の前に流す）
+//   pnpm leaks              tracked files and untracked files (except those ignored by .gitignore)
+//   pnpm leaks --staged     only the changes about to be committed (used by the pre-commit hook)
+//   pnpm leaks --history    the diffs of all commits (run before publishing)
 //
-// 語は、リポジトリの外に置いて渡す（語そのものを公開のリポジトリに書かないため）。
-// - 環境変数 CHIKEN_LEAK_PATTERNS（改行区切り。CI ではシークレットから渡す）
-// - リポジトリの直下の .leakwords（1 行 1 語。# で始まる行は飛ばす。.gitignore で外してある）
-// 「re:」で始まる語は正規表現（大文字と小文字を区別しない）、ほかは文字どおりに探す。
-// 語がなくても、手元のホームのパスと秘密の鍵の形だけは探す。
+// The words are kept outside the repository and passed in (so the words themselves are not written in the public repository).
+// - the environment variable CHIKEN_LEAK_PATTERNS (one per line. CI passes it from a secret)
+// - .leakwords at the top of the repository (one word per line. Lines starting with # are skipped. Ignored by .gitignore)
+// A word starting with "re:" is a regular expression (case-insensitive). Others are searched for literally.
+// Even without words, it looks for local home paths and the shape of private keys.
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -29,8 +29,8 @@ function rules(): Rule[] {
   ].map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
   return [
     ...raw.map((w) => (w.startsWith('re:') ? re(w.slice(3), `re:${w.slice(3)}`) : lit(w))),
-    re('/(Users|home)/[a-z0-9._-]+/', '手元のホームのパス'),
-    re('-----BEGIN [A-Z ]*PRIVATE KEY-----', '秘密の鍵'),
+    re('/(Users|home)/[a-z0-9._-]+/', 'a local home path'),
+    re('-----BEGIN [A-Z ]*PRIVATE KEY-----', 'a private key'),
   ];
 }
 
@@ -45,7 +45,7 @@ function main() {
     });
   };
   if (process.argv.includes('--history')) {
-    // 差分の追加の行だけを見る（消した行も履歴には残るので、両方を見る）
+    // Look only at the changed lines of the diff (removed lines stay in the history too, so look at both)
     const log = git(['log', '--all', '-p', '--no-color', '--format=commit %H']);
     let commit = '';
     log.split('\n').forEach((line) => {
@@ -63,15 +63,15 @@ function main() {
       const p = path.join(REPO, f);
       if (!fs.existsSync(p) || fs.statSync(p).isDirectory()) continue;
       const buf = fs.readFileSync(p);
-      if (buf.includes(0)) continue; // バイナリは飛ばす
+      if (buf.includes(0)) continue; // skip binaries
       scan(f, buf.toString('utf8'));
     }
   }
   if (hits.length) {
-    console.error(`公開してはいけない語が見つかった（${hits.length} 件）:\n${hits.slice(0, 200).join('\n')}`);
+    console.error(`Found words that must not be published (${hits.length}):\n${hits.slice(0, 200).join('\n')}`);
     process.exit(1);
   }
-  console.log(`見つからなかった（語 ${rs.length - 2} 個と、ホームのパス・秘密の鍵の形）`);
+  console.log(`Nothing found (${rs.length - 2} words, plus home paths and private keys)`);
 }
 
 main();

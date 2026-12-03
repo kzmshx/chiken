@@ -1,6 +1,6 @@
-// 課題のリスト。領域ごとに 1 行ずつの表で並べる。列は優先を決める材料（ADR-0035）: 構想の知見・後ろに続く課題・前にある課題・まだ済んでいない SP。
-// 最後の列はレビューの進み（ADR-0038）: 理由のある手がかり / 結ばれた知見。
-// 列の見出しを押すと、その材料の多い順に、領域をまたいで 1 つの表に並べる。もう一度押すと領域ごとに戻す。手がかりの列は、理由のない知見の多い順に並べる。
+// The problem list. A table of rows per area. The columns are priority inputs (ADR-0035): strategy insights, later problems, earlier problems, SP not done yet.
+// The last column is review progress (ADR-0038): grounds with a reason / linked insights.
+// Pressing a column heading sorts by that input, most first, in one table across areas. Pressing again goes back to per area. The grounds column sorts by most insights without a reason.
 
 import { useEffect } from 'react';
 import { ArrowDown } from 'lucide-react';
@@ -11,7 +11,7 @@ import { closed } from '../model/source';
 import { L } from '../model/i18n';
 import type { PRef } from '../model/map';
 
-// 英語は見出しが長いので、構想の列を広げる
+// English headings are long, so the strategy column is wider
 const cols = () => (L.lang === 'en' ? 'grid grid-cols-[48px_minmax(0,1fr)_64px_56px_56px_64px_64px] items-start gap-x-3' : 'grid grid-cols-[48px_minmax(0,1fr)_40px_56px_56px_64px_64px] items-start gap-x-3');
 
 export function ProblemListView() {
@@ -61,7 +61,7 @@ export function ProblemListView() {
   );
 }
 
-// 見出しの言葉と、並べたときの言葉。手がかりの列だけ、並べる材料（理由のない知見）が見出しと違う
+// The heading word and the sort word. Only the grounds column sorts by something other than its heading (insights without a reason)
 const colHead = (s: PSort) => ({ strategy: L.plist.strategy, downstream: L.plist.downs, upstream: L.plist.ups, sp: L.plist.sp, unreasoned: L.plist.grounds })[s];
 const colName = (s: PSort) => (s === 'unreasoned' ? L.plist.unreasoned : colHead(s));
 const colTitle = (s: PSort) => ({ strategy: L.plist.strategyTitle, downstream: L.plist.downsTitle, upstream: L.plist.upsTitle, sp: L.plist.spTitle, unreasoned: L.plist.groundsTitle })[s];

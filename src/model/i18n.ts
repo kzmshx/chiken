@@ -1,5 +1,5 @@
-// 画面の言葉（ADR-0028）。Payload の lang で選んだカタログを 1 つ持ち、部品はここから読む。
-// 1 枚の HTML の中で言葉は 1 つなので、React の context で配らず、描く前に setLang で差し替える（編集モードでデータを読み直したときも同じ）
+// The screen words (ADR-0028). Holds the one catalog chosen by the Payload's lang; parts read from here.
+// One HTML file has one language, so it is not handed out through React context but swapped with setLang before drawing (also when edit mode reloads data)
 
 import { catalogOf, langOf, type Catalog } from '../../schema/i18n';
 

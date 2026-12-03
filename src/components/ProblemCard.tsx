@@ -1,5 +1,5 @@
-// 課題のカード。ボードとマップで同じものを使う。compact はマップの決まった高さの形。
-// 下の段に、知見・アクションの数と、優先を決める材料（構想の知見・前と後の課題。ADR-0035）を出す。
+// A problem card. The same on the board and the map. compact is the fixed-height form for the map.
+// The bottom row shows the number of insights and actions and the priority inputs (strategy insights, earlier and later problems. ADR-0035).
 
 import { ArrowRightFromLine, ArrowRightToLine, Compass, Lightbulb, ListChecks } from 'lucide-react';
 import { useStore } from '../state';
