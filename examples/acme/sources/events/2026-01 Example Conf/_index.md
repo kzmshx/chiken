@@ -5,17 +5,17 @@ type: conference
 name: Example Conf
 dates: [2026-01-15, 2026-01-16]
 summary:
-  title: Example Conf で学んだこと
-  lead: 小さく移す、記録を残す、テストを速くする、の 3 つが多く語られた。
+  title: What we learned at Example Conf
+  lead: "Three themes came up often: move in small steps, keep records, and make tests faster."
   themes:
-    - name: 小さく移す
-      sum: 画面やサービスを 1 つずつ移し、すぐ戻せるようにする。
+    - name: Move in small steps
+      sum: Move screens and services one at a time so they can be switched back quickly.
       items:
-        - {name: 画面ごとに移す, sum: 切り替えはルーティング 1 行。, sessions: [conf/talk1]}
-    - name: テストを速くする
-      sum: 並列化と、落ちるテストの隔離。
+        - {name: Move screen by screen, sum: The switch is one line of routing., sessions: [conf/talk1]}
+    - name: Make tests faster
+      sum: Parallel runs and quarantining flaky tests.
       items:
-        - {name: E2E を並列にする, sum: 40 分が 15 分になった。, sessions: [conf/talk3]}
+        - {name: Run E2E tests in parallel, sum: 40 minutes became 15., sessions: [conf/talk3]}
 ---
 
 # Example Conf

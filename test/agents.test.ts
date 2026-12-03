@@ -19,9 +19,9 @@ const checkCommands = (name: string, md: string) => {
     if (!words.length) continue;
     let h = help(words);
     if (!h.ok && words.length === 2) h = help([words[0]]);
-    assert.ok(h.ok, `${name}: \`chiken ${span}\` の命令が CLI にない`);
+    assert.ok(h.ok, `${name}: the command of \`chiken ${span}\` is not in the CLI`);
     for (const f of tokens.map((w) => w.replace(/^\[+|\]+$/g, '')).filter((w) => /^--[a-z-]+$/.test(w) && !global.has(w))) {
-      assert.ok(h.out.includes(f), `${name}: \`chiken ${span}\` の ${f} が ${words.join(' ')} のヘルプにない`);
+      assert.ok(h.out.includes(f), `${name}: ${f} of \`chiken ${span}\` is not in the help of ${words.join(' ')}`);
     }
   }
 };
@@ -44,7 +44,7 @@ test('AI 向けの手順は版を埋めて出し、手順と入口のスキル�
     const md = fs.readFileSync(path.join(REPO, 'agents', 'skills', d, 'SKILL.md'), 'utf8');
     // 入口は版を持たない（手順は動いている CLI が出す）。npx でも動かさない
     assert.doesNotMatch(md, /@kzmshx\/chiken@\d|`npx /, d);
-    for (const [, topic] of md.matchAll(/`chiken agents ([a-z]+)`/g)) assert.ok(topics.includes(topic), `${d}: 主題 ${topic} がない`);
+    for (const [, topic] of md.matchAll(/`chiken agents ([a-z]+)`/g)) assert.ok(topics.includes(topic), `${d}: no topic ${topic}`);
     checkCommands(`agents/skills/${d}`, md);
   }
 });
@@ -79,7 +79,7 @@ test('skill install は入口を --to の書く先に書き、自分で書いて
   // 印のない同じ名前のスキルがあれば、何も書かずに止める
   assert.deepEqual((await run('skill', 'uninstall', '--to', 'agents')).env.data[0].removed, ['chiken-cli', 'chiken-ingest', 'chiken-init']);
   fs.mkdirSync(path.join(agentsDir, 'chiken-ingest'), { recursive: true });
-  fs.writeFileSync(path.join(agentsDir, 'chiken-ingest', 'SKILL.md'), '---\nname: chiken-ingest\n---\n自分で書いたもの\n');
+  fs.writeFileSync(path.join(agentsDir, 'chiken-ingest', 'SKILL.md'), '---\nname: chiken-ingest\n---\nWritten by hand\n');
   const x = await run('skill', 'install', '--to', 'agents');
   assert.equal(x.status, 1);
   assert.equal(x.env.error.code, 'exists');

@@ -27,7 +27,7 @@ test('CLI のプロセスは、JSON の封筒を標準出力に、誤りの文�
   const old = exec('link', 'P02', 'P01', '--kind', 'pre', '--reason', 'x');
   assert.equal(old.status, 1);
   assert.match(old.err, /--from/);
-  const cyc = exec('--json', 'link', '--from', 'P02', '--to', 'P01', '--kind', 'pre', '--reason', '輪');
+  const cyc = exec('--json', 'link', '--from', 'P02', '--to', 'P01', '--kind', 'pre', '--reason', 'cycle');
   assert.equal(cyc.status, 3);
   const ce = JSON.parse(cyc.out);
   assert.equal(ce.error.code, 'rolled_back');

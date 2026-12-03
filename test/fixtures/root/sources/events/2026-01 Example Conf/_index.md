@@ -6,13 +6,13 @@ name: Example Conf
 dates: [2026-01-08, 2026-01-09]
 sessionMinutes: 45
 summary:
-  title: Example Conf で学んだこと
-  lead: 2 日間の学び。
+  title: What we learned at Example Conf
+  lead: Two days of learning.
   themes:
-    - name: 小さく切り出す
-      sum: 画面ごとに切り出す。
+    - name: Split out small
+      sum: Split out screen by screen.
       items:
-        - {name: 画面ごとに移す, sum: 1 画面ずつ移す。, sessions: [conf/talk1]}
+        - {name: Move screen by screen, sum: Move one screen at a time., sessions: [conf/talk1]}
 ---
 
 # Example Conf

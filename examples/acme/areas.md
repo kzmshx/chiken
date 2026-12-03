@@ -4,17 +4,17 @@ contexts:
     name: Acme
 areas:
   - id: arch
-    name: アーキテクチャ
+    name: Architecture
     context: acme
-    sum: 画面と API の分け方、サービスの境界。
+    sum: How to split the screens and the API, and where services draw their lines.
   - id: release
-    name: リリース
+    name: Release
     context: acme
-    sum: テストとデプロイ、出すまでの流れ。
+    sum: Tests, deploys and the flow up to shipping.
   - id: team
-    name: チーム
+    name: Team
     context: acme
-    sum: 持ち主と、決め方の記録。
+    sum: Owners, and the record of how things were decided.
 ---
 
-# 領域
+# Areas

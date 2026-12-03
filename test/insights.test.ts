@@ -35,20 +35,20 @@ test('移し替え: 知見の problems とアプローチ・アクションの b
 test('どのモデルにも理由つきで結び、外せる。行き先を消すとつながりも外れる', async (t) => {
   const { cli, json } = inproc(fixture(t));
   const ins = 'conf/talk1#2';
-  for (const [target, reason] of [['G01', '目指す姿に近い'], ['P02', ''], ['AP01', '待ちを短くする話と重なる'], ['A003', '']] as const) {
+  for (const [target, reason] of [['G01', 'Close to the target state'], ['P02', ''], ['AP01', 'Overlaps with keeping waits short'], ['A003', '']] as const) {
     assert.ok((await cli('tag', ins, target, ...(reason ? ['--reason', reason] : []))).ok, target);
   }
   const to = (await json('show', ins)).to as To[];
   assert.deepEqual(to.map((x) => x.id), ['P01', 'G01', 'P02', 'AP01', 'A003']);
-  assert.equal(to.find((x) => x.id === 'G01')?.reason, '目指す姿に近い');
+  assert.equal(to.find((x) => x.id === 'G01')?.reason, 'Close to the target state');
   assert.equal(to.find((x) => x.id === 'P02')?.reason, undefined);
   // 行き先の側から、理由ごと引ける
-  assert.deepEqual((await json('show', 'AP01')).insights.find((x: To) => x.id === ins), { id: ins, reason: '待ちを短くする話と重なる' });
+  assert.deepEqual((await json('show', 'AP01')).insights.find((x: To) => x.id === ins), { id: ins, reason: 'Overlaps with keeping waits short' });
   // 理由なしで結び直しても理由は残り、--reason を渡すと書き換わる
   assert.ok((await cli('tag', ins, 'G01')).ok);
-  assert.equal(((await json('show', ins)).to as To[]).find((x) => x.id === 'G01')?.reason, '目指す姿に近い');
-  assert.ok((await cli('tag', ins, 'G01', '--reason', '書き換えた理由')).ok);
-  assert.equal(((await json('show', ins)).to as To[]).find((x) => x.id === 'G01')?.reason, '書き換えた理由');
+  assert.equal(((await json('show', ins)).to as To[]).find((x) => x.id === 'G01')?.reason, 'Close to the target state');
+  assert.ok((await cli('tag', ins, 'G01', '--reason', 'A rewritten reason')).ok);
+  assert.equal(((await json('show', ins)).to as To[]).find((x) => x.id === 'G01')?.reason, 'A rewritten reason');
   // ないものには結べない
   assert.equal((await cli('tag', ins, 'G99')).ok, false);
   // 外す
@@ -64,7 +64,7 @@ test('どのモデルにも理由つきで結び、外せる。行き先を消�
 test('配るエクスポート: 外した行き先へのつながりは出さず、外す語を含む理由は外す', async (t) => {
   const d = fixture(t);
   const { root, cli, run } = inproc(d);
-  await run('tag', 'conf/talk1#1', 'G01', '--reason', '自分の手で確かめたい');
+  await run('tag', 'conf/talk1#1', 'G01', '--reason', 'I want to check it with my own hands');
   await run('action', 'set', 'A001', 'groups', 'private');
   assert.ok((await cli('build')).ok);
   const payloadOf = (name: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(root, 'exports', `${name}.html`), 'utf8'))![1]);

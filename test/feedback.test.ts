@@ -22,9 +22,9 @@ test('データフォルダの名前や止める語やパスを含む下書き�
   const root = fixture(t);
   const empty = tempDir(t, 'nogh');
   const { json, exec } = inproc(root, { PATH: empty });
-  const body = 'Folding failed for the action "再試行の仕組みを検証環境で試す" in private/notes.';
+  const body = 'Folding failed for the action "Try retries in the test environment" in private/notes.';
   const d = await json('feedback', '--title', 'fold fails', '--body', body);
-  assert.ok(d.leaks.includes('再試行の仕組みを検証環境で試す'));
+  assert.ok(d.leaks.includes('Try retries in the test environment'));
   assert.ok(d.leaks.includes('private/'));
   const r = await exec('--json', 'feedback', '--title', 'fold fails', '--body', body, '--submit');
   assert.equal(r.status, 1);
