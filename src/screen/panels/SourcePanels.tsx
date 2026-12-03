@@ -17,9 +17,9 @@ import type { Model } from '../data/map';
 import { Tip } from '../controls/controls';
 
 // [[src:<source ID>|name]] in the body (links resolved on read) becomes a link to that source if it is still in the map, otherwise just the name.
-// Other [[path|name]] become just the name (so the map reads without an editor)
+// Other [[path|name]] become just the name (so the map reads without an editor). Embeds (![[…]]) are left for Markdown, which drops them
 function bodyMarkdown(md: string, m: Model): string {
-  return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_x, t: string, l?: string) => {
+  return md.replace(/(?<!!)\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_x, t: string, l?: string) => {
     if (t.startsWith('src:')) {
       const id = t.slice(4);
       const o = m.sourceById.get(id);

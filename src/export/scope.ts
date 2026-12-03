@@ -48,8 +48,8 @@ export function narrow(v: DataFolder, e: ExportConf, rules: Rules | undefined, l
   const dropWords = [...forbid, ...(r.drop ?? [])];
   const fix = (t: string) => soften(r, t);
   const keepGroups = groupFilter(e);
-  // Action Markdown: with a rule set, wiki links become names only and lines still containing drop words are removed
-  const redactDoc = (md: string) => (!rules ? md : fix(md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, t: string, l?: string) => l ?? t.split('/').pop() ?? t))
+  // Action Markdown: with a rule set, embeds (![[…]], files outside the export) are removed, wiki links become names only, and lines still containing drop words are removed
+  const redactDoc = (md: string) => (!rules ? md : fix(md.replace(/!\[\[[^\]\n]*\]\]/g, '').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, t: string, l?: string) => l ?? t.split('/').pop() ?? t))
     .split('\n').filter((line) => !dropWords.some((w) => hits(w, line))).join('\n'));
   const leaks = (t: string | undefined) => !!t && dropWords.some((w) => hits(w, t));
   // Source body: handled like action Markdown, but links to sources ([[src:…]]) stay; those pointing out of scope are shown as names only on the screen
