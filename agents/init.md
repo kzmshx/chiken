@@ -22,7 +22,7 @@ Write them in the frontmatter of `areas.md`. The scaffold has one context `main`
 - **Area** : a category of problems (architecture, database, release, organization, and so on). Each area belongs to one context. Their order sets the order and colors on screen
 - Ask the user to name a few problems they are facing now. Propose 3 to 6 areas as axes that sort them. The user decides
 - Then rewrite `areas.md`. Remove the scaffold's `main` and `general` if they are not used. To add an area later: `chiken area add --id … --name … --sum … --context …`
-- The body headings follow `lang` in `chiken.yaml` (English headings with `lang: en`). To use other words, set `sections` in `chiken.yaml` (the "設定" (settings) section of data-layout.md). An export can show the map and the report in another language with its own `lang`
+- The body headings follow `lang` in `chiken.yaml` (English headings with `lang: en`). To use other words, set `sections` in `chiken.yaml` (the "Settings (chiken.yaml)" section of data-layout.md). An export can show the map and the report in another language with its own `lang`
 
 ## Add the first problems (optional)
 

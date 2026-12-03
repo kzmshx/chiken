@@ -3,7 +3,7 @@ name: publish
 on:
   release:
     types: [published]
-  workflow_dispatch: # 失敗したときに、main の版を置き直す
+  workflow_dispatch: # puts the version on main up again after a failure
 
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
     environment: npm
     permissions:
       contents: read
-      id-token: write # npm の trusted publishing（トークンを持たずに出し、provenance を付ける）
+      id-token: write # npm trusted publishing (publishes without a token and adds provenance)
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: jdx/mise-action@v5.4.0
@@ -25,6 +25,6 @@ jobs:
         run: npm install -g npm@latest && npm --version
       - name: Build the screen templates and the CLI
         run: pnpm package
-      # 下書き（stage）として置く。公開は、人が npmjs.com か `npm stage approve <id>` で 2 段階認証つきで承認する（ADR-0012）
+      # Put it as a draft (stage). A person publishes it by approving with two-factor authentication on npmjs.com or with `npm stage approve <id>` (ADR-0012)
       - name: Stage the package on npm
         run: npm stage publish . --ignore-scripts

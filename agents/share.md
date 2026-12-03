@@ -4,7 +4,7 @@ about: make a map to give to others - export scope, hiding what should not be sh
 
 # Make a map to share (chiken {{version}})
 
-The general rules are in `chiken agents`. Read them first if you have not. For export fields, follow the "設定" (settings) section of data-layout.md.
+The general rules are in `chiken agents`. Read them first if you have not. For export fields, follow the "Settings (chiken.yaml)" section of data-layout.md.
 
 ## Add an export
 

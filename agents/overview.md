@@ -49,7 +49,7 @@ A data folder holds up to five levels: goal → problem → approach → action 
 
 - **Do not add new goals, problems, approaches or actions on your own** : show them to the user as candidates and add only the ones they accept. If the user leaves a scope to you, list what you added in your report. A goal is the user's own words; an AI draft has `origin: ai` until the user takes it
 - `--origin` is required for `chiken goal add`, `chiken problem add`, `chiken approach add` and `chiken action add`. Use `self` for what the user raised and `ai` for what the AI raised
-- For goals, problems, approaches and actions with `origin: self`, the name is the user's own words, and so are a problem's sections for the current state, concerns and own view (by default the headings 今の状態, 気にしていること and 自分の見立て; `sections` in `chiken.yaml` can rename them). Do not rewrite them, in whatever language the user wrote them
+- For goals, problems, approaches and actions with `origin: self`, the name is the user's own words, and so are a problem's sections for the current state, concerns and own view (`sections.problem.now`, `concern`, `own`; their words follow `lang`, and `sections` in `chiken.yaml` can rename them). Do not rewrite them, in whatever language the user wrote them
 - An insight with `author: self` must come only from the user's own notes
 - Do not remove the `private` group or delete forbidden words just to let an export for others pass. Do not send exports or zips anywhere unless the user asks
 - If chiken itself gets in the way (a bug, a missing feature, unclear docs), follow `chiken agents feedback`. Never file an issue without the user's explicit agreement, and never put the contents of the data folder in it

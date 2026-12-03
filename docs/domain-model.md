@@ -1,6 +1,6 @@
-# ドメインモデル
+# Domain model
 
-chiken が扱うものと、そのつながり。定義の正本は [schema/model.ts](../schema/model.ts)（zod）で、下の図・用語・値の決まりと JSON Schema は `pnpm diagram` がそこから書き出す。ファイルをまたぐ決まり（参照の切れ、前後の輪）は点検（node/root/check.ts）が確かめる。ファイルとしての置き方は [data-layout.md](data-layout.md)。
+What chiken handles, and how they connect. The source of the definitions is [schema/model.ts](../schema/model.ts) (zod), and `pnpm diagram` writes the diagram, terms, value rules and JSON Schema below from it. Rules across files (broken references, cycles of order) are checked by the check (node/root/check.ts). How they are laid out as files is in [data-layout.md](data-layout.md).
 
 <!-- generated:start (written by pnpm diagram. Do not edit by hand) -->
 
@@ -213,12 +213,12 @@ classDiagram
 
 <!-- generated:end -->
 
-## 決めたこと
+## Decisions
 
-- **出どころは 2 つ** : 課題もアクションも、自分が感じたものか、AI の提案か。AI が補ったり推測したりしたものは、すべて提案として扱う
-- **課題のつながりは出どころを持たない** : 課題どうしの前後は推論を含むが、採ったものとして扱う
-- **アクションは課題と N : N** : アクションは主な課題を 1 つ持ち、あわせて進む課題を持てる。一覧は主な課題の下に 1 回だけ並べ、あわせて進む課題は詳細の欄に出す
-- **知見は事実と所感に分ける** : インプットの事実・事例・数字は事実（fact）、自分の受け止めは所感（impression）。書き手は自分・外部（登壇者・資料・記事）・AI の提案の 3 つ
-- **アクションのつながりは 2 種類** : 前に要る（段取りの順序）と、どちらか（代わりの案）。課題のつながりとは独立に持つ
-- **コンテキストは領域の上に置く** : 1 つのデータフォルダに複数のコンテキスト（組織・プロジェクト）を置き、領域はどれかのコンテキストに属する。知見はコンテキストをまたいで使える
-- **見せる範囲はグループで決める** : 課題・アクション・インプット・知見にグループを付け、エクスポートごとに含めるグループと外すグループを指定する。インプットのグループはその知見にも効く（ADR-0011）
+- **Two origins** : Both problems and actions are either felt by the user or proposed by AI. Anything AI filled in or inferred is treated as a proposal
+- **Problem links have no origin** : Order between problems involves inference, but is treated as adopted
+- **Actions and problems are N : N** : An action has one main problem and can have problems also moved forward. Lists show it once under the main problem, and the problems also moved forward appear in the detail panel
+- **Insights are split into facts and impressions** : Facts, cases and numbers from a source are facts (fact), and the user's own take is an impression (impression). The author is one of three: the user, external (speaker, document, article) or proposed by AI
+- **Two kinds of action links** : Needed first (the order of steps) and either one (alternatives). Held separately from problem links
+- **Contexts sit above areas** : A data folder holds several contexts (organizations, projects), and each area belongs to one of them. Insights can be used across contexts
+- **Groups decide what is shown** : Groups are put on problems, actions, sources and insights, and each export says which groups to include and which to exclude. The groups of a source also apply to its insights (ADR-0011)

@@ -8,15 +8,15 @@ paths:
   - "architecture/**"
 ---
 
-# 判断の記録（ADR）
+# Decision Records (ADR)
 
-判断は `docs/adr/NNNN-<題>.md` に 1 判断 1 ファイルで残す。コードとのつなぎ方は [ADR-0001](../../docs/adr/0001-判断をADRとして残し構造のモデルとつなぐ.md)。
+Record decisions in `docs/adr/NNNN-<title>.md`, one decision per file. How they connect to the code: [ADR-0001](../../docs/adr/0001-record-decisions-as-adrs-and-tie-them-to-the-structure-model.md).
 
-- **書くとき** : 採らなかった案があり、後から「なぜ今の形か」を問われうる判断。画面の細かな調整や不具合の修正には書かない
-- **形** : frontmatter に `status`（proposed / accepted / superseded / deprecated）・`date`（判断した日）・`components`（関わる構成要素。`architecture/chiken.ts` の id）。任意で `stories`（関わるストーリー。`architecture/stories.ts` の id）、`commits`（関わるコミット）、覆したら `superseded-by`。本文は「背景と問題」「決めたこと」「検討した案」「結果」
-- **構造のモデル** : ファイルを足したら、`architecture/chiken.ts` のどれかの構成要素の範囲に入れる。構成要素をまたぐ import を足すなら、依存してよい先に書く（意図して足すときだけ）
-- **ストーリー** : 機能や画面を足すときは、`architecture/stories.ts` のどのストーリーのためかを確かめ、なければ足す。見るもの・判断の材料はドメインモデルの名前と項目で書き、地の文の語は `{Problem}` の形で埋め込む（ADR-0033）。公開リポジトリなので一般化して書く
-- **覆すとき** : 古い ADR は書き換えず `status: superseded` と `superseded-by` にし、本文の先頭に後継の番号を書く
-- **コードから引く** : `pnpm arch why <ファイル>` で、そのファイルが入る構成要素と、そこに関わる ADR の題・パス（と、書いてあればコミット）を出す。ファイルを直す前に一度引き、判断に反する変更なら ADR を先に直す
-- **検査** : 変更したら `pnpm arch`（`pnpm lint` にも入っている）を流す。ずれていれば止まり、通れば `docs/architecture.md`・`docs/adr/README.md`・`docs/stories.md` を書き直す
-- **公開リポジトリとして** : ADR に実データ（自分や勤め先の課題・知見の中身）を書かない。例は架空の名前で書く
+- **When to write one** : A decision that had options not taken, where someone may later ask "why is it shaped like this?". Do not write one for small screen adjustments or bug fixes
+- **Shape** : In the frontmatter, `status` (proposed / accepted / superseded / deprecated), `date` (the day of the decision) and `components` (the components involved; ids from `architecture/chiken.ts`). Optionally `stories` (the stories involved; ids from `architecture/stories.ts`), `commits` (the commits involved), and `superseded-by` once overturned. The body has "Context and problem", "Decision", "Options considered" and "Consequences"
+- **Structure model** : When you add a file, put it within the scope of one of the components in `architecture/chiken.ts`. If you add an import across components, write it as an allowed dependency (only when you add it on purpose)
+- **Stories** : When adding a feature or a screen, confirm which story in `architecture/stories.ts` it is for, and add one if none fits. Write what is looked at and what the decision rests on with the names and fields of the domain model, and embed the words of the prose in the form `{Problem}` (ADR-0033). It is a public repository, so write in general terms
+- **Overturning** : Do not rewrite the old ADR. Set `status: superseded` and `superseded-by`, and write the number of the successor at the top of the body
+- **Looking up from code** : `pnpm arch why <file>` prints the component the file belongs to and the titles and paths of the ADRs involved (and the commits, if written). Look it up once before changing a file, and if the change goes against a decision, update the ADR first
+- **Check** : After a change, run `pnpm arch` (also part of `pnpm lint`). It stops on drift, and when it passes it rewrites `docs/architecture.md`, `docs/adr/README.md` and `docs/stories.md`
+- **As a public repository** : Do not write real data (the content of your own or your employer's problems and insights) in ADRs. Write examples with fictional names

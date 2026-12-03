@@ -9,7 +9,7 @@ updates:
         patterns: ["*"]
     commit-message:
       prefix: chore(deps)
-  # uses: の版を上げるとき、.github/workflows/actions.lock の行も同じ PR で書き直す。漏れは check の actions-lock が落とす
+  # When bumping the version in uses:, rewrite the line in .github/workflows/actions.lock in the same PR. actions-lock in check fails on a miss
   - package-ecosystem: github-actions
     directory: /
     schedule:

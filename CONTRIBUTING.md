@@ -1,8 +1,8 @@
 # Contributing
 
-## 手元で動かす
+## Running locally
 
-clone して動かすときは、[mise](https://mise.jdx.dev/)（Node を入れる）と pnpm を使う。構成は [CLAUDE.md](CLAUDE.md) にある。例のデータフォルダは [examples/acme](examples/acme)（テストに使う最小の例は `test/fixtures/root`）。
+To run from a clone, use [mise](https://mise.jdx.dev/) (it installs Node) and pnpm. The layout is described in [CLAUDE.md](CLAUDE.md). The example data folder is [examples/acme](examples/acme) (the smallest example, used by the tests, is `test/fixtures/root`).
 
 ```sh
 mise install && pnpm install
@@ -10,41 +10,41 @@ pnpm chiken --root examples/acme build
 pnpm lint && pnpm test
 ```
 
-## 実データを入れない
+## No real data
 
-chiken は、使う人のデータフォルダを読んで書き出す道具で、リポジトリにはデータを置かない。
+chiken is a tool that reads and exports the data folders of its users, and the repository holds no data.
 
-- 自分や勤め先の知見・課題・アクション、書き出した HTML、会場の写真、配る zip をコミットしない
-- 例やテストは架空の名前で書く（`test/fixtures/root` の Acme、Example Conf）
-- 画面の雛形を組み立てる作業場所（`.cache/`）と、npm に出す前に作るもの（`templates/`・`dist/`）は `.gitignore` で外してある
+- Do not commit insights, problems or actions of your own or of your employer, exported HTML, venue photos, or zips to hand out
+- Write examples and tests with made-up names (Acme and Example Conf in `test/fixtures/root`)
+- The working place that assembles the screen template (`.cache/`) and what is made before publishing to npm (`templates/`, `dist/`) are excluded in `.gitignore`
 
-## 漏洩の検査
+## Leak check
 
-`tools/leaks.ts`（`pnpm leaks`）が、リポジトリのファイルに公開してはいけない語が入っていないかを確かめる。
+`tools/leaks.ts` (`pnpm leaks`) checks that the files of the repository contain no words that must not be published.
 
-- 語はリポジトリの外に置く。手元ではリポジトリの直下の `.leakwords`（1 行 1 語、`re:` で始まると正規表現。`.gitignore` で外してある）、CI ではシークレット `LEAK_PATTERNS`（改行区切り）
-- 語がなくても、手元のホームのパス（`/Users/<名前>/`）と秘密の鍵の形は止める
-- `pnpm install` で pre-commit の hook（`tools/hooks/pre-commit`）が入り、コミットしようとしている変更を確かめる
-- 公開の前や、履歴に入っていないかを確かめたいときは `pnpm leaks --history`
-- CI は gitleaks で秘密の値（トークン・鍵）も確かめる
+- The words live outside the repository. Locally in `.leakwords` at the root of the repository (one word per line, a regular expression when it starts with `re:`. Excluded in `.gitignore`), and in CI in the secret `LEAK_PATTERNS` (separated by newlines)
+- Even without words, it stops local home paths (`/Users/<name>/`) and the shapes of secret keys
+- `pnpm install` installs the pre-commit hook (`tools/hooks/pre-commit`), which checks the changes about to be committed
+- Before publishing, or to check that nothing is in the history, run `pnpm leaks --history`
+- CI also checks secret values (tokens, keys) with gitleaks
 
-## 変更の流れ
+## How to change
 
-1. `pnpm lint` と `pnpm test` を通す
-2. 判断を伴う変更は ADR を書く（`.claude/rules/adr.md`）
-3. Conventional Commits でコミットする（`.claude/rules/commits.md`）
+1. Pass `pnpm lint` and `pnpm test`
+2. Write an ADR for changes that involve a decision (`.claude/rules/adr.md`)
+3. Commit with Conventional Commits (`.claude/rules/commits.md`)
 
-## npm に出す
+## Publishing to npm
 
-release-please と npm の trusted publishing で出す。手元での `npm publish` は要らない。
+Releases go out with release-please and npm trusted publishing. No local `npm publish` is needed.
 
-1. PR の題を Conventional Commits で書いて squash でマージする（`feat` で minor、`fix` で patch。0.x のうちは破壊的な変更も minor）
-2. release-please が、版と CHANGELOG を上げる PR を作る。中身を確かめてマージする
-3. GitHub Release ができ、`publish.yml` が画面の雛形と CLI を組み立てて、npm に下書き（`npm stage publish`、provenance つき）として置く
-4. npm のサイト（npmjs.com）で下書きを開くか、 `npm stage approve <id>` で、2 段階認証つきで承認すると公開される。公開されたら `npx -y @kzmshx/chiken@<版> --help` で確かめる
+1. Write the PR title in Conventional Commits and merge with squash (`feat` gives a minor, `fix` a patch. While in 0.x, breaking changes are also minor)
+2. release-please opens a PR that bumps the version and the CHANGELOG. Check its contents and merge it
+3. A GitHub Release is made, and `publish.yml` builds the screen template and the CLI and puts them on npm as a draft (`npm stage publish`, with provenance)
+4. Open the draft on the npm site (npmjs.com), or run `npm stage approve <id>`, and approve with two-factor authentication to publish. Once published, check with `npx -y @kzmshx/chiken@<version> --help`
 
-ワークフローに `npm publish` を許していないので、ワークフローや依存が乗っ取られても、承認なしには版が出ない。置き直すときは `gh workflow run publish.yml`
+The workflows are not allowed to `npm publish`, so even if a workflow or a dependency is taken over, no version goes out without approval. To put it up again, run `gh workflow run publish.yml`
 
-AI 向けの手順（`agents/<主題>.md`）と入口のスキル（`agents/skills/`）は npm のパッケージに入る。`chiken agents` が手順に版を埋めて出し、`chiken skill install --to claude|agents` が入口を AI の道具の置き場所に置く。テスト（`test/agents.test.ts`）が、手順と入口に書いた命令とオプションが CLI にあることを確かめる（ADR-0023・ADR-0025）。
+The instructions for AI (`agents/<topic>.md`) and the entry skills (`agents/skills/`) go into the npm package. `chiken agents` prints the instructions with the version filled in, and `chiken skill install --to claude|agents` puts the entry skills where AI tools look for them. A test (`test/agents.test.ts`) checks that the commands and options written in the instructions and entry skills exist in the CLI (ADR-0023, ADR-0025).
 
-版を指定して切るときは、squash の本文に `Release-As: x.y.z` を書く。CI の `package` ジョブが、PR ごとにパッケージを入れて `init`・`check`・`build`・`release` まで通す。
+To cut a specific version, write `Release-As: x.y.z` in the squash body. The `package` job of CI installs the package for each PR and runs it through `init`, `check`, `build` and `release`.

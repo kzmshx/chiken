@@ -21,9 +21,9 @@ The exported HTML opens in any browser with no server. chiken needs Node 22 or l
 
 - **Your notes stay yours.** chiken holds no data. Everything lives in a plain Markdown folder you can edit with any editor; chiken reads it and writes the map. [Data layout](docs/data-layout.md)
 - **Evidence first.** Every action points to the insights behind it, and every insight to the talk, article or note it came from. [Glossary](docs/glossary.md)
-- **From a target state to the next step.** Goals bind problems, approaches hold hypotheses, and actions are units you can start (1–3 SP). Draw goals and size actions only when you decide what to start. [ADR-0029](docs/adr/0029-段をGoalからStepまでにし着手の単位をPBIにする.md)
-- **People decide the status.** Points and milestones help you plan a quarter, but whether a goal is reached or a problem is gone is your call. [ADR-0029](docs/adr/0029-段をGoalからStepまでにし着手の単位をPBIにする.md)
-- **Share without leaking.** Groups and rules decide what an export shows, and forbidden words stop it. [ADR-0011](docs/adr/0011-書き出す範囲をグループと規則で決める.md)
+- **From a target state to the next step.** Goals bind problems, approaches hold hypotheses, and actions are units you can start (1–3 SP). Draw goals and size actions only when you decide what to start. [ADR-0029](docs/adr/0029-use-the-levels-goal-to-step-and-make-a-pbi-the-unit-to-start.md)
+- **People decide the status.** Points and milestones help you plan a quarter, but whether a goal is reached or a problem is gone is your call. [ADR-0029](docs/adr/0029-use-the-levels-goal-to-step-and-make-a-pbi-the-unit-to-start.md)
+- **Share without leaking.** Groups and rules decide what an export shows, and forbidden words stop it. [ADR-0011](docs/adr/0011-decide-what-to-export-with-groups-and-rules.md)
 
 ## Working with AI
 

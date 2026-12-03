@@ -1,37 +1,37 @@
-# ロゴ
+# Logo
 
-chiken のロゴは、`tools/logo.mjs` が決まった比から組み立てる。タブのアイコン（`src/favicon.svg`）と、画面の中のロゴ（`src/components/Logo.tsx`）の 2 つを書き出す。直すときは比を変えてスクリプトを流し、手で座標を書き換えない。
+`tools/logo.mjs` builds the chiken logo from fixed ratios. It writes two files: the tab icon (`src/favicon.svg`) and the logo on the screen (`src/components/Logo.tsx`). To change it, change the ratios and run the script; do not rewrite coordinates by hand.
 
 ```sh
 node tools/logo.mjs src/favicon.svg
 ```
 
-## 意味
+## Meaning
 
-大きな白い点が課題、左の青い点が知見、右の橙の点がアクションで、知見とアクションが課題に結び付く。地図の中で課題を中心に置き、知見を手がかりに、アクションを次にやることとして結ぶ、という chiken の形をそのまま描いている。色は地図の領域の色（1 番目の青、2 番目の橙）から取る。
+The large white dot is a problem, the blue dot on the left an insight, and the orange dot on the right an action; the insight and the action are tied to the problem. It draws the shape of chiken as it is: in the map, the problem sits at the center, with insights linked as help and actions as the next things to do. The colors come from the area colors of the map (the first, blue, and the second, orange).
 
-## 比
+## Ratios
 
-| 項目 | 決め方 | 値（64 の下地） |
+| Item | How it is decided | Value (on a 64 base) |
 | :- | :- | :- |
-| 下地の角の丸み | 一辺 × 0.2237（iOS のアイコンと同じ比） | 14.3 |
-| 印を収める幅 | 一辺 ÷ φ | 39.6 |
-| 小さい点（知見・アクション）の半径 | 16px に縮めても 1px 以上残る大きさ | 5.5 |
-| 大きい点（課題）の半径 | 小さい点 × φ | 8.9 |
-| 小さい点の横の位置 | 印を収める幅の両端に接する | 17.7 と 46.3 |
-| 大きい点の深さ | 小さい点どうしの間隔 ÷ φ | 17.7 |
-| 縦の位置 | 印の高さを下地の上下の中央に置き、目で見た重さの分だけ 0.5 上げる | 小さい点 20.9、大きい点 38.6 |
-| 線の太さ | 16px に縮めても 1px 弱残る太さ | 3.5 |
+| Corner radius of the base | side × 0.2237 (the same ratio as iOS icons) | 14.3 |
+| Width that holds the mark | side ÷ φ | 39.6 |
+| Radius of the small dots (insight, action) | Large enough to keep 1px or more when shrunk to 16px | 5.5 |
+| Radius of the large dot (problem) | small dot × φ | 8.9 |
+| Horizontal position of the small dots | Touching both ends of the width that holds the mark | 17.7 and 46.3 |
+| Depth of the large dot | gap between the small dots ÷ φ | 17.7 |
+| Vertical position | The height of the mark centered on the base, then raised 0.5 for the visual weight | small dots 20.9, large dot 38.6 |
+| Line width | Thick enough to keep a little under 1px when shrunk to 16px | 3.5 |
 
-φ は黄金比（1.618…）。比は印の大きさと点どうしの関係にだけ使い、16px・32px・180px に縮めて、点と線が潰れずに見分けられることを確かめて決めた。
+φ is the golden ratio (1.618…). The ratios are used only for the size of the mark and the relations between the dots, and were decided by shrinking to 16px, 32px and 180px and checking that the dots and lines stay distinct without blurring.
 
-## 明るさ
+## Light and dark
 
-- タブのアイコンは、OS の明るさ（`prefers-color-scheme`）に合わせて、下地と白い点を入れ替える。ブラウザのタブの色が暗くても明るくても、角の丸い下地の形が埋もれない
-- 画面の中のロゴは、画面の色の切り替え（ライト・ダーク）に合わせ、下地を文字の色（`--ink`）、課題の点と線を面の色（`--surface`）で塗る。ダークでは明るい下地に暗い点になり、上部のバーの暗い面に埋もれない
-- 青と橙の点は、どちらの下地でも同じ色にする（明るい下地・暗い下地のどちらとも見分けられる明るさ）
+- The tab icon swaps the base and the white dot to follow the OS setting (`prefers-color-scheme`). The rounded base does not disappear whether the browser tab is dark or light
+- The logo on the screen follows the color switch of the screen (light, dark), painting the base in the text color (`--ink`) and the problem dot and lines in the surface color (`--surface`). In dark mode it becomes dark dots on a light base, and does not disappear into the dark surface of the top bar
+- The blue and orange dots keep the same colors on either base (bright enough to be told apart on both a light and a dark base)
 
-## 使う場所
+## Where it is used
 
-- 書き出した HTML のタブのアイコン（`node/export/app.ts` が data URI にして埋め込む）
-- 画面の上部のバーの左端。押すとホームへ戻る
+- The tab icon of the exported HTML (`node/export/app.ts` embeds it as a data URI)
+- The left end of the top bar of the screen. Clicking it goes back to the home

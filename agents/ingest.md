@@ -9,7 +9,7 @@ The general rules are in `chiken agents`. Read them first if you have not.
 ## Step 0: Check the basics
 
 1. Get today's date with `date`
-2. Read the "インプットのノート" (source notes) section of data-layout.md (the link is at the top of `chiken agents`)
+2. Read the "Source notes" section of data-layout.md (the link is at the top of `chiken agents`)
 3. Keep the list of problems at hand: `chiken problem ls --json`
 4. If there is no data folder yet, create one with the steps in `chiken agents init`
 
@@ -30,7 +30,7 @@ A source is one readable unit (one talk, one article, one memo). It is described
   - `--taken` is required for every medium except `note`
   - `--at` is the date and time of the source itself (the start of a talk, the publication of an article). If you write a time, include the offset (`2026-11-26T10:40+09:00`). If the time is unknown, write only the date. Never write a made-up time. Inside an event, a talk whose `--at` has a time becomes a session
   - If the user watched a recording or read an article later, write the day they did so in `--taken-at`
-  - For a value that is not among the media or collection kinds (a workshop, for example), add it to `vocab` in `chiken.yaml` first (the "設定" (settings) section of data-layout.md)
+  - For a value that is not among the media or collection kinds (a workshop, for example), add it to `vocab` in `chiken.yaml` first (the "Settings (chiken.yaml)" section of data-layout.md)
 - If the source states a strategy above the user's work (an organization's policy, a roadmap, a target state), mark it with `chiken source set <ID> role strategy`. Insights from it linked to a problem are counted as strategy insights when the user decides which problem to solve first (`chiken problem ls`, ADR-0035). Ask the user when you are not sure
 - Confirm with the user how they took it in: heard it live (`live`), watched a recording (`watched`), read it in full (`read`), or saw only the slides or a summary (`skimmed`). Exports for others can drop `skimmed` insights with `firsthand`, so do not mix these up
 - For an event, take the list of talks (day, time, title, speakers, company) from the official timetable and create the skeletons from it
@@ -47,7 +47,7 @@ Read as much of the public material as you can. If there is a lot, split it acro
 
 ## Step 3: Write the note
 
-For frontmatter fields, follow the "インプットのノート" (source notes) section of data-layout.md.
+For frontmatter fields, follow the "Source notes" section of data-layout.md.
 
 - `points` (key points): required for every source that has a link. 4 to 6 lines, one fact per line. Keep each line short (about 55 characters in Japanese, about 15 to 20 words in English). Order them as main claim, then mechanism, then numbers. Write only what the material says. Do not mix in evaluation or how it applies to the user. Used in lists and reports. Not shown in the detail of a source that has a body
 - `sum` (summary): 1 to 2 sentences that state objectively what the source is about. Write it for memos (research and so on) too. Used in lists and reports. In the detail of a source without a body, it is shown together with the key points as the summary
