@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { TAKEN } from '../../schema/vocab';
 import { SETTABLE, fieldError, fieldValue, isList, settable } from '../../schema/files';
-import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, section, type Root } from './read';
+import { LAYOUT, baseOf, headingsOf, linkRoot, mdFiles, section, type DataFolder } from './read';
 import { catalogOf } from '../../schema/i18n';
 import { localDate, problemOfAction } from '../../schema/tree';
 import { indexInsightLinks, overlapsOf } from '../../schema/insights';
@@ -22,7 +22,7 @@ type Link = { id: string; kind: string; reason: string };
 // Characters not allowed in file names become U+30FB (katakana middle dot)
 export const safeName = (name: string) => name.replace(/[\\/:*?"<>|#^[\]]/g, '\u30fb').trim();
 export type ItemKind = 'goal' | 'problem' | 'approach' | 'action' | 'insight' | 'source';
-export const kindOf = (v: Root, id: string): ItemKind | undefined => {
+export const kindOf = (v: DataFolder, id: string): ItemKind | undefined => {
   const m = v.map;
   if (m.goals.some((x) => x.id === id)) return 'goal';
   if (m.problems.some((x) => x.id === id)) return 'problem';
@@ -37,14 +37,14 @@ type LevelKind = (typeof LEVELS)[number];
 const isLevel = (k: string | undefined): k is LevelKind => (LEVELS as readonly string[]).includes(k ?? '');
 
 // Edits the frontmatter of the note with the given ID. Problems and actions get updated set to today
-function editFm(tx: Tx, v: Root, id: string, fn: (fm: Fm) => void) {
+function editFm(tx: Tx, v: DataFolder, id: string, fn: (fm: Fm) => void) {
   const file = v.files.get(id) ?? notFound(`not found: ${id}`);
   const k = kindOf(v, id);
   editNote(tx, file, (fm) => { fn(fm); if (isLevel(k)) fm.updated = today(); });
   return file;
 }
 // Insights are listed in insights in the frontmatter of the source note. ref is "<source ID>#n"
-function editInsight(tx: Tx, v: Root, ref: string, fn: (it: Fm, list: Fm[]) => void) {
+function editInsight(tx: Tx, v: DataFolder, ref: string, fn: (it: Fm, list: Fm[]) => void) {
   const [sid, n] = ref.split('#');
   if (!n) fail(`point to an insight as <source ID>#<n> (e.g. conf/talk1#1): ${ref}`);
   const file = v.files.get(sid) ?? notFound(`no such source: ${sid} (a source inside a collection is <collection>/<short name>)`);
@@ -61,7 +61,7 @@ const toId = (t: ToEntry) => (typeof t === 'string' ? t : String(t.id));
 const toEntry = (id: string, reason?: string, by?: 'ai'): ToEntry => (reason ? (by ? { id, reason, by } : { id, reason }) : id);
 const reasonOf = (t: ToEntry | undefined) => (t && typeof t !== 'string' ? { reason: t.reason, by: t.by } : undefined);
 // Moves insight links pointing to target over to into (removes them if null). If into is already linked, keeps the one with a reason
-function retargetInsights(tx: Tx, v: Root, target: string, into: string | null): string[] {
+function retargetInsights(tx: Tx, v: DataFolder, target: string, into: string | null): string[] {
   const touched = [...new Set(v.map.insightLinks.filter((l) => l.to === target).map((l) => l.insight))];
   for (const ref of touched) {
     editInsight(tx, v, ref, (it) => {
@@ -80,7 +80,7 @@ function retargetInsights(tx: Tx, v: Root, target: string, into: string | null):
   return touched;
 }
 const PREFIX = { goal: 'G', problem: 'P', approach: 'AP', action: 'A' } as const;
-export function nextId(v: Root, k: LevelKind): string {
+export function nextId(v: DataFolder, k: LevelKind): string {
   const list = { goal: v.map.goals, problem: v.map.problems, approach: v.map.approaches, action: v.map.actions }[k];
   const p = PREFIX[k];
   const ids = list.map((x) => Number(x.id.slice(p.length))).filter(Number.isFinite);
@@ -88,7 +88,7 @@ export function nextId(v: Root, k: LevelKind): string {
 }
 
 // Edits chiken.yaml as a YAML document (keeping comments and style)
-function editConfig(tx: Tx, v: Root, fn: (doc: YAML.Document) => void) {
+function editConfig(tx: Tx, v: DataFolder, fn: (doc: YAML.Document) => void) {
   const file = path.join(v.root, LAYOUT.config);
   const doc = YAML.parseDocument(tx.read(file));
   fn(doc);
@@ -105,7 +105,7 @@ function appendToSection(body: string, h: string, text: string): string {
   return `${body.slice(0, m.index)}${m[0].replace(/\s*$/, '')}\n\n${text.trim()}\n${end < body.length ? '\n' : ''}${body.slice(end)}`;
 }
 // Repoints wiki links in the data folder (paths relative to linkBase, separated by /) from the from file to the to file
-function relink(tx: Tx, v: Root, from: string, to: string, skip: string[]): string[] {
+function relink(tx: Tx, v: DataFolder, from: string, to: string, skip: string[]): string[] {
   const base = linkRoot(v.root, v.config);
   const refOf = (f: string) => path.relative(base, f).replace(/\.md$/, '').split(path.sep).join('/');
   const oldRef = refOf(from);
@@ -125,7 +125,7 @@ function relink(tx: Tx, v: Root, from: string, to: string, skip: string[]): stri
 export const ops = {
   // Links or unlinks problems (before of the later problem), actions (needs of the later action) or sources (refs of the referring side)
   // A goal-to-problem link is written with a reason to the problem's goals (ADR-0029). main makes that goal the main one (first in the list)
-  link(tx: Tx, v: Root, later: string, earlier: string, link: { kind?: string; reason?: string; main?: boolean } | null) {
+  link(tx: Tx, v: DataFolder, later: string, earlier: string, link: { kind?: string; reason?: string; main?: boolean } | null) {
     if (v.sourceOf.has(later) && v.sourceOf.has(earlier)) return ops.linkSources(tx, v, earlier, later, link);
     if (kindOf(v, earlier) === 'goal' && kindOf(v, later) === 'problem') return ops.linkGoal(tx, v, earlier, later, link);
     const k = kindOf(v, later);
@@ -139,7 +139,7 @@ export const ops = {
     });
     return { from: earlier, to: later, field };
   },
-  linkGoal(tx: Tx, v: Root, goal: string, problem: string, link: { kind?: string; reason?: string; main?: boolean } | null) {
+  linkGoal(tx: Tx, v: DataFolder, goal: string, problem: string, link: { kind?: string; reason?: string; main?: boolean } | null) {
     if (link?.kind && link.kind !== 'goal') fail(`a link from a goal to a problem has no kind (or kind goal): ${link.kind}`);
     type GL = { id: string; reason: string };
     editFm(tx, v, problem, (fm) => {
@@ -157,7 +157,7 @@ export const ops = {
   },
   // Links between sources (ADR-0018). refer is written to refs of the referring side (from). same has no direction and is written on the from side.
   // Unlinking removes it from whichever side it is written on
-  linkSources(tx: Tx, v: Root, from: string, to: string, link: { kind?: string; reason?: string } | null) {
+  linkSources(tx: Tx, v: DataFolder, from: string, to: string, link: { kind?: string; reason?: string } | null) {
     if (from === to) fail('cannot link an item to itself');
     const kind = link?.kind ?? 'refer';
     if (link && kind !== 'refer' && kind !== 'same') fail(`a link between sources is refer (one refers to the other) or same (same topic): ${kind}`);
@@ -185,7 +185,7 @@ export const ops = {
   // Tags or untags an insight to goals, problems, approaches and actions (ADR-0034). With reason, every add gets that reason (overwriting it if already tagged).
   // Re-tagging without a reason keeps the existing reason (and its writer). created holds IDs of items just created in the same transaction.
   // by is the reason's writer, ai only when AI writes it. A reason given without by becomes the user's own and the AI mark is removed (ADR-0038)
-  tag(tx: Tx, v: Root, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = [], by?: 'ai') {
+  tag(tx: Tx, v: DataFolder, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = [], by?: 'ai') {
     if (by && !reason) fail('--by ai marks a reason written by AI; give the reason with --reason');
     const known = new Set([...v.map.goals, ...v.map.problems, ...v.map.approaches, ...v.map.actions].map((x) => x.id).concat(created));
     for (const t of add) if (!known.has(t)) notFound(`no such Goal, problem, approach or action: ${t}`, t);
@@ -205,7 +205,7 @@ export const ops = {
     return { id: ref, to: out.map((t) => (typeof t === 'string' ? { id: t } : t)) };
   },
   // Sets one frontmatter field. Prose is edited in the body, so it is not handled here
-  set(tx: Tx, v: Root, id: string, field: string, value: string | string[] | undefined) {
+  set(tx: Tx, v: DataFolder, id: string, field: string, value: string | string[] | undefined) {
     // The settable fields are fixed per kind (so mistakes like writing kind on a problem cannot get in)
     const k = v.collections.some((c) => c.id === id) ? 'collection' : kindOf(v, id);
     if (!k) notFound(`not found: ${id}`);
@@ -227,7 +227,7 @@ export const ops = {
     return { id, field, value: val };
   },
   // Sets an insight field (kind, author, verify, groups, text, who). groups is comma-separated
-  setInsight(tx: Tx, v: Root, ref: string, field: string, value: string | undefined) {
+  setInsight(tx: Tx, v: DataFolder, ref: string, field: string, value: string | undefined) {
     if (!settable('insight', field)) fail(`fields you can set on an insight: ${SETTABLE.insight.join(', ')}`);
     if (field === 'text' && !value) fail('the insight text cannot be empty');
     const v2 = isList('insight', field) ? (value ?? '').split(',').map((x) => x.trim()).filter(Boolean) : value;
@@ -237,7 +237,7 @@ export const ops = {
     return { id: ref, field, value };
   },
   // With goal, ties it to that goal in the same edit (ADR-0037. Goal links are written to the problem's goals)
-  newProblem(tx: Tx, v: Root, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string } }) {
+  newProblem(tx: Tx, v: DataFolder, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string } }) {
     if (!a.now.length) fail('the current state (now) is required');
     if (a.goal && !v.map.goals.some((g) => g.id === a.goal!.id)) notFound(`no such goal: ${a.goal.id}`, a.goal.id);
     const id = nextId(v, 'problem');
@@ -247,7 +247,7 @@ export const ops = {
     return { id, file: path.relative(v.root, file) };
   },
   // One main parent (problem, approach or goal). Directly under an approach or a keep goal, no "why it may work" section is written (the approach holds it, or none is needed)
-  newAction(tx: Tx, v: Root, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; sp?: string; milestone?: string; verify?: string; until?: string; why?: string; origin?: string }) {
+  newAction(tx: Tx, v: DataFolder, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; sp?: string; milestone?: string; verify?: string; until?: string; why?: string; origin?: string }) {
     const parents = [a.problem, a.approach, a.goal].filter(Boolean);
     if (parents.length !== 1) fail(`give exactly one of --problem, --approach and --goal (got ${parents.length})`);
     const sp = fieldValue('action', 'sp', a.sp);
@@ -261,7 +261,7 @@ export const ops = {
     return { id, file: path.relative(v.root, file) };
   },
   // Goal (ADR-0029). The body holds the target state and what is still unknown
-  newGoal(tx: Tx, v: Root, a: { name: string; kind: string; state?: string; unknown?: string; origin?: string }) {
+  newGoal(tx: Tx, v: DataFolder, a: { name: string; kind: string; state?: string; unknown?: string; origin?: string }) {
     const bad = fieldError('goal', 'kind', a.kind);
     if (bad) fail(bad);
     const id = nextId(v, 'goal');
@@ -271,7 +271,7 @@ export const ops = {
     return { id, file: path.relative(v.root, file) };
   },
   // Approach (ADR-0029). Sits under a problem; the body holds why it may work
-  newApproach(tx: Tx, v: Root, a: { name: string; problem: string; also?: string[]; why?: string; origin?: string }) {
+  newApproach(tx: Tx, v: DataFolder, a: { name: string; problem: string; also?: string[]; why?: string; origin?: string }) {
     const id = nextId(v, 'approach');
     const file = path.join(v.root, LAYOUT.approaches, `${id} ${safeName(a.name)}.md`);
     const H = headingsOf(v.config).approach;
@@ -281,7 +281,7 @@ export const ops = {
   // Creates a source note skeleton: in <collection>/ inside a collection (notes in notes/), or in items/<year>/ for a source without a collection
   // Dates are --at (the date of the source itself) and --taken-at (the day it was taken). A source in an event with a date and time becomes a session (ADR-0016)
   // The result of a trial is kept as a record note (--type record) with --action (ADR-0015)
-  addSource(tx: Tx, v: Root, a: { medium: string; title: string; id: string; collection?: string; type?: string; taken?: string; at?: string; takenAt?: string; file?: string; url?: string; org?: string; who?: string; action?: string }) {
+  addSource(tx: Tx, v: DataFolder, a: { medium: string; title: string; id: string; collection?: string; type?: string; taken?: string; at?: string; takenAt?: string; file?: string; url?: string; org?: string; who?: string; action?: string }) {
     const media = v.map.vocab.medium.map((e) => e.id);
     if (!media.includes(a.medium)) fail(`medium must be one of: ${media.join(', ')} (to add one, use vocab.medium in chiken.yaml)`);
     const note = baseOf(v.map.vocab.medium, a.medium) === 'note';
@@ -307,7 +307,7 @@ export const ops = {
     tx.writeRaw(file, newMd({ id, medium: a.medium, type: a.type, taken: note ? undefined : a.taken, title: a.title, org: a.org, who: a.who, at: a.at, takenAt: a.takenAt, url: a.url, action: a.action }, `# ${a.title}\n`));
     return { id, file: path.relative(v.root, file) };
   },
-  addInsight(tx: Tx, v: Root, sid: string, a: { text: string; kind: string; author: string; who?: string; to?: string[]; verify?: string; scope?: string; cite?: string }) {
+  addInsight(tx: Tx, v: DataFolder, sid: string, a: { text: string; kind: string; author: string; who?: string; to?: string[]; verify?: string; scope?: string; cite?: string }) {
     const file = v.files.get(sid) ?? notFound(`no such source: ${sid}`);
     let n = 0;
     editNote(tx, file, (fm) => {
@@ -322,7 +322,7 @@ export const ops = {
   },
   // Renames a problem or action: changes the heading on the first line of the body and the file name, and repoints wiki links in the data folder. The ID stays.
   // Names with origin: self are the user's own words, so they change only with force
-  rename(tx: Tx, v: Root, id: string, name: string, force = false) {
+  rename(tx: Tx, v: DataFolder, id: string, name: string, force = false) {
     const k = kindOf(v, id);
     if (!isLevel(k)) return fail('only goals, problems, approaches and actions can be renamed');
     const item = { goal: v.map.goals, problem: v.map.problems, approach: v.map.approaches, action: v.map.actions }[k].find((x) => x.id === id)!;
@@ -338,7 +338,7 @@ export const ops = {
   // Promotes an action to an approach (ADR-0029). The new approach takes over the name, why it may work, problem, groups, origin, and the insight links that supported the action.
   // The original action keeps its ID, status, what to verify, done-when, steps, needs and records, and becomes the first PBI under the approach.
   // With name, the original action is renamed to it (origin: self needs force)
-  promote(tx: Tx, v: Root, id: string, name?: string, force = false) {
+  promote(tx: Tx, v: DataFolder, id: string, name?: string, force = false) {
     const a = v.map.actions.find((x) => x.id === id) ?? notFound(`no such action: ${id}`, id);
     if (a.problem === undefined) fail(`${id} is not directly under a problem (${a.approach ? `it is under ${a.approach}` : `it is under ${a.goal}`}); only an action under a problem can become an approach`);
     if (name && a.origin === 'self' && !force) fail(`${id} was named by its owner (origin: self); add force to rename it`);
@@ -363,7 +363,7 @@ export const ops = {
   },
   // Folds an action into the steps of another action (ADR-0029). Copies its body under a subheading in the target's steps, moves its supporting insight links and needs,
   // repoints whatever points to it (needs of other actions, action of records, wiki links) to the target, and removes the folded action
-  fold(tx: Tx, v: Root, id: string, into: string, force = false) {
+  fold(tx: Tx, v: DataFolder, id: string, into: string, force = false) {
     const m = v.map;
     const a = m.actions.find((x) => x.id === id) ?? notFound(`no such action: ${id}`, id);
     const t = m.actions.find((x) => x.id === into) ?? notFound(`no such action: ${into}`, into);
@@ -405,7 +405,7 @@ export const ops = {
     return { id, into, touched, relinked };
   },
   // Merges overlapping insights within one source into one. Adds drop's links to keep (for a shared target, drop's reason is used if keep has none) and removes drop
-  merge(tx: Tx, v: Root, keep: string, drop: string) {
+  merge(tx: Tx, v: DataFolder, keep: string, drop: string) {
     if (keep === drop) fail('the insight to keep and the insight to drop are the same');
     if (keep.split('#')[0] !== drop.split('#')[0]) fail('only insights of the same source can be merged');
     if (!v.map.insights.some((i) => i.id === drop)) notFound(`no such insight: ${drop}`);
@@ -424,7 +424,7 @@ export const ops = {
     return { keep, drop, to: to.map(toId) };
   },
   // Removes a problem, action or insight along with references to it. Stops if an action has the problem as its main problem
-  rm(tx: Tx, v: Root, id: string) {
+  rm(tx: Tx, v: DataFolder, id: string) {
     const k = kindOf(v, id);
     const m = v.map;
     const touchedIds: string[] = [];
@@ -458,7 +458,7 @@ export const ops = {
     return { id, kind: k, touched: touchedIds };
   },
   // Milestones (ADR-0029). Edits milestones in chiken.yaml, keeping comments and style
-  addMilestone(tx: Tx, v: Root, a: { id: string; start: string; end: string; capacity?: string }) {
+  addMilestone(tx: Tx, v: DataFolder, a: { id: string; start: string; end: string; capacity?: string }) {
     const cap = a.capacity === undefined || a.capacity === '' ? undefined : /^\d+(\.\d+)?$/.test(a.capacity) ? Number(a.capacity) : fail(`capacity has a wrong value: ${a.capacity} (a number of SP, 0 or more)`);
     const x = { id: a.id, start: a.start, end: a.end, ...(cap !== undefined ? { capacity: cap } : {}) };
     const bad = Milestone.safeParse(x);
@@ -481,7 +481,7 @@ export const ops = {
     });
     return x;
   },
-  setMilestone(tx: Tx, v: Root, id: string, field: string, value: string) {
+  setMilestone(tx: Tx, v: DataFolder, id: string, field: string, value: string) {
     const cur = v.map.milestones.find((m) => m.id === id) ?? notFound(`no such milestone: ${id}`, id);
     if (field !== 'start' && field !== 'end' && field !== 'capacity') fail(`fields you can set on a milestone: start, end, capacity (to change the ID, add a new one and move actions to it)`);
     // Capacity is a number. Empty removes it
@@ -500,7 +500,7 @@ export const ops = {
     return { id, field, value: val };
   },
   // Stop if an action or a goal allocation uses it (the reference would break)
-  rmMilestone(tx: Tx, v: Root, id: string) {
+  rmMilestone(tx: Tx, v: DataFolder, id: string) {
     if (!v.map.milestones.some((m) => m.id === id)) notFound(`no such milestone: ${id}`, id);
     const users = [...v.map.actions.filter((a) => a.milestone === id).map((a) => a.id), ...v.map.goals.filter((g) => g.budget?.[id] !== undefined).map((g) => `${g.id} budget`)];
     if (users.length) fail(`${id} is used by: ${users.join(' ')} (move them to another milestone or remove them first)`);
@@ -512,7 +512,7 @@ export const ops = {
     return { id };
   },
   // Adds a collection: creates sources/<kind folder>/<folder>/_index.md. An event folder is named "YYYY-MM name"
-  addCollection(tx: Tx, v: Root, a: { id: string; name: string; kind: string; type?: string; dates?: string[]; dir?: string; url?: string }) {
+  addCollection(tx: Tx, v: DataFolder, a: { id: string; name: string; kind: string; type?: string; dates?: string[]; dir?: string; url?: string }) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(a.id)) fail(`--id takes lowercase letters, digits and hyphens: ${a.id}`);
     if (v.collections.some((c) => c.id === a.id)) fail(`duplicate collection ID: ${a.id}`, 'exists');
     const kinds = v.map.vocab.collection.map((e) => e.id);
@@ -528,7 +528,7 @@ export const ops = {
     return { id: a.id, file: path.relative(v.root, file) };
   },
   // Adds an area at the end of areas in areas.md (the order sets the screen order and colors). Comments and style are kept
-  addArea(tx: Tx, v: Root, a: { id: string; name: string; sum: string; context?: string }) {
+  addArea(tx: Tx, v: DataFolder, a: { id: string; name: string; sum: string; context?: string }) {
     if (!/^[a-z]+$/.test(a.id)) fail(`--id takes lowercase letters only: ${a.id}`);
     if (v.map.areas.some((x) => x.id === a.id)) fail(`duplicate area ID: ${a.id}`, 'exists');
     if (a.context && !v.map.contexts.some((c) => c.id === a.context)) notFound(`no such context: ${a.context} (contexts in areas.md: ${v.map.contexts.map((c) => c.id).join(', ') || 'none'})`, a.context);
@@ -541,7 +541,7 @@ export const ops = {
   },
   // Repoints references to a source ID (refs of other sources, found of problems, collection summaries) to to, or removes them.
   // Insight links live in the source note, so they move with the note (ADR-0034)
-  retargetSource(tx: Tx, v: Root, id: string, to: string | null) {
+  retargetSource(tx: Tx, v: DataFolder, id: string, to: string | null) {
     const touched: string[] = [];
     for (const s of v.map.sources.filter((x) => x.id !== id && v.map.sourceLinks.some((l) => l.from === x.id && l.to === id))) {
       editFm(tx, v, s.id, (fm) => { fm.refs = ((fm.refs as { id: string }[] | undefined) ?? []).flatMap((r) => (r.id === id ? (to ? [{ ...r, id: to }] : []) : [r])); });
@@ -568,7 +568,7 @@ export const ops = {
     return touched;
   },
   // Removes a source, along with references to its insights
-  rmSource(tx: Tx, v: Root, id: string) {
+  rmSource(tx: Tx, v: DataFolder, id: string) {
     const file = v.files.get(id) ?? notFound(`no such source: ${id}`, id);
     if (!v.sourceOf.has(id)) fail(`${id} is not a source`);
     const touched = ops.retargetSource(tx, v, id, null);
@@ -577,7 +577,7 @@ export const ops = {
   },
   // Changes a source ID. <collection>/<short name> moves it into that collection's folder; a short name alone moves it to items/<year>/.
   // Insight numbers stay; references (<ID>#<n>) are repointed
-  mvSource(tx: Tx, v: Root, id: string, to: string) {
+  mvSource(tx: Tx, v: DataFolder, id: string, to: string) {
     const file = v.files.get(id) ?? notFound(`no such source: ${id}`, id);
     if (!v.sourceOf.has(id)) fail(`${id} is not a source`);
     if (!/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)?$/.test(to)) fail(`the new ID is <short name> or <collection>/<short name> (lowercase letters, digits and hyphens): ${to}`);

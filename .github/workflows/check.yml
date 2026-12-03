@@ -103,10 +103,10 @@ jobs:
           npm install ./kzmshx-chiken-*.tgz
           cp -R "$GITHUB_WORKSPACE/test/fixtures/root" data
           npx chiken init fresh
-          npx chiken --root fresh check
-          npx chiken --root data check
-          npx chiken --root data build
-          npx chiken --root data release
+          npx chiken --folder fresh check
+          npx chiken --folder data check
+          npx chiken --folder data build
+          npx chiken --folder data release
           test -f data/exports/conf-team.html && test -f data/exports/example-conf-site.zip
           npx chiken agents ingest | grep -q "chiken agents"
           HOME="$RUNNER_TEMP/user-dir" USERPROFILE="$RUNNER_TEMP/user-dir" npx chiken skill install --to claude

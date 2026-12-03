@@ -9,11 +9,11 @@ import { fixture, REPO, inproc, tempDir } from './helpers';
 
 // Whether the `chiken …` commands and options written in the instructions and the entry skills are in the help of the CLI.
 // The help comes from the same function as the CLI, without starting a process (starting the CLI per command took 30 seconds for this file alone)
-const global = new Set(['--json', '--root', '--help', '--version', '--dry-run', '--force']); // the options for every command, on the first line of chiken help
+const global = new Set(['--json', '--folder', '--help', '--version', '--dry-run', '--force']); // the options for every command, on the first line of chiken help
 const help = (words: string[]) => { try { return { ok: true, out: helpFor(words) }; } catch { return { ok: false, out: '' }; } };
 const checkCommands = (name: string, md: string) => {
   for (const [, span] of md.matchAll(/`chiken ([^`]+)`/g)) {
-    const tokens = span.replace(/^--root \S+ /, '').split(/\s+/);
+    const tokens = span.replace(/^--folder \S+ /, '').split(/\s+/);
     const words: string[] = [];
     for (const w of tokens) { if (!/^[a-z]+$/.test(w) || words.length === 2) break; words.push(w); }
     if (!words.length) continue;

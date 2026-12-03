@@ -317,7 +317,7 @@
         ],
         "additionalProperties": false,
         "title": "Milestone",
-        "description": "The period an action goes into (a quarter, for example). Listed in milestones of chiken.yaml"
+        "description": "The period an action goes into, such as a quarter. Picked on the plan scene"
       }
     },
     "exports": {

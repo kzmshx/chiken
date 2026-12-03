@@ -5,15 +5,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { buildTree, currentMilestone, derivedStatus, ledgerOf, levelOf, localDate, nowOf } from '../schema/tree';
-import { readRoot } from '../node/root/read';
+import { readDataFolder } from '../node/root/read';
 import { check } from '../node/root/check';
 import { fixture, inproc } from './helpers';
 
-const codes = (root: string) => check(readRoot(root)).map((f) => `${f.code} ${f.id ?? ''}`.trim());
+const codes = (root: string) => check(readDataFolder(root)).map((f) => `${f.code} ${f.id ?? ''}`.trim());
 
 test('tree: the level comes from the ID, main parents are followed, and SP and hours add up along the tree of main parents', (t) => {
   assert.deepEqual(['G01', 'P02', 'AP01', 'A001', 'A1', 'conf/talk1'].map(levelOf), ['goal', 'problem', 'approach', 'action', undefined, undefined]);
-  const m = readRoot(fixture(t)).map;
+  const m = readDataFolder(fixture(t)).map;
   const tree = buildTree(m);
   assert.equal(tree.parentOf('A003'), 'AP01');
   assert.equal(tree.parentOf('AP01'), 'P02');
@@ -56,7 +56,7 @@ test('today is decided by local time (in UTC it would be the previous day betwee
 });
 
 test('now: separates what can start now, what waits for something needed first, what is in progress, and what is done without a record', (t) => {
-  const m = readRoot(fixture(t)).map;
+  const m = readDataFolder(fixture(t)).map;
   const ids = (xs: { id: string }[]) => xs.map((a) => a.id).sort();
   // The candidates for 2027Q1 are A003 (SP 1, under an approach) and A005 (SP 1, under a keep goal). A004 is in progress
   let n = nowOf(m, '2026-12-02');

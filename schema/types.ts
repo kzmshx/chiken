@@ -1,4 +1,4 @@
-// The types of the data: the map built from a data folder (MapData) and the data handed to the screen (Payload).
+// The types of the data: the knowledge base read from a data folder (KnowledgeBase) and the data handed to the screen (Payload).
 
 import type { z } from 'zod';
 import type * as S from './model';
@@ -35,7 +35,7 @@ export type VocabEntry = z.infer<typeof S.VocabEntry>;
 export type Vocab = z.infer<typeof S.Vocab>;
 export type ActionLink = z.infer<typeof S.ActionLink>;
 export type SourceLink = z.infer<typeof S.SourceLink>;
-export type MapData = Omit<z.infer<typeof S.MapData>, 'sessions'> & {
+export type KnowledgeBase = Omit<z.infer<typeof S.KnowledgeBase>, 'sessions'> & {
   sessions: Session[];
   flow?: Flows; // The coordinates of the map diagrams. Added at build time
 };
@@ -90,5 +90,5 @@ export interface Payload {
   edit?: EditInfo;
   collections: CollectionInfo[];
   title: string;
-  map: MapData;
+  map: KnowledgeBase;
 }

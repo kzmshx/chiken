@@ -10,9 +10,9 @@
 
 import fs from 'node:fs';
 import { z } from 'zod';
-import { MapData as MapSchema } from '../../schema/model';
+import { KnowledgeBase as MapSchema } from '../../schema/model';
 import path from 'node:path';
-import type { Action, Insight, MapData, Summary } from '../../schema/types';
+import type { Action, Insight, KnowledgeBase, Summary } from '../../schema/types';
 import { catalogOf, type Lang } from '../../schema/i18n';
 import { buildTree } from '../../schema/tree';
 import { indexInsightLinks } from '../../schema/insights';
@@ -20,7 +20,7 @@ import { weighProblems } from '../../schema/priority';
 import { strategyAims } from '../../schema/goals';
 
 
-export function writeReport(out: string, d: MapData, summaries: Summary[], lang?: Lang) {
+export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[], lang?: Lang) {
   const c = catalogOf(lang);
   const R = c.report;
   fs.rmSync(out, { recursive: true, force: true });

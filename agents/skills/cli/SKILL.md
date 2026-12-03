@@ -1,6 +1,6 @@
 ---
 name: cli
-description: Work with a chiken data folder (a folder with chiken.yaml, the knowledge map of sources, insights, problems and actions) through the chiken CLI - check it, export the map as HTML and open edit mode, add problems and actions, change their status and link them, link insights to problems, record the result of trying an action, and build exports and zips to share with others. To ingest talks, articles or videos, use the ingest skill. To create a new data folder, use the init skill
+description: Work with a chiken data folder (a folder with chiken.yaml that keeps a knowledge base of sources, insights, problems and actions) through the chiken CLI - check it, export it as HTML and open edit mode, add problems and actions, change their status and link them, link insights to problems, record the result of trying an action, and build exports and zips to share with others. To ingest talks, articles or videos, use the ingest skill. To create a new data folder, use the init skill
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash
 ---
 

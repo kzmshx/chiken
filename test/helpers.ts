@@ -43,9 +43,9 @@ export const copyFixture = (name: string, to: string) => {
 // A copy of an example data folder used by this test only
 export const fixture = (t: TestContext, name = 'root') => copyFixture(name, tempDir(t, name));
 
-// Ways to call the CLI bound to a data folder. Without root (null), no --root is passed. env is laid over the environment of the process
+// Ways to call the CLI bound to a data folder. Without root (null), no --folder is passed. env is laid over the environment of the process
 export const runner = <R extends string | null>(root: R, env?: NodeJS.ProcessEnv) => {
-  const argv = (args: string[]) => [...TSX, CLI, ...(root === null ? [] : ['--root', root]), ...args];
+  const argv = (args: string[]) => [...TSX, CLI, ...(root === null ? [] : ['--folder', root]), ...args];
   const opts = { cwd: REPO, encoding: 'utf8' as const, env: env && { ...process.env, ...env } };
   // Return whether it succeeded and stdout (stdout and stderr when it failed)
   const cli = (...args: string[]) => {
@@ -91,7 +91,7 @@ async function callMain(argv: string[], env?: NodeJS.ProcessEnv): Promise<{ stat
 
 // The same calls as runner, in the same process, returning Promises
 export const inproc = <R extends string | null>(root: R, env?: NodeJS.ProcessEnv) => {
-  const args = (a: string[]) => [...(root === null ? [] : ['--root', root]), ...a];
+  const args = (a: string[]) => [...(root === null ? [] : ['--folder', root]), ...a];
   const exec = async (...a: string[]) => callMain(args(a), env);
   const cli = async (...a: string[]) => { const r = await exec(...a); return { ok: r.status === 0, out: r.status === 0 ? r.out : `${r.out}${r.err}` }; };
   const json = async (...a: string[]) => JSON.parse((await cli('--json', ...a)).out).data;

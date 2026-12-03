@@ -22,10 +22,10 @@ export function resolve(p: string[]): { key: string; args: string[] } {
   return usage(`unknown command: ${p[0] ?? ''} (see chiken help)`);
 }
 
-export const HELP = () => `chiken [--root <data folder>] [--json] [--dry-run] [--force] <noun> <verb> …
+export const HELP = () => `chiken [--folder <data folder>] [--json] [--dry-run] [--force] <noun> <verb> …
 chiken --version / chiken help / chiken <noun> <verb> --help (usage and examples)
 
-The data folder is --root, then the CHIKEN_ROOT environment variable, then the nearest chiken.yaml above the current folder.
+The data folder is --folder, then the CHIKEN_FOLDER environment variable, then the nearest chiken.yaml above the current folder.
 Writing commands take --dry-run to show the files and lines that would change. When they write, they back up the files to <data folder>/.chiken/history/ first, check the folder afterwards, and undo the change if it added errors (--force keeps it).
 
 ${NOUNS.map((n) => `${n.padEnd(11)} ${verbsOf(n).map((k) => k.split(' ')[1]).join(' | ')}`).join('\n')}

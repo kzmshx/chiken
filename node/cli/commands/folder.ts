@@ -14,7 +14,7 @@ import { usage } from '../args';
 import { overlapLines, writeCmd, type Cmd } from '../command';
 import type { Overlap } from '../../../schema/insights';
 import { KINDS, draft, submit, type FeedbackKind } from '../feedback';
-import type { Root } from '../../root/read';
+import type { DataFolder } from '../../root/read';
 
 // Reads an apply file: a JSON array, or one per line (blank lines and lines starting with # are skipped). Each one is an argument list or {cmd, args, flags}
 type Entry = string[] | { cmd: string; args?: string[]; flags?: Record<string, string | boolean> };
@@ -48,7 +48,7 @@ export const FOLDER: Record<string, Cmd> = {
       const body = file ? fs.readFileSync(path.resolve(file), 'utf8') : a.flag('body');
       if (!body?.trim()) return usage('--body or --body-file is required');
       // Works outside a data folder too. If there is one, it checks against the words in it
-      let v: Root | null = null;
+      let v: DataFolder | null = null;
       try { v = c.v(); } catch { v = null; }
       const d = draft({ title: a.need('title', 'title'), body, kind }, v);
       const shown = [`# ${d.title}`, '', d.body, `labels: ${d.labels.join(', ')}  repository: ${d.repo}`, d.leaks.length ? `contains words from your data folder or machine: ${d.leaks.join(', ')}` : 'no words from your data folder or machine were found'];

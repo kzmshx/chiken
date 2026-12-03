@@ -16,7 +16,7 @@ import { buildApp, forgetTemplates } from './export/app';
 import { FROM_SOURCE, REPO } from './lib/paths';
 import { makePayload } from './export/payload';
 import { preparePhotos, type Photo } from './export/photos';
-import { readRoot, type ExportConf } from './root/read';
+import { readDataFolder, type ExportConf } from './root/read';
 import { catalogOf, langOf } from '../schema/i18n';
 
 // Runs edit commands sent from the screen (the same argument lists as the CLI). The CLI plans them with the command table and runs them in a transaction
@@ -31,7 +31,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
   // It starts even if the data folder cannot be read, and shows the data errors on the screen
   const lang = (() => {
     try {
-      const conf = readRoot(root).config;
+      const conf = readDataFolder(root).config;
       return langOf(conf.exports.find((x) => x.name === opts.exportName)?.lang ?? conf.lang);
     } catch { return langOf(undefined); }
   })();
@@ -68,7 +68,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
   let photoFiles = new Set<string>(); // Files /file/ may return (photos only)
 
   const payload = async () => {
-    const v = readRoot(root);
+    const v = readDataFolder(root);
     photoOf ??= await preparePhotos(v);
     // Shows everything by default. --export narrows it to the scope of one export in chiken.yaml.
     // It is a screen for fixing things, so groups, rules and taken do not filter anything out
@@ -112,7 +112,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
       if (req.method === 'POST' && url.pathname === '/api/open') {
         if (!opts.edit) return send(res, 403, { error: 'opened for viewing only' });
         const { id } = JSON.parse(await readBody(req)) as { id: string };
-        const f = readRoot(root).files.get(id);
+        const f = readDataFolder(root).files.get(id);
         if (!f) return send(res, 404, { error: `not found: ${id}` });
         const [cmd, ...pre] = process.platform === 'darwin' ? ['open'] : process.platform === 'win32' ? ['cmd', '/c', 'start', ''] : ['xdg-open'];
         execFile(cmd, [...pre, f]);

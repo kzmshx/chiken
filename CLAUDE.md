@@ -8,8 +8,8 @@ Prerequisites: mise (Node), pnpm.
 
 ```bash
 mise install && pnpm install
-pnpm chiken --root test/fixtures/root check
-pnpm chiken --root test/fixtures/root build
+pnpm chiken --folder test/fixtures/root check
+pnpm chiken --folder test/fixtures/root build
 pnpm lint && pnpm test
 ```
 

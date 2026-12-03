@@ -50,7 +50,7 @@
         ],
         "additionalProperties": false,
         "title": "Context",
-        "description": "The organization or project a problem belongs to (a company, personal development and so on). One data folder can hold more than one, and each area belongs to one of them. Insights can be used across contexts"
+        "description": "The organization or project a problem belongs to. One data folder can hold more than one. Shown in the home title (\"Problems of <context>\")"
       }
     },
     "areas": {
@@ -88,7 +88,7 @@
         ],
         "additionalProperties": false,
         "title": "Area",
-        "description": "A category of problems, such as architecture and API, or databases"
+        "description": "A category of problems. Each area belongs to a context"
       }
     },
     "milestones": {
@@ -129,7 +129,7 @@
         ],
         "additionalProperties": false,
         "title": "Milestone",
-        "description": "The period an action goes into (a quarter, for example). Listed in milestones of chiken.yaml"
+        "description": "The period an action goes into, such as a quarter. Picked on the plan scene"
       }
     },
     "goals": {
@@ -220,7 +220,7 @@
         ],
         "additionalProperties": false,
         "title": "Goal",
-        "description": "The next state to aim for, bundling some problems when deciding what to start. Not the ultimate ideal (ADR-0029)"
+        "description": "The next state to aim for, bundling some problems when deciding what to start. Not the ultimate ideal. Either improve (`improve`) or keep (`keep`) (ADR-0029)"
       }
     },
     "goalLinks": {
@@ -360,7 +360,7 @@
         ],
         "additionalProperties": false,
         "title": "Problem",
-        "description": "Something in a context that the user feels, or that AI proposes"
+        "description": "A problem as it is felt now, put into words as is"
       }
     },
     "problemLinks": {
@@ -476,7 +476,7 @@
         ],
         "additionalProperties": false,
         "title": "Approach",
-        "description": "A way that should move a problem forward. Held as a hypothesis and tested by the results of the actions under it. Used when two or more actions share the same hypothesis. Its status and SP come from the actions under it (ADR-0029)"
+        "description": "A way that should move a problem forward. Held as a hypothesis and tested by the results of the actions under it. Used when two or more actions share the same hypothesis. An action over 3 SP is raised with `action promote` and split"
       }
     },
     "approachLinks": {
@@ -628,7 +628,7 @@
         ],
         "additionalProperties": false,
         "title": "Session",
-        "description": "A source in an event collection whose date and time has a time (not a note. Includes ones not heard)"
+        "description": "A source in an event collection whose `at` has a time (not a note). Its ID is the source ID. The day number is counted from `dates` of the collection and `at`"
       }
     },
     "sources": {
@@ -782,7 +782,7 @@
         ],
         "additionalProperties": false,
         "title": "Source",
-        "description": "Where insights are written"
+        "description": "One thing insights were picked up from (a talk, an article, a note). One note is one source"
       }
     },
     "insights": {
@@ -859,7 +859,7 @@
         ],
         "additionalProperties": false,
         "title": "Insight",
-        "description": "Something picked up from a source. Facts, cases and numbers (fact), or how the user took it (impression)"
+        "description": "Something picked up from a source. Either a fact (`fact`) or an impression (`impression`). Not a file of its own, pointed to as `<source ID>#<n>`"
       }
     },
     "insightLinks": {
@@ -907,7 +907,7 @@
         ],
         "additionalProperties": false,
         "title": "Insight link",
-        "description": "An insight supports a goal, problem, approach or action. The meaning depends on the model at the other end (goal: a reason to aim for it, problem: a help, approach: grounds for why it should work, action: grounds). Written in to of the insight in the source note (ADR-0034)"
+        "description": "What an insight supports. The meaning depends on the model at the other end: a reason behind a goal, a help for a problem, a basis for an approach or an action. The reason is optional (ADR-0034)"
       }
     },
     "actions": {
@@ -1060,7 +1060,7 @@
         ],
         "additionalProperties": false,
         "title": "Action",
-        "description": "A unit that can be started (a PBI). The next thing to do for a problem. Study, try or change"
+        "description": "A unit that can be started (a PBI). The next thing to do for a problem. One of study, try and change"
       }
     },
     "actionLinks": {
@@ -1145,7 +1145,7 @@
         ],
         "additionalProperties": false,
         "title": "Source link",
-        "description": "A talk introduced an article, an article cites a paper, two sources share a topic, and so on (ADR-0018). Written in refs of the referring note"
+        "description": "A talk introduced an article, an article cites a paper, or two sources share a topic"
       }
     },
     "vocab": {
@@ -1307,6 +1307,6 @@
     "vocab"
   ],
   "additionalProperties": false,
-  "title": "Map",
-  "description": "Holds everything"
+  "title": "Knowledge base",
+  "description": "Everything chiken works on: sources, insights, problems, goals, approaches and actions, and the links between them. Kept in a data folder, shown by the screen and by exports. Each user has their own"
 }

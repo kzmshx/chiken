@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { REPO } from '../lib/paths';
 import { fail } from '../root/errors';
 import { CURRENT_FORMAT } from '../root/format';
-import type { Root } from '../root/read';
+import type { DataFolder } from '../root/read';
 
 export const KINDS = ['bug', 'request', 'docs'] as const;
 export type FeedbackKind = (typeof KINDS)[number];
@@ -26,7 +26,7 @@ const repoOf = (url: string) => /github\.com\/([^/]+\/[^/]+?)\/issues/.exec(url)
 
 // Words that must not appear in a public issue: the data folder's forbidden words (forbid in rules), the names of contexts, goals, problems, approaches, actions and collections,
 // the data folder's title, and the paths of the data folder and the home folder. Outside a data folder, only the home path
-export function privateTerms(v: Root | null): string[] {
+export function privateTerms(v: DataFolder | null): string[] {
   const terms = new Set<string>([os.homedir()]);
   if (v) {
     terms.add(v.root);
@@ -47,7 +47,7 @@ export const leaksIn = (text: string, terms: string[]) => terms.filter((w) => hi
 export interface Draft { repo: string; title: string; body: string; labels: string[]; leaks: string[] }
 
 // The draft. The body ends with the environment, to tell which version it happened on (no paths or content)
-export function draft(a: { title: string; body: string; kind: FeedbackKind }, v: Root | null): Draft {
+export function draft(a: { title: string; body: string; kind: FeedbackKind }, v: DataFolder | null): Draft {
   const env = [
     '',
     '---',

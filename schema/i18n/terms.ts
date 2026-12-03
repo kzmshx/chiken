@@ -14,7 +14,8 @@ export interface Term {
 }
 
 const things = {
-  root: { en: 'Data folder', ja: 'データフォルダ', code: '`--root`, `Root`', means: 'The Markdown folder with a fixed structure that chiken reads and writes. It holds problems, actions, source notes and settings. Each user has their own' },
+  knowledgeBase: { en: 'Knowledge base', ja: 'ナレッジベース', code: '`KnowledgeBase`', means: 'Everything chiken works on: sources, insights, problems, goals, approaches and actions, and the links between them. Kept in a data folder, shown by the screen and by exports. Each user has their own' },
+  dataFolder: { en: 'Data folder', ja: 'データフォルダ', code: '`--folder`, `CHIKEN_FOLDER`, `DataFolder`', means: 'The Markdown folder with a fixed structure where a knowledge base is kept (ADR-0002). It holds problems, actions, source notes and settings. chiken reads and writes it, and keeps no data of its own' },
   context: { en: 'Context', ja: 'コンテキスト', code: '`contexts`, `Context`', means: 'The organization or project a problem belongs to. One data folder can hold more than one. Shown in the home title ("Problems of <context>")' },
   area: { en: 'Area', ja: '領域', code: '`areas`, `Area`', means: 'A category of problems. Each area belongs to a context' },
   goal: { en: 'Goal', plural: 'Goals', ja: 'Goal', code: '`goals/`, `Goal`', means: 'The next state to aim for, bundling some problems when deciding what to start. Not the ultimate ideal. Either improve (`improve`) or keep (`keep`) (ADR-0029)' },
@@ -28,7 +29,7 @@ const things = {
   session: { en: 'Session', plural: 'Sessions', ja: 'セッション', code: '`sessions`, `Session`', means: 'A source in an event collection whose `at` has a time (not a note). Its ID is the source ID. The day number is counted from `dates` of the collection and `at`' },
   note: { en: 'Note', ja: 'ノート', code: 'The body of a source note, `body` of `Source`', means: 'What is written about a source, shown on a tab of the source detail. For research it is the report itself, for a talk the flow and the numbers. The title line and a body of only a URL are left out (ADR-0021)' },
   insight: { en: 'Insight', plural: 'Insights', ja: '知見', code: '`insights` of a source note, `Insight`', means: 'Something picked up from a source. Either a fact (`fact`) or an impression (`impression`). Not a file of its own, pointed to as `<source ID>#<n>`' },
-  export: { en: 'Export', plural: 'Exports', ja: 'エクスポート', code: '`exports` in `chiken.yaml`, `chiken build`', means: 'One HTML file made from a data folder. Its title is on the top bar. An export with `release` can also be a zip (`chiken release`)' },
+  export: { en: 'Export', plural: 'Exports', ja: 'エクスポート', code: '`exports` in `chiken.yaml`, `chiken build`', means: 'One HTML file that shows a knowledge base, narrowed to what the export shows. Its title is on the top bar. An export with `release` can also be a zip (`chiken release`)' },
   library: { en: 'Library', ja: 'ライブラリ', code: '`Front.library`', means: 'The scene for reading sources and insights. Its name in an export that does not narrow the range to one collection' },
 } as const satisfies Record<string, Term>;
 
@@ -78,7 +79,7 @@ const tools = {
   scene: { en: 'Scene', ja: '場面', means: 'The top-level division of the screen, switched on the top bar: plan, now, map and library, and the home that sums them up (ADR-0031)' },
   plan: { en: 'Plan', ja: '計画', means: 'The scene for setting the next states to aim for and deciding how to spend the quarter. The goal page (strategy, goals and problems in three columns) and the milestone page (capacity, allocations to goals and what is left, the actions and candidates of each goal). Shown even without milestones (ADR-0036)' },
   now: { en: 'Now', ja: '着手', code: '`nowOf` in `schema/tree.ts`', means: 'The scene for what to do today: what can start now, what is in progress, and what is done but has no record' },
-  map: { en: 'Map', ja: '地図', means: 'The scene for the shape of the whole. The problem and action pages' },
+  map: { en: 'Map', ja: '地図', means: 'The scene for the shape of the whole knowledge base: the problem and action pages. Not the knowledge base itself, and not an export' },
   view: { en: 'View', ja: '表示', means: 'The three ways to look at the problem and action pages of the map scene: list, board and map' },
 } as const satisfies Record<string, Term>;
 

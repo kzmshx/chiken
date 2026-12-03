@@ -8,7 +8,7 @@ import path from 'node:path';
 import { REPO } from '../lib/paths';
 import type { CheckResult, Finding } from '../root/check';
 import { ChikenError, EXIT, type ErrorCode } from '../root/errors';
-import { LAYOUT, readRoot } from '../root/read';
+import { LAYOUT, readDataFolder } from '../root/read';
 import { transact } from '../root/tx';
 import { Args, GLOBAL, parseWords, usage, type Flags } from './args';
 import { isWrite, type Change, type Cmd, type Ctx, type Executed, type Planned } from './command';
@@ -19,8 +19,8 @@ const VERSION = 3;
 
 // ---- Data folder ----
 
-function findRoot(given?: string): string {
-  const g = given ?? process.env.CHIKEN_ROOT;
+function findDataFolder(given?: string): string {
+  const g = given ?? process.env.CHIKEN_FOLDER;
   if (g) {
     const dir = path.resolve(g);
     if (!fs.existsSync(dir)) throw new ChikenError('not_found', `no such data folder: ${dir}`);
@@ -32,7 +32,7 @@ function findRoot(given?: string): string {
     if (fs.existsSync(path.join(dir, LAYOUT.config))) return dir;
     if (fs.existsSync(path.join(dir, 'chiken', LAYOUT.config))) return path.join(dir, 'chiken');
     const up = path.dirname(dir);
-    if (up === dir) throw new ChikenError('not_found', 'no chiken data folder found; pass --root or set CHIKEN_ROOT');
+    if (up === dir) throw new ChikenError('not_found', 'no chiken data folder found; pass --folder or set CHIKEN_FOLDER');
     dir = up;
   }
 }
@@ -78,7 +78,7 @@ function execute(root: string, plans: Planned[], opts: { dryRun?: boolean; force
   try {
     const r = transact(work, (tx, v) => plans.map((p, i) => {
       try {
-        return p.op.op(tx, i === 0 ? v : readRoot(tx.root));
+        return p.op.op(tx, i === 0 ? v : readDataFolder(tx.root));
       } catch (e) {
         if (plans.length > 1) (e as Error).message = `entry ${i + 1} (${p.key}): ${(e as Error).message}`;
         throw e;
@@ -169,9 +169,9 @@ function cloneCommit(): { commit: string; dirty: boolean } | null {
 }
 
 function context(flags: Flags, o: Out): Ctx {
-  const given = typeof flags.get('root') === 'string' ? (flags.get('root') as string) : undefined;
-  const root = () => findRoot(given);
-  return { json: o.json, root, v: () => readRoot(root()), out: o.out, emit: (ok, data) => o.emit(ok, data), log: o.log, printCheck: o.printCheck, plan, execute, report: o.report };
+  const given = typeof flags.get('folder') === 'string' ? (flags.get('folder') as string) : undefined;
+  const root = () => findDataFolder(given);
+  return { json: o.json, root, v: () => readDataFolder(root()), out: o.out, emit: (ok, data) => o.emit(ok, data), log: o.log, printCheck: o.printCheck, plan, execute, report: o.report };
 }
 
 export async function main(argv: string[]) {

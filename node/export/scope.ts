@@ -2,11 +2,11 @@
 // applies the rule set's replacements, and removes text with drop or forbidden words. Links and references are trimmed to point only at what remains.
 // Forbidden words are checked again with assertClean for each output (data, HTML, report)
 
-import type { MapData, Summary } from '../../schema/types';
+import type { KnowledgeBase, Summary } from '../../schema/types';
 import { firsthand } from '../../schema/vocab';
 import { problemOfAction } from '../../schema/tree';
 import { indexInsightLinks } from '../../schema/insights';
-import type { ExportConf, Root, Rules } from '../root/read';
+import type { ExportConf, DataFolder, Rules } from '../root/read';
 
 // Whether a forbidden word appears. A word starting with (?i) is a regular expression
 function hits(w: string, t: string): boolean {
@@ -41,7 +41,7 @@ export function groupFilter(e: Pick<ExportConf, 'include' | 'exclude'>) {
   };
 }
 
-export function narrow(v: Root, e: ExportConf, rules: Rules | undefined, log: (s: string) => void = console.log): MapData {
+export function narrow(v: DataFolder, e: ExportConf, rules: Rules | undefined, log: (s: string) => void = console.log): KnowledgeBase {
   const src = v.map;
   const r: Rules = rules ?? {};
   const forbid = r.forbid ?? [];

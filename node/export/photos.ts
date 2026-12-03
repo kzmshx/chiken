@@ -7,7 +7,7 @@ import path from 'node:path';
 import exifr from 'exifr';
 import sharp from 'sharp';
 import type { Session } from '../../schema/types';
-import type { Collection, Root } from '../root/read';
+import type { Collection, DataFolder } from '../root/read';
 
 async function shotTime(file: string): Promise<Date | null> {
   try {
@@ -98,7 +98,7 @@ async function photosFor(thumbs: string, srcs: string[]): Promise<{ t: string; f
 export type Photo = { t: string; f: string };
 
 // Photos are assigned to sessions by capture time per collection. Thumbnails and large views are written to thumbs/ in the photo folder
-export async function preparePhotos(v: Root): Promise<Map<string, Photo[]>> {
+export async function preparePhotos(v: DataFolder): Promise<Map<string, Photo[]>> {
   const photoOf = new Map<string, Photo[]>();
   for (const b of v.collections.filter((x) => x.photos)) {
     const dir = path.resolve(v.root, b.dir, b.photos!);
