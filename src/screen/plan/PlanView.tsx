@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
 import { useStore } from '../state/state';
 import type { Action, Goal, Milestone } from '../../domain/types';
-import { ledgerOf, milestoneOn, type Ledger, type MilestoneOn } from '../../domain/levels';
+import { ledgerOf, milestoneOn, plannedIn, type Ledger, type MilestoneOn } from '../../domain/levels';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, GLink, PageSwitch, PLink } from '../blocks/blocks';
@@ -19,7 +19,7 @@ const OPEN = new Set(['idea', 'doing']);
 export function PlanView() {
   const { m, today, milestone, setMilestone } = useStore();
   const list = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
-  const cur = milestoneOn(list, today);
+  const cur = milestoneOn(list, today, plannedIn(m.d));
   const ms = list.find((x) => x.id === milestone) ?? cur?.milestone ?? list[list.length - 1];
   if (!ms) return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">

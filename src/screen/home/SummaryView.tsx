@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, ArrowRightFromLine, CalendarRange, Compass, Library, Map as MapIcon, Play } from 'lucide-react';
 import { useStore, type Mode } from '../state/state';
-import { ledgerOf, milestoneOn, nowOf } from '../../domain/levels';
+import { ledgerOf, milestoneOn, nowOf, plannedIn } from '../../domain/levels';
 import { strategyAims } from '../../domain/goal-inputs';
 import { dayOf, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
@@ -96,7 +96,7 @@ function PlanCard() {
 
 function LedgerCard({ goals }: { goals: ReactNode }) {
   const { m, today, setMode, select, setMilestone } = useStore();
-  const on = milestoneOn(m.d.milestones, today);
+  const on = milestoneOn(m.d.milestones, today, plannedIn(m.d));
   const ms = on?.milestone ?? [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start)).at(-1)!;
   const led = ledgerOf(m.d, ms.id, m.tree);
   const open = (gid?: string) => { setMilestone(null); setMode('plan'); if (gid) select({ k: 'goal', id: gid }); };

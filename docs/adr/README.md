@@ -59,5 +59,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0049](0049-call-a-goal-a-target-in-japanese-and-rename-the-goal-headings.md) | Call a goal a target in Japanese and rename the goal headings with format 8 | accepted | 2026-12-03 | Domain, Words of the screen and the report, Markdown folder |
 | [ADR-0050](0050-take-the-picture-of-a-source-when-ingesting-and-keep-it-in-the-data-folder.md) | Take the picture of a source when ingesting and keep it in the data folder | accepted | 2026-12-03 | Domain, Markdown folder, Store, Operations, CLI, Export, Edit mode server, Library scene |
 | [ADR-0051](0051-group-the-map-scene-by-goal-show-approaches-and-sp-and-drop-the-problem-board.md) | Group the map scene by goal, show approaches and SP on the action pages, and drop the problem board | accepted | 2026-12-03 | Map scene, Screen state, Shell, Export, Diagram frame |
+| [ADR-0052](0052-open-the-next-planned-milestone-when-the-current-one-is-empty.md) | Open the next planned milestone when the current one is empty | accepted | 2026-12-03 | Domain, Home, Plan scene, Now scene |
 
 <!-- adr-index:end -->
