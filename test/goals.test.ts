@@ -75,6 +75,19 @@ test('build: a goal that bundles no problem yet is in both the personal and the 
   assert.ok(goals('conf-team').includes(id));
 });
 
+test('build: a goal whose problems are all left out of a shared export is left out too, and stays in the personal export', async (t) => {
+  const { root, cli } = inproc(fixture(t));
+  const made = await cli('goal', 'add', '--name', 'Only for me', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1');
+  const id = /created: (G\d+)/.exec(made.out)![1];
+  // P03 is private, and conf-team excludes private
+  assert.ok((await cli('link', '--from', id, '--to', 'P03', '--reason', 'It is the only problem in the way', '--main')).ok);
+  assert.ok((await cli('build')).ok);
+  const payloadOf = (name: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(root, 'exports', `${name}.html`), 'utf8'))![1]);
+  const goals = (name: string) => (payloadOf(name).map.goals as { id: string }[]).map((g) => g.id);
+  assert.ok(goals('all-self').includes(id));
+  assert.ok(!goals('conf-team').includes(id));
+});
+
 test('problem add --goal bundles the new problem into a goal in the same write, and creates nothing without a reason or for a missing goal (ADR-0037)', async (t) => {
   const { cli, json } = inproc(fixture(t));
   const area = (await json('area', 'ls') as { areas: { id: string }[] }).areas[0].id;
