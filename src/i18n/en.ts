@@ -261,7 +261,6 @@ export const en = {
     links: 'Links',
     before: 'Earlier problems',
     after: 'Later problems',
-    approaches: 'Approaches',
     foundSession: (name: string) => `Noticed in the session by ${name}.`,
     foundSource: (name: string) => `Noticed in “${name}”.`,
     now: 'Now',
