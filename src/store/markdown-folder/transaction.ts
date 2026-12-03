@@ -41,6 +41,14 @@ export class Tx {
     fs.writeFileSync(file, text);
     this.touched = true;
   }
+  // Writes a file that is not text (the picture of a source)
+  writeBytes(file: string, data: Uint8Array) {
+    if (fs.existsSync(file) && Buffer.from(data).equals(fs.readFileSync(file))) return;
+    this.backup(file);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, data);
+    this.touched = true;
+  }
   remove(file: string) {
     this.backup(file);
     fs.rmSync(file);

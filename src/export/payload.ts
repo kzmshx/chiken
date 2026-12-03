@@ -7,7 +7,7 @@ import { catalogOf, langOf } from '../i18n';
 import { resolveVocab, type ExportConf, type DataFolder } from '../store/markdown-folder/read';
 import { flowLayouts } from './flow';
 import { narrow, toSummary } from './scope';
-import type { Photo } from './photos';
+import { coverThumb, type Photo } from './photos';
 
 // Payload of one export. photoUrl turns a photo's absolute file path into a URL the screen loads
 export async function makePayload(v: DataFolder, e: ExportConf, photoOf: Map<string, Photo[]>, photoUrl: (abs: string) => string, log: (s: string) => void = console.log): Promise<{ payload: Payload; map: LaidOutKnowledgeBase; used: Set<string> }> {
@@ -23,6 +23,19 @@ export async function makePayload(v: DataFolder, e: ExportConf, photoOf: Map<str
     for (const p of ph) { photosUsed.add(p.t); photosUsed.add(p.f); }
     return { ...s, photos: ph.map((p) => ({ t: photoUrl(p.t), f: photoUrl(p.f) })) };
   });
+  // The pictures of sources (ADR-0050) go as thumbnails. A picture that cannot be read is left out with a note, and does not stop the build
+  m.sources = await Promise.all(m.sources.map(async (s) => {
+    if (!s.cover) return s;
+    try {
+      const t = await coverThumb(s.cover);
+      photosUsed.add(t);
+      return { ...s, cover: photoUrl(t) };
+    } catch (err) {
+      log(`left out the cover of ${s.id}: ${(err as Error).message}`);
+      const { cover: _c, ...rest } = s;
+      return rest;
+    }
+  }));
   m.flow = await flowLayouts(m); // Problems and actions differ per export, so lay out with the narrowed data
   // Collections in scope. A collection with no sources left is not shown
   const used = new Set(m.sources.map((s) => s.collection).filter(Boolean));

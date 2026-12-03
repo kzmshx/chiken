@@ -78,6 +78,7 @@ export function rmSource(e: Edit, s: Snapshot, id: string) {
   if (!e.has(id)) notFound(`no such source: ${id}`, id);
   if (!s.sourceIds.has(id)) fail(`${id} is not a source`);
   const touched = retargetSource(e, s, id, null);
+  e.removeCover(id);
   e.remove(id);
   return { id, touched };
 }
@@ -97,4 +98,19 @@ export function mvSource(e: Edit, s: Snapshot, id: string, to: string) {
   const file = e.moveSource(id, { collection: cid ?? undefined, note, year: String(fm.at ?? localDate()).slice(0, 4) }, (f) => { f.id = to; });
   const touched = retargetSource(e, s, id, to);
   return { id, to, file, touched };
+}
+
+// Sets the picture of a source (ADR-0050): keeps the image where the store keeps pictures and writes its path in cover.
+// The image itself is taken by the caller (the CLI reads a file or the og:image of the page), since an edit does not reach the network
+export const COVER_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif' };
+export function setCover(e: Edit, s: Snapshot, id: string, image: { data: Uint8Array; ext: string; from: string }) {
+  if (!e.has(id)) notFound(`no such source: ${id}`, id);
+  if (!s.sourceIds.has(id)) fail(`${id} is not a source`);
+  if (!Object.values(COVER_TYPES).includes(image.ext)) fail(`a cover is one of ${Object.values(COVER_TYPES).join(', ')}: ${image.from}`);
+  const was = e.fields(id).cover;
+  const cover = `${id.replace('/', '-')}.${image.ext}`;
+  if (was && !String(was).endsWith(`/${cover}`)) e.removeCover(id); // A picture of another kind (png → jpg) is replaced
+  const file = e.putCover(id, image.data, image.ext);
+  e.update(id, (f) => { if (f.cover === file) return false; f.cover = file; });
+  return { id, cover: file, from: image.from };
 }

@@ -4,6 +4,8 @@ import { fieldHelp, isList, listFields, SETTABLE } from '../../store/markdown-fo
 import { operations } from '../../operations';
 import type { Edit, Snapshot } from '../../store/store';
 import { list, usage, type Args } from '../args';
+import { takeCover } from '../cover';
+import { notFound } from '../../runtime/errors';
 import { currentList, ofKind, originOf, overlapLines, relOf, writeCmd, type Cmd, type Kind } from '../command';
 import { buildTree, ledgerOf, localDate, milestoneOn, problemOfAction } from '../../domain/levels';
 import { indexInsightLinks } from '../../domain/insight-links';
@@ -256,6 +258,22 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'source rm': rmCmd('source'),
+  'source cover': {
+    usage: '<source> [--image <file or URL>] [--dry-run]',
+    about: 'Take the picture of a source and keep it in sources/covers/ (ADR-0050). Without --image, reads the og:image (else twitter:image) of the page at the url of the source. The cards of the library show it, as a session shows its first venue photo. Run it when ingesting an article, a video or a document that has a url',
+    flags: ['image', 'dry-run'],
+    max: 1,
+    examples: ['chiken source cover example-blog', 'chiken source cover example-blog --image ~/Downloads/cover.png'],
+    run: async (a, c) => {
+      const id = a.arg(0, 'source ID');
+      const src = c.v().map.sources.find((x) => x.id === id) ?? notFound(`no such source: ${id}`, id);
+      const image = await takeCover(a.flag('image'), src.url);
+      const root = c.root();
+      const x = c.execute(root, [{ key: 'source cover', op: { op: (e, s) => operations.setCover(e, s, id, image), human: () => '' } }], { dryRun: a.has('dry-run') });
+      const r = x.results[0] as { cover: string; from: string } | undefined;
+      c.report(root, x, r ? `${id}.cover = ${r.cover}  (from ${r.from})` : '', r ?? null);
+    },
+  },
 
   'insight add': writeCmd({
     usage: '<source> --text … --kind fact|impression --author self|external|ai [--to <goal|problem|approach|action>,…] [--who …] [--verify …] [--scope …] [--cite …]',

@@ -27,6 +27,7 @@ A source is one readable unit (one talk, one article, one memo). It is described
 
 - Create a collection with `chiken collection add --id <short-name> --name … --kind event|series|book [--type conference|meetup|study|webinar] [--dates YYYY-MM-DD,…] [--url …]`
 - Create a note skeleton with `chiken source add <medium> --id <short-name> --title … --taken live|watched|read|skimmed [--collection <collection>] [--at <datetime>] [--taken-at <date>] [--url …] [--org …] [--who …] [--file <file-name>]`
+- For an article, a video or a document with a url, take its picture with `chiken source cover <ID>` (the og:image of the page; pass `--image <file or URL>` when the page has none). Skip it for sources behind a login and for pictures the export must not show
   - `--taken` is required for every medium except `note`
   - `--at` is the date and time of the source itself (the start of a talk, the publication of an article). If you write a time, include the offset (`2026-11-26T10:40+09:00`). If the time is unknown, write only the date. Never write a made-up time. Inside an event, a talk whose `--at` has a time becomes a session
   - If the user watched a recording or read an article later, write the day they did so in `--taken-at`

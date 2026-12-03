@@ -91,6 +91,7 @@ classDiagram
     Key points? : list
     Links? : list
     URL?
+    Cover?
     Body?
     Groups? : list
   }

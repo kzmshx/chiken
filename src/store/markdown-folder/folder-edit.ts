@@ -118,6 +118,21 @@ export class FolderEdit implements Edit {
   }
   remove(id: string) { this.tx.remove(this.fileOf(id)); }
 
+  // Pictures of sources go to sources/covers/, named by the source ID (a collection ID joined with a hyphen), so moving a note leaves the path as it is
+  putCover(id: string, data: Uint8Array, ext: string) {
+    const file = path.join(this.root, LAYOUT.covers, `${id.replace('/', '-')}.${ext}`);
+    this.tx.writeBytes(file, data);
+    return this.rel(file).split(path.sep).join('/');
+  }
+  removeCover(id: string) {
+    const cur = this.fields(id).cover;
+    if (!cur) return;
+    const file = path.resolve(this.root, String(cur));
+    // Only files under sources/covers/ are removed; a cover written by hand elsewhere is left
+    if (path.relative(path.join(this.root, LAYOUT.covers), file).startsWith('..') || !fs.existsSync(file)) return;
+    this.tx.remove(file);
+  }
+
   // Milestones live in chiken.yaml. Edited as a YAML document, keeping comments and style
   private editConfig(fn: (doc: YAML.Document) => void) {
     const file = path.join(this.root, LAYOUT.config);
