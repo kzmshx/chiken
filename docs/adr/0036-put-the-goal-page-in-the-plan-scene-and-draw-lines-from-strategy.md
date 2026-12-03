@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-12-02
 components:
-  - schema
+  - domain
   - cli
   - scenes
   - shell

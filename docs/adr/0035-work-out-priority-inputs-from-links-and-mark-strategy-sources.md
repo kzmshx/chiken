@@ -2,9 +2,9 @@
 status: accepted
 date: 2026-12-02
 components:
-  - schema
-  - data
-  - build
+  - domain
+  - store
+  - export
   - cli
   - problems
   - panel

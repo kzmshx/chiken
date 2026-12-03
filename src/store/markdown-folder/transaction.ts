@@ -1,0 +1,102 @@
+// The edit transaction. The CLI (src/cli/bin.ts) and edit mode (src/server/server.ts) share it.
+// Backs up files to <data folder>/.chiken/history/<datetime>/ before editing, checks after editing, and rolls back on errors.
+// Edits mostly touch frontmatter; the body is touched only when creating a file, renaming (heading and wiki links) or removing.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { runCheck, type CheckResult } from './check';
+import { readDataFolder, type DataFolder } from './read';
+import { ChikenError } from '../../runtime/errors';
+
+export class Tx {
+  readonly stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  private created: string[] = []; // Newly created files (removed on rollback)
+  private saved: { file: string; copy: string }[] = []; // Backups of files before editing (copied back on rollback)
+  touched = false;
+  // For dry-run the CLI really runs on a copy of the data folder (src/cli/main.ts). This only handles commit or rollback
+  constructor(readonly root: string) {}
+  // Edits reach the files immediately, so the next step reads what the previous one wrote
+  read(file: string): string {
+    return fs.readFileSync(file, 'utf8');
+  }
+  get historyDir() { return path.join(this.root, '.chiken', 'history', this.stamp); }
+
+  private backup(file: string) {
+    if (!fs.existsSync(file)) { if (!this.created.includes(file)) this.created.push(file); return; }
+    const to = path.join(this.historyDir, path.relative(this.root, file));
+    if (fs.existsSync(to)) return;
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(file, to);
+    this.saved.push({ file, copy: to });
+  }
+  // Writes content as is. md.ts builds a note's frontmatter and it is written here
+  writeRaw(file: string, text: string) {
+    const cur = fs.existsSync(file) ? this.read(file) : null;
+    // Write CRLF if the current file uses CRLF, so files git checked out with CRLF on Windows do not get every line ending changed
+    if (cur?.includes('\r\n')) text = text.replace(/\r?\n/g, '\r\n');
+    // Skip writes that change nothing (repeating a command gives changed: false)
+    if (cur === text) return;
+    this.backup(file);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text);
+    this.touched = true;
+  }
+  remove(file: string) {
+    this.backup(file);
+    fs.rmSync(file);
+    this.touched = true;
+  }
+  rollback() {
+    for (const { file, copy } of this.saved) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.copyFileSync(copy, file); }
+    for (const f of this.created) fs.rmSync(f, { force: true });
+  }
+}
+
+// Edits of a data folder run one at a time. Running them at once can lose one, e.g. when both add insights to the same note.
+// Whoever creates .chiken/lock has the turn. A lock older than 60 seconds is taken as left by a dead process and removed
+function lock(root: string): () => void {
+  const dir = path.join(root, '.chiken');
+  const file = path.join(dir, 'lock');
+  fs.mkdirSync(dir, { recursive: true });
+  const until = Date.now() + 30_000;
+  for (;;) {
+    try {
+      fs.writeFileSync(file, String(process.pid), { flag: 'wx' });
+      return () => fs.rmSync(file, { force: true });
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e;
+      try { if (Date.now() - fs.statSync(file).mtimeMs > 60_000) { fs.rmSync(file, { force: true }); continue; } } catch { continue; }
+      if (Date.now() > until) throw new ChikenError('conflict', `another change has not finished (${path.relative(root, file)}); if it is left over from a stopped process, remove it`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
+}
+
+const key = (f: CheckResult['findings'][number]) => f.msg;
+
+// Runs edits as one transaction. Rolls back if they add errors (keeps them with force).
+// Errors that existed before (such as mistakes in hand-edited files) do not stop unrelated edits
+export function transact<R>(root: string, fn: (tx: Tx, v: DataFolder) => R, opts: { force?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; changed: boolean; history: string; introduced: CheckResult['findings']; warned: CheckResult['findings'] } {
+  const release = lock(root);
+  try {
+    const tx = new Tx(root);
+    const before = runCheck(root);
+    const had = new Set(before.findings.filter((f) => f.level === 'error').map(key));
+    const hadWarn = new Set(before.findings.filter((f) => f.level === 'warn').map(key));
+    let result: R;
+    try { result = fn(tx, readDataFolder(root)); } catch (e) { tx.rollback(); throw e; }
+    if (!tx.touched) return { result, check: null, rolledBack: false, changed: false, history: tx.historyDir, introduced: [], warned: [] };
+    let c: CheckResult;
+    // Also roll back when the check itself throws (e.g. the edit made the data folder unreadable)
+    try { c = runCheck(root); } catch (e) { tx.rollback(); throw e; }
+    const introduced = c.findings.filter((f) => f.level === 'error' && !had.has(key(f)));
+    // Warnings added by this edit (a warning with a count counts as new when the count changes). Not a reason to roll back, but reported in the result
+    const warned = c.findings.filter((f) => f.level === 'warn' && !hadWarn.has(key(f)));
+    const bad = introduced.length > 0;
+    const rolledBack = bad && !opts.force;
+    if (rolledBack) tx.rollback();
+    return { result, check: bad ? c : null, rolledBack, changed: !rolledBack, history: tx.historyDir, introduced, warned: rolledBack ? [] : warned };
+  } finally {
+    release();
+  }
+}

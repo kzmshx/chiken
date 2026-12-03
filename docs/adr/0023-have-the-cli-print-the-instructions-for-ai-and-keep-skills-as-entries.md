@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-01
 components:
   - cli
-  - data
+  - store
   - devtools
 ---
 

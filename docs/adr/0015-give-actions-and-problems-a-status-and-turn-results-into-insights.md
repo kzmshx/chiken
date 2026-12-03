@@ -2,8 +2,8 @@
 status: accepted
 date: 2026-11-30
 components:
-  - data
-  - schema
+  - store
+  - domain
   - panel
   - problems
 ---

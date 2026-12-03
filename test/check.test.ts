@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { en } from '../schema/i18n/en';
+import { en } from '../src/i18n/en';
 import { fixture, REPO, inproc } from './helpers';
 
 test('the data folder passes the check', async (t) => {

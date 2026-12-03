@@ -15,12 +15,12 @@ import os from 'node:os';
 import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { main } from '../node/cli/main';
+import { main } from '../src/cli/main';
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The CLI runs on node with tsx loaded (npx cannot start on Windows without a shell)
 export const TSX = ['--import', 'tsx'];
-export const CLI = path.join(REPO, 'node', 'cli.ts');
+export const CLI = path.join(REPO, 'src', 'cli', 'bin.ts');
 
 // Make a temporary folder and remove it when the test ends
 export const tempDir = (t: TestContext, prefix: string) => {

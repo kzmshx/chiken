@@ -2,8 +2,9 @@
 status: accepted
 date: 2026-12-03
 components:
-  - schema
+  - domain
   - devtools
+  - i18n
 ---
 
 # Write the source and docs in English and keep Japanese in the catalog and the term table

@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { unzipSync } from 'fflate';
-import { catalogOf, langOf } from '../schema/i18n';
-import { ja } from '../schema/i18n/ja';
+import { catalogOf, langOf } from '../src/i18n';
+import { ja } from '../src/i18n/ja';
 import { fixture, inproc } from './helpers';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

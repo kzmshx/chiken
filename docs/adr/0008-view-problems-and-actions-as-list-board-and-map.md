@@ -3,7 +3,7 @@ status: accepted
 date: 2026-11-30
 components:
   - problems
-  - build
+  - export
 ---
 
 # View problems and actions in three views: list, board and map

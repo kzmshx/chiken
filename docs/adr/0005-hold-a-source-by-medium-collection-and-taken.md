@@ -2,9 +2,9 @@
 status: accepted
 date: 2026-11-30
 components:
+  - store
   - data
-  - model
-  - schema
+  - domain
 ---
 
 # Hold a source on three axes: medium, collection and taken

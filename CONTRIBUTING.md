@@ -20,7 +20,7 @@ chiken is a tool that reads and exports the data folders of its users, and the r
 
 ## Leak check
 
-`tools/leaks.ts` (`pnpm leaks`) checks that the files of the repository contain no words that must not be published.
+`tools/check/leaks.ts` (`pnpm leaks`) checks that the files of the repository contain no words that must not be published.
 
 - The words live outside the repository. Locally in `.leakwords` at the root of the repository (one word per line, a regular expression when it starts with `re:`. Excluded in `.gitignore`), and in CI in the secret `LEAK_PATTERNS` (separated by newlines)
 - Even without words, it stops local home paths (`/Users/<name>/`) and the shapes of secret keys

@@ -2,7 +2,7 @@
 status: accepted
 date: 2026-11-30
 components:
-  - build
+  - export
   - cli
   - devtools
 ---

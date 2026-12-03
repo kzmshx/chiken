@@ -43,7 +43,7 @@ test('only the noun-verb form is accepted, and values are checked against the fi
   assert.equal(JSON.parse((await exec('--json', 'problem', 'set', 'P02', 'groups', 'draft')).out).data.changed, false);
   assert.ok((await cli('problem', 'set', 'P02', 'groups', '')).ok);
   assert.equal((await exec('action', 'set', 'P02', 'kind', 'try')).status, 1); // an ID of another kind
-  // Values are checked against the file definitions (schema/files.ts) and stopped before writing
+  // Values are checked against the file definitions (src/store/markdown-folder/layout.ts) and stopped before writing
   const bo = await exec('problem', 'set', 'P02', 'origin', 'someone');
   assert.equal(bo.status, 1);
   assert.match(bo.err, /origin must be one of: self, ai/);

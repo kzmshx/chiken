@@ -3,8 +3,8 @@ status: superseded
 superseded-by: ADR-0014
 date: 2026-11-30
 components:
-  - schema
-  - model
+  - domain
+  - data
   - devtools
 ---
 

@@ -2,9 +2,9 @@
 status: accepted
 date: 2026-12-03
 components:
-  - schema
+  - domain
   - cli
-  - data
+  - store
 ---
 
 # Call the whole a knowledge base and keep data folder for where it is kept

@@ -3,8 +3,8 @@ status: accepted
 date: 2026-11-30
 components:
   - panel
-  - data
-  - schema
+  - store
+  - domain
 ---
 
 # Split the source detail into summary, takeaway and insights sections, and fold impressions into insights

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { ja } from '../schema/i18n/ja';
+import { ja } from '../src/i18n/ja';
 import { inproc, tempDir } from './helpers';
 
 test('the scaffold from init passes the check and has AGENTS.md and CLAUDE.md that lead AI to the instructions; in an existing data folder only missing files are added', async (t) => {

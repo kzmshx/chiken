@@ -2,13 +2,13 @@
 status: accepted
 date: 2026-12-02
 components:
-  - schema
-  - data
-  - build
+  - domain
+  - store
+  - export
   - server
   - cli
   - shell
-  - model
+  - data
   - state
   - problems
   - sources
@@ -16,6 +16,7 @@ components:
   - blocks
   - edit
   - parts
+  - i18n
 ---
 
 # Put the screen and the report on a translation mechanism, with Japanese as the default

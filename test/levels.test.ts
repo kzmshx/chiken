@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildTree, currentMilestone, derivedStatus, ledgerOf, levelOf, localDate, nowOf } from '../schema/tree';
-import { readDataFolder } from '../node/root/read';
-import { check } from '../node/root/check';
+import { buildTree, currentMilestone, derivedStatus, ledgerOf, levelOf, localDate, nowOf } from '../src/domain/levels';
+import { readDataFolder } from '../src/store/markdown-folder/read';
+import { check } from '../src/store/markdown-folder/check';
 import { fixture, inproc } from './helpers';
 
 const codes = (root: string) => check(readDataFolder(root)).map((f) => `${f.code} ${f.id ?? ''}`.trim());

@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/**/*.tsx"
-  - "src/index.css"
+  - "src/screen/index.css"
 ---
 
 # Screen Standards
@@ -20,7 +20,7 @@ Screen standards and the rules specific to this tool.
 - **Control sizes** : Buttons, toggles and icon buttons are 28px high (`h-7` / `size-7`), icons 15-16px. Toggles that only affect the graph do not go in the header; put them in the control bar at the bottom left of the graph
 - **Top bar** : Fit it on one line. On the left, the logo, home and the four scenes (plan, now, map, library. ADR-0031). Switching pages within a scene (the problem and action pages of the map, the source and insight pages of the library), the search box, filters and view toggles go in the toolbar below it (`PageToolbar`)
 - **Detail panel** : Shown only when something is selected. Collapsible
-- **Control parts** : Build value pickers, search-and-pick, popovers, dialogs and tips with the wrappers in `src/components/controls.tsx` (`Choice`, `SearchPick`, `PopoverButton`, `Overlay`, `Tip`); do not add a native `select` or hand-written overlays. Do not import React Aria Components directly (`pnpm arch` stops it. ADR-0040). Open option lists and the like are drawn directly under body, so color them with tokens (`bg-surface` and so on)
+- **Control parts** : Build value pickers, search-and-pick, popovers, dialogs and tips with the wrappers in `src/screen/components/controls.tsx` (`Choice`, `SearchPick`, `PopoverButton`, `Overlay`, `Tip`); do not add a native `select` or hand-written overlays. Do not import React Aria Components directly (`pnpm arch` stops it. ADR-0040). Open option lists and the like are drawn directly under body, so color them with tokens (`bg-surface` and so on)
 - **Tips** : Show short notes with `Tip`, never the `title` attribute (`pnpm lint` stops it. ADR-0042). Set `full` when the note is the whole text of a name cut short. A tip is not a name: icon-only buttons keep their `aria-label`
 - **Japanese line breaks** : Break at phrases (`word-break: auto-phrase`). Shoot the screen to check that no word is cut in the middle
 
