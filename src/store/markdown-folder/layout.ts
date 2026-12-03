@@ -1,5 +1,5 @@
 // The fields of each file in a data folder (ADR-0014). Describes the shape in docs/data-layout.md with zod.
-// Check (src/store/markdown-folder/read.ts) reports fields not listed here as unknown fields. The JSON Schema (schema/json/) is also made from here.
+// Check (src/store/markdown-folder/read.ts) reports fields not listed here as unknown fields. The JSON Schema (dist/json-schema/ of the npm package) is also made from here.
 // The detailed rules of values are checked by the definition of the knowledge base (src/domain/model.ts)
 
 import { z } from 'zod';
