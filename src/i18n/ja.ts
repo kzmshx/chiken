@@ -255,7 +255,6 @@ export const ja: Catalog = {
     links: 'つながり',
     before: '前の課題',
     after: '後の課題',
-    approaches: 'アプローチ',
     foundSession: (name: string) => `${name} のセッションで気づいた課題。`,
     foundSource: (name: string) => `「${name}」で気づいた課題。`,
     now: '今の状態',

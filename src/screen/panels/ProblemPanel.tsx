@@ -1,4 +1,4 @@
-// Problem details. Bundling goals, priority inputs, review summary, now, own view, earlier and later problems, approaches, actions, and insights that help
+// Problem details. Bundling goals, priority inputs, review summary, now, own view, earlier and later problems, actions (approaches with the actions under them and actions with no approach, in one list), and insights that help
 
 import { useState, type ReactNode } from 'react';
 import { ArrowRightFromLine, ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, Compass } from 'lucide-react';
@@ -159,6 +159,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
   // Actions under an approach are shown inside the approach
   const own = m.actionsOf(pr.id).filter((a) => !a.approach);
   const also = m.actionsAlso(pr.id);
+  const kids = aps.map((x) => m.tree.childrenOf(x.id).map((id) => m.actionById.get(id)).filter((a) => !!a));
   // The source it was found in. A session uses the session word
   const found = pr.found ? m.sourceById.get(pr.found) : undefined;
   const foundName = found && (found.session ? m.sessions.get(found.session)?.name : undefined) || found?.title || found?.label;
@@ -198,26 +199,17 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       <Weigh pid={pr.id} />
       <Review pid={pr.id} />
       <Links pid={pr.id} />
-      {aps.length > 0 && (
-        <>
-          <Fold id="problem-approaches" title={L.fmt.withCount(L.problem.approaches, aps.length)}>
-          <div className="grid gap-3">
-            {aps.map((x) => {
-              const kids = m.tree.childrenOf(x.id).map((id) => m.actionById.get(id)).filter((a) => !!a);
-              return (
-                <div key={x.id} className="grid gap-2">
-                  <span className="flex flex-wrap items-baseline gap-2 font-semibold"><ApLink id={x.id} /><StatusBadge status={m.tree.approachStatus(x.id)} /></span>
-                  {kids.length > 0 && <div className="grid gap-0.5 border-l-2 border-hair pl-1">{kids.map((a) => <ActionLine key={a.id} a={a} />)}</div>}
-                </div>
-              );
-            })}
-          </div>
-          </Fold>
-        </>
-      )}
-      <Fold id="problem-actions" title={L.fmt.withCount(L.noun.actions, own.length + also.length)}>
-      {own.length + also.length ? (
+      {/* Approaches (with the actions under them) and actions with no approach in one list, side by side: an approach is only the parent of its actions */}
+      <Fold id="problem-actions" title={L.fmt.withCount(L.noun.actions, kids.reduce((n, k) => n + k.length, 0) + own.length + also.length)}>
+      {aps.length + own.length + also.length ? (
         <div className="-mx-2 grid gap-0.5">
+          {aps.map((x, i) => (
+            <div key={x.id} className={cx('grid gap-0.5', i > 0 && 'mt-2')}>
+              <span className="flex flex-wrap items-baseline gap-2 px-2 py-1 font-semibold"><ApLink id={x.id} /><StatusBadge status={m.tree.approachStatus(x.id)} /></span>
+              {kids[i].length > 0 && <div className="ml-2 grid gap-0.5 border-l-2 border-hair pl-1">{kids[i].map((a) => <ActionLine key={a.id} a={a} />)}</div>}
+            </div>
+          ))}
+          {aps.length > 0 && own.length > 0 && <span className="mt-2" aria-hidden />}
           {own.map((a) => <ActionLine key={a.id} a={a} />)}
           {also.length > 0 && <p className="mx-2 mb-1 mt-3 text-[12px] font-semibold text-ink2">{L.problem.alsoNote}</p>}
           {also.map((a) => <ActionLine key={a.id} a={a} />)}
