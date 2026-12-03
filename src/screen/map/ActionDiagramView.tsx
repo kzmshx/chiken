@@ -8,12 +8,12 @@ import { FileText } from 'lucide-react';
 import { useStore } from '../state/state';
 import { col } from '../data/color';
 import type { FlowFrame } from '../payload';
-import { AiMark, Badge, CodePill, cx, Dot } from '../parts/ui';
+import { AiMark, Badge, CodePill, cx } from '../parts/ui';
 import { FramedGraph, type GraphEdge } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
-import { GoalFrame } from './groups';
+import { AreaFrame, GoalFrame } from './groups';
 import { Tip } from '../controls/controls';
 
 export function ActionDiagramView() {
@@ -37,18 +37,10 @@ export function ActionDiagramView() {
       const cross = m.problemOf(m.actionById.get(l.from)!) !== m.problemOf(m.actionById.get(l.to)!);
       return { from: l.from, to: l.to, kind: l.kind, title: L.graph.actionEdge(l.from, l.to, L.actionLinkKind[l.kind], cross, l.reason) };
     });
-  const areaCi = new Map(m.d.areas.map((a, i) => [a.id, i]));
 
   const renderFrame = (f: FlowFrame) => {
     if (f.kind === 'goal') return <GoalFrame id={f.id} />;
-    if (f.kind === 'area') {
-      const a = m.d.areas.find((x) => x.id === f.id);
-      return (
-        <div className="fl-area size-full rounded-2xl border" style={{ '--c': col(areaCi.get(f.id) ?? 0) } as CSSProperties}>
-          <div className="flex h-[44px] items-center gap-2 px-4 text-[14px] font-bold"><Dot ci={areaCi.get(f.id) ?? 0} className="size-3 rounded-[4px]" />{a?.name}</div>
-        </div>
-      );
-    }
+    if (f.kind === 'area') return <AreaFrame id={f.id} />;
     const r = m.problems.get(f.id);
     if (!r) return null;
     return (

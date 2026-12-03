@@ -2,22 +2,41 @@
 // By goal, goals come in ID order and a problem is under its main goal only; problems bundled into no goal come last.
 // Shared by the problem list, the action list and board (each with its own fold keys), and the goal frames of the diagrams
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useStore } from '../state/state';
 import { Dot, IdPill } from '../parts/ui';
+import { col } from '../data/color';
+import { FLOW } from '../payload';
 import { L } from '../data/i18n';
 import type { Model, PRef } from '../data/map';
 
 // The main goal of a problem: the link marked main, else the first (ADR-0029)
 export const mainGoal = (m: Model, pid: string) => { const ls = m.goalLinksOf(pid); return (ls.find((l) => l.main) ?? ls[0])?.goal; };
 
+// The title of an outermost frame of a diagram (an area or a goal). It is the headline of the diagram, so it is larger than the names on the cards.
+// A frame one card wide is narrow for it, so the name wraps to two lines before it is cut
+function FrameTitle({ children }: { children: ReactNode }) {
+  return <div className="flex min-w-0 items-center gap-2.5 px-5 text-[20px] font-bold leading-tight" style={{ height: FLOW.area.padTop }}>{children}</div>;
+}
+
 // The frame of a goal in a diagram, with the goal ID and name at the top ('-' is the frame of problems bundled into no goal)
-export function GoalFrame({ id, head = 44 }: { id: string; head?: number }) {
+export function GoalFrame({ id }: { id: string }) {
   const { m } = useStore();
   const g = m.goalById.get(id);
   return (
     <div className="size-full rounded-2xl border border-hair bg-sunken/40">
-      <div className="flex min-w-0 items-center gap-2 px-4 text-[14px] font-bold" style={{ height: head }}>{g ? <><IdPill code={g.id} /><span className="truncate">{g.name}</span></> : <span className="text-ink2">{L.group.noGoal}</span>}</div>
+      <FrameTitle>{g ? <><IdPill code={g.id} className="px-2 text-[16px]" /><span className="line-clamp-2 min-w-0 break-words">{g.name}</span></> : <span className="text-ink2">{L.group.noGoal}</span>}</FrameTitle>
+    </div>
+  );
+}
+
+// The frame of an area in a diagram, in the color of the area, with its name at the top
+export function AreaFrame({ id }: { id: string }) {
+  const { m } = useStore();
+  const ci = m.d.areas.findIndex((a) => a.id === id);
+  return (
+    <div className="fl-area size-full rounded-2xl border" style={{ '--c': col(Math.max(0, ci)) } as CSSProperties}>
+      <FrameTitle><Dot ci={Math.max(0, ci)} className="size-4 rounded-[5px]" /><span className="line-clamp-2 min-w-0 break-words">{m.d.areas[ci]?.name}</span></FrameTitle>
     </div>
   );
 }
