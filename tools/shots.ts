@@ -89,7 +89,7 @@ async function targets(): Promise<[string, string][]> {
 }
 
 async function startServer(): Promise<ChildProcess> {
-  const p = spawn(process.execPath, ['--import', 'tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'serve', '--port', String(port), ...(edit ? ['--edit'] : [])], { cwd: REPO });
+  const p = spawn(process.execPath, ['--import', 'tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, 'serve', '--port', String(port), ...(edit ? [] : ['--view'])], { cwd: REPO });
   await new Promise<void>((ok, ng) => {
     const t = setTimeout(() => ng(new Error('the server did not start in 60 s')), 60_000);
     p.stdout.on('data', (c) => { if (String(c).includes('http://')) { clearTimeout(t); ok(); } });

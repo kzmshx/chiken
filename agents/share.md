@@ -37,7 +37,7 @@ Put named rules under `rules` in `chiken.yaml` and refer to them from the export
 1. Run `chiken check`. Fix errors before going on
 2. Export with `chiken build <export-name>`
 3. If an export with rules stops because a forbidden word remains, ask the user whether to add `groups: [private]` to that insight or to add a rewrite to the rule's `replace`. Do not delete the forbidden word to get the export through
-4. Open the exported HTML with `chiken serve --export <export-name>` and have the user look at it
+4. Open the exported HTML with `chiken serve --view --export <export-name>` and have the user look at it
 
 ## Zip to share
 

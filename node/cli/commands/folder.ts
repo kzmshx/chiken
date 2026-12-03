@@ -102,15 +102,15 @@ export const FOLDER: Record<string, Cmd> = {
     },
   },
   serve: {
-    usage: '[--edit] [--port 5178] [--export <export name>] [--watch]',
-    about: 'Open the map on this machine (127.0.0.1). --edit turns on edit mode. --watch (only when run from a clone of the source) rebuilds the screen when src/ or schema/ changes and reloads the page',
-    flags: ['edit', 'port', 'export', 'watch'],
+    usage: '[--view] [--port 5178] [--export <export name>] [--watch]',
+    about: 'Open the map on this machine (127.0.0.1) in edit mode. --view opens it for viewing only. --watch (only when run from a clone of the source) rebuilds the screen when src/ or schema/ changes and reloads the page',
+    flags: ['view', 'port', 'export', 'watch'],
     run: async (a, c) => {
       const port = a.flag('port');
       if (port && !/^\d+$/.test(port)) usage(`--port must be a number: ${port}`);
       const root = c.root();
       // Edits from the screen are planned with the same command table as the CLI and run in the same transaction
-      await serve(root, { port: Number(port ?? 5178), edit: a.has('edit'), exportName: a.flag('export'), watch: a.has('watch') }, (words) => c.execute(root, [c.plan(words)], {}));
+      await serve(root, { port: Number(port ?? 5178), edit: !a.has('view'), exportName: a.flag('export'), watch: a.has('watch') }, (words) => c.execute(root, [c.plan(words)], {}));
     },
   },
   apply: {

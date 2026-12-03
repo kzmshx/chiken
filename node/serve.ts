@@ -1,6 +1,6 @@
-// Edit mode. Serves the screen from a local server, lets links and kinds be changed on the screen, and writes them back to the frontmatter of the data folder's files.
+// Edit mode (the default; --view opens the screen for viewing only). Serves the screen from a local server, lets links and kinds be changed on the screen, and writes them back to the frontmatter of the data folder's files.
 //
-//   pnpm chiken serve [--edit] [--port 5178] [--export <export name>] [--watch]
+//   pnpm chiken serve [--view] [--port 5178] [--export <export name>] [--watch]
 //
 // --watch is for development in a source clone. When src/ or schema/ changes, it rebuilds the screen and makes open pages reload
 //
@@ -100,7 +100,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
       if (req.method === 'GET' && url.pathname === '/api/payload') return send(res, 200, await payload());
       if (req.method === 'GET' && url.pathname === '/api/version') return send(res, 200, { version });
       if (req.method === 'POST' && url.pathname === '/api/op') {
-        if (!opts.edit) return send(res, 403, { error: 'not in edit mode (start chiken serve with --edit)' });
+        if (!opts.edit) return send(res, 403, { error: 'opened for viewing only (start chiken serve without --view)' });
         const { argv } = JSON.parse(await readBody(req)) as { argv: unknown };
         if (!Array.isArray(argv) || !argv.every((x) => typeof x === 'string')) return send(res, 400, { error: 'send argv as an array of strings (the same words as the CLI)' });
         const r = run(argv);
@@ -110,7 +110,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
       }
       // Opens a data folder file in the app the OS associates with .md (an editor). Does not depend on a specific editor
       if (req.method === 'POST' && url.pathname === '/api/open') {
-        if (!opts.edit) return send(res, 403, { error: 'not in edit mode' });
+        if (!opts.edit) return send(res, 403, { error: 'opened for viewing only' });
         const { id } = JSON.parse(await readBody(req)) as { id: string };
         const f = readRoot(root).files.get(id);
         if (!f) return send(res, 404, { error: `not found: ${id}` });

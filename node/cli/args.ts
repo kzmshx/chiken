@@ -3,7 +3,7 @@
 import { ChikenError } from '../root/errors';
 
 // Flags that take no value. The next argument is not read as their value
-export const BOOL = new Set(['json', 'force', 'edit', 'help', 'version', 'dry-run', 'add', 'remove', 'insights', 'main', 'submit', 'unbound', 'strategy', 'unreasoned', 'watch']);
+export const BOOL = new Set(['json', 'force', 'view', 'help', 'version', 'dry-run', 'add', 'remove', 'insights', 'main', 'submit', 'unbound', 'strategy', 'unreasoned', 'watch']);
 // Options every command accepts
 export const GLOBAL = ['root', 'json', 'force', 'dry-run', 'help', 'version'];
 

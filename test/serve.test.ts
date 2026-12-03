@@ -1,26 +1,35 @@
-// The edit mode server (chiken serve --edit). Starts the server process and checks it over HTTP.
+// The edit mode server (chiken serve). Starts the server process and checks it over HTTP.
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { test } from 'node:test';
 import { fixture, inproc, REPO, runner } from './helpers';
 
+// Starts the server on a free port and returns its address and the token written in the page. stop() ends the whole process group
+async function start(argv: (a: string[]) => string[], extra: string[]) {
+  const port = 5290 + Math.floor(Math.random() * 100);
+  const proc = spawn(process.execPath, argv(['serve', ...extra, '--port', String(port)]), { cwd: REPO, stdio: 'ignore', detached: true });
+  // Stop the whole process group so that no child of the server is left. Windows cannot target a group, so only the server itself is stopped there
+  const stop = () => { try { process.kill(-proc.pid!, 'SIGTERM'); } catch { proc.kill(); } };
+  const base = `http://127.0.0.1:${port}`;
+  let html = '';
+  for (let i = 0; i < 120 && !html; i++) {
+    await new Promise((ok) => setTimeout(ok, 500));
+    html = await fetch(`${base}/`).then((r) => (r.ok ? r.text() : ''), () => '');
+  }
+  if (!html) stop();
+  assert.ok(html, 'the server does not start');
+  const token = /name="chiken-token" content="([0-9a-f]+)"/.exec(html)?.[1];
+  assert.ok(token);
+  return { base, token, stop };
+}
+
 test('the edit mode server refuses API calls without the token and files that are not photos', async (t) => {
   const d = fixture(t);
   const { argv } = runner(d);
   const { json } = inproc(d);
-  const port = 5290 + Math.floor(Math.random() * 100);
-  const proc = spawn(process.execPath, argv(['serve', '--edit', '--port', String(port)]), { cwd: REPO, stdio: 'ignore', detached: true });
-  const base = `http://127.0.0.1:${port}`;
+  const { base, token, stop } = await start(argv, []);
   try {
-    let html = '';
-    for (let i = 0; i < 120 && !html; i++) {
-      await new Promise((ok) => setTimeout(ok, 500));
-      html = await fetch(`${base}/`).then((r) => (r.ok ? r.text() : ''), () => '');
-    }
-    assert.ok(html, 'the server does not start');
-    const token = /name="chiken-token" content="([0-9a-f]+)"/.exec(html)?.[1];
-    assert.ok(token);
     assert.equal((await fetch(`${base}/api/payload`)).status, 403);
     assert.equal((await fetch(`${base}/api/payload`, { headers: { 'x-chiken-token': token } })).status, 200);
     assert.equal((await fetch(`${base}/api/op`, { method: 'POST', headers: { 'x-chiken-token': token, 'content-type': 'text/plain' }, body: '{"argv":["problem","rm","P01"]}' })).status, 415);
@@ -36,7 +45,21 @@ test('the edit mode server refuses API calls without the token and files that ar
     assert.equal((await fetch(`${base}/file/chiken.yaml`)).status, 404);
     assert.equal((await fetch(`${base}/file/..%2F..%2Fetc%2Fpasswd`)).status, 404);
   } finally {
-    // Stop the whole process group so that no child of the server is left. Windows cannot target a group, so only the server itself is stopped there
-    try { process.kill(-proc.pid!, 'SIGTERM'); } catch { proc.kill(); }
+    stop();
+  }
+});
+
+test('serve --view opens the screen for viewing only and refuses writes', async (t) => {
+  const d = fixture(t);
+  const { argv } = runner(d);
+  const { json } = inproc(d);
+  const { base, token, stop } = await start(argv, ['--view']);
+  try {
+    assert.equal((await fetch(`${base}/api/payload`, { headers: { 'x-chiken-token': token } })).status, 200);
+    const op = await fetch(`${base}/api/op`, { method: 'POST', headers: { 'x-chiken-token': token, 'content-type': 'application/json' }, body: JSON.stringify({ argv: ['problem', 'set', 'P02', 'groups', 'draft'] }) });
+    assert.equal(op.status, 403);
+    assert.ok(!(((await json('show', 'P02')).groups ?? []) as string[]).includes('draft'));
+  } finally {
+    stop();
   }
 });

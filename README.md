@@ -12,7 +12,7 @@ chiken init my-map               # create a data folder
 cd my-map
 chiken check                     # check references and values
 chiken build                     # write exports/all.html
-chiken serve --edit              # fix links on screen
+chiken serve                     # fix links on screen
 ```
 
 The exported HTML opens in any browser with no server. chiken needs Node 22 or later.
