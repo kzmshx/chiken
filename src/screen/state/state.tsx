@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { buildModel, type Model } from '../data/map';
+import { readHash, writeHash } from './url';
 import { ACTION_STATUS, PROBLEM_STATUS } from '../data/source';
 
 // Default of the problem status filter. Archived problems were decided not to be followed, so they are hidden by default (ADR-0039)
@@ -117,14 +118,12 @@ export function useStore(): Store {
   return s;
 }
 
-// URL # forms: #<view>, #<view>:<problem, action or session id>, #<view>:<source id>/<problem id>
-function parseHash(): { mode: Mode | null; id: string | null } {
-  let h = '';
-  try { h = decodeURIComponent(location.hash.slice(1)); } catch { h = ''; }
-  const i = h.indexOf(':');
-  const mode = i < 0 ? h : h.slice(0, i);
-  const id = i < 0 ? '' : h.slice(i + 1);
-  return { mode: MODES.includes(mode as Mode) ? (mode as Mode) : null, id: id || null };
+// URL # forms (url.ts): #<view>, #<view>:<problem, action or session id>, #<view>:<source id>/<problem id>, and #plan@<milestone> for the picked milestone.
+// The milestone is read only on the milestone page; an unknown one opens the current milestone there (PlanView)
+function parseHash(): { mode: Mode | null; milestone: string | null; id: string | null } {
+  const h = readHash(location.hash);
+  const mode = MODES.includes(h.view as Mode) ? (h.view as Mode) : null;
+  return { mode, milestone: mode === 'plan' ? h.milestone : null, id: h.id };
 }
 
 function selOf(m: Model, id: string | null): Sel {
@@ -140,9 +139,9 @@ function selOf(m: Model, id: string | null): Sel {
   return { k: 'root' };
 }
 
-function hashOf(mode: Mode, sel: Sel): string {
-  const id = sel.k === 'goal' || sel.k === 'approach' || sel.k === 'problem' || sel.k === 'action' || sel.k === 'session' || sel.k === 'source' ? sel.id : sel.k === 'cell' ? `${sel.src}/${sel.p}` : '';
-  return `#${mode}${id ? `:${encodeURIComponent(id)}` : ''}`;
+function hashOf(mode: Mode, milestone: string | null, sel: Sel): string {
+  const id = sel.k === 'goal' || sel.k === 'approach' || sel.k === 'problem' || sel.k === 'action' || sel.k === 'session' || sel.k === 'source' ? sel.id : sel.k === 'cell' ? `${sel.src}/${sel.p}` : null;
+  return writeHash({ view: mode, milestone: mode === 'plan' ? milestone : null, id });
 }
 
 function toggle<T>(set: Set<T>, v: T): Set<T> {
@@ -159,7 +158,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const [mode, setModeRaw] = useState<Mode>(init.mode ?? 'home');
   const scene = sceneOf(mode);
   const today = useMemo(() => localDate(), []);
-  const [milestone, setMilestone] = useState<string | null>(null);
+  const [milestone, setMilestone] = useState<string | null>(init.milestone);
   const [sel, setSel] = useState<Sel>(() => selOf(m, init.id));
   const quiet = useRef(true); // Do not push the next URL update to history (the first one, back/forward, selection following the scroll)
   const [hover, setHover] = useState<string | null>(null);
@@ -237,19 +236,20 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   }, [origins, pstatus, srcFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const h = hashOf(mode, sel);
+    const h = hashOf(mode, milestone, sel);
     if (h === location.hash) { quiet.current = false; return; }
     if (quiet.current) history.replaceState(null, '', h);
     else history.pushState(null, '', h);
     quiet.current = false;
-  }, [mode, sel]);
+  }, [mode, milestone, sel]);
 
-  // Browser back/forward restores the view and selection
+  // Browser back/forward restores the view, the milestone and the selection
   useEffect(() => {
     const pop = () => {
       const h = parseHash();
       quiet.current = true;
       setModeRaw(h.mode ?? 'home');
+      setMilestone(h.milestone);
       setSel(selOf(m, h.id));
       if (h.id) setPanel(true);
     };
