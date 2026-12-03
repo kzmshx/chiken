@@ -1,0 +1,64 @@
+---
+about: how to write each kind of item - names, body sections, insights, reasons and source notes - before you add or change them
+---
+
+# How to write each item (chiken {{version}})
+
+The general rules are in `chiken agents`. Read them first if you have not.
+
+These rules are for what you write. Names and sections with `origin: self` and insights with `author: self` are the user's own words: do not rewrite them to fit these rules. When the user edits what you proposed, write their words as they are.
+
+## For everything
+
+- Write in the language of the data folder (`lang` in `chiken.yaml`; `ja` when not set). In Japanese, use the plain form (the da / de-aru style), not the polite form (desu / masu)
+- One item says one thing. If you find two, make two items
+- Keep ticket numbers, internal abbreviations and IDs out of names. Put them in the body or the insight text, where they can be explained
+- Say what you know as it is. Do not add evaluation words (important, simple, powerful) that a reader cannot check
+
+## Goals
+
+- Name: the state that will be true once it is reached, in one sentence ("Web engineers release schema changes without incidents", "Vulnerability notices reach only the owners they affect"). Not an activity ("Improve releases")
+- Target state (`state`): how the user will see that the state holds
+- Still unknown (`unknown`): what is not decided yet, one thing per line
+
+## Problems
+
+- Name: the trouble as it is now, stated as a state ("No one owns the tables", "DDL on busy tables causes lock failures"). Leave out the solution and wishes ("We should…", "Want to…")
+- Now (`now`): facts that can be observed, one per line
+- Why it is a problem (`why`): what it costs or blocks, and for whom
+
+## Approaches
+
+- Name: the way that should move the problem, as a hypothesis in one sentence ("Run DDL with short waits and retries")
+- Why it may work (`why`): the insights it rests on, and why you expect it to work
+
+## Actions
+
+- Name: one piece of work that can be started, ending in a verb ("Measure where the time of one release goes", "Try one screen on the new front end"). One target. Up to about 40 characters in Japanese or 12 words in English. If it holds two pieces of work, split it (`chiken agents size`)
+- What to verify (`verify`): a question
+- Done when (`until`): a state someone else can see
+- Why it may work (`why`, only directly under a problem): as for approaches
+
+## Insights
+
+- One insight is one fact or one impression. Do not put a fact and an impression in the same insight (`--kind fact|impression`)
+- Write it so that it reads on its own, without the source: who or what, where, and what happened
+- Up to about 120 characters in Japanese or 40 words in English. If it is longer, it probably says two things: split it
+- What is not decided yet, what to do next and your own proposals are not insights. Show them to the user as candidate problems or actions
+- Put the situation it held in (scale, team shape, tools) in `--scope` and where it is in the source (slide number, video time, section) in `--cite`, not in the text
+
+## Reasons
+
+A reason goes on the link from an insight to what it supports (`chiken tag … --reason`), and on the link from a goal to a problem (`chiken link --from <goal> --to <problem> --reason`).
+
+- One line. Say what the insight tells us about this item (what it shows, or what it lets us try), or why the problem stands in the way of the goal
+- Not a summary of the insight. If the reason only repeats the insight, leave it out and let the user decide
+
+## Source notes
+
+Follow the "Source notes" section of data-layout.md for the fields.
+
+- `sum` (summary): 1 to 2 sentences that state objectively what the source is about. Write it for memos (research and so on) too. Used in lists and reports. In the detail of a source without a body, it is shown together with the key points as the summary
+- `points` (key points): required for every source that has a link. 4 to 6 lines, one fact per line. Keep each line short (about 55 characters in Japanese, about 15 to 20 words in English). Order them as main claim, then mechanism, then numbers. Write only what the material says. Do not mix in evaluation or how it applies to the user. Used in lists and reports. Not shown in the detail of a source that has a body
+- `take` (takeaway): only when the user has their own notes. In 1 to 2 sentences, across the insights, state what this source meant to the user. Do not list the insights again. When you quote the user, quote their words verbatim, in the language they wrote them, and keep them apart from your own sentences
+- Body: shown as is in the notes tab of the source detail (ADR-0021). Write what you learned from the materials and what you researched, under separate headings. For a source without a link (a study group with no materials, for example), the body is the memo itself. The title line is not shown on screen, so do not repeat the title, date and speakers in the first paragraph

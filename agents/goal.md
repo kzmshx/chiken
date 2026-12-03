@@ -19,7 +19,7 @@ A goal is the next state that several problems are bound to, drawn when the user
 
 Group the problems into a few proposals. For each proposal, show:
 
-- the name: the next state, in a short sentence (what will be true), not an activity
+- the name: the next state, in a short sentence (what will be true), not an activity (`chiken agents write`, Goals)
 - `improve` (closes a gap with today) or `keep` (holds a good state)
 - the strategy insights it serves, with a one-line reason each
 - the problems it binds, with a one-line reason each (why the problem stands in the way)
