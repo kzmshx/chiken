@@ -25,9 +25,10 @@ export function IconButton({ children, onClick, label, className, pressed, disab
   );
 }
 
+// squeeze: when the page toolbar is narrow (such as with the detail panel open), show only the icons and keep the words for screen readers and the tooltip
 export function Segmented<T extends string>({
-  value, options, onChange, label,
-}: { value: T; options: { v: T; label: string; icon: ReactNode; title: string }[]; onChange: (v: T) => void; label: string }) {
+  value, options, onChange, label, squeeze,
+}: { value: T; options: { v: T; label: string; icon: ReactNode; title: string }[]; onChange: (v: T) => void; label: string; squeeze?: boolean }) {
   return (
     <div role="group" aria-label={label} className="inline-flex shrink-0 gap-0.5 rounded-xl border border-hair bg-sunken p-0.5">
       {options.map((o) => (
@@ -41,7 +42,7 @@ export function Segmented<T extends string>({
           )}
         >
           {o.icon}
-          {o.label}
+          {squeeze ? <span className="@max-[52rem]:sr-only">{o.label}</span> : o.label}
         </button></Tip>
       ))}
     </div>
@@ -165,8 +166,12 @@ export function FoldHead({ open, onToggle, label, count, className, children }: 
   return (
     <h2 className={cx('flex items-center gap-2', className)}>
       <FoldButton open={open} label={label} onToggle={onToggle} />
-      <button type="button" onClick={onToggle} aria-expanded={open} className="inline-flex items-center gap-2 text-left">{children}</button>
-      {count}
+      {/* The title and count flow as text, so when the title wraps the count follows its last line instead of standing at the right end.
+          The fold button is the control for the keyboard; pressing the title is a shortcut for the pointer */}
+      <span className="min-w-0">
+        <span onClick={onToggle} className="cursor-pointer [&>*]:mr-2 [&>*]:align-middle">{children}</span>
+        <span className="ml-2 inline-block align-middle">{count}</span>
+      </span>
     </h2>
   );
 }
@@ -177,8 +182,8 @@ export { cx };
 // The toolbar stays outside the scroll, with the same height and order on every page (search -> filters -> count)
 
 export function PageToolbar({ children }: { children: ReactNode }) {
-  // Wraps when the width is short (such as with the detail panel open)
-  return <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-hair bg-surface px-6 py-2.5">{children}</div>;
+  // Wraps when the width is short (such as with the detail panel open). A container, so controls can shorten themselves before it wraps (Segmented squeeze)
+  return <div className="@container flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-hair bg-surface px-6 py-2.5">{children}</div>;
 }
 
 export function SearchBox({ value, onChange, placeholder, label }: { value: string; onChange: (v: string) => void; placeholder: string; label: string }) {

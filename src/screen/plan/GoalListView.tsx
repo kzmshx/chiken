@@ -159,13 +159,14 @@ export function GoalListView() {
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
     <PageToolbar><PageSwitch /></PageToolbar>
-    <div className={cx('relative min-h-0 overflow-auto px-6 pb-16 pt-5', reaching && 'select-none')}>
+    <div className={cx('@container relative min-h-0 overflow-auto px-6 pb-16 pt-5', reaching && 'select-none')}>
       {/* While dragging, the control hint overlays the description in the same place (so the height does not change and the targets do not move) */}
       <div className="mb-4 grid max-w-[900px] text-[12px] leading-[1.6]">
         <p className={cx('[grid-area:1/1] text-ink2', reaching && 'invisible')}>{L.glist.lead}</p>
         {reaching && <p className="[grid-area:1/1] font-semibold text-ink">{L.edit.reachHint}</p>}
       </div>
-      <div ref={box} className="relative grid min-w-[840px] grid-cols-[repeat(3,minmax(240px,1fr))] gap-x-[64px]">
+      {/* The gaps between the columns hold the lines. When narrow (such as with the detail panel open) they and the columns shrink before the page scrolls sideways */}
+      <div ref={box} className="relative grid min-w-[680px] grid-cols-[repeat(3,minmax(200px,1fr))] gap-x-10 @min-[60rem]:gap-x-[64px]">
         {/* The lines are drawn behind the cards of the strategy and goal columns (their wrappers are positioned and come later) */}
         <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
           {lines.map((l) => {
