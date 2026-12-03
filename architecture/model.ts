@@ -12,6 +12,7 @@ export interface Component<C extends string = string, X extends string = string>
   parent?: C; // 親の構成要素（システムにはない）
   paths: string[]; // この構成要素に入るファイル（glob）。コンテナが子を持つときは、子の側に書く
   dependsOn: C[]; // 依存してよい構成要素。ここにない向きの import は検査で止まる
+  packages?: string[]; // この構成要素だけが import してよい npm のパッケージ。ほかの構成要素が import すると検査で止まる（ADR-0040）
   flows?: Flow<X>[]; // 外部とのやりとり（コンテナだけ）
 }
 

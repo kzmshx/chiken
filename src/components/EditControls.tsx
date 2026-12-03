@@ -7,19 +7,17 @@ import { useEdit } from '../edit';
 import { useStore } from '../state';
 import { L } from '../model/i18n';
 import { AiMark, cx, REASON_LINE, ReasonLine } from './ui';
+import { Choice, SearchPick } from './controls';
 import { levelOf } from '../../schema/tree';
 import { PROBLEM_STATUS, type ProblemStatus } from '../../schema/vocab';
 
-const SELECT = 'h-7 min-w-0 max-w-full rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis disabled:opacity-50';
+const SELECT = 'inline-flex h-7 items-center gap-1 rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis';
 const INPUT = 'h-7 min-w-0 flex-1 rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink placeholder:text-ink2';
 
 export function Select<T extends string>({ value, options, onChange, label, placeholder, className }: { value: T | ''; options: [T, string][]; onChange: (v: T) => void; label: string; placeholder?: string; className?: string }) {
   const e = useEdit();
   return (
-    <select aria-label={label} title={label} value={value} disabled={e?.busy} onChange={(ev) => ev.target.value && onChange(ev.target.value as T)} className={cx(SELECT, className)}>
-      {placeholder !== undefined && <option value="">{placeholder}</option>}
-      {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-    </select>
+    <Choice<T> label={label} value={value} options={options} onChange={(v) => { if (v) onChange(v); }} placeholder={placeholder} disabled={e?.busy} className={cx(SELECT, className)} />
   );
 }
 
@@ -55,7 +53,7 @@ export function LinkAdder({ label, options, kinds, onAdd }: { label: string; opt
   };
   return (
     <div className="mt-2 grid gap-2 rounded-xl border border-dashed border-axis p-3">
-      <Select label={L.edit.linkTo} value={other} options={options} onChange={setOther} placeholder={L.edit.linkToPick} className="w-full" />
+      <SearchPick label={L.edit.linkTo} value={other} options={options} onPick={setOther} placeholder={L.edit.linkToPick} disabled={e.busy} className="w-full" />
       <div className="flex gap-2">
         <Select label={L.edit.kind} value={kind} options={kinds} onChange={setKind} />
         <input value={reason} onChange={(ev) => setReason(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') void submit(); }} placeholder={L.edit.reasonPlaceholder} aria-label={L.edit.reason} className={INPUT} />
@@ -83,7 +81,7 @@ export function AlsoAdder({ id }: { id: string }) {
   if (!e || !a) return null;
   const has = new Set([m.problemOf(a), ...(a.also ?? [])]);
   return (
-    <Select label={L.edit.addAlso} value="" placeholder={L.edit.addAlsoPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['action', 'set', id, 'also', v, '--add'])} />
+    <SearchPick label={L.edit.addAlso} placeholder={L.edit.addAlsoPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onPick={(v) => void e.run(['action', 'set', id, 'also', v, '--add'])} disabled={e.busy} className="w-full max-w-[320px]" />
   );
 }
 
@@ -111,7 +109,7 @@ export function InsightTags({ id, targets }: { id: string; targets: string[] }) 
           {p}<RemoveButton label={L.edit.untag(p)} onClick={() => void e.run(['untag', id, p])} />
         </span>
       ))}
-      <Select label={L.edit.tag} value="" placeholder={L.edit.tagPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onChange={(v) => void e.run(['tag', id, v])} />
+      <SearchPick label={L.edit.tag} placeholder={L.edit.tagPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onPick={(v) => void e.run(['tag', id, v])} disabled={e.busy} className="w-[240px] max-w-full" />
     </div>
   );
 }
@@ -178,13 +176,12 @@ export function Pick<T extends string>({ label, value, options, onChange, childr
   const e = useEdit();
   if (!e) return <>{children}</>;
   return (
-    <span title={L.edit.change(label)} className="relative inline-flex max-w-full cursor-pointer items-center rounded-md hover:bg-sunken hover:shadow-[0_0_0_3px_var(--sunken)] has-[:focus-visible]:shadow-[0_0_0_2px_var(--ink)]">
-      {children}
-      {caret && <ChevronDown size={14} className="shrink-0 text-ink2" aria-hidden />}
-      <select aria-label={L.edit.change(label)} value={value} disabled={e.busy} onChange={(ev) => { if (ev.target.value !== value) onChange(ev.target.value as T); }} className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0">
-        {options.map(([v, t, off]) => <option key={v} value={v} disabled={off}>{t}</option>)}
-      </select>
-    </span>
+    <Choice<T> label={L.edit.change(label)} value={value} options={options} onChange={(v) => { if (v) onChange(v); }} disabled={e.busy} className="inline-flex items-center rounded-md hover:bg-sunken hover:shadow-[0_0_0_3px_var(--sunken)]">
+      <span title={L.edit.change(label)} className="inline-flex max-w-full items-center">
+        {children}
+        {caret && <ChevronDown size={14} className="shrink-0 text-ink2" aria-hidden />}
+      </span>
+    </Choice>
   );
 }
 

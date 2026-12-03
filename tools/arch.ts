@@ -63,9 +63,11 @@ function load() {
   const owners = (f: string) => components.filter((c) => c.paths.some((g) => path.matchesGlob(f, g))).map((c) => c.id);
   const ownerOf = new Map(files.map((f) => [f, owners(f)]));
   const imports: { from: string; to: string; file: string }[] = [];
+  const pkgImports: { file: string; pkg: string }[] = [];
   const seen = new Set<string>();
   for (const f of files.filter((x) => /\.tsx?$/.test(x))) {
     const text = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    for (const m of text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)'([^.'][^']*)'/g)) pkgImports.push({ file: f, pkg: m[1].startsWith('@') ? m[1].split('/').slice(0, 2).join('/') : m[1].split('/')[0] });
     for (const m of text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+)'(\.[^']+)'/g)) {
       const target = resolveImport(f, m[1], fileSet);
       const a = ownerOf.get(f)?.[0];
@@ -78,7 +80,7 @@ function load() {
     }
   }
   const adrs = readAdrs();
-  return { components: components as Component[], externals: externals as External[], byId, files, ownerOf, imports, adrs };
+  return { components: components as Component[], externals: externals as External[], byId, files, ownerOf, imports, pkgImports, adrs };
 }
 
 // 構成要素と、その先祖（ADR はコンテナを指せば子にも効く）
@@ -90,7 +92,7 @@ function lineage(byId: Map<string, Component>, id: string): string[] {
 
 // 構造のモデルとコードの実際の姿の、ずれの一覧。空でなければ検査は止まる
 function violations(s: ReturnType<typeof load>): string[] {
-  const { components, externals, byId, files, ownerOf, imports, adrs } = s;
+  const { components, externals, byId, files, ownerOf, imports, pkgImports, adrs } = s;
   const ids = new Set(components.map((c) => c.id));
   const out: string[] = [];
   // 構成要素: ID が重ならない。親と依存先が実在する
@@ -107,6 +109,11 @@ function violations(s: ReturnType<typeof load>): string[] {
   }
   // import: 構成要素をまたぐ import は、依存してよい先に限る
   for (const i of imports) if (!byId.get(i.from)?.dependsOn.includes(i.to)) out.push(`${i.file}: ${i.from} から ${i.to} を import しているが、${i.from} の依存してよい先にない`);
+  // npm のパッケージ: 構成要素の packages に書いたものは、その構成要素だけが import してよい（ADR-0040）
+  for (const i of pkgImports) {
+    const owner = components.find((c) => c.packages?.includes(i.pkg));
+    if (owner && ownerOf.get(i.file)?.[0] !== owner.id) out.push(`${i.file}: ${i.pkg} を import しているが、${i.pkg} を読んでよいのは ${owner.id} だけ`);
+  }
   // やりとり: 相手の外部が実在する
   const ext = new Set(externals.map((e) => e.id));
   for (const c of components) for (const f of c.flows ?? []) if (!ext.has(f.to)) out.push(`構成要素 ${c.id}: 外部 ${f.to} がない`);

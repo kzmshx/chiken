@@ -88,7 +88,7 @@ export const en: Catalog = {
     docs: (n) => `${n} with details`,
   },
   noun: { goals: 'Goals', problems: 'Problems', approaches: 'Approaches', actions: 'Actions', insights: 'Insights', sources: 'Sources', sessions: 'Sessions' },
-  common: { close: 'Close', none: 'None.', noneYet: 'None yet.' },
+  common: { close: 'Close', none: 'None.', noneYet: 'None yet.', noMatch: 'No matches.' },
 
   nav: {
     scenes: 'Scenes',

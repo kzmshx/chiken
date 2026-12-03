@@ -17,14 +17,17 @@ import { NowView } from './views/NowView';
 import { EditToast } from './components/EditControls';
 import type { Payload } from '../schema/types';
 import { L, setLang } from './model/i18n';
+import { Locale } from './components/controls';
 
 export function App({ p }: { p: Payload }) {
   // 描く前に画面の言葉を決める。編集モードでデータを読み直して言葉が変わっても、ここで差し替わる
   setLang(p.lang);
   return (
-    <StoreProvider p={p}>
-      <Shell />
-    </StoreProvider>
+    <Locale>
+      <StoreProvider p={p}>
+        <Shell />
+      </StoreProvider>
+    </Locale>
   );
 }
 
