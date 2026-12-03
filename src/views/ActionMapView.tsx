@@ -13,6 +13,7 @@ import { FramedGraph, type GraphEdge } from '../components/graph/FramedGraph';
 import { GraphHelp, Line } from '../components/graph/GraphHelp';
 import type { Action } from '../../schema/types';
 import { L } from '../model/i18n';
+import { Tip } from '../components/controls';
 
 export function ActionMapView() {
   const { m, sel, select, hover, setHover, keepAction, visible, grouped, setGrouped } = useStore();
@@ -49,9 +50,9 @@ export function ActionMapView() {
     if (!r) return null;
     return (
       <div className={cx('fl-prob size-full rounded-xl border', r.p.origin === 'ai' && 'border-dashed', !visible(f.id) && 'opacity-40')} style={{ '--c': col(r.ci) } as CSSProperties}>
-        <button type="button" onClick={() => select({ k: 'problem', id: f.id })} title={`${r.p.id} ${r.p.name}`} className="flex h-[40px] w-full min-w-0 items-center gap-2 px-3 text-left text-[12px] font-semibold text-ink2 hover:text-ink">
+        <Tip text={`${r.p.id} ${r.p.name}`}><button type="button" onClick={() => select({ k: 'problem', id: f.id })} className="flex h-[40px] w-full min-w-0 items-center gap-2 px-3 text-left text-[12px] font-semibold text-ink2 hover:text-ink">
           <CodePill code={r.p.id} ci={r.ci} /><span className="truncate">{r.p.name}</span>
-        </button>
+        </button></Tip>
       </div>
     );
   };
@@ -85,10 +86,10 @@ export function ActionMapView() {
           <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
           <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
           {a.origin === 'ai' && <AiMark />}
-          {a.doc && <span title={L.doc.yes} aria-label={L.doc.yes} className="text-ink2"><FileText size={14} strokeWidth={2} /></span>}
-          {!grouped.actions && r && <span className="ml-auto" title={`${r.p.id} ${r.p.name}`}><CodePill code={r.p.id} ci={r.ci} /></span>}
+          {a.doc && <Tip text={L.doc.yes}><span aria-label={L.doc.yes} className="text-ink2"><FileText size={14} strokeWidth={2} /></span></Tip>}
+          {!grouped.actions && r && <Tip text={`${r.p.id} ${r.p.name}`}><span className="ml-auto"><CodePill code={r.p.id} ci={r.ci} /></span></Tip>}
         </span>
-        <span className="line-clamp-3 text-[14px] leading-[1.5] [word-break:auto-phrase]" title={a.name}>{a.name}</span>
+        <Tip text={a.name} full><span className="line-clamp-3 text-[14px] leading-[1.5] [word-break:auto-phrase]">{a.name}</span></Tip>
       </button>
     );
   };

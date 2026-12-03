@@ -33,7 +33,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit && tsx tools/arch.ts && tsx tools/lang.ts",
+    "lint": "tsc --noEmit && tsx tools/arch.ts && tsx tools/lang.ts && tsx tools/tips.ts",
     "diagram": "tsx tools/diagram.ts",
     "arch": "tsx tools/arch.ts",
     "chiken": "tsx node/cli.ts",

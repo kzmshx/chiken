@@ -7,6 +7,7 @@ import { type PRef } from '../model/map';
 import { AiMark, CodePill, cx, StatusBadge } from './ui';
 import { closed } from '../model/source';
 import { L } from '../model/i18n';
+import { Tip } from './controls';
 
 export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim?: boolean; ring?: boolean; compact?: boolean; className?: string }) {
   const { m, sel, select, setHover } = useStore();
@@ -39,13 +40,13 @@ export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim
         {r.p.origin !== 'self' && <AiMark />}
         <StatusBadge status={r.p.status} />
       </span>
-      <span className={cx('text-[14px] font-semibold leading-[1.5] [word-break:auto-phrase]', compact ? 'line-clamp-3 h-[63px] overflow-hidden' : 'line-clamp-3')} title={r.p.name}>{r.p.name}</span>
+      <Tip text={r.p.name} full><span className={cx('text-[14px] font-semibold leading-[1.5] [word-break:auto-phrase]', compact ? 'line-clamp-3 h-[63px] overflow-hidden' : 'line-clamp-3')}>{r.p.name}</span></Tip>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
-        <span className="inline-flex items-center gap-1" title={L.problem.insightsTitle(nh)}><Lightbulb size={13} strokeWidth={2} />{compact ? nh : L.count.insights(nh)}</span>
-        <span className="inline-flex items-center gap-1" title={L.problem.actionsTitle(nc)}><ListChecks size={13} strokeWidth={2} />{compact ? nc : L.count.actions(nc)}</span>
-        {nStrategy > 0 && <span className="inline-flex items-center gap-1 font-semibold text-ink" title={L.problem.strategyTitle(nStrategy)} aria-label={L.problem.strategyTitle(nStrategy)}><Compass size={13} strokeWidth={2} />{nStrategy}</span>}
-        {nUp > 0 && <span className="inline-flex items-center gap-1" title={L.problem.upTitle(nUp)} aria-label={L.problem.upLabel(nUp)}><ArrowRightToLine size={13} strokeWidth={2} />{nUp}</span>}
-        {nDown > 0 && <span className="inline-flex items-center gap-1" title={L.problem.downTitle(nDown)} aria-label={L.problem.downLabel(nDown)}><ArrowRightFromLine size={13} strokeWidth={2} />{nDown}</span>}
+        <Tip text={L.problem.insightsTitle(nh)}><span className="inline-flex items-center gap-1"><Lightbulb size={13} strokeWidth={2} />{compact ? nh : L.count.insights(nh)}</span></Tip>
+        <Tip text={L.problem.actionsTitle(nc)}><span className="inline-flex items-center gap-1"><ListChecks size={13} strokeWidth={2} />{compact ? nc : L.count.actions(nc)}</span></Tip>
+        {nStrategy > 0 && <Tip text={L.problem.strategyTitle(nStrategy)}><span className="inline-flex items-center gap-1 font-semibold text-ink" aria-label={L.problem.strategyTitle(nStrategy)}><Compass size={13} strokeWidth={2} />{nStrategy}</span></Tip>}
+        {nUp > 0 && <Tip text={L.problem.upTitle(nUp)}><span className="inline-flex items-center gap-1" aria-label={L.problem.upLabel(nUp)}><ArrowRightToLine size={13} strokeWidth={2} />{nUp}</span></Tip>}
+        {nDown > 0 && <Tip text={L.problem.downTitle(nDown)}><span className="inline-flex items-center gap-1" aria-label={L.problem.downLabel(nDown)}><ArrowRightFromLine size={13} strokeWidth={2} />{nDown}</span></Tip>}
       </span>
     </button>
   );

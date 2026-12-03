@@ -5,6 +5,7 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 import { cx } from './ui';
 import { savedTheme, saveTheme, type Theme } from './theme';
 import { L } from '../model/i18n';
+import { Tip } from './controls';
 
 const OPTIONS: { v: Theme; icon: typeof Sun }[] = [
   { v: 'auto', icon: Monitor },
@@ -18,17 +19,15 @@ export function ThemeSwitch() {
   return (
     <div role="group" aria-label={L.theme.label} className="inline-flex gap-0.5 rounded-lg border border-hair bg-sunken p-0.5">
       {OPTIONS.map(({ v, icon: Icon }) => (
-        <button
-          key={v}
+        <Tip key={v} text={L.theme[v]}><button
           type="button"
-          title={L.theme[v]}
           aria-label={L.theme[v]}
           aria-pressed={t === v}
           onClick={() => pick(v)}
           className={cx('grid size-6 place-items-center rounded-md transition-colors', t === v ? 'bg-surface text-ink shadow-[0_0_0_1px_var(--ring)]' : 'text-ink2 hover:text-ink')}
         >
           <Icon size={14} strokeWidth={2} />
-        </button>
+        </button></Tip>
       ))}
     </div>
   );

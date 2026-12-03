@@ -12,6 +12,7 @@ import { ApLink, Bullets, GLink, InsightsBehind, PLink } from '../blocks';
 import { EditableTitle, OpenFile, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../EditControls';
 import { AiMark, Badge, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../ui';
 import { TITLE } from './parts';
+import { Tip } from '../controls';
 
 function Links({ title, icon, list, other, adder }: { title: string; icon: ReactNode; list: ProblemLink[]; other: (e: ProblemLink) => string; adder?: ReactNode }) {
   const edit = useEdit();
@@ -40,7 +41,7 @@ function Weigh({ pid }: { pid: string }) {
     [L.problem.weighStrategy, w.strategy.length],
     [L.problem.weighDown, w.downstream.length],
     [L.problem.weighUp, w.upstream.length],
-    [L.problem.weighSp, <span title={w.unsized ? L.problem.unsized(w.unsized) : undefined}>{w.sp}{w.unsized > 0 && <span className="ml-0.5 text-[14px] font-normal text-ink2">+{w.unsized}</span>}</span>],
+    [L.problem.weighSp, <Tip text={w.unsized ? L.problem.unsized(w.unsized) : undefined}><span>{w.sp}{w.unsized > 0 && <span className="ml-0.5 text-[14px] font-normal text-ink2">+{w.unsized}</span>}</span></Tip>],
   ];
   return (
     <section aria-label={L.problem.weigh}>
@@ -59,7 +60,7 @@ function Weigh({ pid }: { pid: string }) {
             <li key={l.insight} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 text-[14px] leading-[1.7]">
               <Compass size={14} className="mt-[5px] text-ink2" aria-hidden />
               <span>
-                <span className="line-clamp-2" title={m.insightById.get(l.insight)?.text}>{m.insightById.get(l.insight)?.text ?? l.insight}</span>
+                <Tip text={m.insightById.get(l.insight)?.text} full><span className="line-clamp-2">{m.insightById.get(l.insight)?.text ?? l.insight}</span></Tip>
                 {l.reason && <span className="block text-ink2">{l.reason}</span>}
               </span>
             </li>
@@ -69,7 +70,7 @@ function Weigh({ pid }: { pid: string }) {
       {w.downstream.length > 0 && (
         <p className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] text-ink2">
           <ArrowRightFromLine size={13} aria-hidden />{L.problem.weighDown}
-          {w.downstream.map((id) => { const r = m.problems.get(id); return r && <button key={id} type="button" onClick={() => select({ k: 'problem', id })} title={r.p.name} className="hover:opacity-80"><CodePill code={id} ci={r.ci} /></button>; })}
+          {w.downstream.map((id) => { const r = m.problems.get(id); return r && <Tip key={id} text={r.p.name}><button type="button" onClick={() => select({ k: 'problem', id })} className="hover:opacity-80"><CodePill code={id} ci={r.ci} /></button></Tip>; })}
         </p>
       )}
       <p className="mt-2 text-[12px] leading-[1.6] text-ink2">{L.problem.weighNote}</p>

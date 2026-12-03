@@ -16,6 +16,7 @@ import { AiMark, Badge, CodePill, cx, IdPill, PageToolbar, StatusBadge } from '.
 import { PageSwitch } from '../components/blocks';
 import { useEdit } from '../edit';
 import { dropProps, GoalDraft, Handle, isNew, NEW_GOAL, NEW_PROBLEM, NewDrop, ProblemDraft, ReasonForm, useReach } from '../components/GoalEdit';
+import { Tip } from '../components/controls';
 
 type Edge = { from: string; to: string; direct?: boolean; pending?: boolean };
 type Line = Edge & { d: string };
@@ -169,14 +170,13 @@ export function GoalListView() {
             const full = open.has(a.insight);
             return (
               <div key={a.insight} className="group relative grid min-w-0 grid-cols-[minmax(0,1fr)]">
-              <button
+              <Tip text={full ? L.glist.collapse : L.glist.expand}><button
                 type="button"
                 data-node={a.insight}
                 aria-expanded={full}
                 onClick={() => toggle(a.insight)}
                 onMouseEnter={() => setHover(a.insight)}
                 onMouseLeave={() => setHover(null)}
-                title={full ? L.glist.collapse : L.glist.expand}
                 className={cx('relative grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1 rounded-xl border bg-surface px-3.5 py-2.5 text-left transition-[opacity,border-color]', full ? 'border-ink' : 'border-hair hover:border-axis', dim(a.insight) && 'opacity-50')}
               >
                 <span className="flex items-center gap-1.5 text-[12px] text-ink2">
@@ -184,7 +184,7 @@ export function GoalListView() {
                   {!a.goals.length && <span className="ml-auto shrink-0 rounded-md border border-dashed border-axis px-1.5 leading-5">{L.glist.noGoal}</span>}
                 </span>
                 <span className={cx('text-[13px] leading-[1.65]', !full && 'line-clamp-3')}>{i?.text ?? a.insight}</span>
-              </button>
+              </button></Tip>
               {edit && (!reaching || reaching.from === a.insight) && <Handle id={a.insight} kind="aim" on={reaching?.from === a.insight || draft === a.insight} start={start} startByKey={startByKey} />}
               </div>
             );
@@ -255,7 +255,7 @@ function ProblemNode({ id, unbound, dim, onHover }: { id: string; unbound: boole
   const w = m.weight(id);
   const active = sel.k === 'problem' && sel.id === id;
   return (
-    <button
+    <Tip text={unbound ? L.glist.unboundTitle : undefined}><button
       type="button"
       data-node={id}
       {...dropProps(id, 'goal')}
@@ -263,7 +263,6 @@ function ProblemNode({ id, unbound, dim, onHover }: { id: string; unbound: boole
       onClick={() => select({ k: 'problem', id })}
       onMouseEnter={() => onHover(id)}
       onMouseLeave={() => onHover(null)}
-      title={unbound ? L.glist.unboundTitle : undefined}
       className={cx('grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 rounded-xl border bg-surface px-3 py-2 text-left transition-[opacity,border-color,box-shadow]', unbound ? 'border-dashed' : 'border-solid', active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : 'border-axis/70 hover:border-ink', dim && 'opacity-50')}
     >
       <CodePill code={id} ci={r.ci} className="mt-px" />
@@ -271,11 +270,11 @@ function ProblemNode({ id, unbound, dim, onHover }: { id: string; unbound: boole
         <span className="line-clamp-2 text-[13px] leading-[1.6]">{r.p.name}{r.p.origin === 'ai' && <AiMark className="ml-1 align-[-2px]" />}</span>
         {(w.strategy.length > 0 || w.downstream.length > 0) && (
           <span className="mt-0.5 flex gap-3 text-[12px] tabular-nums text-ink2">
-            {w.strategy.length > 0 && <span className="inline-flex items-center gap-1 font-semibold text-ink" title={L.problem.strategyTitle(w.strategy.length)}><Compass size={12} strokeWidth={2} aria-hidden />{w.strategy.length}</span>}
-            {w.downstream.length > 0 && <span className="inline-flex items-center gap-1" title={L.problem.downTitle(w.downstream.length)}><ArrowRightFromLine size={12} strokeWidth={2} aria-hidden />{w.downstream.length}</span>}
+            {w.strategy.length > 0 && <Tip text={L.problem.strategyTitle(w.strategy.length)}><span className="inline-flex items-center gap-1 font-semibold text-ink"><Compass size={12} strokeWidth={2} aria-hidden />{w.strategy.length}</span></Tip>}
+            {w.downstream.length > 0 && <Tip text={L.problem.downTitle(w.downstream.length)}><span className="inline-flex items-center gap-1"><ArrowRightFromLine size={12} strokeWidth={2} aria-hidden />{w.downstream.length}</span></Tip>}
           </span>
         )}
       </span>
-    </button>
+    </button></Tip>
   );
 }

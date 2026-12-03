@@ -14,6 +14,7 @@ import type { Insight } from '../../../schema/types';
 import { PointList, Section, Title } from './parts';
 import { Markdown } from '../Markdown';
 import type { Model } from '../../model/map';
+import { Tip } from '../controls';
 
 // [[src:<source ID>|name]] in the body (links resolved on read) becomes a link to that source if it is still in the map, otherwise just the name.
 // Other [[path|name]] become just the name (so the map reads without an editor)
@@ -95,11 +96,11 @@ function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean
         {i.author === 'ai' && <AiMark />}
         {m.links.from(i.id).filter((l) => l.to !== hide).map((l) => {
           const r = m.problems.get(l.to);
-          if (r) return <button key={l.to} type="button" title={`${L.insightFrom.Problem}: ${r.p.name}`} onClick={() => select({ k: 'problem', id: l.to, insight: i.id })}><CodePill code={l.to} ci={r.ci} /></button>;
+          if (r) return <Tip key={l.to} text={`${L.insightFrom.Problem}: ${r.p.name}`}><button type="button" onClick={() => select({ k: 'problem', id: l.to, insight: i.id })}><CodePill code={l.to} ci={r.ci} /></button></Tip>;
           const x = l.toEntity === 'Goal' ? m.goalById.get(l.to) : l.toEntity === 'Approach' ? m.approachById.get(l.to) : m.actionById.get(l.to);
           if (!x) return null;
           const sel = l.toEntity === 'Goal' ? { k: 'goal' as const, id: l.to } : l.toEntity === 'Approach' ? { k: 'approach' as const, id: l.to } : { k: 'action' as const, id: l.to, insight: i.id };
-          return <button key={l.to} type="button" title={`${L.insightFrom[l.toEntity]}: ${x.name}`} onClick={() => select(sel)}><IdPill code={l.to} /></button>;
+          return <Tip key={l.to} text={`${L.insightFrom[l.toEntity]}: ${x.name}`}><button type="button" onClick={() => select(sel)}><IdPill code={l.to} /></button></Tip>;
         })}
         {i.verify && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto underline decoration-axis underline-offset-4 hover:text-ink">{open ? L.common.close : L.insight.verify}</button>}
       </div>
@@ -154,9 +155,9 @@ export function InputPanel({ id }: { id: string }) {
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="mr-1 text-[12px] text-ink2">{L.source.byProblem}</span>
               {counts.map(({ r, n }) => (
-                <button key={r.p.id} type="button" aria-pressed={pf === r.p.id} title={r.p.name} onClick={() => setPf(pf === r.p.id ? null : r.p.id)} className={cx('inline-flex h-7 items-center gap-1.5 rounded-lg border pl-1 pr-2 text-[12px] tabular-nums transition-colors', pf === r.p.id ? 'border-ink bg-sunken' : 'border-hair hover:border-axis')}>
+                <Tip key={r.p.id} text={r.p.name}><button type="button" aria-pressed={pf === r.p.id} onClick={() => setPf(pf === r.p.id ? null : r.p.id)} className={cx('inline-flex h-7 items-center gap-1.5 rounded-lg border pl-1 pr-2 text-[12px] tabular-nums transition-colors', pf === r.p.id ? 'border-ink bg-sunken' : 'border-hair hover:border-axis')}>
                   <CodePill code={r.p.id} ci={r.ci} />{n}
-                </button>
+                </button></Tip>
               ))}
             </div>
             {pf && (
@@ -232,9 +233,9 @@ export function InputPanel({ id }: { id: string }) {
         <Section id="input-photos" title={L.source.photos} count={photos.length} open={false} extra={photos.slice(0, 4).map((ph, k) => <img key={k} src={ph.t} alt="" className="h-7 w-10 rounded object-cover" />)}>
           <div className="grid grid-cols-3 gap-2">
             {photos.map((ph, k) => (
-              <button key={k} type="button" title={L.photo.open} onClick={() => setLb(k)} className="aspect-[3/2] cursor-zoom-in overflow-hidden rounded-lg border border-hair bg-sunken hover:border-axis">
+              <Tip key={k} text={L.photo.open}><button type="button" onClick={() => setLb(k)} className="aspect-[3/2] cursor-zoom-in overflow-hidden rounded-lg border border-hair bg-sunken hover:border-axis">
                 <img src={ph.t} alt={L.photo.alt(title, k + 1)} loading="lazy" className="block size-full object-cover" />
-              </button>
+              </button></Tip>
             ))}
           </div>
         </Section>

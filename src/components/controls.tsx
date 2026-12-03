@@ -2,13 +2,14 @@
 // The shape of the wrappers (what goes in, what comes out) belongs to chiken; the library underneath is treated as replaceable.
 // Open options, popovers and dialogs are drawn right under body, so colors come from the :root variables (bg-surface, etc.).
 
-import { useState, type ReactNode } from 'react';
+import { cloneElement, useEffect, useRef, useState, type ComponentProps, type ContextType, type PointerEvent, type ReactElement, type ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import {
   Button,
   ComboBox,
   Dialog,
   DialogTrigger,
+  Focusable,
   I18nProvider,
   Input,
   ListBox,
@@ -18,6 +19,9 @@ import {
   Popover,
   Select,
   SelectValue,
+  Tooltip,
+  TooltipTrigger,
+  TooltipTriggerStateContext,
 } from 'react-aria-components';
 import { L } from '../model/i18n';
 
@@ -45,9 +49,10 @@ function Items({ options }: { options: [string, string, boolean?][] }) {
   ));
 }
 
-// Picks a value. With children, they (a badge, etc.) become the entry that opens it. Without, it shows the selected value and an open mark
-export function Choice<T extends string>({ label, value, options, onChange, placeholder, disabled, className, children }: {
+// Picks a value. With children, they (a badge, etc.) become the entry that opens it. Without, it shows the selected value and an open mark. tip shows on hover and focus
+export function Choice<T extends string>({ label, tip, value, options, onChange, placeholder, disabled, className, children }: {
   label: string;
+  tip?: ReactNode;
   value: T | '';
   options: [T | '', string, boolean?][];
   onChange: (v: T | '') => void;
@@ -58,14 +63,16 @@ export function Choice<T extends string>({ label, value, options, onChange, plac
 }) {
   return (
     <Select aria-label={label} selectedKey={toKey(value)} onSelectionChange={(k) => { if (k !== null && fromKey(String(k)) !== value) onChange(fromKey(String(k)) as T | ''); }} isDisabled={disabled} placeholder={placeholder} className="inline-flex min-w-0 max-w-full">
-      <Button className={join('min-w-0 max-w-full cursor-pointer outline-none data-[focus-visible]:shadow-[0_0_0_2px_var(--ink)] data-[disabled]:cursor-default data-[disabled]:opacity-50', className)}>
-        {children ?? (
-          <>
-            <SelectValue className="truncate data-[placeholder]:text-ink2" />
-            <ChevronDown size={14} className="shrink-0 text-ink2" aria-hidden />
-          </>
-        )}
-      </Button>
+      <ButtonTip text={tip}>
+        <Button className={join('min-w-0 max-w-full cursor-pointer outline-none data-[focus-visible]:shadow-[0_0_0_2px_var(--ink)] data-[disabled]:cursor-default data-[disabled]:opacity-50', className)}>
+          {children ?? (
+            <>
+              <SelectValue className="truncate data-[placeholder]:text-ink2" />
+              <ChevronDown size={14} className="shrink-0 text-ink2" aria-hidden />
+            </>
+          )}
+        </Button>
+      </ButtonTip>
       <Popover placement="bottom start" offset={4} className={POPOVER}>
         <ListBox className={LIST}><Items options={options} /></ListBox>
       </Popover>
@@ -117,9 +124,9 @@ export function SearchPick({ label, placeholder, options, value, onPick, disable
 export function PopoverButton({ label, title, button, className, children }: { label: string; title?: string; button: ReactNode; className?: string; children: ReactNode }) {
   return (
     <DialogTrigger>
-      <Button className={join('outline-none data-[focus-visible]:shadow-[0_0_0_2px_var(--ink)]', className)}>
-        <span title={title} className="contents">{button}</span>
-      </Button>
+      <ButtonTip text={title}>
+        <Button className={join('outline-none data-[focus-visible]:shadow-[0_0_0_2px_var(--ink)]', className)}>{button}</Button>
+      </ButtonTip>
       <Popover placement="bottom start" offset={8} className={POPOVER}>
         <Dialog aria-label={label} className="outline-none">{children}</Dialog>
       </Popover>
@@ -135,5 +142,76 @@ export function Overlay({ label, onClose, children, className }: { label: string
         <Dialog aria-label={label} className="size-full outline-none">{children}</Dialog>
       </Modal>
     </ModalOverlay>
+  );
+}
+
+// A tip: a short note shown next to a part. It replaces the title attribute, which shows late, looks like the OS and never shows on touch or keyboard.
+// On a control (button, a, summary, input, select) it shows on hover and on keyboard focus, and screen readers read it as the description of the control.
+// On anything else it shows on mouse hover only, so that no tab stops are added. Screen readers read it from hidden text unless full is set
+// (full: the tip is the whole text of what is shown cut short, so reading it again would repeat it).
+// Controls that show only an icon still need their own name (aria-label); the tip is not a name.
+const TIP = 'z-50 max-w-80 whitespace-pre-line rounded-lg border border-hair bg-surface px-2 py-1 text-[12px] leading-[1.5] text-ink shadow-[0_4px_12px_var(--ring)] outline-none';
+const TIP_DELAY = 400;
+const CONTROL = new Set(['button', 'a', 'summary', 'input', 'select']);
+type TipChild = ReactElement<{ ref?: unknown; onPointerEnter?: (e: PointerEvent) => void; onPointerLeave?: (e: PointerEvent) => void; children?: ReactNode }>;
+
+export function Tip({ text, full, children }: { text: ReactNode; full?: boolean; children: TipChild }) {
+  if (text === undefined || text === null || text === '') return children;
+  if (typeof children.type === 'string' && CONTROL.has(children.type)) {
+    return (
+      <TooltipTrigger delay={TIP_DELAY} closeDelay={0}>
+        <Focusable>{children as ComponentProps<typeof Focusable>['children']}</Focusable>
+        <Tooltip offset={6} className={TIP}>{text}</Tooltip>
+      </TooltipTrigger>
+    );
+  }
+  return <HoverTip text={text} full={full}>{children}</HoverTip>;
+}
+
+// The tip of a control that is already a React Aria Button
+function ButtonTip({ text, children }: { text?: ReactNode; children: ReactElement }) {
+  if (text === undefined || text === null || text === '') return children;
+  return (
+    <TooltipTrigger delay={TIP_DELAY} closeDelay={0}>
+      {children}
+      <Tooltip offset={6} className={TIP}>{text}</Tooltip>
+    </TooltipTrigger>
+  );
+}
+
+function HoverTip({ text, full, children }: { text: ReactNode; full?: boolean; children: TipChild }) {
+  const ref = useRef<HTMLElement>(null);
+  const [open, setOpen] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const p = children.props;
+  const state: ContextType<typeof TooltipTriggerStateContext> = { isOpen: open, open: () => setOpen(true), close: () => setOpen(false), shouldSkipAnimation: false };
+  return (
+    <>
+      {cloneElement(children, {
+        ref: (el: HTMLElement | null) => {
+          ref.current = el;
+          const r = p.ref;
+          if (typeof r === 'function') r(el);
+          else if (r && typeof r === 'object') (r as { current: unknown }).current = el;
+        },
+        onPointerEnter: (e: PointerEvent) => {
+          p.onPointerEnter?.(e);
+          if (e.pointerType !== 'mouse') return;
+          window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => setOpen(true), TIP_DELAY);
+        },
+        onPointerLeave: (e: PointerEvent) => {
+          p.onPointerLeave?.(e);
+          window.clearTimeout(timer.current);
+          setOpen(false);
+        },
+        children: full ? p.children : <>{p.children}<span className="sr-only">{text}</span></>,
+      })}
+      {/* A Tooltip outside TooltipTrigger still reads its state from this context while it is open */}
+      <TooltipTriggerStateContext.Provider value={state}>
+        <Tooltip triggerRef={ref} offset={6} className={TIP}>{text}</Tooltip>
+      </TooltipTriggerStateContext.Provider>
+    </>
   );
 }

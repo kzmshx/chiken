@@ -17,7 +17,7 @@ import { NowView } from './views/NowView';
 import { EditToast } from './components/EditControls';
 import type { Payload } from '../schema/types';
 import { L, setLang } from './model/i18n';
-import { Locale } from './components/controls';
+import { Locale, Tip } from './components/controls';
 
 export function App({ p }: { p: Payload }) {
   // Set the screen words before drawing. When edit mode reloads the data and the words change, they are swapped here
@@ -74,9 +74,9 @@ function Main() {
       </div>
       {!open ? null : !panel ? (
         <div className="border-l border-hair bg-surface pt-3">
-          <button type="button" onClick={() => setPanel(true)} title={L.panel.open} aria-label={L.panel.open} className="mx-auto grid size-7 place-items-center rounded-lg border border-hair text-ink2 hover:border-axis hover:text-ink">
+          <Tip text={L.panel.open}><button type="button" onClick={() => setPanel(true)} aria-label={L.panel.open} className="mx-auto grid size-7 place-items-center rounded-lg border border-hair text-ink2 hover:border-axis hover:text-ink">
             <PanelRightOpen {...ICON} />
-          </button>
+          </button></Tip>
         </div>
       ) : (
         <Panel />

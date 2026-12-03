@@ -8,6 +8,7 @@ import type { Action } from '../../schema/types';
 import { AiMark, Badge, cx, StatusBadge } from './ui';
 import { closed } from '../model/source';
 import { L } from '../model/i18n';
+import { Tip } from './controls';
 
 export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
   const { m, sel, select } = useStore();
@@ -35,10 +36,10 @@ export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
         {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
         {a.doc && <DocMark />}
       </span>
-      <span className="line-clamp-3 text-[14px] font-semibold leading-[1.6] [word-break:auto-phrase]" title={a.name}>{a.name}</span>
+      <Tip text={a.name} full><span className="line-clamp-3 text-[14px] font-semibold leading-[1.6] [word-break:auto-phrase]">{a.name}</span></Tip>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
-        <span className="inline-flex items-center gap-1" title={L.action.basisCount}><Lightbulb size={13} strokeWidth={2} />{L.count.insights(m.links.insights(a.id).length)}</span>
-        {nl > 0 && <span className="inline-flex items-center gap-1" title={L.action.linkCount}><Link2 size={13} strokeWidth={2} />{L.count.links(nl)}</span>}
+        <Tip text={L.action.basisCount}><span className="inline-flex items-center gap-1"><Lightbulb size={13} strokeWidth={2} />{L.count.insights(m.links.insights(a.id).length)}</span></Tip>
+        {nl > 0 && <Tip text={L.action.linkCount}><span className="inline-flex items-center gap-1"><Link2 size={13} strokeWidth={2} />{L.count.links(nl)}</span></Tip>}
       </span>
       {note && <span className="min-w-0 text-[12px] leading-[1.6] text-ink2">{note}</span>}
     </button>
@@ -48,15 +49,15 @@ export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
 // The mark of an action with details (Markdown with steps or diagrams)
 export function DocMark() {
   return (
-    <span title={L.doc.title} className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-ink px-1.5 text-[12px] leading-5 text-ink">
+    <Tip text={L.doc.title}><span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-ink px-1.5 text-[12px] leading-5 text-ink">
       <FileText size={12} strokeWidth={2} />{L.doc.yes}
-    </span>
+    </span></Tip>
   );
 }
 
 // The estimate (SP) badge. Only the number; the tooltip says what it counts
 export function SpBadge({ sp }: { sp: number }) {
-  return <span title={L.action.sp} className="inline-block whitespace-nowrap rounded-md bg-sunken px-1.5 text-[12px] font-semibold leading-5 tabular-nums text-ink">{L.plan.sp(sp)}</span>;
+  return <Tip text={L.action.sp}><span className="inline-block whitespace-nowrap rounded-md bg-sunken px-1.5 text-[12px] font-semibold leading-5 tabular-nums text-ink">{L.plan.sp(sp)}</span></Tip>;
 }
 
 // One row of an action (plan scene and home). Shows the status, ID, name (up to 2 lines) and SP. Pressing it opens the details
@@ -77,10 +78,10 @@ export function ActionLine({ a, note, onOpen }: { a: Action; note?: ReactNode; o
           <StatusBadge status={a.status} />
           {a.origin === 'ai' && <AiMark />}
         </span>
-        <span className="mt-0.5 line-clamp-2 block text-[14px] leading-[1.55] [word-break:auto-phrase]" title={a.name}>{a.name}</span>
+        <Tip text={a.name} full><span className="mt-0.5 line-clamp-2 block text-[14px] leading-[1.55] [word-break:auto-phrase]">{a.name}</span></Tip>
         {note && <span className="block text-[12px] leading-[1.6] text-ink2">{note}</span>}
       </span>
-      {a.sp !== undefined ? <SpBadge sp={a.sp} /> : <span title={L.action.sp} className="inline-block whitespace-nowrap rounded-md border border-dashed border-axis px-1.5 text-[12px] leading-[18px] text-ink2">{L.plan.unsized}</span>}
+      {a.sp !== undefined ? <SpBadge sp={a.sp} /> : <Tip text={L.action.sp}><span className="inline-block whitespace-nowrap rounded-md border border-dashed border-axis px-1.5 text-[12px] leading-[18px] text-ink2">{L.plan.unsized}</span></Tip>}
     </button>
   );
 }

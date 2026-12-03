@@ -11,6 +11,7 @@ import { TAKEN, collectionsWord, dayOf, mediumMatch, mediumOf, mediumOptions, ty
 import { VocabTag } from '../components/VocabIcon';
 import { PageSwitch } from '../components/blocks';
 import type { Source, Payload, Session } from '../../schema/types';
+import { Tip } from '../components/controls';
 
 export function SourcesView() {
   const { p, m, sel, select } = useStore();
@@ -113,7 +114,7 @@ export function SourcesView() {
                   aria-label={L.sources.open(s.title ?? s.name)}
                   className={cx('grid scroll-mt-3 cursor-pointer grid-cols-[64px_1fr] gap-x-5 rounded-2xl border bg-surface px-6 py-5 transition-colors', active ? 'border-ink' : 'border-hair hover:border-axis')}
                 >
-                  <div className="pt-0.5 text-[14px] tabular-nums text-ink2">{s.time}{photos.length > 0 && <span className="mt-1 block text-[12px]" title={L.sources.photosTitle}>{L.count.photos(photos.length)}</span>}</div>
+                  <div className="pt-0.5 text-[14px] tabular-nums text-ink2">{s.time}{photos.length > 0 && <Tip text={L.sources.photosTitle}><span className="mt-1 block text-[12px]">{L.count.photos(photos.length)}</span></Tip>}</div>
                   <div className="min-w-0">
                     <h3 className="text-[16px] font-bold leading-snug">{s.title ?? s.name}</h3>
                     <div className="mb-3 mt-1 flex flex-wrap items-center gap-x-3 text-[12px] text-ink2">
@@ -124,16 +125,14 @@ export function SourcesView() {
                     {its.length > 0 && (
                       <div className="flex flex-wrap gap-2">
                         {its.map((r) => (
-                          <button
-                            key={r.p.id}
+                          <Tip key={r.p.id} text={L.sources.cellTitle(r.area.name, m.insightsAt(src!.id, r.p.id).length)}><button
                             type="button"
-                            title={L.sources.cellTitle(r.area.name, m.insightsAt(src!.id, r.p.id).length)}
                             onClick={(e) => { e.stopPropagation(); select({ k: 'cell', src: src!.id, p: r.p.id }); }}
                             className="inline-flex h-7 items-center gap-1.5 rounded-[10px] border border-hair bg-page pl-1 pr-3 text-[12px] hover:border-axis"
                           >
                             <CodePill code={r.p.id} ci={r.ci} />
                             {r.p.name}
-                          </button>
+                          </button></Tip>
                         ))}
                       </div>
                     )}

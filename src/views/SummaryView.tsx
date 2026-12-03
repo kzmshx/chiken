@@ -13,6 +13,7 @@ import { VocabTag } from '../components/VocabIcon';
 import { Bullets } from '../components/blocks';
 import { CodePill, Dot, ICON, IdPill } from '../components/ui';
 import { Meter } from './PlanView';
+import { Tip } from '../components/controls';
 
 export function SummaryView() {
   const { p, m } = useStore();
@@ -46,9 +47,9 @@ function Card({ icon, title, to, sub, children }: { icon: ReactNode; title: stri
   return (
     <section className="grid gap-4 rounded-2xl border border-hair bg-surface px-6 py-5">
       <header className="flex items-baseline gap-3">
-        <button type="button" onClick={() => setMode(to)} title={L.home.open(title)} className="group inline-flex items-center gap-2 text-[16px] font-bold">
+        <Tip text={L.home.open(title)}><button type="button" onClick={() => setMode(to)} className="group inline-flex items-center gap-2 text-[16px] font-bold">
           {icon}{title}<ArrowRight size={14} strokeWidth={2} className="text-ink2 transition-transform group-hover:translate-x-0.5" aria-hidden />
-        </button>
+        </button></Tip>
         {sub && <span className="text-[12px] tabular-nums text-ink2">{sub}</span>}
       </header>
       {children}
@@ -117,7 +118,7 @@ function LedgerCard({ goals }: { goals: ReactNode }) {
           {led.goals.map((g) => (
             <li key={g.id}>
               <button type="button" onClick={() => open(g.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
-                <IdPill code={g.id} /><span className="truncate" title={m.goalById.get(g.id)?.name}>{m.goalById.get(g.id)?.name}</span>
+                <IdPill code={g.id} /><Tip text={m.goalById.get(g.id)?.name} full><span className="truncate">{m.goalById.get(g.id)?.name}</span></Tip>
                 <span className="text-[12px] tabular-nums text-ink2">{L.plan.budgetOf(g.sp, g.budget)}</span>
               </button>
             </li>
@@ -174,15 +175,15 @@ function MapCard() {
       </ul>
       {top.length > 0 && (
         <div className="grid gap-1">
-          <h3 className="text-[12px] font-semibold text-ink2" title={L.home.weighTopNote}>{L.home.weighTop}</h3>
+          <Tip text={L.home.weighTopNote}><h3 className="text-[12px] font-semibold text-ink2">{L.home.weighTop}</h3></Tip>
           {top.map((r) => {
             const w = m.weight(r.p.id);
             return (
               <button key={r.p.id} type="button" onClick={() => { setPSort('downstream'); setMode('plist'); select({ k: 'problem', id: r.p.id }); }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
-                <CodePill code={r.p.id} ci={r.ci} /><span className="truncate" title={r.p.name}>{r.p.name}</span>
+                <CodePill code={r.p.id} ci={r.ci} /><Tip text={r.p.name} full><span className="truncate">{r.p.name}</span></Tip>
                 <span className="inline-flex items-center gap-2 text-[12px] tabular-nums text-ink2">
-                  {w.strategy.length > 0 && <span className="inline-flex items-center gap-1 font-semibold text-ink" title={L.problem.strategyTitle(w.strategy.length)}><Compass size={12} strokeWidth={2} aria-hidden />{w.strategy.length}</span>}
-                  <span className="inline-flex items-center gap-1" title={L.problem.downTitle(w.downstream.length)}><ArrowRightFromLine size={12} strokeWidth={2} aria-hidden />{w.downstream.length}</span>
+                  {w.strategy.length > 0 && <Tip text={L.problem.strategyTitle(w.strategy.length)}><span className="inline-flex items-center gap-1 font-semibold text-ink"><Compass size={12} strokeWidth={2} aria-hidden />{w.strategy.length}</span></Tip>}
+                  <Tip text={L.problem.downTitle(w.downstream.length)}><span className="inline-flex items-center gap-1"><ArrowRightFromLine size={12} strokeWidth={2} aria-hidden />{w.downstream.length}</span></Tip>
                 </span>
               </button>
             );

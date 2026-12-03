@@ -9,6 +9,7 @@ import { useStore } from '../state';
 import { L } from '../model/i18n';
 import { cx, IdPill } from './ui';
 import { Select } from './EditControls';
+import { Tip } from './controls';
 
 // Markers of the new goal and new problem drops and the draft cards (used in data-node and data-drop)
 export const NEW_GOAL = '__new-goal';
@@ -100,18 +101,17 @@ export function Handle({ id, kind, on, start, startByKey }: { id: string; kind: 
   if (!e) return null;
   const label = kind === 'aim' ? L.edit.setGoal : L.edit.bindProblems;
   return (
-    <button
+    <Tip text={label}><button
       type="button"
       data-handle
       aria-label={label}
-      title={label}
       disabled={e.busy}
       onPointerDown={(ev) => start(id, kind, ev)}
       onClick={(ev) => { if (ev.detail === 0) startByKey(id, kind, ev.currentTarget); }}
       className={cx('absolute -right-[11px] top-[17px] z-10 grid size-[22px] touch-none place-items-center rounded-full border border-ink bg-surface text-ink shadow-[0_1px_4px_var(--ring)] transition-opacity hover:bg-ink hover:text-surface focus-visible:opacity-100 group-hover:opacity-100', on ? 'opacity-100' : 'opacity-0')}
     >
       <Plus size={13} strokeWidth={2.5} aria-hidden />
-    </button>
+    </button></Tip>
   );
 }
 

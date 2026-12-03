@@ -49,5 +49,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0039](0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md) | Make the status of a problem an action to close and an action to reopen, and edit the detail panel in place | accepted | 2026-12-02 | Data definition, Data folder I/O, CLI, Edit controls, Detail panel, Shell, Screen state |
 | [ADR-0040](0040-use-react-aria-components-as-the-base-of-the-screen-controls.md) | Use React Aria Components as the base of the screen controls | accepted | 2026-12-03 | Control base, Parts, Edit controls, Shell, Plan and now scenes, home summary, Shared blocks |
 | [ADR-0041](0041-write-the-source-and-docs-in-english-and-keep-japanese-in-the-catalog-and-term-table.md) | Write the source and docs in English and keep Japanese in the catalog and the term table | accepted | 2026-12-03 | Data definition, Dev tools and lint |
+| [ADR-0042](0042-show-tips-with-one-tip-part-instead-of-the-title-attribute.md) | Show tips with one Tip part instead of the title attribute | accepted | 2026-12-03 | Control base, Parts, Dev tools and lint |
 
 <!-- adr-index:end -->
