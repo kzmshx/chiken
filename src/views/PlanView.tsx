@@ -11,7 +11,7 @@ import { L } from '../model/i18n';
 import { ActionLine } from '../components/ActionRow';
 import { ApLink, GLink, PageSwitch, PLink } from '../components/blocks';
 import { Badge, cx, ICON, IconButton, PageToolbar, StatusBadge } from '../components/ui';
-import { Choice } from '../components/controls';
+import { Choice, Tip } from '../components/controls';
 
 const OPEN = new Set(['idea', 'doing']);
 
@@ -79,9 +79,9 @@ function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
       <IconButton label={L.plan.prev} disabled={i <= 0} onClick={() => onChange(list[i - 1].id)}><ChevronLeft {...ICON} /></IconButton>
-      <span title={L.plan.milestone} className="inline-flex">
+      <Tip text={L.plan.milestone}><span className="inline-flex">
         <Choice label={L.plan.milestone} value={value.id} options={list.map((x): [string, string] => [x.id, name(x)])} onChange={(v) => { if (v) onChange(v); }} className="inline-flex h-7 items-center gap-2 rounded-lg border border-hair bg-surface pl-3 pr-2.5 text-[14px] font-semibold tabular-nums text-ink hover:border-axis" />
-      </span>
+      </span></Tip>
       <IconButton label={L.plan.next} disabled={i >= list.length - 1} onClick={() => onChange(list[i + 1].id)}><ChevronRight {...ICON} /></IconButton>
     </span>
   );
@@ -159,7 +159,7 @@ function GoalColumn({ g, msId, sp, doneSp, budget, muted }: { g: Goal; msId: str
       )}
       {cands.length > 0 && (
         <details className="group mx-2 grid gap-1 border-t border-hair pt-2">
-          <summary className="cursor-pointer px-2 py-1 text-[12px] font-semibold text-ink2 hover:text-ink" title={L.plan.candidatesNote}>{L.fmt.withCount(L.plan.candidates, cands.length)}</summary>
+          <Tip text={L.plan.candidatesNote}><summary className="cursor-pointer px-2 py-1 text-[12px] font-semibold text-ink2 hover:text-ink">{L.fmt.withCount(L.plan.candidates, cands.length)}</summary></Tip>
           <Grouped actions={cands} />
         </details>
       )}

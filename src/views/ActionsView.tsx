@@ -11,6 +11,7 @@ import { AiMark, Badge, CodePill, cx, Dot, FoldButton, FoldHead, ICON, Segmented
 import { ACTION_STATUS, closed } from '../model/source';
 import { L } from '../model/i18n';
 import type { Action } from '../../schema/types';
+import { Tip } from '../components/controls';
 
 // Table columns, the same widths in the header row and each row. English headings are long, so the details and insights columns are wider
 const cols = () => (L.lang === 'en' ? 'grid grid-cols-[40px_64px_minmax(0,1fr)_48px_56px] items-start gap-x-3' : 'grid grid-cols-[40px_64px_minmax(0,1fr)_32px_32px] items-start gap-x-3');
@@ -205,7 +206,7 @@ function ActionTable({ list }: { list: Action[] }) {
   return (
     <div className="ml-10 mt-2 overflow-hidden rounded-xl border border-hair bg-surface">
       <div className={cx(cols(), 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
-        <span>ID</span><span>{L.actions.kind}</span><span>{L.noun.actions}</span><span className="text-center" title={L.doc.has}>{L.doc.short}</span><span className="text-right" title={L.action.basisCount}>{L.noun.insights}</span>
+        <span>ID</span><span>{L.actions.kind}</span><span>{L.noun.actions}</span><Tip text={L.doc.has}><span className="text-center">{L.doc.short}</span></Tip><Tip text={L.action.basisCount}><span className="text-right">{L.noun.insights}</span></Tip>
       </div>
       {list.map((a) => {
         const active = sel.k === 'action' && sel.id === a.id;

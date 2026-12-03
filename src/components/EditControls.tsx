@@ -7,7 +7,7 @@ import { useEdit } from '../edit';
 import { useStore } from '../state';
 import { L } from '../model/i18n';
 import { AiMark, cx, REASON_LINE, ReasonLine } from './ui';
-import { Choice, SearchPick } from './controls';
+import { Choice, SearchPick, Tip } from './controls';
 import { levelOf } from '../../schema/tree';
 import { PROBLEM_STATUS, type ProblemStatus } from '../../schema/vocab';
 
@@ -26,9 +26,9 @@ export function RemoveButton({ label, onClick }: { label: string; onClick: () =>
   const e = useEdit();
   if (!e) return null;
   return (
-    <button type="button" title={label} aria-label={label} disabled={e.busy} onClick={onClick} className="ml-1 inline-grid size-5 shrink-0 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink disabled:opacity-50">
+    <Tip text={label}><button type="button" aria-label={label} disabled={e.busy} onClick={onClick} className="ml-1 inline-grid size-5 shrink-0 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink disabled:opacity-50">
       <X size={12} strokeWidth={2.5} />
-    </button>
+    </button></Tip>
   );
 }
 
@@ -165,7 +165,7 @@ export function EditableTitle({ id, name, className }: { id: string; name: strin
   if (open) return <h2 className={cx(className, 'font-bold')}><InlineText value={name} label={L.edit.rename} onClose={() => setOpen(false)} onSave={(next) => e.run([levelOf(id) ?? 'action', 'rename', id, next, '--force'])} /></h2>;
   return (
     <h2 className={className}>
-      <button type="button" title={L.edit.rename} onClick={() => setOpen(true)} className="w-full rounded-md text-left [font:inherit] hover:bg-sunken focus-visible:bg-sunken">{name}</button>
+      <Tip text={L.edit.rename}><button type="button" onClick={() => setOpen(true)} className="w-full rounded-md text-left [font:inherit] hover:bg-sunken focus-visible:bg-sunken">{name}</button></Tip>
     </h2>
   );
 }
@@ -176,8 +176,8 @@ export function Pick<T extends string>({ label, value, options, onChange, childr
   const e = useEdit();
   if (!e) return <>{children}</>;
   return (
-    <Choice<T> label={L.edit.change(label)} value={value} options={options} onChange={(v) => { if (v) onChange(v); }} disabled={e.busy} className="inline-flex items-center rounded-md hover:bg-sunken hover:shadow-[0_0_0_3px_var(--sunken)]">
-      <span title={L.edit.change(label)} className="inline-flex max-w-full items-center">
+    <Choice<T> label={L.edit.change(label)} tip={L.edit.change(label)} value={value} options={options} onChange={(v) => { if (v) onChange(v); }} disabled={e.busy} className="inline-flex items-center rounded-md hover:bg-sunken hover:shadow-[0_0_0_3px_var(--sunken)]">
+      <span className="inline-flex max-w-full items-center">
         {children}
         {caret && <ChevronDown size={14} className="shrink-0 text-ink2" aria-hidden />}
       </span>
@@ -202,9 +202,9 @@ export function OpenFile({ id }: { id: string }) {
   const file = e?.file(id);
   if (!e?.open || !file) return null;
   return (
-    <button type="button" title={`${L.edit.openFile}\n${file}`} aria-label={L.edit.openFile} onClick={() => e.open?.(id)} className="ml-auto inline-grid size-6 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink">
+    <Tip text={`${L.edit.openFile}\n${file}`}><button type="button" aria-label={L.edit.openFile} onClick={() => e.open?.(id)} className="ml-auto inline-grid size-6 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink">
       <ExternalLink size={14} aria-hidden />
-    </button>
+    </button></Tip>
   );
 }
 

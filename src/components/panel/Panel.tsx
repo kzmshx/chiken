@@ -6,6 +6,7 @@ import type React from 'react';
 import { PanelRightClose, X } from 'lucide-react';
 import { useStore, type Sel } from '../../state';
 import { ICON, IconButton } from '../ui';
+import { Tip } from '../controls';
 import { L } from '../../model/i18n';
 import { ActionPanel } from './ActionPanel';
 import { ProblemPanel } from './ProblemPanel';
@@ -35,15 +36,16 @@ export function Panel() {
   };
   return (
     <div className="relative min-h-0 border-l border-hair">
-      <div
-        role="separator"
-        aria-orientation="vertical"
-        aria-label={L.panel.resize}
-        title={L.panel.resizeTitle}
-        onPointerDown={startResize}
-        onDoubleClick={() => setPanelWidth(0)}
-        className="absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize hover:bg-axis/40"
-      />
+      <Tip text={L.panel.resizeTitle}>
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={L.panel.resize}
+          onPointerDown={startResize}
+          onDoubleClick={() => setPanelWidth(0)}
+          className="absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize hover:bg-axis/40"
+        />
+      </Tip>
       <aside ref={ref} className="h-full min-h-0 overflow-y-auto bg-surface px-7 pb-10 text-[14px] leading-[1.85]">
         <div className="sticky top-0 z-10 -mx-7 flex justify-end gap-1 bg-surface/70 px-4 pb-4 pt-3 backdrop-blur-md [mask-image:linear-gradient(to_bottom,black_75%,transparent)]">
           <IconButton label={L.panel.close} onClick={() => select({ k: 'root' })}><X {...ICON} /></IconButton>

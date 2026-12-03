@@ -13,6 +13,7 @@ import { EditableTitle, OpenFile, Pick, RemoveButton } from '../EditControls';
 import { useEdit } from '../../edit';
 import { AiMark, Badge, IdPill, SectionTitle, StatusBadge } from '../ui';
 import { TITLE } from './parts';
+import { Tip } from '../controls';
 
 function Origin({ origin }: { origin: 'self' | 'ai' }) {
   return origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[origin]}</Badge>;
@@ -118,7 +119,7 @@ export function ApproachPanel({ x }: { x: Approach }) {
     <>
       <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
         <IdPill code={x.id} />
-        <span title={L.approach.status}><StatusBadge status={status} /></span>
+        <Tip text={L.approach.status}><span><StatusBadge status={status} /></span></Tip>
         <Origin origin={x.origin} />
         {x.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
         <OpenFile id={x.id} />

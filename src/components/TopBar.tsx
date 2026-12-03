@@ -13,7 +13,7 @@ import { PageSwitch } from './blocks';
 import { ThemeSwitch } from './ThemeSwitch';
 import { EditBadge } from './EditControls';
 import { Logo } from './Logo';
-import { PopoverButton } from './controls';
+import { PopoverButton, Tip } from './controls';
 
 type Opt<T> = { v: T; label: string; title: string; icon: React.ReactNode };
 
@@ -48,22 +48,21 @@ export function TopBar() {
   useEffect(() => { last.current[scene] = mode; }, [scene, mode]);
   return (
     <header className="flex h-[56px] items-center gap-4 border-b border-hair bg-surface px-5">
-      <button type="button" onClick={() => setMode('home')} title={L.nav.toHome(p.title)} aria-label={L.nav.logoLabel(p.title)} className="shrink-0 rounded-[8px] focus-visible:outline-2">
+      <Tip text={L.nav.toHome(p.title)}><button type="button" onClick={() => setMode('home')} aria-label={L.nav.logoLabel(p.title)} className="shrink-0 rounded-[8px] focus-visible:outline-2">
         <Logo size={28} />
-      </button>
+      </button></Tip>
       <nav aria-label={L.nav.scenes} className="inline-flex shrink-0 items-center gap-0.5 rounded-xl border border-hair bg-sunken p-0.5">
         {scenes.map((o, i) => (
           <span key={o.v} className="inline-flex items-center">
             {i === 1 && <span aria-hidden="true" className="mx-1 h-5 w-px bg-axis/60" />}
-            <button
+            <Tip text={o.title}><button
               type="button"
-              title={o.title}
               aria-current={scene === o.v ? 'page' : undefined}
               onClick={() => setMode(last.current[o.v])}
               className={cx('inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[10px] px-2.5 text-[14px] transition-colors', scene === o.v ? 'bg-surface font-semibold text-ink shadow-[0_0_0_1px_var(--ring),0_1px_2px_var(--ring)]' : 'text-ink2 hover:text-ink')}
             >
               {o.icon}{o.label}
-            </button>
+            </button></Tip>
           </span>
         ))}
       </nav>
@@ -87,10 +86,10 @@ export function ProblemToolbar() {
       <Segmented label={L.view.label} value={view} onChange={(v) => setMode(`${page === 'problems' ? 'p' : 'a'}${v}`)} options={views(page)} />
       <FilterMenu />
       {filterName && (
-        <span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]" title={L.filter.srcTitle}>
+        <Tip text={L.filter.srcTitle}><span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">
           <span className="truncate">{L.filter.src(filterName)}</span>
           <button type="button" aria-label={L.filter.srcClear} onClick={() => setSrcFilter(null)} className="grid size-5 shrink-0 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink"><X size={12} /></button>
-        </span>
+        </span></Tip>
       )}
     </PageToolbar>
   );

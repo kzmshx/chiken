@@ -11,6 +11,7 @@ import { AiMark, CodePill, cx, ICON, IdPill, ReasonLine, SectionTitle, Segmented
 import { useEdit } from '../edit';
 import type { InsightTo } from '../../schema/vocab';
 import { InsightReason, InsightTags, RemoveButton } from './EditControls';
+import { Tip } from './controls';
 
 // The page switch inside a scene (ADR-0031). Plan has the goal page and milestones (ADR-0036), map has problems and actions (keeping the view), library has sources and insights. Placed at the start of the page toolbar
 export function PageSwitch() {
@@ -102,9 +103,9 @@ export function InsightsBehind({ target, to, focus }: { target: string; to: Insi
       <SectionTitle>{L.fmt.withCount(L.insightTo[to], grounds.length + loose.length)}</SectionTitle>
       {grounds.length > 0 && <InsightList list={grounds} focus={focus} target={target} onRemove={onRemove} keepOrder />}
       {fold && (
-        <button type="button" aria-expanded={open} onClick={() => setOpenFor(open ? null : target)} title={L.insight.looseTitle} className={cx('inline-flex items-center gap-1 text-[13px] text-ink2 hover:text-ink', grounds.length > 0 && 'mt-4')}>
+        <Tip text={L.insight.looseTitle}><button type="button" aria-expanded={open} onClick={() => setOpenFor(open ? null : target)} className={cx('inline-flex items-center gap-1 text-[13px] text-ink2 hover:text-ink', grounds.length > 0 && 'mt-4')}>
           {open ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}{L.insight.loose(loose.length)}
-        </button>
+        </button></Tip>
       )}
       {open && (loose.length > 0 || !grounds.length) && <InsightList list={loose} focus={focus} target={target} onRemove={onRemove} className={grounds.length > 0 || fold ? 'mt-4' : undefined} />}
     </>
@@ -152,15 +153,15 @@ function InsightItem({ i, on, withTargets, inSource, target, link, onRemove }: {
       <p className={'m-0 text-[15px] leading-[1.85] text-ink'}>{i.text}</p>
       <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
         {!inSource && label && (s && mode !== 'sources'
-          ? <button type="button" title={L.insight.openSource} onClick={openSource} className="max-w-full truncate hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">{label}</button>
+          ? <Tip text={L.insight.openSource}><button type="button" onClick={openSource} className="max-w-full truncate hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">{label}</button></Tip>
           : <span className="max-w-full truncate">{label}</span>)}
         {who && <span className="min-w-0 truncate">{who}</span>}
         <span className="whitespace-nowrap">{meta}</span>
         {i.author === 'ai' && <AiMark />}
         {href && !inSource && (
-          <a href={href} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 hover:text-ink" title={s?.title ?? href}>
+          <Tip text={s?.title ?? href}><a href={href} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 hover:text-ink">
             <ExternalLink size={12} />{L.insight.openOriginal}
-          </a>
+          </a></Tip>
         )}
         {i.cite && <span className="whitespace-nowrap">{i.cite}</span>}
         {onRemove && <span className="ml-auto"><RemoveButton label={L.edit.removeLink} onClick={() => onRemove(i.id)} /></span>}
@@ -190,9 +191,9 @@ function InsightTargets({ i }: { i: Insight }) {
           <span className="text-[12px] text-ink2">{L.insightFrom[to]}</span>
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5" aria-label={L.insightFrom[to]}>
           {ls.map((l) => { const r = m.problems.get(l.to); return (
-            <button key={l.to} type="button" title={l.reason ?? name(l.to)} onClick={() => select(to === 'Problem' || to === 'Action' ? { k: kOf[to], id: l.to, insight: i.id } : { k: kOf[to], id: l.to })} className="inline-flex max-w-full items-center gap-1.5 text-left text-[12px] text-ink2 hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">
+            <Tip key={l.to} text={l.reason ?? name(l.to)}><button type="button" onClick={() => select(to === 'Problem' || to === 'Action' ? { k: kOf[to], id: l.to, insight: i.id } : { k: kOf[to], id: l.to })} className="inline-flex max-w-full items-center gap-1.5 text-left text-[12px] text-ink2 hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">
               {r ? <CodePill code={l.to} ci={r.ci} /> : <IdPill code={l.to} />}<span className="truncate">{name(l.to)}</span>
-            </button>
+            </button></Tip>
           ); })}
           </div>
         </div>

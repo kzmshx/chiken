@@ -10,6 +10,7 @@ import { AiMark, CodePill, cx, Dot, FoldHead, StatusBadge } from '../components/
 import { closed } from '../model/source';
 import { L } from '../model/i18n';
 import type { PRef } from '../model/map';
+import { Tip } from '../components/controls';
 
 // English headings are long, so the strategy column is wider
 const cols = () => (L.lang === 'en' ? 'grid grid-cols-[48px_minmax(0,1fr)_64px_56px_56px_64px_64px] items-start gap-x-3' : 'grid grid-cols-[48px_minmax(0,1fr)_40px_56px_56px_64px_64px] items-start gap-x-3');
@@ -73,16 +74,14 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
       <div className={cx(cols(), 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
         <span>ID</span><span>{L.noun.problems}</span>
         {(['strategy', 'downstream', 'upstream', 'sp', 'unreasoned'] as const).map((s) => (
-          <button
-            key={s}
+          <Tip key={s} text={`${colTitle(s)}\n${L.plist.sortBy(colName(s))}`}><button
             type="button"
             aria-pressed={psort === s}
             onClick={() => setPSort(psort === s ? null : s)}
-            title={`${colTitle(s)}\n${L.plist.sortBy(colName(s))}`}
             className={cx('inline-flex items-center justify-end gap-0.5 whitespace-nowrap text-right hover:text-ink', psort === s && 'text-ink')}
           >
             {psort === s && <ArrowDown size={12} strokeWidth={2.5} aria-hidden />}{colHead(s)}
-          </button>
+          </button></Tip>
         ))}
       </div>
       {list.map((r) => {
@@ -102,18 +101,18 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
             className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken', closed(r.p.status) && !active && 'opacity-60')}
           >
             <span className="flex h-[22px] items-center"><CodePill code={r.p.id} ci={r.ci} /></span>
-            <span className={cx('line-clamp-2 min-w-0 text-[14px] leading-[22px] [word-break:auto-phrase]', active && 'font-semibold')} title={r.p.name}>
+            <Tip text={r.p.name} full><span className={cx('line-clamp-2 min-w-0 text-[14px] leading-[22px] [word-break:auto-phrase]', active && 'font-semibold')}>
               {r.p.name}{r.p.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}{r.p.status !== 'open' && <span className="ml-1.5 inline-block align-[-1px]"><StatusBadge status={r.p.status} /></span>}
-            </span>
+            </span></Tip>
             {[w.strategy.length, w.downstream.length, w.upstream.length].map((n, i) => (
               <span key={i} className={cx('flex h-[22px] items-center justify-end text-[12px] tabular-nums', n ? 'text-ink' : 'text-ink2')}>{n}</span>
             ))}
-            <span className="flex h-[22px] items-center justify-end gap-0.5 text-[12px] tabular-nums text-ink" title={L.plist.spTitle}>
+            <Tip text={L.plist.spTitle}><span className="flex h-[22px] items-center justify-end gap-0.5 text-[12px] tabular-nums text-ink">
               {w.sp}{w.unsized > 0 && <span className="text-ink2">+{w.unsized}</span>}
-            </span>
-            <span className="flex h-[22px] items-center justify-end text-[12px] tabular-nums" title={L.plist.groundsTitle}>
+            </span></Tip>
+            <Tip text={L.plist.groundsTitle}><span className="flex h-[22px] items-center justify-end text-[12px] tabular-nums">
               <span className={rv.grounds.length ? 'text-ink' : 'text-ink2'}>{rv.grounds.length}</span><span className="text-ink2">/{all}</span>
-            </span>
+            </span></Tip>
           </button>
         );
       })}

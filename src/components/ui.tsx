@@ -4,7 +4,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Archive, Check, ChevronRight, Circle, CircleCheck, CircleDot, CircleSlash, Pencil, Search, Sparkles, X } from 'lucide-react';
 import { col } from '../model/color';
 import { L } from '../model/i18n';
-import { Choice } from './controls';
+import { Choice, Tip } from './controls';
 
 export const ICON = { size: 15, strokeWidth: 2 } as const;
 
@@ -12,9 +12,8 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 
 export function IconButton({ children, onClick, label, className, pressed, disabled }: { children: ReactNode; onClick: () => void; label: string; className?: string; pressed?: boolean; disabled?: boolean }) {
   return (
-    <button
+    <Tip text={label}><button
       type="button"
-      title={label}
       aria-label={label}
       aria-pressed={pressed}
       disabled={disabled}
@@ -22,7 +21,7 @@ export function IconButton({ children, onClick, label, className, pressed, disab
       className={cx('grid size-7 shrink-0 place-items-center rounded-lg border transition-colors disabled:opacity-40', pressed ? 'border-ink bg-ink text-surface' : 'border-hair bg-surface text-ink2 hover:border-axis hover:text-ink', className)}
     >
       {children}
-    </button>
+    </button></Tip>
   );
 }
 
@@ -32,10 +31,8 @@ export function Segmented<T extends string>({
   return (
     <div role="group" aria-label={label} className="inline-flex shrink-0 gap-0.5 rounded-xl border border-hair bg-sunken p-0.5">
       {options.map((o) => (
-        <button
-          key={o.v}
+        <Tip key={o.v} text={o.title}><button
           type="button"
-          title={o.title}
           aria-pressed={value === o.v}
           onClick={() => onChange(o.v)}
           className={cx(
@@ -45,7 +42,7 @@ export function Segmented<T extends string>({
         >
           {o.icon}
           {o.label}
-        </button>
+        </button></Tip>
       ))}
     </div>
   );
@@ -54,10 +51,9 @@ export function Segmented<T extends string>({
 // what is the word for what the tooltip shows ("A problem I feel", etc.). Defaults to label
 export function ToggleChip({ on, label, what = label, count, onClick, icon }: { on: boolean; label: string; what?: string; count: number; onClick: () => void; icon?: ReactNode }) {
   return (
-    <button
+    <Tip text={on ? L.filter.shown(what) : L.filter.hidden(what)}><button
       type="button"
       aria-pressed={on}
-      title={on ? L.filter.shown(what) : L.filter.hidden(what)}
       onClick={onClick}
       className={cx(
         'inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[10px] border pl-1.5 pr-2.5 text-[12px] transition-colors',
@@ -70,7 +66,7 @@ export function ToggleChip({ on, label, what = label, count, onClick, icon }: { 
       {icon}
       <span className={on ? '' : 'line-through decoration-axis'}>{label}</span>
       <span className="tabular-nums text-ink2">{count}</span>
-    </button>
+    </button></Tip>
   );
 }
 
@@ -130,9 +126,9 @@ export function AiMark({ withLabel, className }: { withLabel?: boolean; classNam
     );
   }
   return (
-    <span title={L.origin.ai} aria-label={L.origin.ai} role="img" className={cx('inline-block shrink-0 text-ink2', className)}>
+    <Tip text={L.origin.ai}><span aria-label={L.origin.ai} role="img" className={cx('inline-block shrink-0 text-ink2', className)}>
       <Sparkles size={14} strokeWidth={2} aria-hidden="true" />
-    </span>
+    </span></Tip>
   );
 }
 
@@ -147,16 +143,15 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 // The fold/unfold button. Shared by the problem board and the action list
 export function FoldButton({ open, label, onToggle }: { open: boolean; label: string; onToggle: () => void }) {
   return (
-    <button
+    <Tip text={open ? L.fold.fold : L.fold.open}><button
       type="button"
       aria-expanded={open}
       aria-label={open ? L.fold.foldWhat(label) : L.fold.openWhat(label)}
-      title={open ? L.fold.fold : L.fold.open}
       onClick={onToggle}
       className="grid size-7 shrink-0 place-items-center rounded-lg text-ink2 transition-colors hover:bg-sunken hover:text-ink"
     >
       <ChevronRight size={16} strokeWidth={2} className={cx('transition-transform', open && 'rotate-90')} />
-    </button>
+    </button></Tip>
   );
 }
 
@@ -193,8 +188,8 @@ export function SearchBox({ value, onChange, placeholder, label }: { value: stri
 // A filter select. Its border darkens while a value is selected, to show it is filtering
 export function FilterSelect<T extends string>({ value, onChange, label, all, options }: { value: T | ''; onChange: (v: T | '') => void; label: string; all: string; options: [T, string][] }) {
   return (
-    <span title={label} className="inline-flex shrink-0">
-      <Choice<T> label={label} value={value} options={[['', all], ...options]} onChange={onChange} className={cx('inline-flex h-8 max-w-[180px] items-center gap-2 rounded-lg border bg-surface pl-3 pr-2.5 text-[14px] transition-colors hover:border-axis', value ? 'border-ink text-ink' : 'border-hair text-ink2')} />
+    <span className="inline-flex shrink-0">
+      <Choice<T> label={label} tip={label} value={value} options={[['', all], ...options]} onChange={onChange} className={cx('inline-flex h-8 max-w-[180px] items-center gap-2 rounded-lg border bg-surface pl-3 pr-2.5 text-[14px] transition-colors hover:border-axis', value ? 'border-ink text-ink' : 'border-hair text-ink2')} />
     </span>
   );
 }
@@ -219,10 +214,10 @@ export const REASON_LINE = 'mt-2 block w-full border-l-2 border-axis pl-3 text-l
 export function ReasonLine({ reason, ai, onEdit }: { reason: string; ai?: boolean; onEdit?: () => void }) {
   const body = <>{L.insight.reasonLine(reason)}{ai && <AiMark className="ml-1.5 align-[-2px]" />}</>;
   const line = REASON_LINE;
-  if (!onEdit) return <p className={line} title={ai ? L.insight.aiReason : undefined}>{body}</p>;
+  if (!onEdit) return <Tip text={ai ? L.insight.aiReason : undefined}><p className={line}>{body}</p></Tip>;
   return (
-    <button type="button" onClick={onEdit} title={`${L.edit.fixReason}${ai ? `\n${L.insight.aiReason}` : ''}`} className={cx(line, 'group rounded-r-md hover:bg-sunken')}>
+    <Tip text={`${L.edit.fixReason}${ai ? `\n${L.insight.aiReason}` : ''}`}><button type="button" onClick={onEdit} className={cx(line, 'group rounded-r-md hover:bg-sunken')}>
       {body}<Pencil size={12} className="ml-1.5 inline-block align-[-1px] text-ink2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden />
-    </button>
+    </button></Tip>
   );
 }
