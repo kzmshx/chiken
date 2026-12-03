@@ -4,7 +4,7 @@ about: what chiken is, how to call the CLI, how to change data, what to protect,
 
 # Guide for AI agents working with chiken (chiken {{version}})
 
-chiken is a CLI. It keeps insights, problems and actions in a folder of Markdown files (the data folder) and exports a map of how they connect as one HTML file. This guide matches chiken {{version}}, the version that is running now.
+chiken is a CLI. It keeps insights, problems and actions in a folder of Markdown files (the data folder) and exports how they connect as one HTML file. This guide matches chiken {{version}}, the version that is running now.
 
 - Structure of the data folder: [data-layout.md](https://github.com/kzmshx/chiken/blob/v{{version}}/docs/data-layout.md)
 - Meaning of terms: [glossary.md](https://github.com/kzmshx/chiken/blob/v{{version}}/docs/glossary.md)
@@ -58,7 +58,7 @@ A data folder holds up to five levels: goal → problem → approach → action 
 
 - Check: `chiken check`
 - List problems: `chiken problem ls --json`. Show one: `chiken show <ID> --json`. Show the insights linked to it: `chiken show <ID> --insights`
-- Export the map: `chiken build`. Open it in the browser: `chiken serve` (edit from the screen; add `--view` to only look)
+- Export to HTML: `chiken build`. Open it in the browser: `chiken serve` (edit from the screen; add `--view` to only look)
 - Change an action's status: `chiken action set <action> status doing` (`idea`, `doing`, `done`, `dropped`)
 - Link problems to problems, approaches to approaches, actions to actions, or sources to sources: `chiken link --from <earlier> --to <later> --kind … --reason …`. Bind a problem to a goal: `chiken link --from <goal> --to <problem> --reason …`
 - Link an insight to what it supports: `chiken tag <source>#<n> <goal|problem|approach|action…> [--reason …]`. The meaning follows the target: a reason to aim for a goal, a clue for a problem, grounds for an approach or action. Unlink with `chiken untag`

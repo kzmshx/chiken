@@ -80,7 +80,7 @@ const tools = {
   plan: { en: 'Plan', ja: '計画', means: 'The scene for setting the next states to aim for and deciding how to spend the quarter. The goal page (strategy, goals and problems in three columns) and the milestone page (capacity, allocations to goals and what is left, the actions and candidates of each goal). Shown even without milestones (ADR-0036)' },
   now: { en: 'Now', ja: '着手', code: '`nowOf` in `schema/tree.ts`', means: 'The scene for what to do today: what can start now, what is in progress, and what is done but has no record' },
   map: { en: 'Map', ja: '地図', means: 'The scene for the shape of the whole knowledge base: the problem and action pages. Not the knowledge base itself, and not an export' },
-  view: { en: 'View', ja: '表示', means: 'The three ways to look at the problem and action pages of the map scene: list, board and map' },
+  view: { en: 'View', ja: '表示', means: 'The three ways to look at the problem and action pages of the map scene: list, board and diagram (lines that show the order)' },
 } as const satisfies Record<string, Term>;
 
 export const TERMS = { things, links, values, tools } as const;

@@ -2,7 +2,7 @@
 
 The rules of the data folder (root) that chiken reads and writes. For the meaning of words see [glossary.md](glossary.md), for the source of the types see [schema/model.ts](../schema/model.ts) and [schema/files.ts](../schema/files.ts) (JSON Schema in [schema/json/](../schema/json)), and for the reasons see [ADR-0002](adr/0002-keep-the-data-in-a-markdown-folder-with-a-fixed-structure.md), [ADR-0005](adr/0005-hold-a-source-by-medium-collection-and-taken.md) and [ADR-0016](adr/0016-use-one-date-and-time-and-let-users-add-to-the-value-lists.md). This page sets where files go and how to write them.
 
-A data folder is a Markdown folder with a fixed structure. It can live anywhere and be edited with any editor. chiken reads the data folder, builds the map, and writes HTML and zip files. An example is in [examples/acme](../examples/acme) (the smallest example, used by the tests, is in [test/fixtures/root](../test/fixtures/root)).
+A data folder is a Markdown folder with a fixed structure. It can live anywhere and be edited with any editor. chiken reads the data folder, builds the knowledge base, and writes HTML and zip files. An example is in [examples/acme](../examples/acme) (the smallest example, used by the tests, is in [test/fixtures/root](../test/fixtures/root)).
 
 ## Directories
 
@@ -478,7 +478,7 @@ To go back, use, in this order, the backups in `.chiken/history/<date and time>/
 
 ## Limits
 
-- Text cannot be changed on the exported map. Change text in an editor, and links in edit mode or with the CLI
+- Text cannot be changed in an exported HTML file. Change text in an editor, and links in edit mode or with the CLI
 - Venue photos are assigned to sessions by shooting time, so photos without a shooting time cannot be assigned
 - The shooting times of photos are kept in `thumbs/shots.json`, and are not read again unless the file size or modification time changes. When only the shooting time is fixed without retaking the photo, removing `thumbs/` makes them read again
 - While in 0.x, the shape of the data folder may change. When it does, an ADR and the migration steps are written, and `chiken check` finds the old shape and shows how to fix it

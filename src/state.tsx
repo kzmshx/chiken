@@ -13,11 +13,11 @@ import type { Scene } from '../schema/vocab';
 // Scene > page > view (ADR-0031). Scenes are home, plan, now, map and library, in one row on the top bar.
 // Plan has the goal page and the milestone page (ADR-0036), map the problem and action pages, library the source and insight pages. The problem and action pages both have 3 views: list, board and map (ADR-0008. p is problems, a is actions).
 // Mode is the unit of view; the page and scene follow from it
-export type View = 'list' | 'board' | 'map';
+export type View = 'list' | 'board' | 'diagram';
 export type Mode = 'home' | 'plan' | 'now' | 'sources' | 'insights' | 'goals' | `p${View}` | `a${View}`;
 export type Page = 'home' | 'plan' | 'now' | 'sources' | 'insights' | 'goals' | 'problems' | 'actions';
 export type { Scene };
-const VIEW_SET = new Set(['list', 'board', 'map']);
+const VIEW_SET = new Set(['list', 'board', 'diagram']);
 export const pageOf = (m: Mode): Page => (VIEW_SET.has(m.slice(1)) ? (m[0] === 'p' ? 'problems' : 'actions') : (m as Page));
 export const viewOf = (m: Mode): View | null => (VIEW_SET.has(m.slice(1)) ? (m.slice(1) as View) : null);
 export const sceneOf = (m: Mode): Scene => (m === 'home' || m === 'plan' || m === 'now' ? m : m === 'goals' ? 'plan' : m === 'sources' || m === 'insights' ? 'library' : 'map');
@@ -31,7 +31,7 @@ export type Sel =
   | { k: 'session'; id: string; insight?: string }
   | { k: 'source'; id: string; insight?: string }; // A source that is not a session (research, articles, etc.). insight is the insight it was opened from
 
-const MODES: Mode[] = ['home', 'plan', 'now', 'sources', 'insights', 'goals', 'plist', 'pboard', 'pmap', 'alist', 'aboard', 'amap'];
+const MODES: Mode[] = ['home', 'plan', 'now', 'sources', 'insights', 'goals', 'plist', 'pboard', 'pdiagram', 'alist', 'aboard', 'adiagram'];
 const W_KEY = 'chiken.panelWidths';
 
 // Default width of the detail panel. Wide for actions, whose Markdown details are read; narrower for problems and sessions, which are scanned as lists

@@ -7,8 +7,8 @@
 //   pnpm shots --html <exported HTML>            shoot one exported HTML file (IDs come from the data folder of --folder)
 //   pnpm shots --only plist:P01,alist:A001 --widths 1280 --schemes light
 //   pnpm shots --lang ja                         shoot the copy of the example data in another language (lang in its chiken.yaml)
-//   pnpm shots --folder examples/acme --view --only pmap:P07 --widths 1200 --height 680 --scale 2 --schemes light --out .cache/readme
-//                                                the image of the README (copy light-1200-pmap-P07.png to docs/images/map.png)
+//   pnpm shots --folder examples/acme --view --only pdiagram:P07 --widths 1200 --height 680 --scale 2 --schemes light --out .cache/readme
+//                                                the image of the README (copy light-1200-pdiagram-P07.png to docs/images/map.png)
 //
 // Uses the local Chrome as the browser (the Playwright browser if there is none). Output goes to --out (default .cache/shots)
 
@@ -81,7 +81,7 @@ const firstId = async (...a: string[]) => {
 // What to shoot: the scenes and pages, then selected states (the detail panel). IDs are the first ones in the data
 async function targets(): Promise<[string, string][]> {
   const [g, p, a, ap, s] = await Promise.all([firstId('goal', 'ls'), firstId('problem', 'ls'), firstId('action', 'ls'), firstId('approach', 'ls'), firstId('source', 'ls')]);
-  const pages: [string, string][] = ['home', 'goals', 'plan', 'now', 'plist', 'pboard', 'pmap', 'alist', 'aboard', 'amap', 'sources', 'insights'].map((m) => [m, m]);
+  const pages: [string, string][] = ['home', 'goals', 'plan', 'now', 'plist', 'pboard', 'pdiagram', 'alist', 'aboard', 'adiagram', 'sources', 'insights'].map((m) => [m, m]);
   const picked: [string, string | undefined][] = [['goal', g && `goals:${g}`], ['problem', p && `plist:${p}`], ['approach', ap && `plist:${ap}`], ['action', a && `alist:${a}`], ['source', s && `sources:${s}`]];
   const all = [...pages, ...picked.filter((x): x is [string, string] => !!x[1])];
   const only = flag('only')?.split(',');

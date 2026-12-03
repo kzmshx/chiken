@@ -9,7 +9,7 @@ The general rules are in `chiken agents`. Read them first if you have not.
 ## Decide the location and title
 
 - Ask the user where to put it. A folder under git or inside a synced notes folder is fine
-- Ask for the title (the name of the map). If the user has none, keep `chiken`
+- Ask for the title (shown on the top bar of the screen and the exports). If the user has none, keep `chiken`
 - Ask which language the data folder is written in: Japanese (`ja`, the default) or English (`en`). It sets the default body headings and the language of the map and the report. Add `--lang en` for an English data folder
 - Create the scaffold with `chiken init <folder> --title <title>` (with `--lang en` for English). If `chiken.yaml` already exists, it adds only the scaffold files that are missing (such as `AGENTS.md`) and does not rewrite existing ones. Keep using the existing folder
 - The scaffold includes `AGENTS.md`. Tell the user they can write rules for this data folder there (how to call the CLI, how to quote their notes, how to handle what they do not want to show)
@@ -36,4 +36,4 @@ Add the problems the user named with `chiken problem add --name <name> --area <a
 
 1. Run `chiken --folder <folder> check`. Fix any errors
 2. Export to `exports/all.html` with `chiken --folder <folder> build` and tell the user how to open it
-3. Tell the user what comes next: `chiken agents ingest` to bring in insights, `chiken agents share` to make a map for others
+3. Tell the user what comes next: `chiken agents ingest` to bring in insights, `chiken agents share` to make an export for others

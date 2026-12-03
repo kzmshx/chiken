@@ -80,4 +80,4 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 | Plan | 計画 |  | The scene for setting the next states to aim for and deciding how to spend the quarter. The goal page (strategy, goals and problems in three columns) and the milestone page (capacity, allocations to goals and what is left, the actions and candidates of each goal). Shown even without milestones (ADR-0036) |
 | Now | 着手 | `nowOf` in `schema/tree.ts` | The scene for what to do today: what can start now, what is in progress, and what is done but has no record |
 | Map | 地図 |  | The scene for the shape of the whole knowledge base: the problem and action pages. Not the knowledge base itself, and not an export |
-| View | 表示 |  | The three ways to look at the problem and action pages of the map scene: list, board and map |
+| View | 表示 |  | The three ways to look at the problem and action pages of the map scene: list, board and diagram (lines that show the order) |
