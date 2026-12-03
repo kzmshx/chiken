@@ -1,4 +1,4 @@
-// Writes the map's content as a set of Markdown files readable by AI and people.
+// Writes the content of an export as a set of Markdown files readable by AI and people.
 //
 //   report.md          the whole report in one file (summary, goals, problems and approaches, actions, sessions and insights)
 //   sessions/<id>.md   one per session (insights, and the problems each helps with)
@@ -90,7 +90,7 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
     ].join('\n');
   };
 
-  // Material for setting priorities (ADR-0035). Counted from the map after scoping
+  // Material for setting priorities (ADR-0035). Counted from the knowledge base after scoping
   const weighMd = (pid: string, h: string) => {
     const w = W.get(pid)!;
     const ids = (xs: string[]) => (xs.length ? `${xs.length}${c.fmt.paren(xs.join(', '))}` : '0');

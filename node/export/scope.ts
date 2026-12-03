@@ -1,4 +1,4 @@
-// The one place that narrows the map for an export (ADR-0011). Filters by scope (sources, contexts, problems: linked), groups and taken,
+// The one place that narrows the knowledge base for an export (ADR-0011). Filters by scope (sources, contexts, problems: linked), groups and taken,
 // applies the rule set's replacements, and removes text with drop or forbidden words. Links and references are trimmed to point only at what remains.
 // Forbidden words are checked again with assertClean for each output (data, HTML, report)
 

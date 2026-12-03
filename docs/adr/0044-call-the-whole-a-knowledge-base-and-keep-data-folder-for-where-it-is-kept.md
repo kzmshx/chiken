@@ -21,6 +21,7 @@ components:
 - **Knowledge base** is the whole: the sources, insights, problems, goals, approaches and actions, and their links. The type is `KnowledgeBase` (was `MapData`)
 - **Data folder** is where a knowledge base is kept as Markdown (ADR-0002). The Markdown folder is a promise of the product, so the word stays in the docs for users. The type that holds a read folder is `DataFolder` (was `Root`), and the CLI takes `--folder` and `CHIKEN_FOLDER` (was `--root` and `CHIKEN_ROOT`)
 - **Map** is the scene of the screen only, and **export** is the HTML file that shows a knowledge base
+- The view of the map scene that draws the order with lines is a **diagram** (was "map", with list and board), and the docs call the HTML an export (or "the HTML"), not a map
 - The term table (`schema/i18n/terms.ts`) is the one place for the meaning of a term. The domain model takes the names and the meanings of its entities from it, and `docs/domain-model.md` points to the glossary instead of listing terms
 - `--root` and `CHIKEN_ROOT` are removed without an alias (chiken is before 1.0)
 - The file names of outputs (`data/map.json` in a zip, `map.schema.json`) stay, since they are formats others read

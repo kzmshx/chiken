@@ -23,11 +23,11 @@ const views = (page: 'problems' | 'actions'): Opt<View>[] => {
   return page === 'problems' ? [
     { v: 'list', label: v.list, title: v.problemsList, icon: <List {...ICON} /> },
     { v: 'board', label: v.board, title: v.problemsBoard, icon: <SquareKanban {...ICON} /> },
-    { v: 'map', label: v.map, title: v.problemsMap, icon: <Network {...ICON} /> },
+    { v: 'diagram', label: v.diagram, title: v.problemsDiagram, icon: <Network {...ICON} /> },
   ] : [
     { v: 'list', label: v.list, title: v.actionsList, icon: <List {...ICON} /> },
     { v: 'board', label: v.board, title: v.actionsBoard, icon: <SquareKanban {...ICON} /> },
-    { v: 'map', label: v.map, title: v.actionsMap, icon: <Network {...ICON} /> },
+    { v: 'diagram', label: v.diagram, title: v.actionsDiagram, icon: <Network {...ICON} /> },
   ];
 };
 const DOC_STATES: DocState[] = ['yes', 'no'];

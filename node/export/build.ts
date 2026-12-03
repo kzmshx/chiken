@@ -39,7 +39,7 @@ export interface Built { name: string; out: string; bytes: number; report?: stri
 export async function buildExports(root: string, only?: string, log: (s: string) => void = console.log): Promise<Built[]> {
   if (!fs.existsSync(path.join(root, 'chiken.yaml'))) throw new Error(`no chiken.yaml; pass a chiken data folder: ${root}`);
   const v = readDataFolder(root);
-  // A data folder with check errors is not built (what should be hidden could show, or the map could be broken)
+  // A data folder with check errors is not built (what should be hidden could show, or the export could be broken)
   const errors = check(v).filter((f) => f.level === 'error');
   if (errors.length) throw new ChikenError('check_failed', `not building because the check found errors (see chiken check):\n${errors.slice(0, 10).map((f) => `  ${f.msg}`).join('\n')}${errors.length > 10 ? `\n  and ${errors.length - 10} more` : ''}`);
   const photoOf = await preparePhotos(v);

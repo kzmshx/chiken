@@ -64,10 +64,10 @@ function Main() {
           {mode === 'goals' && <GoalListView />}
           {mode === 'plist' && <ProblemListView />}
           {mode === 'pboard' && <ProblemBoardView />}
-          {mode === 'pmap' && <ProblemMapView />}
+          {mode === 'pdiagram' && <ProblemMapView />}
           {mode === 'alist' && <ActionListView />}
           {mode === 'aboard' && <ActionBoardView />}
-          {mode === 'amap' && <ActionMapView />}
+          {mode === 'adiagram' && <ActionMapView />}
           {mode === 'sources' && <SourcesView />}
           {mode === 'insights' && <InsightsView />}
         </div>

@@ -1,8 +1,8 @@
 ---
-about: make a map to give to others - export scope, hiding what should not be shown, rewrite rules, and the zip to share
+about: make an export to give to others - export scope, hiding what should not be shown, rewrite rules, and the zip to share
 ---
 
-# Make a map to share (chiken {{version}})
+# Make an export to share (chiken {{version}})
 
 The general rules are in `chiken agents`. Read them first if you have not. For export fields, follow the "Settings (chiken.yaml)" section of data-layout.md.
 

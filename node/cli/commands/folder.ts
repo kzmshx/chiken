@@ -103,7 +103,7 @@ export const FOLDER: Record<string, Cmd> = {
   },
   serve: {
     usage: '[--view] [--port 5178] [--export <export name>] [--watch]',
-    about: 'Open the map on this machine (127.0.0.1) in edit mode. --view opens it for viewing only. --watch (only when run from a clone of the source) rebuilds the screen when src/ or schema/ changes and reloads the page',
+    about: 'Open the screen on this machine (127.0.0.1) in edit mode. --view opens it for viewing only. --watch (only when run from a clone of the source) rebuilds the screen when src/ or schema/ changes and reloads the page',
     flags: ['view', 'port', 'export', 'watch'],
     run: async (a, c) => {
       const port = a.flag('port');
