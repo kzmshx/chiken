@@ -205,7 +205,7 @@ export function GoalListView() {
                 onClick={() => select({ k: 'goal', id: g.id })}
                 onMouseEnter={() => setHover(g.id)}
                 onMouseLeave={() => setHover(null)}
-                className={cx('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 rounded-xl border bg-surface px-3.5 py-2.5 text-left transition-[opacity,border-color,box-shadow]', g.origin === 'self' ? 'border-solid' : 'border-dashed', active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : 'border-axis/70 hover:border-ink', dim(g.id) && 'opacity-50')}
+                className={cx('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 rounded-xl border bg-surface px-3.5 py-2.5 text-left transition-[opacity,border-color,box-shadow]', g.origin === 'self' ? 'border-solid' : 'border-dashed', active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : g.origin === 'self' ? 'border-axis/70 hover:border-ink' : 'border-ai hover:border-ink', dim(g.id) && 'opacity-50')}
               >
                 <span className="flex flex-wrap items-center gap-1.5"><IdPill code={g.id} /><Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>{g.status === 'idea' ? <Badge dashed>{L.goalStatus.idea}</Badge> : <StatusBadge status={g.status} goal />}{g.origin === 'ai' && <AiMark />}</span>
                 <span className="text-[14px] font-semibold leading-[1.5]">{g.name}</span>

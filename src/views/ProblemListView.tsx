@@ -12,8 +12,10 @@ import { L } from '../model/i18n';
 import type { PRef } from '../model/map';
 import { Tip } from '../components/controls';
 
-// English headings are long, so the strategy column is wider
-const cols = () => (L.lang === 'en' ? 'grid grid-cols-[48px_minmax(0,1fr)_64px_56px_56px_64px_64px] items-start gap-x-3' : 'grid grid-cols-[48px_minmax(0,1fr)_40px_56px_56px_64px_64px] items-start gap-x-3');
+// When the table is narrow (the detail panel open on a small screen), only SP and grounds stay next to the name, so the name is not cut into a sliver.
+// Strategy, later and earlier are in the detail panel too ("What to weigh for priority"). English headings are long, so the strategy column is wider
+const cols = () => cx('grid grid-cols-[48px_minmax(0,1fr)_64px_64px] items-start gap-x-3', L.lang === 'en' ? '@[640px]:grid-cols-[48px_minmax(0,1fr)_64px_56px_56px_64px_64px]' : '@[640px]:grid-cols-[48px_minmax(0,1fr)_40px_56px_56px_64px_64px]');
+const WIDE = (s: PSort) => s === 'strategy' || s === 'downstream' || s === 'upstream';
 
 export function ProblemListView() {
   const { m, sel, visible, folded, toggleFold, setFolded, psort, setPSort } = useStore();
@@ -70,7 +72,7 @@ const colTitle = (s: PSort) => ({ strategy: L.plist.strategyTitle, downstream: L
 function Table({ list, focus, className }: { list: PRef[]; focus: string | null; className?: string }) {
   const { m, select, setHover, psort, setPSort } = useStore();
   return (
-    <div className={cx('overflow-hidden rounded-xl border border-hair bg-surface', className)}>
+    <div className={cx('@container overflow-hidden rounded-xl border border-hair bg-surface', className)}>
       <div className={cx(cols(), 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
         <span>ID</span><span>{L.noun.problems}</span>
         {(['strategy', 'downstream', 'upstream', 'sp', 'unreasoned'] as const).map((s) => (
@@ -78,7 +80,7 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
             type="button"
             aria-pressed={psort === s}
             onClick={() => setPSort(psort === s ? null : s)}
-            className={cx('inline-flex items-center justify-end gap-0.5 whitespace-nowrap text-right hover:text-ink', psort === s && 'text-ink')}
+            className={cx('items-center justify-end gap-0.5 whitespace-nowrap text-right hover:text-ink', WIDE(s) ? 'hidden @[640px]:inline-flex' : 'inline-flex', psort === s && 'text-ink')}
           >
             {psort === s && <ArrowDown size={12} strokeWidth={2.5} aria-hidden />}{colHead(s)}
           </button></Tip>
@@ -105,7 +107,7 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
               {r.p.name}{r.p.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}{r.p.status !== 'open' && <span className="ml-1.5 inline-block align-[-1px]"><StatusBadge status={r.p.status} /></span>}
             </span></Tip>
             {[w.strategy.length, w.downstream.length, w.upstream.length].map((n, i) => (
-              <span key={i} className={cx('flex h-[22px] items-center justify-end text-[12px] tabular-nums', n ? 'text-ink' : 'text-ink2')}>{n}</span>
+              <span key={i} className={cx('hidden h-[22px] items-center justify-end text-[12px] tabular-nums @[640px]:flex', n ? 'text-ink' : 'text-ink2')}>{n}</span>
             ))}
             <Tip text={L.plist.spTitle}><span className="flex h-[22px] items-center justify-end gap-0.5 text-[12px] tabular-nums text-ink">
               {w.sp}{w.unsized > 0 && <span className="text-ink2">+{w.unsized}</span>}

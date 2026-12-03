@@ -28,7 +28,7 @@ export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim
       className={cx(
         'grid w-full grid-rows-[auto_1fr_auto] content-between gap-1.5 rounded-xl border bg-surface px-4 py-3 text-left transition-[opacity,border-color,box-shadow]',
         r.p.origin === 'self' ? 'border-solid' : 'border-dashed',
-        active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : ring ? 'border-ink2 bg-sunken' : 'border-axis/70',
+        active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : ring ? 'border-ink2 bg-sunken' : r.p.origin === 'self' ? 'border-axis/70' : 'border-ai',
         !active && 'hover:border-ink hover:shadow-[0_2px_10px_var(--ring)]',
         !active && (closed(r.p.status) ? 'opacity-60' : dim && 'opacity-70'),
         compact ? 'h-[148px]' : 'min-h-[124px]',

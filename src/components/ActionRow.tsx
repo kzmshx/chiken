@@ -23,7 +23,7 @@ export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
       className={cx(
         'grid w-full gap-1 rounded-xl border bg-surface px-4 py-3 text-left transition-colors',
         a.origin === 'ai' ? 'border-dashed' : 'border-solid',
-        active ? 'border-ink shadow-[0_0_0_1px_var(--ink)]' : 'border-hair hover:border-axis',
+        active ? 'border-ink shadow-[0_0_0_1px_var(--ink)]' : a.origin === 'ai' ? 'border-ai hover:border-ink2' : 'border-hair hover:border-axis',
         closed(a.status) && !active && 'opacity-60',
       )}
     >

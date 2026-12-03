@@ -9,6 +9,7 @@
   --color-ink2: var(--ink2);
   --color-hair: var(--hair);
   --color-axis: var(--axis);
+  --color-ai: var(--ai);
   --color-ok: var(--ok);
   --color-wait: var(--wait);
   --font-sans: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -23,6 +24,8 @@
   --ink2: #5d5d5b;
   --hair: #e3e3e0;
   --axis: #b9b9b6;
+  /* The dashed edge of what AI proposed. Darker than axis so that dashed and solid cards tell apart in dark too */
+  --ai: #8f8f8c;
   --ring: rgba(10, 10, 10, 0.1);
   /* Check states (problem review, ADR-0038). Kept apart from area colors, always with a mark and a word */
   --ok: #1a7f37; --wait: #9a6700;
@@ -41,6 +44,7 @@
     --ink2: #a6a6a3;
     --hair: #303030;
     --axis: #4d4d4d;
+    --ai: #7a7a78;
     --ring: rgba(255, 255, 255, 0.1);
     --ok: #3fb950; --wait: #d29922;
     --s1: #4a96f0; --s2: #f08048; --s3: #1fbf9c; --s4: #e0a528;
@@ -56,6 +60,7 @@
     --ink2: #a6a6a3;
     --hair: #303030;
     --axis: #4d4d4d;
+    --ai: #7a7a78;
     --ring: rgba(255, 255, 255, 0.1);
     --ok: #3fb950; --wait: #d29922;
     --s1: #4a96f0; --s2: #f08048; --s3: #1fbf9c; --s4: #e0a528;
@@ -90,6 +95,7 @@ p, li, h1, h2, h3, dd { text-wrap: pretty; }
 /* The frames of a framed diagram. A light area color as the background */
 .fl-area { background: color-mix(in srgb, var(--c) 7%, var(--page)); border-color: color-mix(in srgb, var(--c) 28%, var(--hair)); }
 .fl-prob { background: color-mix(in srgb, var(--c) 13%, var(--surface)); border-color: color-mix(in srgb, var(--c) 34%, var(--surface)); }
+.fl-prob.border-dashed { border-color: color-mix(in srgb, var(--c) 60%, var(--surface)); }
 
 /* Markdown in action details */
 .md { font-size: 16px; line-height: 1.95; }

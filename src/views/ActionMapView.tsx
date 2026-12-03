@@ -78,7 +78,7 @@ export function ActionMapView() {
         className={cx(
           'grid grid-rows-[auto_1fr] content-start gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
           a.origin === 'ai' ? 'border-dashed' : 'border-solid',
-          active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : focus && chain.has(id) ? 'border-ink' : 'border-axis/70 hover:border-ink',
+          active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : focus && chain.has(id) ? 'border-ink' : a.origin === 'ai' ? 'border-ai hover:border-ink' : 'border-axis/70 hover:border-ink',
           dim && !active && (shown ? 'opacity-35' : 'opacity-15'),
         )}
       >
