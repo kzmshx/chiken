@@ -73,7 +73,7 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 | Lint | 検査 | `pnpm arch`, `pnpm lint` | Checks on the development side: the code components, ADRs and stories, types, and the language of the source |
 | Story | ストーリー | `architecture/stories.ts`, [stories.md](stories.md) | When a user looks at which levels and links to decide what. One deciding task is one story. Words come from the domain model (ADR-0033) |
 | Transaction | トランザクション | `.chiken/history/`, `.chiken/lock` | The steps the CLI and edit mode follow to write a data folder: back up the files to `.chiken/history/`, write, check, and roll back if the write added an error. Never two at once (`.chiken/lock`) |
-| Edit mode | 編集モード | `chiken serve --edit` | Opens the screen locally (127.0.0.1) to add and remove links and change kinds on the screen |
+| Edit mode | 編集モード | `chiken serve` | Opens the screen locally (127.0.0.1) to add and remove links and change kinds on the screen |
 | Detail panel | 詳細の欄 |  | The details of the selected item, on the right of the screen. Shown only when something is selected |
 | Scene | 場面 |  | The top-level division of the screen, switched on the top bar: plan, now, map and library, and the home that sums them up (ADR-0031) |
 | Plan | 計画 |  | The scene for setting the next states to aim for and deciding how to spend the quarter. The goal page (strategy, goals and problems in three columns) and the milestone page (capacity, allocations to goals and what is left, the actions and candidates of each goal). Shown even without milestones (ADR-0036) |

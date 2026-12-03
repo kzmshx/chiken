@@ -1,4 +1,4 @@
-// The machinery of edit mode (chiken serve --edit). Reads data from the server, requests writes, and reloads after them.
+// The machinery of edit mode (chiken serve). Reads data from the server, requests writes, and reloads after them.
 // Not used in exported HTML (__EDIT__ is false).
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -19,7 +19,7 @@ export interface Edit {
 const headers: Record<string, string> = { 'x-chiken-token': document.querySelector<HTMLMetaElement>('meta[name="chiken-token"]')?.content ?? '' };
 
 const Ctx = createContext<Edit | null>(null);
-// Returns a value only when editing is possible. null in exported HTML and when opened without --edit
+// Returns a value only when editing is possible. null in exported HTML and when opened with --view
 export const useEdit = () => useContext(Ctx);
 
 export function EditRoot({ children }: { children: (p: Payload) => ReactNode }) {

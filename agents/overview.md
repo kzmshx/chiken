@@ -58,7 +58,7 @@ A data folder holds up to five levels: goal → problem → approach → action 
 
 - Check: `chiken check`
 - List problems: `chiken problem ls --json`. Show one: `chiken show <ID> --json`. Show the insights linked to it: `chiken show <ID> --insights`
-- Export the map: `chiken build`. Open it in the browser: `chiken serve` (add `--edit` to edit from the screen)
+- Export the map: `chiken build`. Open it in the browser: `chiken serve` (edit from the screen; add `--view` to only look)
 - Change an action's status: `chiken action set <action> status doing` (`idea`, `doing`, `done`, `dropped`)
 - Link problems to problems, approaches to approaches, actions to actions, or sources to sources: `chiken link --from <earlier> --to <later> --kind … --reason …`. Bind a problem to a goal: `chiken link --from <goal> --to <problem> --reason …`
 - Link an insight to what it supports: `chiken tag <source>#<n> <goal|problem|approach|action…> [--reason …]`. The meaning follows the target: a reason to aim for a goal, a clue for a problem, grounds for an approach or action. Unlink with `chiken untag`
