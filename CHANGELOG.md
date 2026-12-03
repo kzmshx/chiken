@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.16.0](https://github.com/kzmshx/chiken/compare/v0.15.0...v0.16.0) (2026-12-03)
+
+
+### Features
+
+* **i18n:** make English the source of the catalog, add the term table and the language lint, and write the example data in English (ADR-0041) ([#107](https://github.com/kzmshx/chiken/issues/107)) ([0ef44ed](https://github.com/kzmshx/chiken/commit/0ef44ed161c0b55afd18ed323765ee1bfb0eca7e))
+* **ui:** build select, search, popover and dialog controls on React Aria (ADR-0040) ([#106](https://github.com/kzmshx/chiken/issues/106)) ([93680ed](https://github.com/kzmshx/chiken/commit/93680ed26bd7c0335c9b8756b4deb58ecc2aa57e))
+* **ui:** show tips with one Tip part on React Aria instead of the title attribute, and stop title in lint (ADR-0042) ([#112](https://github.com/kzmshx/chiken/issues/112)) ([d3ce8c3](https://github.com/kzmshx/chiken/commit/d3ce8c386906c0d1bc40c8ca0dbf054bc1c42faf))
+
+
+### Bug Fixes
+
+* build the screen template in a folder of its own so parallel builds do not empty each other's output ([#110](https://github.com/kzmshx/chiken/issues/110)) ([133633e](https://github.com/kzmshx/chiken/commit/133633e9e25ed936dc0aba62bf18e8e5ee1d34dd))
+
+
+### Refactoring
+
+* write comments, schema descriptions, stories, tool messages and test names in English (ADR-0041) ([#108](https://github.com/kzmshx/chiken/issues/108)) ([8536f73](https://github.com/kzmshx/chiken/commit/8536f732fb40116bb9ed7146c05121431a05c229))
+
+
+### Documentation
+
+* write the docs, ADRs, CLAUDE.md, rules, README, agents and workflows in English, and name the ADR files in English (ADR-0041) ([#111](https://github.com/kzmshx/chiken/issues/111)) ([21c542f](https://github.com/kzmshx/chiken/commit/21c542fb7a84d0cabee9bbff91da93ade92ea9be))
+
 ## [0.15.0](https://github.com/kzmshx/chiken/compare/v0.14.0...v0.15.0) (2026-12-03)
 
 
