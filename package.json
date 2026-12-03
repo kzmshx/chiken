@@ -22,7 +22,7 @@
   "files": [
     "dist/cli.mjs",
     "templates/",
-    "schema/json/",
+    "dist/json-schema/",
     "agents/",
     "README.md",
     "LICENSE"

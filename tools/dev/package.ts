@@ -1,11 +1,13 @@
 // The build before publishing to npm (runs in prepack of pnpm pack and npm publish).
 // 1. Builds the 3 screen templates into templates/ (so Vite does not run on the user's machine)
 // 2. Bundles the CLI into one file, dist/cli.mjs (dependencies stay external and are installed from dependencies)
+// 3. Writes the JSON Schema of the data folder files into dist/json-schema/ (tools/generate/json-schema.ts)
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { buildTemplate } from '../../src/export/template-build';
+import { writeJsonSchema } from '../generate/json-schema';
 import { REPO } from '../../src/runtime/paths';
 
 const templates = path.join(REPO, 'templates');
@@ -33,3 +35,6 @@ await build({
 });
 fs.chmodSync(path.join(REPO, 'dist', 'cli.mjs'), 0o755);
 console.log('dist/cli.mjs');
+
+const schemas = writeJsonSchema(path.join(REPO, 'dist', 'json-schema'));
+console.log(`dist/json-schema/ (${schemas.length} files)`);

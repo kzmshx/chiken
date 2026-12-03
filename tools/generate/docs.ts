@@ -1,5 +1,5 @@
-// Writes the domain model diagram and term table (the generated part of docs/domain-model.md) and the
-// JSON Schema (schema/json/) from the data definitions (src/domain/model.ts, src/store/markdown-folder/layout.ts). ADR-0014
+// Writes the domain model diagram and term table (the generated part of docs/domain-model.md) from the data definitions
+// (src/domain/model.ts, src/store/markdown-folder/layout.ts). ADR-0014. The JSON Schema is written at packaging (tools/generate/json-schema.ts)
 //
 //   pnpm diagram
 
@@ -7,8 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import * as F from '../../src/store/markdown-folder/layout';
-import { ENTITIES, KnowledgeBase } from '../../src/domain/model';
+import { ENTITIES } from '../../src/domain/model';
 import { TERMS, TERM_GROUPS, type Term } from '../../src/domain/glossary';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -66,15 +65,7 @@ function main() {
   const doc = fs.existsSync(DOC) ? fs.readFileSync(DOC, 'utf8') : '';
   fs.writeFileSync(DOC, doc.includes(START) ? doc.slice(0, doc.indexOf(START)) + body + doc.slice(doc.indexOf(END) + END.length) : `${doc.trimEnd()}\n\n${body}\n`);
 
-  // JSON Schema. Gives completion and warnings for frontmatter and chiken.yaml in editors, and is read by other tools and the skills
-  const out = path.join(ROOT, 'schema', 'json');
-  fs.mkdirSync(out, { recursive: true });
-  const schemas: Record<string, z.ZodType> = {
-    'map.schema.json': KnowledgeBase, 'chiken.yaml.schema.json': F.ConfigFile, 'areas.schema.json': F.AreasFile, 'goal.schema.json': F.GoalFile, 'problem.schema.json': F.ProblemFile, 'approach.schema.json': F.ApproachFile,
-    'action.schema.json': F.ActionFile, 'collection.schema.json': F.CollectionFile, 'source.schema.json': F.SourceFile,
-  };
-  for (const [f, s] of Object.entries(schemas)) fs.writeFileSync(path.join(out, f), `${JSON.stringify(z.toJSONSchema(s, { unrepresentable: 'any' }), null, 2)}\n`);
-  console.log(`Rewrote ${path.relative(ROOT, DOC)} and schema/json/ (entities ${Object.keys(ENTITIES).length}, references ${rels.length}, JSON Schema ${Object.keys(schemas).length})`);
+  console.log(`Rewrote ${path.relative(ROOT, DOC)} (entities ${Object.keys(ENTITIES).length}, references ${rels.length})`);
 }
 
 // docs/glossary.md, written whole from the term table (src/domain/glossary.ts, ADR-0041)
