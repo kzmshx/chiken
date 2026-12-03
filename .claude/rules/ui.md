@@ -4,28 +4,28 @@ paths:
   - "src/index.css"
 ---
 
-# 画面の基準
+# Screen Standards
 
-画面の基準と、この道具に固有の決まり。
+Screen standards and the rules specific to this tool.
 
-- **文字** : 本文 14px、補足 12〜13px。11px 未満は使わない
-- **余白** : 4 の倍数の刻みだけを使う（Tailwind の 1〜12）。カード同士 16px 以上、グループ同士 24px 以上
-- **重なりの層** : 線 `z-[1]`、カード `z-[2]`、表の固定の行と列 `z-[5]`〜`z-[12]`、詳細の欄の上のボタンのバー `z-10`、詳細の欄の引き出し `z-20`、写真の拡大 `z-50`
-- **スクロール** : ホイールの独自操作はマップの図の上だけ。マップの図では、2 本指のスクロール・ホイール・ピンチで拡大縮小し、ドラッグか Shift とスクロールで動かす。領域・課題の枠やカードをダブルクリックすると、そこに寄る。ほかの表示はブラウザのスクロールに任せる
-- **課題の前後の図（マップ）** : カードの大きさを固定し、層と並びから座標を決めて線を引く。課題を選ぶかポインターを重ねたときは、つながる線とカードだけを強調する。薄めたカードの下に線が透けないよう、カードの下地を塗る
-- **角丸** : 入れ子の角丸は、外の半径 = 内の半径 + 内側の余白にそろえる（例: 内のバッジ 6px・余白 4px なら外 10px）。丸いバッジの中に四角いバッジを入れない
-- **前後の言い方** : 課題のつながりは「前にある課題」「後に続く課題」と書き、「上流」「下流」は使わない。アイコンはマップの左から右の流れに合わせ、前にあるものは `ArrowRightToLine`、後に続くものは `ArrowRightFromLine`
-- **AI の提案** : 一覧では `AiMark`（きらめきのアイコン）だけを出し、文字はツールチップに任せる。詳細の欄では文字も並べる
-- **マップの図** : 押すかポインターを重ねたら、前と後を間接のものまで含めて強調する。何もないところを押すか Esc で選択を外す。課題の中のつながりは ELK の折れ線を角を丸めて描き、枠をまたぐ線もふだんはカードの下にくぐらせ（題を隠さない）、押すかポインターを重ねて強調した経路の、枠をまたぐ線だけを、下地の色の縁取りを付けてカードの上に出す。同じ辺につく線は辺に沿ってずらす
-- **操作の大きさ** : ボタン・切り替え・アイコンのボタンは高さ 28px（`h-7` / `size-7`）、アイコンは 15〜16px にそろえる。図の中だけで効く切り替えはヘッダーに置かず、図の左下の操作のバーに置く
-- **上部のバー** : 1 行に収める。左にロゴ、ホームと 4 つの場面（計画・着手・地図・ライブラリ。ADR-0031）。場面の中のページの切り替え（地図の課題・アクション、ライブラリのインプット・知見）、探す欄・絞り込み・表示の切り替えは、その下のツールバー（`PageToolbar`）にそろえる
-- **詳細の欄** : 何かを選んだときだけ出す。畳める
-- **操作の部品** : 値を選ぶ・探して選ぶ・ポップオーバー・窓は `src/components/controls.tsx` の包み（`Choice`・`SearchPick`・`PopoverButton`・`Overlay`）で作り、標準の `select` や手書きの重ね表示を足さない。React Aria Components を直接 import しない（`pnpm arch` が止める。ADR-0040）。開いた選択肢などは body の直下に描かれるので、色はトークン（`bg-surface` など）で当てる
-- **日本語の改行** : 句で改行する（`word-break: auto-phrase`）。語の途中で切れていないかを撮って確かめる
+- **Text** : Body 14px, supplementary 12-13px. Nothing under 11px
+- **Spacing** : Use only steps in multiples of 4 (Tailwind 1-12). At least 16px between cards, at least 24px between groups
+- **Stacking layers** : Lines `z-[1]`, cards `z-[2]`, fixed rows and columns of tables `z-[5]`-`z-[12]`, the button bar above the detail panel `z-10`, the detail panel drawer `z-20`, enlarged photos `z-50`
+- **Scrolling** : Custom wheel handling only over the map graph. On the map graph, two-finger scroll, the wheel and pinch zoom, and dragging or Shift with scroll pans. Double-clicking an area, a problem frame or a card zooms to it. Every other view leaves scrolling to the browser
+- **Graph of earlier and later problems (map)** : Fix the size of cards, decide coordinates from layers and order, and draw the lines. When a problem is selected or hovered, highlight only the lines and cards connected to it. Fill the background of cards so lines do not show through faded cards
+- **Rounded corners** : For nested rounded corners, make outer radius = inner radius + inner padding (e.g. an inner badge of 6px with 4px padding gives 10px outside). Do not put a square badge inside a round badge
+- **Words for order** : For links between problems, write "earlier problem" and "later problem"; do not use "upstream" or "downstream". Icons follow the left-to-right flow of the map: `ArrowRightToLine` for what comes earlier, `ArrowRightFromLine` for what comes later
+- **AI proposals** : In lists, show only `AiMark` (the sparkle icon) and leave the words to the tooltip. In the detail panel, show the words too
+- **Map graph** : On click or hover, highlight what comes earlier and later, including indirect ones. Clicking an empty spot or Esc clears the selection. Draw links inside a problem as ELK polylines with rounded corners. Lines that cross frames normally pass under cards too (so they do not hide titles); only for the path highlighted by click or hover, bring the lines that cross frames above the cards with an outline in the background color. Spread lines that meet the same side along that side
+- **Control sizes** : Buttons, toggles and icon buttons are 28px high (`h-7` / `size-7`), icons 15-16px. Toggles that only affect the graph do not go in the header; put them in the control bar at the bottom left of the graph
+- **Top bar** : Fit it on one line. On the left, the logo, home and the four scenes (plan, now, map, library. ADR-0031). Switching pages within a scene (the problem and action pages of the map, the source and insight pages of the library), the search box, filters and view toggles go in the toolbar below it (`PageToolbar`)
+- **Detail panel** : Shown only when something is selected. Collapsible
+- **Control parts** : Build value pickers, search-and-pick, popovers and dialogs with the wrappers in `src/components/controls.tsx` (`Choice`, `SearchPick`, `PopoverButton`, `Overlay`); do not add a native `select` or hand-written overlays. Do not import React Aria Components directly (`pnpm arch` stops it. ADR-0040). Open option lists and the like are drawn directly under body, so color them with tokens (`bg-surface` and so on)
+- **Japanese line breaks** : Break at phrases (`word-break: auto-phrase`). Shoot the screen to check that no word is cut in the middle
 
-## 出す前の自己レビュー（必須）
+## Self-review Before Shipping (required)
 
-- `pnpm shots` で、すべての場面と表示、Goal・課題・アプローチ・アクション・インプットを選んだ状態を、ライトとダーク、幅 1000・1280・1600 で 1 回で撮る（既定は例のデータフォルダの写しを編集モードで開く。見るだけの画面は `--view`、書き出した HTML は `--html <ファイル>`、手元のデータフォルダは `--root`、絞るときは `--only <場面>:<ID>,…` `--widths` `--schemes`）。色と幅の組ごとの一覧（`.cache/shots/sheet-*.png`）で見て、気になるところだけ 1 枚を開く。計画でマイルストーンを切り替えた状態、出どころで絞った状態、詳細の欄を畳んだ状態、写真の拡大は、触った変更のときに `--only` か手で撮る
-- 撮るときは時間で待たない。画面がデータを読んだ印（`html[data-ready]`）と書き戻し中の印（`html[data-busy]`）を待つ。画面を直しながら見るときは `pnpm chiken serve --edit --watch` で、保存のたびに組み立て直して読み直させ、サーバーを立て直さない
-- 見る観点: 重なり、はみ出し、詰まり、整列、折り返し、0 件のとき、スクロール、コンソールのエラー
-- 大きく作り直したときは、文脈を持たないサブエージェントに同じ観点で監査させる
+- With `pnpm shots`, shoot in one run every scene and view, and the states with a goal, problem, approach, action and source selected, in light and dark at widths 1000, 1280 and 1600. Shoot both languages: `pnpm shots` and `pnpm shots --lang ja` (by default it opens a copy of the example data folder in edit mode. `--view` for the read-only screen, `--html <file>` for an exported HTML, `--root` for a local data folder, and `--only <scene>:<ID>,...` `--widths` `--schemes` to narrow down). Look at the sheet for each color and width pair (`.cache/shots/sheet-*.png`) and open a single shot only where something looks off. The state with a milestone switched on the plan, the state filtered by source, the state with the detail panel collapsed, and enlarged photos: shoot them with `--only` or by hand when your change touches them
+- When shooting, do not wait on time. Wait for the mark that the screen has read the data (`html[data-ready]`) and the mark of a write in progress (`html[data-busy]`). While fixing the screen and looking at it, use `pnpm chiken serve --edit --watch` so every save rebuilds and reloads the page, without restarting the server
+- What to look at: overlaps, overflow, crowding, alignment, wrapping, the empty state, scrolling, console errors
+- After a large rework, have a subagent without context audit it from the same points of view

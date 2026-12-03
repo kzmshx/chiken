@@ -1,6 +1,6 @@
-# アクションのひな形
+# Action template
 
-詳細を書くアクション（`actions/A001 名前.md`）の形。本文に「## 手順」があると詳細のあるアクションになり、本文全体が詳細の欄に出る。frontmatter の項目は [data-layout.md](data-layout.md) の「アクション」。見出しはこの順にそろえ、要らない節は消してよい。
+The form of an action with details (`actions/A001 name.md`). A "## Steps" section in the body makes it an action with details, and the whole body is shown in the detail panel. For the frontmatter fields see "Actions" in [data-layout.md](data-layout.md). Keep the headings in this order; sections not needed can be removed.
 
 ```markdown
 ---
@@ -8,43 +8,42 @@ id: A001
 kind: try
 origin: self
 problem: P01
-basis: [conf/talk1#1]
 updated: 2026-01-10
 ---
 
-# アクションの名前
+# Name of the action
 
-## 確かめること
+## What to verify
 
-何が分かれば判断が進むか。1 文で。
+What, once known, moves the decision forward. In one sentence.
 
-## 終わりの条件
+## Done when
 
-何がそろえば、このアクションは終わりか。
+What has to be in place for this action to be over.
 
-## 効きそうな理由
+## Why it may work
 
-どの知見から、なぜ効きそうと見たか。
+From which insights, and why, it looked likely to work.
 
-## 前提
+## Premises
 
-- 先に決まっていること、要るもの
+- What is already decided, what is needed
 
-## 手順
+## Steps
 
-1. 最初にやること
-2. 次にやること
+1. What to do first
+2. What to do next
 
-## 構成図
+## Diagram
 
-このアクションで実現する（または試す）構成。mermaid で描ける。
+The setup this action builds (or tries). Can be drawn with mermaid.
 
-## 参考
+## References
 
-- [インプットの題](URL)。何を確かめたか（取得日）
-- [[データフォルダの中のほかのノート]]
+- [Title of the source](URL). What was checked (date retrieved)
+- [[Another note in the data folder]]
 
-## 結果
+## Result
 
-試した後に書く。数字・判断・次に何をするか。
+Written after trying. Numbers, decisions, and what to do next.
 ```

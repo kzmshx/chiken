@@ -7,6 +7,8 @@
 //   pnpm shots --html <exported HTML>            shoot one exported HTML file (IDs come from the data folder of --root)
 //   pnpm shots --only plist:P01,alist:A001 --widths 1280 --schemes light
 //   pnpm shots --lang ja                         shoot the copy of the example data in another language (lang in its chiken.yaml)
+//   pnpm shots --root examples/acme --view --only pmap:P07 --widths 1200 --height 680 --scale 2 --schemes light --out .cache/readme
+//                                                the image of the README (copy light-1200-pmap-P07.png to docs/images/map.png)
 //
 // Uses the local Chrome as the browser (the Playwright browser if there is none). Output goes to --out (default .cache/shots)
 
@@ -29,6 +31,8 @@ const list = (k: string, d: string[]) => flag(k)?.split(',').filter(Boolean) ?? 
 const out = path.resolve(flag('out') ?? path.join(CACHE, 'shots'));
 const widths = list('widths', ['1000', '1280', '1600']).map(Number);
 const schemes = list('schemes', ['light', 'dark']) as ('light' | 'dark')[];
+const height = Number(flag('height') ?? 900);
+const scale = Number(flag('scale') ?? 1);
 const edit = !has('view');
 const port = Number(flag('port') ?? 5290);
 const html = flag('html');
@@ -135,7 +139,7 @@ async function main() {
   try {
     for (const scheme of schemes) {
       for (const width of widths) {
-        const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
+        const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: scheme });
         const page = await ctx.newPage();
         page.on('console', (m) => { if (m.type() === 'error') errors.push(`${scheme} ${width} ${page.url()}: ${m.text()}`); });
         page.on('pageerror', (e) => errors.push(`${scheme} ${width} ${page.url()}: ${e.message}`));

@@ -1,230 +1,230 @@
-# データフォルダの構造
+# Data folder layout
 
-chiken が読み書きするデータフォルダ（root）の決まり。語の意味は [glossary.md](glossary.md)、型の正本は [schema/model.ts](../schema/model.ts) と [schema/files.ts](../schema/files.ts)（JSON Schema は [schema/json/](../schema/json)）、判断の理由は [ADR-0002](adr/0002-データは決まった構造のMarkdownのフォルダに置く.md)・[ADR-0005](adr/0005-インプットを媒体とまとまりと受け取り方で持つ.md)・[ADR-0016](adr/0016-日時を1つにまとめ値の一覧を足せるようにする.md)。ここはファイルの置き方と書き方を決める。
+The rules of the data folder (root) that chiken reads and writes. For the meaning of words see [glossary.md](glossary.md), for the source of the types see [schema/model.ts](../schema/model.ts) and [schema/files.ts](../schema/files.ts) (JSON Schema in [schema/json/](../schema/json)), and for the reasons see [ADR-0002](adr/0002-keep-the-data-in-a-markdown-folder-with-a-fixed-structure.md), [ADR-0005](adr/0005-hold-a-source-by-medium-collection-and-taken.md) and [ADR-0016](adr/0016-use-one-date-and-time-and-let-users-add-to-the-value-lists.md). This page sets where files go and how to write them.
 
-データフォルダは、決まった構造を持つ Markdown のフォルダである。どこに置いてもよく、どのエディタで直してもよい。chiken はデータフォルダを読んで地図を組み立て、HTML と zip を書き出す。例は [examples/acme](../examples/acme) にある（テストに使う最小の例は [test/fixtures/root](../test/fixtures/root)）。
+A data folder is a Markdown folder with a fixed structure. It can live anywhere and be edited with any editor. chiken reads the data folder, builds the map, and writes HTML and zip files. An example is in [examples/acme](../examples/acme) (the smallest example, used by the tests, is in [test/fixtures/root](../test/fixtures/root)).
 
-## ディレクトリ
+## Directories
 
 ```txt
-<データフォルダ>/
-├── chiken.yaml                設定
-├── areas.md                   コンテキスト（context）と領域（area）
-├── priority.md                どこから手を付けるかの AI の提案（任意）
-├── goals/                     Goal（1 件 1 ファイル。任意）
-│   └── G01 リリースで手作業の DDL をなくす.md
-├── problems/                  課題（1 件 1 ファイル）
-│   └── P01 画面と API が分かれていない.md
-├── approaches/                アプローチ（1 件 1 ファイル。任意）
-│   └── AP01 DDL を短い待ちと再試行で流す.md
-├── actions/                   アクション（1 件 1 ファイル）
-│   └── A001 1 画面だけ API に切り出す.md
-├── sources/                   インプット（知見を拾った登壇・記事・動画・メモ）
-│   ├── events/                まとまり: イベント（カンファレンス・ミートアップ・勉強会）
+<data folder>/
+├── chiken.yaml                settings
+├── areas.md                   contexts (context) and areas (area)
+├── priority.md                AI suggestion of where to start (optional)
+├── goals/                     goals (one file each. Optional)
+│   └── G01 No manual DDL at release.md
+├── problems/                  problems (one file each)
+│   └── P01 Screens and API are not separated.md
+├── approaches/                approaches (one file each. Optional)
+│   └── AP01 Run DDL with short waits and retries.md
+├── actions/                   actions (one file each)
+│   └── A001 Split one screen out into an API.md
+├── sources/                   sources (talks, articles, videos and notes that insights were picked up from)
+│   ├── events/                collection: events (conferences, meetups, study groups)
 │   │   └── 2026-01 Example Conf/
-│   │       ├── _index.md      まとまりの情報（まとめを含む）
-│   │       ├── Talk One.md    登壇（ファイル名は何でもよい）
-│   │       ├── notes/         このイベントについてのメモ（調べたこと・構想・記録）
-│   │       └── assets/        会場の写真（任意）。chiken が thumbs/ に縮小画像と撮影時刻（shots.json）を書いて使い回す
-│   ├── series/<名前>/         まとまり: 連載・チャンネル・番組
-│   ├── books/<名前>/          まとまり: 本 1 冊（章ごとのノート）
-│   └── items/<年>/            まとまりのないインプット（記事・動画・文書・メモ）
-├── exports/                   書き出した HTML（chiken.yaml の exports の out）
+│   │       ├── _index.md      information of the collection (including the summary)
+│   │       ├── Talk One.md    a talk (any file name)
+│   │       ├── notes/         notes about this event (research, plans, records)
+│   │       └── assets/        venue photos (optional). chiken writes thumbnails and shooting times (shots.json) to thumbs/ and reuses them
+│   ├── series/<name>/         collection: a series, channel or show
+│   ├── books/<name>/          collection: one book (a note per chapter)
+│   └── items/<year>/          sources without a collection (articles, videos, docs, notes)
+├── exports/                   exported HTML (out of exports in chiken.yaml)
 └── .chiken/
-    ├── history/               書き換える前のファイルのバックアップ（CLI と編集モードが書く）
-    └── release/<名前>/        配る zip の中身（release を持つエクスポートを build が組み立て、release が zip にする）
+    ├── history/               backups of files before they are rewritten (written by the CLI and edit mode)
+    └── release/<name>/        the contents of the zip to hand out (build assembles them for exports with release, and release zips them)
 ```
 
-- 構造の名前（フォルダと決まったファイル）は英語にする。中身のファイル名（課題の名前、インプットの題）は何語でもよい
-- Goal・課題・アプローチ・アクションのファイル名は「ID 名前.md」にする。つながりは ID で書くので、名前を変えてもつながりは切れない
-- インプットのファイル名に決まりはない。並びは frontmatter の日時（`at`）で決める
+- The names of the structure (folders and fixed files) are in English. The file names of the contents (problem names, source titles) can be in any language
+- The file names of goals, problems, approaches and actions are "ID name.md". Links are written by ID, so renaming does not break them
+- Source file names have no rule. They are ordered by the date and time in the frontmatter (`at`)
 
-## ID
+## IDs
 
-| 対象 | 形 | 振り方 |
+| Target | Form | Assigned by |
 | :- | :- | :- |
-| コンテキスト・領域 | 英小文字の短い名前（`acme`、`arch`） | 人が決める |
-| Goal | `G` と 2 桁以上の連番 | `chiken goal add` |
-| 課題 | `P` と 2 桁以上の連番 | `chiken problem add` |
-| アプローチ | `AP` と 2 桁以上の連番 | `chiken approach add` |
-| アクション | `A` と 3 桁以上の連番 | `chiken action add` |
-| まとまり | 英小文字と数字の短い名前（`conf`） | `_index.md` の `id` |
-| インプット | まとまりの中は `<まとまり>/<短い名前>`（`conf/talk1`）、まとまりのないインプットは短い名前 | 短い名前は人が決める（`chiken source add --id`）。`--collection` を付けると前に `<まとまり>/` が付く |
-| 知見 | インプットのノートの中だけの番号 `n`。外からは `<インプットの ID>#<n>`（`conf/talk1#1`） | `chiken insight add` |
+| Context, area | A short lowercase English name (`acme`, `arch`) | A person |
+| Goal | `G` and a serial number of 2 or more digits | `chiken goal add` |
+| Problem | `P` and a serial number of 2 or more digits | `chiken problem add` |
+| Approach | `AP` and a serial number of 2 or more digits | `chiken approach add` |
+| Action | `A` and a serial number of 3 or more digits | `chiken action add` |
+| Collection | A short name of lowercase English letters and digits (`conf`) | `id` of `_index.md` |
+| Source | Inside a collection, `<collection>/<short name>` (`conf/talk1`). Without a collection, the short name | A person picks the short name (`chiken source add --id`). With `--collection`, `<collection>/` is put in front |
+| Insight | A number `n` that holds only inside the source note. From outside, `<source ID>#<n>` (`conf/talk1#1`) | `chiken insight add` |
 
-- 消した ID は使い回さない
-- 知見の番号をノートの中に閉じるのは、別のノートに同時に知見を足しても（同期を挟んだ複数の人や AI）番号が重ならないようにするため
+- Removed IDs are not reused
+- Insight numbers are kept inside the note so that adding insights to different notes at the same time (several people or AI, with syncing in between) does not make numbers collide
 
-## ファイルの中身
+## File contents
 
-frontmatter には機械が読む項目だけを置き、人が読む文章は本文に置く。本文の決まった見出しは chiken が読む（見出しの言葉の既定はデータフォルダの `lang` で決まり、`chiken.yaml` の `sections` で変えられる。読まない `##` 見出しは点検で知らせる）。このページにない項目は点検で警告する。ただし、ノートを書くほかの道具がよく使う項目（`tags`・`aliases`・`summary`・`date`・`created`・`cssclasses`・`publish`）は、読まずにそのまま残し、警告もしない。見せる範囲に関わる項目（`groups`・`include`・`exclude`・`rules`）に似た綴りと、`chiken.yaml` の `exports`・`rules` の中の知らない項目はエラーにする（隠すつもりのものが出てしまうため）。
+The frontmatter holds only fields that machines read. Text that people read goes in the body. chiken reads the fixed headings of the body (the default words of the headings follow `lang` of the data folder and can be changed with `sections` in `chiken.yaml`. `##` headings that are not read are reported by the check). Fields not on this page are warned about by the check. However, fields that other note tools often use (`tags`, `aliases`, `summary`, `date`, `created`, `cssclasses`, `publish`) are left as they are without being read, and are not warned about. Spellings close to the fields that decide what is shown (`groups`, `include`, `exclude`, `rules`), and unknown fields inside `exports` and `rules` of `chiken.yaml`, are errors (because something meant to be hidden would be shown).
 
 ### areas.md
 
 ```yaml
 ---
-contexts:                 # コンテキスト（context）: 課題が属する組織やプロジェクト。1 つのデータフォルダに複数置ける
+contexts:                 # contexts (context): the organizations or projects that problems belong to. A data folder can have several
   - id: acme
     name: Acme
-areas:                    # 領域: 課題の分類。並びの順が画面の並びと色の順になる
+areas:                    # areas: categories of problems. The order is the order and the color order on the screen
   - id: arch
-    name: アーキテクチャ
+    name: Architecture
     context: acme
-    sum: 画面と API の分け方。
+    sum: How screens and the API are split.
 ---
 ```
 
-### priority.md（任意）
+### priority.md (optional)
 
-`text` を、ホームの要約に「どこから手を付けるか（AI の提案）」として出す。課題の前後から読めること（後ろに続く課題の数など）は書かない。画面・`chiken problem ls`・レポートが、つながりから出す（[ADR-0035](adr/0035-課題の優先を決める材料をつながりから出し構想のインプットに印を付ける.md)）。ここには、緊急度や AI の見立てなど、つながりで表せないことを書く。
+Shows `text` in the home summary as "Where to start (AI suggestion)". Do not write what can be read from the order of problems (such as the number of later problems). The screen, `chiken problem ls` and the report work that out from the links ([ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md)). Write here what links cannot express, such as urgency or the view of AI.
 
 ```yaml
 ---
-text:                     # 画面に出す文
-  - P02 は障害を起こしているので、前後によらず先に見る。
+text:                     # sentences to show on the screen
+  - P02 is causing incidents, so look at it first regardless of order.
 ---
 ```
 
-### 段
+### Levels
 
-課題とアクションの上に、必要なときだけ Goal とアプローチを置く（[ADR-0029](adr/0029-段をGoalからStepまでにし着手の単位をPBIにする.md)）。どの段も主の親を 1 つだけ持ち、主の親でたどると木になる。SP と使った時間は、この木で下から足す。ほかの親へは「あわせて」として結び、SP は足さない。
+Goals and approaches are put above problems and actions only when needed ([ADR-0029](adr/0029-use-the-levels-goal-to-step-and-make-a-pbi-the-unit-to-start.md)). Each level has exactly one main parent, and following the main parents gives a tree. SP and hours spent add up from the bottom along this tree. Other parents are linked as "also", and their SP does not add up.
 
-| 段 | 主の親 | 「あわせて」 |
+| Level | Main parent | "Also" |
 | :- | :- | :- |
-| アクション | `problem`・`approach`・`goal`（維持の Goal だけ）のどれか 1 つ | `also`（課題） |
-| アプローチ | `problem` | `also`（課題） |
-| 課題 | `goals` の最初（なくてもよい） | `goals` の 2 つ目から |
-| Goal | なし | なし |
+| Action | One of `problem`, `approach` or `goal` (keep goals only) | `also` (problems) |
+| Approach | `problem` | `also` (problems) |
+| Problem | The first of `goals` (may be none) | From the second of `goals` |
+| Goal | None | None |
 
-### Goal（goals/）
+### Goals (goals/)
 
 ```markdown
 ---
 id: G01
-kind: improve             # improve（改善: 今との差を埋める）/ keep（維持: 今のよい状態を保つ）
+kind: improve             # improve (close the gap with now) / keep (keep a good state as it is)
 origin: self
-status: doing             # idea（候補）/ doing（進行中）/ done（達した）/ dropped（やめた）。書かなければ idea
-budget: {2027Q1: 12}      # マイルストーンごとの工数（SP。任意）。この Goal へ振るつもりの量（計画）で、マイルストーンの上限から引く。書かなければ割り当てない
+status: doing             # idea (proposal) / doing (in progress) / done (reached) / dropped (dropped). Without it, idea
+budget: {2027Q1: 12}      # budget per milestone (SP. Optional). How much is planned for this goal, taken from the capacity of the milestone. Without it, nothing is allocated
 groups: [private]
 updated: 2027-01-05
 ---
 
-# リリースで手作業の DDL をなくす
+# No manual DDL at release
 
-## 目指す姿               <!-- state -->
-## まだ分からないこと（任意） <!-- unknown -->
+## Target state               <!-- state -->
+## Still unknown (optional)   <!-- unknown -->
 ```
 
-- 着手を決めるときに、いくつかの課題を束ねて描く。課題ごとには描かない。外の文書（目標の文書など）へのリンクは本文に書く
-- 状態は人が判断し、使ったポイントにもマイルストーンにもよらない。工数を使い切っても、達していなければ進行中のまま次の四半期に続く。Goal にかかったポイントは、下のアクションの SP と時間の和で見る
-- 課題を挟まないアクションは、維持の Goal の直下にだけ置ける。置けるのは、きっかけが外から決まり（期限、依頼、決まった割り当て）、何をやるかを選ぶ理由が要らないときに限る
+- Draw a goal when deciding what to start, bundling some problems. Do not draw one per problem. Write links to outside documents (such as objective documents) in the body
+- A person decides the status, regardless of points used or milestones. Even when the budget is used up, a goal not reached stays in progress and continues into the next quarter. The points spent on a goal are seen as the sum of the SP and hours of the actions under it
+- Actions without a problem in between can be put only directly under a keep goal, and only when the trigger is decided from outside (a deadline, a request, a fixed allocation) and no reason is needed to choose what to do
 
-### 課題（problems/）
+### Problems (problems/)
 
 ```markdown
 ---
 id: P02
 area: db
-origin: ai                # self（自分が感じているもの）/ ai（AI の提案）
-status: open              # open（向き合っている）/ resolved（解消した）/ archived（アーカイブした）。書かなければ open
-goals:                    # 束ねる Goal と、この課題がその Goal の障壁である理由（任意）。最初が主の Goal
-  - {id: G01, reason: 変更のたびにロックが起きるので、リリースの日に人が見張る必要がある}
-before:                   # この課題の前にある課題（前後のつながりは後の課題の側に書く）
-  - {id: P01, kind: ease, reason: API が分かれると、テーブルの持ち主が決めやすい}   # pre（前提になる）/ ease（進めると楽になる）/ same（似た構造）
-groups: [private]         # グループ（任意。英小文字・数字・ハイフン）。エクスポートの include・exclude で絞る
-found: conf/talk1         # 気づいたインプット（任意）
+origin: ai                # self (felt by the user) / ai (proposed by AI)
+status: open              # open (being faced) / resolved (resolved) / archived (archived). Without it, open
+goals:                    # goals that bundle this problem, and why this problem stands in the way of the goal (optional). The first is the main goal
+  - {id: G01, reason: Someone has to watch on release day because every change causes locks}
+before:                   # problems before this one (links of order are written on the later problem)
+  - {id: P01, kind: ease, reason: Splitting the API makes it easier to decide who owns each table}   # pre (a prerequisite) / ease (makes it easier) / same (similar structure)
+groups: [private]         # groups (optional. Lowercase English letters, digits and hyphens). Narrowed by include and exclude of exports
+found: conf/talk1         # the source where it was noticed (optional)
 updated: 2026-01-10
 ---
 
-# 大きいテーブルの変更でロックが起きる
+# Changes to large tables cause locks
 
-## 今の状態
+## Now
 - …
-## 気にしていること（任意）
-## 自分の見立て（任意）
-## なぜ課題と見たか（任意）
+## Concerns (optional)
+## My view (optional)
+## Why it is a problem (optional)
 ```
 
-- 課題は作った時点で向き合っている課題感なので、状態は閉じるときだけ書く（[ADR-0039](adr/0039-課題の状態を閉じる操作と戻す操作にし詳細の欄を表示の上で直す.md)）
-    - `resolved`（解消した）: 課題感が消えた。アクションで解いた、状況が変わった
-    - `archived`（アーカイブした）: 課題感が残っているかは問わず、課題として追わない。ほかの課題に吸収した、見直したら課題でなかった、追わないと決めた。課題のリスト・ボード・マップでは既定で出さず、絞り込みの状態で出せる
-- どの Goal にも束ねていない向き合っている課題が、今は着手しない問題意識になる
-- 「なぜ課題と見たか」は、Goal に束ねていない課題の根拠として書く。Goal に束ねたら、その理由は `goals` の `reason` に書く
+- A problem is a felt problem being faced from the moment it is made, so the status is written only when closing it ([ADR-0039](adr/0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md))
+    - `resolved` (resolved): the problem is no longer felt. Solved by actions, or the situation changed
+    - `archived` (archived): no longer followed as a problem, whether or not it is still felt. Absorbed into another problem, found not to be a problem on review, or decided not to follow. Hidden by default in the problem list, board and map, and shown by the status filter
+- Open problems not bundled into any goal are concerns not being started now
+- "Why it is a problem" is written as the grounds of a problem not bundled into a goal. Once bundled into a goal, write that reason in `reason` of `goals`
 
-本文の見出しは `lang: ja` の既定の言葉である。`lang: en` のデータフォルダでは、Goal は `Target state`・`Still unknown`、課題は `Now`・`Concerns`・`My view`・`Why it is a problem`、アプローチは `Why it may work`、アクションは `What to verify`・`Done when`・`Why it may work`・`Steps` が既定になる（[ADR-0028](adr/0028-画面とレポートを翻訳の仕組みに載せ既定を日本語にする.md)）。
+The body headings above are the defaults for `lang: en`. In a `lang: ja` data folder (and one without `lang`), the defaults are the Japanese words in `schema/i18n/ja.ts` (key `sections.*`): for goals `state` and `unknown`, for problems `now`, `concern`, `own` and `why`, for approaches `why`, and for actions `verify`, `until`, `why` and `steps` ([ADR-0028](adr/0028-translate-the-screen-and-report-with-catalogs-and-default-to-japanese.md)).
 
-### アプローチ（approaches/）
+### Approaches (approaches/)
 
 ```markdown
 ---
 id: AP01
 origin: ai
-problem: P02              # 主な課題
-also: [P01]               # あわせて進む課題（任意）
-needs:                    # ほかのアプローチとのつながり（任意。アクションの needs と同じ形）。やり方の分岐は alt
-  - {id: AP02, kind: alt, reason: 同じ課題への別のやり方}
+problem: P02              # the main problem
+also: [P01]               # problems also moved forward (optional)
+needs:                    # links to other approaches (optional. Same form as needs of actions). Alternative ways are alt
+  - {id: AP02, kind: alt, reason: Another way for the same problem}
 groups: [private]
 updated: 2026-01-10
 ---
 
-# DDL を短い待ちと再試行で流す
+# Run DDL with short waits and retries
 
-## 効きそうな理由           <!-- why -->
+## Why it may work           <!-- why -->
 ```
 
-- 課題を前に進めるはずのやり方を、仮説として持つ。2 つ以上のアクションが同じ仮説を共有するときに置く。下のアクションは 0 件（選択肢として出したが、まだ分けていない）か 2 件以上にする
-- 状態を書かない。下のアクションから決める（すべてやめた → やめた、どれか進行中 → 進行中、済みがあって候補が残っていない → 済み、ほかは候補）
-- 効きそうな理由と根拠の知見はアプローチが持ち、下のアクションは確かめることと大きさを持つ。根拠の知見は、インプットのノートの知見の `to` から結ぶ（ADR-0034）
+- Holds, as a hypothesis, a way that should move a problem forward. Put one when two or more actions share the same hypothesis. It has either 0 actions under it (offered as an option but not split yet) or 2 or more
+- Do not write a status. It is decided from the actions under it (all dropped → dropped, any in progress → in progress, some done and no proposals left → done, otherwise proposal)
+- The approach holds why it may work and the grounding insights, and the actions under it hold what to verify and the size. Grounding insights are linked from `to` of the insight in the source note (ADR-0034)
 
-### アクション（actions/）
+### Actions (actions/)
 
 ```markdown
 ---
 id: A002
-kind: study               # study（調べる）/ try（試す）/ change（変える）
+kind: study               # study (look into) / try (try out) / change (change)
 origin: ai
-status: doing             # idea（候補）/ doing（進行中）/ done（済み）/ dropped（やめた）。書かなければ idea
-problem: P02              # 主の親。problem（課題）・approach（アプローチ）・goal（維持の Goal）のどれか 1 つ
-also: [P01]               # あわせて進む課題（任意）
-needs:                    # 前に要るアクション（任意）
-  - {id: A001, kind: pre, reason: 検証環境の作り方を先に決める}   # pre（前に要る）/ alt（どちらか）
-sp: 2                     # 見積もり（任意）。1・2・3（約 4・8・16 時間）
-hours: 6.5                # 使った時間（任意）
-milestone: 2027Q1         # 入るマイルストーン（任意。chiken.yaml の milestones の ID）
-groups: [private]         # グループ（任意）
+status: doing             # idea (proposal) / doing (in progress) / done (done) / dropped (dropped). Without it, idea
+problem: P02              # the main parent. One of problem (problem), approach (approach) or goal (keep goal)
+also: [P01]               # problems also moved forward (optional)
+needs:                    # actions needed first (optional)
+  - {id: A001, kind: pre, reason: Decide first how to build the test environment}   # pre (needed first) / alt (either one)
+sp: 2                     # estimate (optional). 1, 2 or 3 (about 4, 8 or 16 hours)
+hours: 6.5                # hours spent (optional)
+milestone: 2027Q1         # the milestone it goes into (optional. An ID of milestones in chiken.yaml)
+groups: [private]         # groups (optional)
 updated: 2026-01-10
 ---
 
-# オンラインのスキーマ変更を試す
+# Try online schema changes
 
-## 確かめること             <!-- verify -->
-## 終わりの条件             <!-- until -->
-## 効きそうな理由           <!-- why -->
+## What to verify             <!-- verify -->
+## Done when                  <!-- until -->
+## Why it may work            <!-- why -->
 ```
 
-- アクションは着手可能な単位（PBI）である。今日始められ、1 つの PBI に収まり、最初の一手が書け、結果を 1 つの記録に書ける。3 SP を超えるものは分ける
-- 効きそうな理由は、課題の直下のアクションにだけ書く。アプローチの下では理由はアプローチが持ち、維持の Goal の直下では選ぶ理由が要らない
+- An action is a unit that can be started (a PBI). It can start today, fits in one PBI, has a first step that can be written down, and its result fits in one record. Split anything over 3 SP
+- Write why it may work only for actions directly under a problem. Under an approach the approach holds the reason, and directly under a keep goal no reason to choose is needed
 
-本文に「## 手順」を書くと詳細のあるアクションになり、本文全体が詳細として画面に出る（形は [action-template.md](action-template.md)）。
+Writing a "## Steps" section in the body makes it an action with details, and the whole body is shown on the screen as the details (for the form see [action-template.md](action-template.md)).
 
-試した結果は、アクションの本文ではなく、メモの記録（`medium: note`、`type: record`）に `action: <アクションの ID>` を書いて残し、分かったことをそのノートの知見（書き手は自分、種類は事実）にする。画面はアクションの詳細の「結果」に出し、知見はほかの課題やアクションの根拠にも使える（[ADR-0015](adr/0015-アクションと課題に状態を持たせ試した結果を知見にする.md)）。済み・やめたアクションと閉じた課題（解消した・アーカイブした）は薄く出し、絞り込みで外せる。
+The result of trying is not kept in the action body but in a record note (`medium: note`, `type: record`) with `action: <action ID>`, and what was learned becomes insights of that note (author self, kind fact). The screen shows them under "Results" in the action details, and the insights can also ground other problems and actions ([ADR-0015](adr/0015-give-actions-and-problems-a-status-and-turn-results-into-insights.md)). Done and dropped actions and closed problems (resolved, archived) are shown faded and can be left out by filters.
 
-### まとまり（_index.md）
+### Collections (_index.md)
 
-まとまり（collection）は、インプットをまとめるフォルダで、核の種類はイベント・連載・本の 3 つ（`chiken.yaml` の `vocab` で足せる）。フォルダの直下に `_index.md` を置く。
+A collection is a folder that groups sources. The core kinds are event, series and book (more can be added with `vocab` in `chiken.yaml`). Put `_index.md` directly in the folder.
 
 ```yaml
 ---
 id: conf
-kind: event               # event / series / book か、vocab で足した値
-type: conference          # イベントの種別（conference / meetup / study / webinar。ほかの値はそのまま出す）
+kind: event               # event / series / book, or a value added with vocab
+type: conference          # the type of event (conference / meetup / study / webinar. Other values are shown as they are)
 name: Example Conf
-dates: [2026-01-08, 2026-01-09]   # 開かれた日。セッションの何日目は、この並びとセッションの at から数える
-sessionMinutes: 45        # 登壇の長さ（写真の割り当てに使う）
-photos: assets            # 写真のフォルダ（任意）。撮影時刻で登壇に割り当てる
-url: https://…            # イベントのページ（任意）
-summary:                  # まとめ（任意）。ホームと zip のレポートに出る
-  title: Example Conf で学んだこと
+dates: [2026-01-08, 2026-01-09]   # the days it was held. The day number of a session is counted from this list and the at of the session
+sessionMinutes: 45        # the length of a talk (used to assign photos)
+photos: assets            # the folder of photos (optional). Assigned to talks by shooting time
+url: https://…            # the event page (optional)
+summary:                  # summary (optional). Shown on the home and in the report of the zip
+  title: What we learned at Example Conf
   lead: …
   themes:
     - name: …
@@ -234,174 +234,174 @@ summary:                  # まとめ（任意）。ホームと zip のレポ�
 ---
 ```
 
-### インプットのノート
+### Source notes
 
 ```markdown
 ---
 id: conf/talk1
-medium: talk              # talk / article / video / podcast / book / paper / doc / note / interview / meeting か、vocab で足した値
-taken: live               # live（その場で聴いた）/ watched（録画を観た）/ read（全文を読んだ）/ skimmed（資料や要約だけ）。note には書かない
-type: research            # note だけ。research（調べたこと）/ plan（構想のメモ）/ record（記録）
-action: A002              # 記録だけ（任意）。結果を記録したアクション
-role: strategy            # 役割（任意）。strategy は構想（組織の方針など）のインプット。その知見が結ばれた課題に「構想の知見」として数える（ADR-0035）
-refs:                     # ほかのインプットへのつながり（任意。ADR-0018）
-  - {id: article1, kind: refer, reason: 講演の中で紹介した}   # refer（参照している。参照している側に書く）/ same（同じ話題。どちらに書いてもよい）。reason は任意
-title: 画面を 1 つずつ移す
+medium: talk              # talk / article / video / podcast / book / paper / doc / note / interview / meeting, or a value added with vocab
+taken: live               # live (heard live) / watched (watched a recording) / read (read in full) / skimmed (slides or summary only). Not written for note
+type: research            # note only. research (research) / plan (a note of a plan) / record (a record)
+action: A002              # records only (optional). The action whose result is recorded
+role: strategy            # role (optional). strategy marks a strategy source (such as the policy of the organization). Its insights count as "strategy insights" for the problems they are linked to (ADR-0035)
+refs:                     # links to other sources (optional. ADR-0018)
+  - {id: article1, kind: refer, reason: Introduced in the talk}   # refer (refers to it. Written on the referring side) / same (same topic. Either side). reason is optional
+title: Moving screens one at a time
 org: Example
 who: Taro Example
-at: 2026-01-08T10:00+09:00   # インプットそのものの日時（登壇なら開始、記事なら公開）。時刻を書くなら時差も書く。分からなければ日付だけ（2026-01-08）
-takenAt: 2026-01-20       # 受け取った日（任意）。書かなければ at と同じ。録画を後で観た、記事を後で読んだとき
-url: https://…            # 元の記事・動画・文書
-groups: [private]         # グループ（任意）。このインプットのすべての知見にも効く
-slides: [{label: …, host: Speaker Deck, url: https://…}]   # 資料などのリンク（任意）
-sum: …                    # 概要（1〜2 文）。メモにも書く
-take: …                   # 持ち帰ったこと。知見をまたいで、自分にとって何だったかの結論を 1〜2 文で（ADR-0020）
-points: [ … ]             # 資料・記事・動画の要点。リンク先のあるインプットは書く。概要と合わせて「要約」として出る
+at: 2026-01-08T10:00+09:00   # the date and time of the source itself (the start of a talk, the publication of an article). With a time, write the offset too. If unknown, the date only (2026-01-08)
+takenAt: 2026-01-20       # the day it was taken (optional). Without it, the same as at. For a recording watched later or an article read later
+url: https://…            # the original article, video or document
+groups: [private]         # groups (optional). Also apply to all insights of this source
+slides: [{label: …, host: Speaker Deck, url: https://…}]   # links to slides and other materials (optional)
+sum: …                    # overview (1 or 2 sentences). Written for notes too
+take: …                   # takeaway. Across the insights, a conclusion of what it was for the user, in 1 or 2 sentences (ADR-0020)
+points: [ … ]             # key points of the slides, article or video. Written for sources with a link. Shown with the overview as "Summary"
 insights:
   - n: 1
     text: …
-    kind: fact            # fact（事実）/ impression（所感）
-    author: external      # self（自分）/ external（登壇・資料・記事）/ ai（AI の提案）
-    who: …                # 誰の言葉か（任意）
-    to:                   # 支える Goal・課題・アプローチ・アクション（任意。ADR-0034）。ID だけか、理由つきの {id, reason}
+    kind: fact            # fact (fact) / impression (impression)
+    author: external      # self (the user) / external (a talk, document or article) / ai (proposed by AI)
+    who: …                # whose words (optional)
+    to:                   # the goals, problems, approaches and actions it supports (optional. ADR-0034). An ID only, or {id, reason} with a reason
       - P01
-      - {id: G01, reason: 目指す姿をそのまま示している}
-      - {id: P02, reason: 待ちの長さを測る手がかりになる, by: ai}   # by: ai は AI が書いた理由（ADR-0038）
-    verify: …             # 確かめられること（任意）
-    scope: …              # 前提。その知見が成り立った状況（規模、組織の形、使っていたもの）（任意）
-    cite: …               # 位置。インプットの中のどこか（スライドの番号、動画の時刻、記事の節）（任意）
-    groups: [private]     # グループ（任意）
+      - {id: G01, reason: It shows the target state as it is}
+      - {id: P02, reason: It helps measure how long the waits are, by: ai}   # by: ai is a reason written by AI (ADR-0038)
+    verify: …             # what can be checked (optional)
+    scope: …              # scope. The situation the insight held in (scale, shape of the organization, what was used) (optional)
+    cite: …               # cite. Where in the source it is (a slide number, a time in a video, a section of an article) (optional)
+    groups: [private]     # groups (optional)
 ---
 
 # Talk One
 
-（本文。自分のメモ、資料から分かったこと。インプットの詳細の「ノート」に出る）
+(The body. The user's own notes and what was learned from the materials. Shown under "Note" in the source details)
 ```
 
-- イベントのまとまりの中で、時刻のある `at` を持つインプット（メモを除く）が、画面のセッションになる。何日目は保存せず、まとまりの `dates` と `at` から数える（イベント 1 つに絞ったエクスポートでは、インプットのページを「セッション」と呼ぶ）
-- 結果の記録や調べたことのようなメモ（`medium: note`）は、時刻を書いてもセッションにならない
-- リンク先のないインプット（資料のない勉強会など）は、本文をメモそのものにする
-- 本文は、インプットの詳細の主になる（[ADR-0021](adr/0021-インプットの詳細は本文を主にし知見とタブで切り替える.md)）。題の下の「ノート」と「知見」のタブで切り替え、ノートのタブに持ち帰ったことと本文を出す。本文のあるインプットでは、`sum` と `points` は詳細の欄に出さず、一覧と書き出しで使う。題の行（`# …`）は出さないので、見出しの行と冒頭の段落で、題・日時・登壇者を繰り返さなくてよい
-- 本文の wiki リンクのうち、ほかのインプットのノートを指すもの（`[[sources/…/Talk Two]]`。データフォルダを置いたフォルダからのパスでもよい）は、地図の中でそのインプットを開くリンクになる。ほかの wiki リンクは名前だけになる
-- URL だけの本文は、本文がないものとして扱う。本文のないインプットの詳細は、要約・持ち帰ったこと・知見を節で並べる
-- 自分の所感は、知見（`kind: impression`、`author: self`）にする。形式 2 までの `notes`（所感）は、`chiken migrate` が所感の知見に移す
-- 知見の `to` は、知見が何を支えるかを書く（[ADR-0034](adr/0034-知見のつながりをどのモデルにも理由つきで結べる1つの形にする.md)）。意味は行き先で決まる
-    - Goal: 目指す理由（組織の方針など、上の構想もここから結ぶ）
-    - 課題: 手がかり
-    - アプローチ・アクション: 根拠（効きそうな理由の元）
-- 理由（`reason`）は任意。書くと、レビューで「なぜこの知見がこの項目を支えるのか」を確かめられる。理由のないつながりの数は点検が知らせる
-- 理由のあるつながりを **手がかり** と読み、理由のないものは、まだ確かめていない知見と読む（[ADR-0038](adr/0038-課題のレビューを理由のある知見のつながりで表しAIの理由に印を付ける.md)）。課題の詳細の欄は手がかりを先に並べ、理由のない知見を畳む
-- `by: ai` は、AI が書いた理由の印。`--by ai` を付けて書いたときだけ付き、理由を `--by` なしで書き直すと外れる。理由を渡さずに結び直しても、理由と印は残る。配るエクスポートで理由を外すときは、印も外す
-- `chiken tag <インプット>#<n> <行き先…> [--reason … [--by ai]]` で結び、`chiken untag` で外す。行き先を消すと、つながりも外れる
+- In an event collection, a source with an `at` that has a time (except notes) becomes a session on the screen. The day number is not stored but counted from `dates` of the collection and `at` (in an export narrowed to one event, the source pages are called "sessions")
+- Notes such as records of results and research (`medium: note`) do not become sessions even with a time
+- For a source without a link (such as a study group without slides), the body is the note itself
+- The body is the main part of the source details ([ADR-0021](adr/0021-make-the-body-the-main-part-of-the-source-detail-with-an-insights-tab.md)). The "Note" and "Insights" tabs below the title switch between them, and the note tab shows the takeaway and the body. For a source with a body, `sum` and `points` are not shown in the detail panel but used in lists and exports. The title line (`# …`) is not shown, so the heading lines and the first paragraph need not repeat the title, date and time, or speaker
+- Wiki links in the body that point to other source notes (`[[sources/…/Talk Two]]`. A path from the folder holding the data folder also works) become links that open that source in the map. Other wiki links become just their names
+- A body of only a URL is treated as no body. The details of a source without a body list the summary, takeaway and insights as sections
+- The user's own impressions are insights (`kind: impression`, `author: self`). `notes` (impressions) up to format 2 are moved to impression insights by `chiken migrate`
+- `to` of an insight says what the insight supports ([ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)). The meaning depends on where it goes
+    - Goal: a reason to aim for it (the strategy above, such as the policy of the organization, is also linked from here)
+    - Problem: grounds
+    - Approach, action: a basis (where why it may work comes from)
+- The reason (`reason`) is optional. With it, a review can check "why does this insight support this item". The check reports the number of links without a reason
+- Links with a reason are read as **grounds**, and those without as insights not checked yet ([ADR-0038](adr/0038-review-problems-through-insight-links-with-reasons-and-mark-ai-reasons.md)). The detail panel of a problem lists the grounds first and folds the insights without a reason
+- `by: ai` marks a reason written by AI. It is put only when written with `--by ai`, and goes away when the reason is rewritten without `--by`. Linking again without passing a reason keeps the reason and the mark. When an export handed out removes reasons, it removes the marks too
+- Link with `chiken tag <source>#<n> <targets…> [--reason … [--by ai]]`, and unlink with `chiken untag`. Removing a target also removes the link
 
-## 設定（chiken.yaml）
+## Settings (chiken.yaml)
 
 ```yaml
-format: 7                        # データフォルダの形式の版（ADR-0019）。chiken migrate が書く
-lang: ja                         # データフォルダを書く言葉（ja / en。任意で、既定は ja。ADR-0028）。本文の見出しの既定と、エクスポートの画面とレポートの言葉の既定を決める
+format: 7                        # the version of the data folder format (ADR-0019). Written by chiken migrate
+lang: en                         # the language the data folder is written in (ja / en. Optional, default ja. ADR-0028). Sets the default body headings and the default language of the screen and the report of exports
 name: chiken
-title: 課題から見る知見          # データフォルダの題
+title: Insights seen from problems   # the title of the data folder
 lead: …
-linkBase: ..                     # wiki リンク（[[パス]]）のパスの起点。データフォルダからの相対で、既定はデータフォルダの 1 つ上
-rules:                           # 名前を付けた書き換えの規則（ADR-0011）。エクスポートの rules で指す
+linkBase: ..                     # the base of the paths of wiki links ([[path]]). Relative to the data folder, default one above the data folder
+rules:                           # named rewrite rules (ADR-0011). Pointed to by rules of exports
   team:
-    replace:                     # 言い換え。(?i) で始まると正規表現
-      - [(?i)(?<!日)本人, 参加者]
-    drop: [自分]                 # 含む文（知見・セッションの文・要点）を外す語
-    forbid: [private/, file://]  # 含む文を外し、それでも HTML・データ・レポートに残っていたらエクスポートを止める語
-    lead: …                      # ホームの説明の差し替え（任意）
-    areaSum: {arch: …}           # 領域の説明の差し替え（任意）
-    priorityText: [ … ]          # 「どこから手を付けるか」の文の差し替え（任意）
-milestones:                      # アクションが入る期間（任意。ADR-0029）。ID と始まり・終わりの日。chiken milestone add・set・rm で直す
-  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31, capacity: 36}   # capacity: その期間に使える SP の上限（任意）。Goal の工数の割り当てはここから引く
-sections:                        # 本文の見出しの言葉（任意。ADR-0013・ADR-0027）。書かなかった項目は lang の既定
-  goal:                          # Goal: state（目指す姿）・unknown（まだ分からないこと）
-    state: 目指す姿
-  approach:                      # アプローチ: why（効きそうな理由）
-    why: 効きそうな理由
-  problem:                       # 課題: now（今の状態）・concern（気にしていること）・own（自分の見立て）・why（なぜ課題と見たか）
-    now: 今の状態
-  action:                        # アクション: verify（確かめること）・until（終わりの条件）・why（効きそうな理由）・steps（手順。あると本文全体を詳細として出す）
-    why: 効きそうな理由
-vocab:                           # 媒体とまとまりの種類に値を足す（任意。ADR-0016）
+    replace:                     # replacements. Starting with (?i) makes it a regular expression
+      - [(?i)(?<!\w)me\b, an attendee]
+    drop: [my own]               # words that drop the sentences they are in (insights, session text, key points)
+    forbid: [private/, file://]  # words that drop the sentences they are in, and stop the export if they still remain in the HTML, data or report
+    lead: …                      # replaces the description on the home (optional)
+    areaSum: {arch: …}           # replaces the descriptions of areas (optional)
+    priorityText: [ … ]          # replaces the "Where to start" sentences (optional)
+milestones:                      # the periods actions go into (optional. ADR-0029). ID and start and end days. Changed with chiken milestone add, set and rm
+  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31, capacity: 36}   # capacity: the upper limit of SP that can be used in the period (optional). Budgets of goals are taken from here
+sections:                        # the words of the body headings (optional. ADR-0013, ADR-0027). Keys not written take the default of lang
+  goal:                          # goal: state (target state), unknown (still unknown)
+    state: Target state
+  approach:                      # approach: why (why it may work)
+    why: Why it may work
+  problem:                       # problem: now (now), concern (concerns), own (my view), why (why it is a problem)
+    now: Now
+  action:                        # action: verify (what to verify), until (done when), why (why it may work), steps (steps. If present, the whole body is shown as details)
+    why: Why it may work
+vocab:                           # adds values to the media and collection kinds (optional. ADR-0016)
   medium:
-    - {id: workshop, label: ワークショップ, icon: wrench, base: talk}
+    - {id: workshop, label: Workshop, icon: wrench, base: talk}
   collection:
-    - {id: course, label: 講座, icon: graduation-cap, base: series}
+    - {id: course, label: Course, icon: graduation-cap, base: series}
 exports:
   - name: all
     title: chiken
-    subtitle: すべてのインプット   # 題の下に出す小さな文（任意）
-    problems: all                # all / linked（範囲のインプットの知見に結ばれた課題と、その知見に支えられたアクションの課題だけ）
+    subtitle: All sources        # a short line below the title (optional)
+    problems: all                # all / linked (only problems linked from insights of sources in range, and problems of actions supported by those insights)
     out: exports/all.html
   - name: conf-team
-    title: Example Conf の知見まとめ
-    sources: [conf]              # まとまりかインプットの ID。省略はすべて
-    contexts: [acme]             # コンテキストで絞る（省略はすべて）
-    include: [conf-topic]        # このグループのどれかを持つものだけを残す（任意）
-    exclude: [private]           # このグループのどれかを持つものを外す（任意）
-    firsthand: true              # 自分で聴いた・観た・読んだインプットの知見だけ（受け取り方が skimmed のものを外す）
-    body: false                  # インプットの本文を出すか（既定は出す）。規則があれば言い換えを当て、外す語を含む行を外す（ADR-0021）
-    rules: team                  # 当てる規則（任意）
-    start: sources               # ホームの中身（sources はまとまりの表紙、problems は 4 つの場面の要約）。既定は、sources を絞ったら sources
-    lang: en                     # このエクスポートの画面とレポートの言葉（ja / en。任意で、既定は chiken.yaml の lang）。本文の見出しの読み方は変えない
+    title: What we learned at Example Conf
+    sources: [conf]              # IDs of collections or sources. Omitted means all
+    contexts: [acme]             # narrows by context (omitted means all)
+    include: [conf-topic]        # keeps only what has any of these groups (optional)
+    exclude: [private]           # removes what has any of these groups (optional)
+    firsthand: true              # only insights of sources the user heard, watched or read (removes sources taken as skimmed)
+    body: false                  # whether to show source bodies (shown by default). With rules, applies the replacements and removes lines with drop words (ADR-0021)
+    rules: team                  # the rules to apply (optional)
+    start: sources               # what the home shows (sources is the collection covers, problems is the summary of the four scenes). By default, sources when sources is narrowed
+    lang: en                     # the language of the screen and the report of this export (ja / en. Optional, default lang of chiken.yaml). Does not change how body headings are read
     out: exports/conf-team.html
-    release: {name: example-conf, title: …, version: 2026.01.10}   # zip にするとき（レポートと写真を添える）
+    release: {name: example-conf, title: …, version: 2026.01.10}   # to make a zip (with the report and photos)
 ```
 
-## 編集の入口
+## Ways to edit
 
-| 誰が | 何を | 入口 |
+| Who | What | How |
 | :- | :- | :- |
-| 人 | 文章（課題の状態、アクションの詳細、インプットの本文） | いつものエディタで直接 |
-| 人 | つながりと種類 | 編集モード（`chiken serve --edit`） |
-| AI | 一覧・検索・追加・つながり・点検 | CLI（`chiken …`） |
+| A person | Text (the state of problems, details of actions, bodies of sources) | Directly in the usual editor |
+| A person | Links and kinds | Edit mode (`chiken serve --edit`) |
+| AI | Listing, searching, adding, linking, checking | CLI (`chiken …`) |
 
 ### CLI
 
-`chiken [--root <データフォルダ>] [--json] [--dry-run] [--force] <名詞> <動詞> …`（clone から動かすときは `pnpm chiken`。[ADR-0017](adr/0017-CLIを名詞と動詞の形にそろえJSONを版付きの約束にする.md)）。
+`chiken [--root <data folder>] [--json] [--dry-run] [--force] <noun> <verb> …` (`pnpm chiken` when running from a clone. [ADR-0017](adr/0017-shape-the-cli-as-noun-verb-and-make-the-json-a-versioned-contract.md)).
 
-- データフォルダは `--root`、環境変数 `CHIKEN_ROOT`、今いるフォルダから上に `chiken.yaml` を探す、の順に決める
-- 書き換える命令は、書き換える前のファイルを `.chiken/history/<日時>/` にバックアップし、書き換えた後に点検し、この書き換えで増えたエラーがあれば戻す（`--force` で残す。もとからあるエラーでは止めない）。書き換えは 1 つずつ流れる（`.chiken/lock`）。前からあるノートは、frontmatter のコメントと書き方（並びの順、1 行の並び）を残し、変えた項目だけを書き直す
-- `--dry-run` は、データフォルダの写し（Markdown と設定）で本当に流し、変わるファイルと行を見せるだけで書かない。点検で戻されるかもそのまま分かる。同じ書き換えを繰り返しても安全で、変わらなければ `changed: false` を返す
-- メッセージとヘルプは英語で出す（[ADR-0026](adr/0026-命令の表を1つにしCLIの言葉を英語にする.md)）
-- 知らないオプションと余分な引数は止める。命令ごとの使い方と例は `chiken <名詞> <動詞> --help`、一覧は `chiken help`
-- `goal add`・`problem add`・`approach add`・`action add` は `--origin`（`self` か `ai`）を省けない。AI が足したものを自分のものと取り違えないため
+- The data folder is decided by `--root`, then the environment variable `CHIKEN_ROOT`, then by looking for `chiken.yaml` upward from the current folder, in this order
+- Commands that write back up the files to `.chiken/history/<date and time>/` before writing, check after writing, and roll back if the write added errors (`--force` keeps it. Errors that were already there do not stop it). Writes run one at a time (`.chiken/lock`). Existing notes keep the comments and the layout of the frontmatter (order, one-line lists), and only the changed fields are rewritten
+- `--dry-run` really runs on a copy of the data folder (Markdown and settings) and only shows the files and lines that would change, without writing. Whether the check would roll it back shows as it is. Running the same write again is safe, and returns `changed: false` if nothing changes
+- Messages and help are in English ([ADR-0026](adr/0026-use-one-command-table-and-write-the-cli-words-in-english.md))
+- Unknown options and extra arguments stop the command. Usage and examples of each command are in `chiken <noun> <verb> --help`, the list in `chiken help`
+- `goal add`, `problem add`, `approach add` and `action add` cannot omit `--origin` (`self` or `ai`), so that what AI added is not mistaken for the user's own
 
-| 命令 | すること |
+| Command | What it does |
 | :- | :- |
-| `problem add --name … --area … --now … --origin self\|ai [--goal <Goal> --reason …] [--why …]` | 課題を足す。`--now` はカンマ区切りで複数。`--goal` は同じ書き換えでその Goal に束ね、`--reason` に障壁である理由を書く |
-| `goal add --name … --kind improve\|keep --origin self\|ai [--grounds <知見>,…] [--state …] [--unknown …]` | Goal を足す。本文の「目指す姿」「まだ分からないこと」を書く。`--grounds` は目指す理由になる知見（構想の知見など）で、その知見の `to` に書く |
-| `approach add --name … --problem … --origin self\|ai [--grounds <知見>,…] [--also …] [--why …]` | アプローチを足す。本文の「効きそうな理由」を書く。`--grounds` は根拠の知見で、その知見の `to` に書く |
-| `action add --name … (--problem … \| --approach … \| --goal …) --kind … --origin self\|ai [--sp …] [--milestone …] [--grounds <知見>,…] [--also …] [--verify …] [--until …] [--why …]` | アクションを足す。主の親は 1 つ。本文の「確かめること」「終わりの条件」と、課題の直下なら「効きそうな理由」を書く |
-| `milestone add --id … --start … --end … [--capacity …]`・`milestone set <ID> start\|end\|capacity <値>`・`milestone rm <ID>`・`milestone ls` | `chiken.yaml` の `milestones` を、コメントと書き方を残して直す。ID の形・日付・始まりと終わりの順・重なり・上限の数は書く前に止め、アクションか Goal の工数が使っているものは消さない。上限は空にすると外す。`ls` は始まりの順に、期間・今のマイルストーンか・上限・Goal への割り当ての合計と残り・入れたアクションの SP（済んだ分）と使った時間・Goal ごとの SP と工数・Goal の外のアクションの SP を並べる |
-| `goal ls [--status …] [--milestone …]`・`approach ls [--problem …]` | Goal とアプローチの一覧。Goal は出どころと、目指す理由として結ばれた知見も出す。状態が候補（`idea`）の Goal は Goal の候補で、決めたら `doing` にする（[ADR-0036](adr/0036-Goalを立てるページを計画の場面に置き構想からGoalと課題へ線でつなぐ.md)）。SP は主の親の木で足した和。`--milestone` はそのマイルストーンのアクションだけを足し、`budget` と並べる。アプローチの状態は下のアクションから決めたもの |
-| `problem ls [--area …] [--status …] [--goal … \| --unbound] [--sort strategy\|downstream\|upstream\|sp\|unreasoned]`・`action ls [--problem …] [--approach …] [--goal …] [--milestone …] [--kind …] [--status …]`・`source ls [--collection …] [--medium …]`・`insight ls [--to … [--unreasoned]] [--source …] [--strategy]`・`collection ls`・`area ls` | 一覧。`problem ls` は優先を決める材料（構想の知見・後ろに続く課題・前にある課題・残りの SP）を並べ、`--unbound` はどの Goal にも束ねていない課題だけを出す。`grounds` は理由のある手がかりで、`--sort unreasoned` は理由のない知見の多い順に並べる。`insight ls --to <行き先> --unreasoned` は、その行き先に理由なしで結ばれた知見だけを出す。`insight ls --strategy` は構想のインプットの知見だけを出す |
-| `goal set`・`problem set`・`approach set`・`action set`・`source set <ID> <項目> <値>` | frontmatter の項目を 1 つ変える。アクションの `problem`・`approach`・`goal` は主の親なので、1 つを書くとほかの 2 つを外す。`sp`・`hours` は数、Goal の `budget` は `2027Q1:12,2027Q2:8` の形で渡す。変えられる項目と値は `chiken <名詞> set --help` が出す（ファイルの定義 `schema/files.ts` の `SETTABLE` から作る）。値は書く前にファイルの定義で確かめる。並びの項目（`also`・`basis`・`groups`）はカンマ区切りで、値で置き換える。`--add` は今の値に足し、`--remove` は今の値から外す。値を空にすると外す |
-| `goal rename`・`problem rename`・`approach rename`・`action rename <ID> <新しい名前>` | 見出しとファイル名を変え、データフォルダの中の wiki リンクを張り替える。`origin: self` は `--force` が要る |
-| `action promote <アクション> [--name …]` | アクションをアプローチに上げる（3 SP を超えるものを分けるとき）。新しいアプローチが名前・効きそうな理由・根拠・課題・グループを引き継ぎ、もとのアクションは ID・状態・つながり・記録を保ったまま、その下の最初の PBI になる。`--name` はもとのアクションの名前を変える（`origin: self` は `--force` が要る）。ほかの PBI は `action add --approach` で足す。課題の直下のアクションだけを上げられる |
-| `action fold <アクション> --into <アクション>` | アクションを、ほかのアクションの手順に畳んで消す（1 SP に満たないもの）。本文は畳む先の「手順」の最後に「### 名前（もとの ID）」の小見出しで写し（節がなければ作る）、根拠と `needs` を移し、課題が違えば畳む先の `also` に足す。ほかのアクションの `needs`・記録の `action`・wiki リンクを畳む先に付け替え、自分を指すことになったつながりは外す。`origin: self` は `--force` が要る |
-| `goal rm`・`problem rm`・`approach rm`・`action rm <ID>`・`insight rm <インプット>#<n>` | 消し、指しているところも外す。下にアクションやアプローチを持つ Goal・課題・アプローチは、先に移すか消すまで止める |
-| `source add <媒体> --id <短い名前> --title … --taken … [--collection …] [--at …] [--taken-at …] [--type …] [--action …] [--url …] [--org …] [--who …] [--file …]` | インプットのノートの枠を作る。`--id` と `--taken`（note を除く）は必須。イベントの中で時刻のある `--at`（`2026-01-08T10:00+09:00`）を付けるとセッションになる。試した結果は `note --type record --action <アクション>`。概要・持ち帰ったこと・要点は frontmatter を直接書く |
-| `source rm <インプット>`・`source mv <インプット> <新しい ID>` | インプットを消す、ID を変える（`<まとまり>/<短い名前>` にするとそのまとまりのフォルダへ、短い名前だけにすると `items/<年>/` へ移す）。知見を指しているところ（アクションの根拠、課題の気づいたインプット、まとまりのまとめ）も外す・付け替える |
-| `collection add --id … --name … --kind … [--type …] [--dates …] [--url …] [--dir …]`・`area add --id … --name … --sum … [--context …]` | まとまり（`sources/<events\|series\|books>/<フォルダ>/_index.md`）と領域（`areas.md` の最後）を足す |
-| `insight add <インプット> --text … --kind … --author … [--to …] [--who …] [--verify …] [--scope …] [--cite …]`・`insight set <インプット>#<n> <項目> <値>`・`insight merge <残す> <消す>` | 知見を足す・直す・まとめる。`insight set` の項目は `kind`・`author`・`text`・`who`・`verify`・`scope`・`cite`・`groups` |
-| `link --from <前> --to <後> --kind … [--reason …] [--main]`・`unlink --from … --to …` | 課題どうし（`pre`・`ease`・`same`）・アプローチどうしとアクションどうし（`pre`・`alt`）・インプットどうし（`refer`・`same`）のつながり。前 → 後の向きで渡し、インプットは参照している側を `--from` にする。Goal と課題は `--from <Goal> --to <課題> --reason <その課題がその Goal の障壁である理由>` で結び、課題の `goals` に書く（`--kind` は要らない）。`--main` はその Goal を主にする（並びの最初に置く）。インプットのほかは `--reason` が要る |
-| `tag <インプット>#<n> <行き先…> [--reason … [--by ai]]`・`untag …` | 知見を、支える Goal・課題・アプローチ・アクションに結ぶ・外す。`--reason` は結ぶすべてに理由を書く（すでにあれば書き換える。渡さなければ書いてある理由は残す）。`--by ai` は AI が書いた理由に印を付ける。`--by` なしで理由を書くと印は外れる |
-| `show <ID> [--insights]`・`search <語>` | 1 件の中身と逆向きを含むつながり、名前と文章からの検索。`--insights` は、課題とインプットの知見を 1 行ずつ（本文は冒頭 60 字）出し、JSON では `insightList` に本文ごと入れる |
-| `apply <ファイル>` | 書き換える命令を並べたファイル（JSON の配列か、1 行 1 つの NDJSON。1 つは引数の並び `["problem", "add", …]` か `{"cmd": "link", "args": […], "flags": {…}}`）を、1 回のトランザクションで流す。途中で失敗したらすべて戻す。結果には命令ごとの結果（足した命令なら作った ID）を並べる。`--dry-run` では、データフォルダの写しで流して変わるものを見せる |
-| `check` | 点検 |
-| `feedback --title … (--body … \| --body-file …) [--kind bug\|request\|docs] [--submit]` | chiken 自体への不具合・要望・文書の誤りを、公開リポジトリの issue の下書きにする（ADR-0030）。版・データフォルダの形式・Node・OS を本文に足し、データフォルダの語（止める語、コンテキスト・Goal・課題・アプローチ・アクション・まとまりの名前、題）と、データフォルダとホームのパスが入っていないかを確かめる。`--submit` がなければ下書きを出すだけ。`--submit` では、そうした語を含む下書きは出さず、`gh` があればそれで出し、なければ中身を埋めた issue の URL を出す。データフォルダの外でも使える |
-| `init [<フォルダ>] [--title …] [--lang ja\|en]`・`migrate [--offset +09:00]` | 雛形を作る、形式を移す（下の「形式の版」）。`--lang`（既定は `ja`）は、`chiken.yaml` に `lang` を書き、雛形の文（説明・コンテキスト・領域）をその言葉で書く。雛形には、AI の道具が手順へ辿れる `AGENTS.md`（`chiken agents` を読め、の 1 行）と、それを読み込む `CLAUDE.md` が入る。前からあるデータフォルダに流すと、雛形のうちないものだけを置き、あるものは書き換えない（`AGENTS.md`・`CLAUDE.md` に導線がなければ末尾に足す） |
-| `agents [<主題>]` | AI 向けの手順を、この版に合わせて出す（ADR-0023）。主題を省くと全体の決まりと主題の一覧（`init`・`ingest`・`record`・`share`・`size`・`feedback`）。入口のスキルがこの版と違えば、入れ直しを知らせる |
-| `skill install`・`skill uninstall --to claude\|agents`・`skill ls` | 入口のスキル（`chiken-init`・`chiken-ingest`・`chiken-cli`）を、AI の道具の置き場所に書く・消す・見る（ADR-0025）。`claude` は `~/.claude/skills/`、`agents` は `~/.agents/skills/`（Codex・GitHub Copilot・Cursor・Gemini CLI など）。`--to` は省けず、カンマ区切りで両方。中身は書く先によらず同じ。印のない同じ名前のスキルがあれば何も書かずに止める（`exists`）。`uninstall` は印のあるものだけを消す。ほかの書く先にも入っていれば知らせる |
-| `build [<エクスポート>]`・`release [<エクスポート>]`・`serve [--edit] [--port 5178] [--export …]` | エクスポート、zip（書き出した HTML と同じフォルダに置く）、編集モード |
+| `problem add --name … --area … --now … --origin self\|ai [--goal <goal> --reason …] [--why …]` | Adds a problem. `--now` takes several, separated by commas. `--goal` bundles it into that goal in the same write, and `--reason` says why it stands in the way |
+| `goal add --name … --kind improve\|keep --origin self\|ai [--grounds <insight>,…] [--state …] [--unknown …]` | Adds a goal. Writes the target state (`state`) and still unknown (`unknown`) sections of the body. `--grounds` are insights that are reasons to aim for it (such as strategy insights), written in `to` of those insights |
+| `approach add --name … --problem … --origin self\|ai [--grounds <insight>,…] [--also …] [--why …]` | Adds an approach. Writes the why it may work (`why`) section of the body. `--grounds` are grounding insights, written in `to` of those insights |
+| `action add --name … (--problem … \| --approach … \| --goal …) --kind … --origin self\|ai [--sp …] [--milestone …] [--grounds <insight>,…] [--also …] [--verify …] [--until …] [--why …]` | Adds an action. One main parent. Writes the what to verify (`verify`) and done when (`until`) sections of the body, and why it may work (`why`) when directly under a problem |
+| `milestone add --id … --start … --end … [--capacity …]`, `milestone set <ID> start\|end\|capacity <value>`, `milestone rm <ID>`, `milestone ls` | Changes `milestones` in `chiken.yaml`, keeping comments and layout. The form of the ID, dates, the order of start and end, overlaps and the capacity number are stopped before writing, and a milestone used by actions or by budgets of goals is not removed. An empty capacity removes it. `ls` lists, in order of start, the period, whether it is the current milestone, the capacity, the total allocated to goals and what is left, the SP of the actions in it (and how much is done) and the hours spent, the SP and budget per goal, and the SP of actions outside goals |
+| `goal ls [--status …] [--milestone …]`, `approach ls [--problem …]` | Lists goals and approaches. Goals also show the origin and the insights linked as reasons to aim for them. A goal with status proposal (`idea`) is a goal proposal; set it to `doing` once decided ([ADR-0036](adr/0036-put-the-goal-page-in-the-plan-scene-and-draw-lines-from-strategy.md)). SP is the sum along the tree of main parents. `--milestone` adds only the actions of that milestone and shows them next to `budget`. The status of an approach is decided from the actions under it |
+| `problem ls [--area …] [--status …] [--goal … \| --unbound] [--sort strategy\|downstream\|upstream\|sp\|unreasoned]`, `action ls [--problem …] [--approach …] [--goal …] [--milestone …] [--kind …] [--status …]`, `source ls [--collection …] [--medium …]`, `insight ls [--to … [--unreasoned]] [--source …] [--strategy]`, `collection ls`, `area ls` | Lists. `problem ls` shows the priority inputs (strategy insights, later problems, earlier problems, SP left), and `--unbound` shows only problems not bundled into any goal. `grounds` are the grounds with a reason, and `--sort unreasoned` orders by the number of insights without a reason. `insight ls --to <target> --unreasoned` shows only insights linked to that target without a reason. `insight ls --strategy` shows only insights of strategy sources |
+| `goal set`, `problem set`, `approach set`, `action set`, `source set <ID> <field> <value>` | Changes one field of the frontmatter. `problem`, `approach` and `goal` of an action are the main parent, so writing one removes the other two. `sp` and `hours` are numbers, and `budget` of a goal is passed as `2027Q1:12,2027Q2:8`. The fields and values that can be changed are shown by `chiken <noun> set --help` (made from `SETTABLE` in the file definitions, `schema/files.ts`). Values are checked against the file definitions before writing. List fields (`also`, `groups`) are separated by commas and replaced by the value. `--add` adds to the current value, and `--remove` removes from it. An empty value removes the field |
+| `goal rename`, `problem rename`, `approach rename`, `action rename <ID> <new name>` | Changes the heading and the file name, and rewrites wiki links inside the data folder. `origin: self` needs `--force` |
+| `action promote <action> [--name …]` | Raises an action to an approach (to split one over 3 SP). The new approach takes over the name, why it may work, grounds, problem and groups, and the original action becomes the first PBI under it, keeping its ID, status, links and records. `--name` renames the original action (`origin: self` needs `--force`). Add other PBIs with `action add --approach`. Only actions directly under a problem can be raised |
+| `action fold <action> --into <action>` | Folds an action into the steps of another action and removes it (for one under 1 SP). The body is copied to the end of the steps section of the target under a subheading `### <name> (was <ID>)` (the section is made if missing), the grounds and `needs` are moved, and the problem is added to `also` of the target if it differs. `needs` of other actions, `action` of records and wiki links are moved to the target, and links that would now point to itself are removed. `origin: self` needs `--force` |
+| `goal rm`, `problem rm`, `approach rm`, `action rm <ID>`, `insight rm <source>#<n>` | Removes it and the places that point to it. A goal, problem or approach with actions or approaches under it is stopped until they are moved or removed |
+| `source add <medium> --id <short name> --title … --taken … [--collection …] [--at …] [--taken-at …] [--type …] [--action …] [--url …] [--org …] [--who …] [--file …]` | Makes the frame of a source note. `--id` and `--taken` (except for note) are required. Inside an event, an `--at` with a time (`2026-01-08T10:00+09:00`) makes it a session. The result of trying is `note --type record --action <action>`. Write the overview, takeaway and key points directly in the frontmatter |
+| `source rm <source>`, `source mv <source> <new ID>` | Removes a source, or changes its ID (`<collection>/<short name>` moves it into the folder of that collection, a short name alone moves it to `items/<year>/`). The places that point to its insights (grounds of actions, the found source of problems, summaries of collections) are removed or repointed |
+| `collection add --id … --name … --kind … [--type …] [--dates …] [--url …] [--dir …]`, `area add --id … --name … --sum … [--context …]` | Adds a collection (`sources/<events\|series\|books>/<folder>/_index.md`) or an area (at the end of `areas.md`) |
+| `insight add <source> --text … --kind … --author … [--to …] [--who …] [--verify …] [--scope …] [--cite …]`, `insight set <source>#<n> <field> <value>`, `insight merge <keep> <remove>` | Adds, changes or merges insights. The fields of `insight set` are `kind`, `author`, `text`, `who`, `verify`, `scope`, `cite` and `groups` |
+| `link --from <earlier> --to <later> --kind … [--reason …] [--main]`, `unlink --from … --to …` | Links between problems (`pre`, `ease`, `same`), between approaches and between actions (`pre`, `alt`), and between sources (`refer`, `same`). Pass them in the direction earlier → later, and for sources the referring side as `--from`. A goal and a problem are linked with `--from <goal> --to <problem> --reason <why that problem stands in the way of that goal>` and written in `goals` of the problem (no `--kind`). `--main` makes that goal the main one (puts it first). Except for sources, `--reason` is required |
+| `tag <source>#<n> <targets…> [--reason … [--by ai]]`, `untag …` | Links an insight to, or unlinks it from, the goals, problems, approaches and actions it supports. `--reason` writes the reason on every link (rewriting one already there. Without it, a written reason is kept). `--by ai` marks the reason as written by AI. Writing a reason without `--by` removes the mark |
+| `show <ID> [--insights]`, `search <words>` | The contents of one item and its links, including reverse ones, and search across names and text. `--insights` shows the insights of a problem or source one per line (the first 60 characters of the text), and in JSON puts them in `insightList` with their full text |
+| `apply <file>` | Runs a file listing write commands (a JSON array, or NDJSON with one per line. Each is an argument list `["problem", "add", …]` or `{"cmd": "link", "args": […], "flags": {…}}`) in one transaction. If one fails, all are rolled back. The result lists the result of each command (the ID made, for add commands). With `--dry-run`, runs on a copy of the data folder and shows what would change |
+| `check` | Check |
+| `feedback --title … (--body … \| --body-file …) [--kind bug\|request\|docs] [--submit]` | Makes a draft issue on the public repository for a bug, request or docs error in chiken itself (ADR-0030). Adds the version, the data folder format, Node and OS to the body, and checks that it does not contain words of the data folder (forbidden words, names of contexts, goals, problems, approaches, actions and collections, titles) or the paths of the data folder and home. Without `--submit` it only shows the draft. With `--submit`, a draft with such words is not submitted; it is submitted with `gh` if available, otherwise the URL of an issue with the contents filled in is shown. Works outside a data folder too |
+| `init [<folder>] [--title …] [--lang ja\|en]`, `migrate [--offset +09:00]` | Makes the scaffold, or moves the format (see "Format version" below). `--lang` (default `ja`) writes `lang` to `chiken.yaml` and writes the text of the scaffold (description, context, area) in that language. The scaffold includes `AGENTS.md`, with which AI tools can find the instructions (one line: read `chiken agents`), and `CLAUDE.md`, which loads it. Run on an existing data folder, it puts only the missing parts of the scaffold and does not rewrite existing ones (if `AGENTS.md` or `CLAUDE.md` has no pointer, it is added at the end) |
+| `agents [<topic>]` | Shows the instructions for AI, matched to this version (ADR-0023). Without a topic, the general rules and the list of topics (`init`, `ingest`, `record`, `share`, `size`, `feedback`). If the entry skills differ from this version, it says to install them again |
+| `skill install`, `skill uninstall --to claude\|agents`, `skill ls` | Writes, removes or lists the entry skills (`chiken-init`, `chiken-ingest`, `chiken-cli`) in the places of AI tools (ADR-0025). `claude` is `~/.claude/skills/`, `agents` is `~/.agents/skills/` (Codex, GitHub Copilot, Cursor, Gemini CLI and others). `--to` cannot be omitted; both are given separated by a comma. The contents are the same whatever the target. If a skill of the same name without the mark exists, it stops without writing anything (`exists`). `uninstall` removes only the marked ones. It also reports when they are in another target |
+| `build [<export>]`, `release [<export>]`, `serve [--edit] [--port 5178] [--export …]` | Export, zip (put in the same folder as the exported HTML), edit mode |
 
-0.1 の書き方（`new problem`、`ls problems`、`set <ID> …`、`rename`、`rm`、`merge`、`link <後> <前>`）は受け付けない（0.6.0 で外した）。
+The 0.1 forms (`new problem`, `ls problems`, `set <ID> …`, `rename`, `rm`, `merge`, `link <later> <earlier>`) are not accepted (removed in 0.6.0).
 
-#### JSON と終了コード
+#### JSON and exit codes
 
-`--json` は、すべての命令で同じ封筒を返す。封筒の `version` が変わらない限り、形を壊さない。
+`--json` returns the same envelope for every command. As long as `version` of the envelope does not change, its shape does not break.
 
 ```json
 {
@@ -413,72 +413,72 @@ exports:
 }
 ```
 
-- `data` は命令ごとの中身。書き換える命令は結果と `changed` を持ち、`--dry-run` では `planned`（変わるファイルの前後の中身）を持つ
-- 書き換えが通ったとき、その書き換えで増えた警告があれば `check.findings` に入れる（`ok` は `true` のまま。もとからある警告は `chiken check` で見る）。件数を含む警告は、件数が変わると増えたものとして数える
-- `--version` は、clone から動いているときは `commit`（短いコミット）と `dirty`（手元に変更があるか）も返す
-- `error.code` と `findings[].code` は英語の安定した名前で、判断に使う。`message` は人が読む文で、変わりうる
-- 版 2 では、`show` のアクションのつながりを、課題と同じ `before`（前のアクション）・`after`（後のアクション）にした（版 1 は `needs`・`enables`）
-- 版 3 では、アクションの `problem` を必須でなくした。アプローチの下のアクションは `approach`、維持の Goal の直下のアクションは `goal` を持つ。`action ls` の `problem` は、アプローチを通して向き合う課題を入れる
-- 誤りの `code`: `usage`・`invalid`・`exists`・`not_found`・`rolled_back`・`check_failed`・`conflict`・`error`
-- 終了コード: 0 成功、1 使い方や値の誤り、2 見つからない、3 点検で止めた（書き換えなら戻した）、4 ほかの書き換えと競合した
-- `build` と `release` の進みの表示は、`--json` のときは標準エラーに出す
+- `data` is the contents of each command. Write commands have the result and `changed`, and with `--dry-run` they have `planned` (the contents before and after of the files that change)
+- When a write goes through, the warnings it added are put in `check.findings` (`ok` stays `true`. Warnings that were already there are seen with `chiken check`). A warning that contains a count is counted as added when the count changes
+- When running from a clone, `--version` also returns `commit` (the short commit) and `dirty` (whether there are local changes)
+- `error.code` and `findings[].code` are stable English names, used for decisions. `message` is text for people and can change
+- In version 2, the action links of `show` became `before` (earlier actions) and `after` (later actions), the same as problems (version 1 had `needs` and `enables`)
+- In version 3, `problem` of an action is no longer required. Actions under an approach have `approach`, and actions directly under a keep goal have `goal`. `problem` of `action ls` holds the problem faced through the approach
+- Error `code`s: `usage`, `invalid`, `exists`, `not_found`, `rolled_back`, `check_failed`, `conflict`, `error`
+- Exit codes: 0 success, 1 a usage or value error, 2 not found, 3 stopped by the check (rolled back, for a write), 4 conflicted with another write
+- With `--json`, the progress of `build` and `release` goes to standard error
 
-### 編集モード
+### Edit mode
 
-`chiken serve --edit` で、画面を手元（127.0.0.1）で開く。詳細の欄は、編集のための別の欄を持たず、表示の上でそのまま直す（[ADR-0039](adr/0039-課題の状態を閉じる操作と戻す操作にし詳細の欄を表示の上で直す.md)）。名前（題）は押すとその場で書き直し、Enter で書き、Esc でやめる。題の上のバッジ（課題の領域・出どころ・状態、Goal とアクションの種類・状態）とアクションの詳細の表の値（主な課題・大きさ・マイルストーン）は、押すとその位置で選択肢が開く。課題の状態は選ぶのではなく、「解消済みにする」「アーカイブする」「向き合っている状態に戻す」の操作になる。あわせて進む課題、つながり、知見の結ぶ先（外すのはどの行き先も、足すのは課題だけ。ほかの行き先は `chiken tag` で結ぶ）も付け外しできる。Goal・課題・アプローチ・アクションの詳細の欄では、理由のない知見のカードの「理由を書く」から、その項目を支える理由を書く。書いてある理由は、その行を押してその場で書き直す。Enter で書き、Esc でやめる（`--by` なしで書くので、AI の理由も本人の理由になる。[ADR-0038](adr/0038-課題のレビューを理由のある知見のつながりで表しAIの理由に印を付ける.md)）。計画の場面の Goal を立てるページでは、構想と Goal のカードの取っ手から線を伸ばし、構想から Goal を立てる・構想を Goal に結ぶ・Goal に課題を足す・束ねる。理由は行き先のカードの横で書き、Goal と課題の理由は必須。Goal から課題を外すのは Goal の詳細の欄で行う（[ADR-0037](adr/0037-編集モードのGoalのページで線を伸ばしてGoalを立て課題を束ねる.md)）。画面は書き換えを CLI と同じ引数の並び（`["problem", "set", "P01", "status", "resolved"]`）で送り、サーバーは CLI と同じ命令の表で確かめて、同じトランザクション（バックアップ、書き換え、点検、止まったら戻す）で流す。文章は「ファイルを開く」で OS の既定のエディタで開く。サーバーは起動するたびにトークンを作り、127.0.0.1 か localhost で開いたときだけ答える。
+`chiken serve --edit` opens the screen locally (127.0.0.1). The detail panel has no separate panel for editing and is changed in place on the display ([ADR-0039](adr/0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md)). Clicking a name (title) rewrites it in place; Enter writes and Esc cancels. Clicking the badges above the title (area, origin and status of problems, kind and status of goals and actions) and the values in the table of action details (main problem, size, milestone) opens the options at that spot. The status of a problem is not picked but changed by the actions "Mark as resolved", "Archive" and "Reopen". Problems also moved forward, links, and the targets of insights (any target can be removed, but only problems can be added. Link other targets with `chiken tag`) can also be added and removed. In the detail panels of goals, problems, approaches and actions, "Write a reason" on the card of an insight without a reason writes the reason it supports that item. A written reason is rewritten in place by clicking its row. Enter writes and Esc cancels (it writes without `--by`, so a reason by AI becomes the user's own. [ADR-0038](adr/0038-review-problems-through-insight-links-with-reasons-and-mark-ai-reasons.md)). On the goal page of the plan scene, drawing a line from the handle of a strategy or goal card sets a goal from a strategy, links a strategy to a goal, adds a problem to a goal, or bundles it. The reason is written next to the target card, and reasons are required between goals and problems. Removing a problem from a goal is done in the detail panel of the goal ([ADR-0037](adr/0037-set-goals-and-bundle-problems-by-drawing-lines-on-the-goal-page.md)). The screen sends a write as the same argument list as the CLI (`["problem", "set", "P01", "status", "resolved"]`), and the server checks it with the same command table as the CLI and runs it in the same transaction (backup, write, check, roll back if stopped). Text is opened in the OS default editor with "Open the file". The server makes a token at every start and answers only when opened as 127.0.0.1 or localhost.
 
-## 点検（chiken check）
+## Check (chiken check)
 
-エラー（書き換えの命令の後なら、書き換えを戻す）:
+Errors (after a write command, the write is rolled back):
 
-- ID の重なり・形の誤り、参照の切れ（Goal・課題・アプローチ・領域・コンテキスト・知見・アクション・マイルストーン、Goal の `budget` の鍵、記録の `action`、課題の `found`、インプットの `refs`）
-- 主の親が 1 つでないアクション（`parent_count`）、改善の Goal の直下のアクション（`keep_only`）、同じ Goal を 2 度書いた課題の `goals`、始まりが終わりより後のマイルストーン
-- 自分を指す `refs` と、同じつながりの重なり
-- 値の誤り（種類・出どころ・書き手・グループの名前・日時の形、`chiken.yaml` とエクスポートの `lang`）
-- 古い形式の版（`chiken migrate` で移すまで書き出さない）
-- `vocab` の誤り（核の値でない `base`、ない `icon`、`id` の重なり）
-- ない規則を指すエクスポート
-- 前後のつながりの輪（課題どうし、アプローチどうし、アクションどうし）
-- データの定義（schema/model.ts）に合わない値と形（ID の形、決まった値、空でないはずの項目）
+- Duplicate or malformed IDs, broken references (goals, problems, approaches, areas, contexts, insights, actions, milestones, keys of `budget` of goals, `action` of records, `found` of problems, `refs` of sources)
+- Actions without exactly one main parent (`parent_count`), actions directly under an improve goal (`keep_only`), `goals` of a problem with the same goal twice, milestones that start after they end
+- `refs` pointing to itself, and duplicates of the same link
+- Wrong values (kind, origin, author, group names, the form of dates and times, `lang` of `chiken.yaml` and exports)
+- An old format version (not exported until moved with `chiken migrate`)
+- Errors in `vocab` (a `base` that is not a core value, an `icon` that does not exist, duplicate `id`s)
+- Exports pointing to rules that do not exist
+- Cycles of order links (between problems, between approaches, between actions)
+- Values and shapes that do not fit the data definition (schema/model.ts) (the form of IDs, fixed values, fields that should not be empty)
 
-警告（知らせるだけ）:
+Warnings (only reported):
 
-- つながりも知見もない課題、アクションのない課題
-- 根拠の知見がない、または「効きそうな理由」のない、課題の直下のアクションとアプローチ（アプローチの下と維持の Goal の直下のアクションには求めない）
-- 下のアクションが 1 件だけのアプローチ（`approach_one_action`）
-- マイルストーンに入っているのに `sp` のないアクション（`no_sp`）。マイルストーンのない積み残しには求めない
-- 解消した・アーカイブした課題や、達した・やめた Goal の下にある、進行中のアクション（`active_under_closed`）
-- マイルストーンの上限（`capacity`）から Goal の工数の割り当てを引いて、マイナスになるもの（`over_capacity`）。工数は計画なので、割り当てていない Goal も、入れた SP が工数を超える Goal も知らせない
-- 何にも結ばれていない知見
-- 理由のない知見のつながりの数（`link_without_reason`）
-- エクスポートの `include`・`exclude` にあるのに、どの項目も持たないグループ（綴りの誤り）
-- グループで絞るのに `body` を書いていないエクスポート（本文には、外した知見の中身が残りうる）
-- 値の一覧にない媒体とまとまりの種類（画面では、その値のまま「その他」として出す）
-- セッションの日が、まとまりの `dates` にない
-- `action` を持つのに、メモの記録でないインプット
-- 課題と、詳細のないアクションの本文にある、chiken が読まない `##` 見出し（中身が画面に出ないため）
+- Problems with no links and no insights, problems with no actions
+- Actions and approaches directly under a problem without grounding insights or without "why it may work" (not required of actions under an approach or directly under a keep goal)
+- Approaches with only one action under them (`approach_one_action`)
+- Actions in a milestone without `sp` (`no_sp`). Not required of the backlog without a milestone
+- Actions in progress under resolved or archived problems, or under reached or dropped goals (`active_under_closed`)
+- Milestones whose capacity (`capacity`) minus the budgets of goals is negative (`over_capacity`). Budgets are a plan, so neither goals with no budget nor goals whose SP exceeds the budget are reported
+- Insights not linked to anything
+- The number of insight links without a reason (`link_without_reason`)
+- Groups in `include` or `exclude` of an export that no item has (a misspelling)
+- Exports that narrow by groups without writing `body` (bodies may still contain what removed insights say)
+- Medium and collection kinds not in the value list (shown on the screen as "Other", with the value as it is)
+- The day of a session is not in `dates` of the collection
+- Sources with `action` that are not record notes
+- `##` headings that chiken does not read in the bodies of problems and of actions without details (because their contents are not shown on the screen)
 
-## 形式の版
+## Format version
 
-`chiken.yaml` の `format` が、データフォルダの形式の版である（今は 7。書いていなければ 0 とみなす）。
+`format` of `chiken.yaml` is the version of the data folder format (7 now. Without it, it is taken as 0).
 
-- 形式を変える版の chiken を入れたら、`chiken migrate --dry-run` で変わるファイルと行を見て、`chiken migrate` で移す。移し替えは 1 版ずつ順に流れ、ほかの書き換えと同じくバックアップを取り、点検でエラーが増えたら戻す
-- 版が古いと点検がエラーにし、移すまでは書き出さない。chiken より新しい版のデータフォルダは読まずに止める（chiken を上げる）
-- 0 から 1 では、版を書き、`share: self` を `groups: [private]` に、`chiken.yaml` の `org` を `rules.team` に、エクスポートの `audience` を `exclude` と `rules` に移す
-- 1 から 2 では、インプットの `day`・`time`・`date` を `at` にまとめ（何日目はまとまりの `days` で日付に直し、時刻には時差を付ける）、まとまりの `days` を `dates` にまとめ、課題の `session` を `found` にする。移せなかったノートは名前を出すので、`at` を手で書く
-- 2 から 3 では、項目の名前を英語の正の語にそろえる（[ADR-0027](adr/0027-データの項目の名前を英語の正の語にそろえる.md)）。`chiken.yaml` の `sections` を課題（`problem`）とアクション（`action`）に分け、アクションの `check` を `verify`、`done` を `until`、`reason` を `why` にする。インプットの `taken_at` を `takenAt` にし、`notes`（所感）を所感の知見（`kind: impression`、`author: self`）に移す。本文の見出しの言葉は変わらない
-- 3 から 4 では、Goal とアプローチの段、アクションの大きさ（`sp`・`hours`）とマイルストーンを足す（[ADR-0029](adr/0029-段をGoalからStepまでにし着手の単位をPBIにする.md)）。足す項目はどれも任意なので、書き換えるのは版と、課題の `status: parked` だけである。寝かせている課題は、どの Goal にも束ねていない課題として `open`（書かない）にする
-- 4 から 5 では、知見のつながりを 1 つの形にする（[ADR-0034](adr/0034-知見のつながりをどのモデルにも理由つきで結べる1つの形にする.md)）。知見の `problems` を `to` に名前を変え、アプローチ・アクションの `basis` を、指している知見の `to` へ移す（理由なし）。つながりの数は変わらない
-- 5 から 6 では、`priority.md` の `up`・`down` を消す（[ADR-0035](adr/0035-課題の優先を決める材料をつながりから出し構想のインプットに印を付ける.md)）。前後から読めることは、つながりから出す。インプットの `role` は任意の項目なので、書き換えない
-- 6 から 7 では、知見のつながりに AI の理由の印（`by: ai`）を書けるようにする（[ADR-0038](adr/0038-課題のレビューを理由のある知見のつながりで表しAIの理由に印を付ける.md)）。課題の状態に `archived`（アーカイブした）を足す（[ADR-0039](adr/0039-課題の状態を閉じる操作と戻す操作にし詳細の欄を表示の上で直す.md)）。どちらも足すだけなので、書き換えるのは版だけである
+- After installing a version of chiken that changes the format, look at the files and lines that change with `chiken migrate --dry-run`, then move with `chiken migrate`. Migrations run one version at a time in order, take backups like other writes, and roll back if the check finds more errors
+- An old version is an error in the check and is not exported until moved. A data folder of a newer version than chiken is not read and stops (upgrade chiken)
+- From 0 to 1, writes the version, and moves `share: self` to `groups: [private]`, `org` of `chiken.yaml` to `rules.team`, and `audience` of exports to `exclude` and `rules`
+- From 1 to 2, merges `day`, `time` and `date` of sources into `at` (the day number is turned into a date by `days` of the collection, and times get an offset), merges `days` of collections into `dates`, and turns `session` of problems into `found`. Notes that could not be moved are named, so write their `at` by hand
+- From 2 to 3, aligns the field names with the canonical English words ([ADR-0027](adr/0027-name-the-data-fields-with-the-canonical-english-words.md)). Splits `sections` of `chiken.yaml` into problems (`problem`) and actions (`action`), and renames `check` of actions to `verify`, `done` to `until`, and `reason` to `why`. Renames `taken_at` of sources to `takenAt`, and moves `notes` (impressions) to impression insights (`kind: impression`, `author: self`). The words of the body headings do not change
+- From 3 to 4, adds the goal and approach levels, the size of actions (`sp`, `hours`) and milestones ([ADR-0029](adr/0029-use-the-levels-goal-to-step-and-make-a-pbi-the-unit-to-start.md)). All added fields are optional, so only the version and `status: parked` of problems are rewritten. A parked problem becomes `open` (not written), as a problem not bundled into any goal
+- From 4 to 5, makes the links of insights one form ([ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)). Renames `problems` of insights to `to`, and moves `basis` of approaches and actions to `to` of the insights they point to (without a reason). The number of links does not change
+- From 5 to 6, removes `up` and `down` of `priority.md` ([ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md)). What can be read from the order is worked out from the links. `role` of sources is an optional field, so nothing is rewritten for it
+- From 6 to 7, allows the mark of a reason by AI (`by: ai`) on insight links ([ADR-0038](adr/0038-review-problems-through-insight-links-with-reasons-and-mark-ai-reasons.md)), and adds `archived` (archived) to the status of problems ([ADR-0039](adr/0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md)). Both only add, so only the version is rewritten
 
-## 履歴
+## History
 
-戻すときは、`.chiken/history/<日時>/` のバックアップ、データフォルダを同期している道具（git など）のバージョン履歴、エディタのファイルの復元の順に使う。
+To go back, use, in this order, the backups in `.chiken/history/<date and time>/`, the version history of the tool syncing the data folder (git or similar), and the file recovery of the editor.
 
-## 制約
+## Limits
 
-- 書き出した地図の上では文章を直せない。文章はエディタで、つながりは編集モードか CLI で直す
-- 会場の写真は撮影時刻でセッションに割り当てるので、撮影時刻のない写真は割り当てられない
-- 写真の撮影時刻は `thumbs/shots.json` に残し、ファイルの大きさと更新日時が変わらなければ読み直さない。写真を撮り直さずに撮影時刻だけを直したときは、`thumbs/` を消すと読み直す
-- 0.x のうちは、データフォルダの形を変えることがある。変えるときは ADR と移し替えの手順を書き、`chiken check` が古い形を見つけて直し方を示す
+- Text cannot be changed on the exported map. Change text in an editor, and links in edit mode or with the CLI
+- Venue photos are assigned to sessions by shooting time, so photos without a shooting time cannot be assigned
+- The shooting times of photos are kept in `thumbs/shots.json`, and are not read again unless the file size or modification time changes. When only the shooting time is fixed without retaking the photo, removing `thumbs/` makes them read again
+- While in 0.x, the shape of the data folder may change. When it does, an ADR and the migration steps are written, and `chiken check` finds the old shape and shows how to fix it

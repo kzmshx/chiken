@@ -1,12 +1,12 @@
 # Documentation
 
-| 文書 | 中身 |
+| Document | Contents |
 | :- | :- |
-| [glossary.md](glossary.md) | 用語集。文書・画面・データでの呼び名の対応 |
-| [data-layout.md](data-layout.md) | データフォルダの構造、ファイルの書き方、CLI、点検 |
-| [action-template.md](action-template.md) | 詳細を書くアクションのひな形 |
-| [domain-model.md](domain-model.md) | ドメインモデルの図と用語（`pnpm diagram` が書く） |
-| [stories.md](stories.md) | ストーリー。使う人が何を決めるために、どの段とつながりを見るか（`pnpm arch` が書く） |
-| [architecture.md](architecture.md) | コードの構成要素と依存の図（`pnpm arch` が書く） |
-| [logo.md](logo.md) | ロゴの意味と比 |
-| [adr/](adr/README.md) | 判断の記録 |
+| [glossary.md](glossary.md) | Glossary. The names used in the docs, on the screen and in the data, side by side |
+| [data-layout.md](data-layout.md) | The layout of the data folder, how to write the files, the CLI, the check |
+| [action-template.md](action-template.md) | The template of an action with details |
+| [domain-model.md](domain-model.md) | Diagram and terms of the domain model (written by `pnpm diagram`) |
+| [stories.md](stories.md) | Stories. Which levels and links users look at to decide what (written by `pnpm arch`) |
+| [architecture.md](architecture.md) | Diagrams of the code components and their dependencies (written by `pnpm arch`) |
+| [logo.md](logo.md) | The meaning and ratios of the logo |
+| [adr/](adr/README.md) | Records of decisions |

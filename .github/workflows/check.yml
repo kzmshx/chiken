@@ -10,20 +10,20 @@ on:
 permissions:
   contents: read
 
-# PR に push し直したら、前の push の実行を止める。main への push は止めずに最後まで流す
+# When a PR is pushed again, cancel the run of the previous push. Pushes to main are not cancelled and run to the end
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# action の uses: には版のタグを書き、走らせる commit は .github/workflows/actions.lock（gh actions-lock が作る）が固定する。
-# タグが後から付け替えられても、lock の commit で走る。Dependabot は uses: の版と lock の行を同じ PR で上げる
+# uses: of an action names a version tag, and .github/workflows/actions.lock (made by gh actions-lock) pins the commit that runs.
+# Even if a tag is moved later, the commit in the lock runs. Dependabot bumps the version in uses: and the line in the lock in the same PR
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
-      # uses: の版と lock がずれていたら落とす。publish と release-please は PR で走らないので、ここで PR のうちに確かめる
+      # Fail if the versions in uses: and the lock differ. publish and release-please do not run on PRs, so check it here while in the PR
       - name: actions-lock
         env:
           GH_TOKEN: ${{ github.token }}
@@ -40,7 +40,7 @@ jobs:
       - name: Tests on copies of the fixture roots
         run: pnpm test
 
-  # Linux は check で流すので、ここでは macOS と Windows でテストを流す
+  # Linux runs in check, so here the tests run on macOS and Windows
   os:
     strategy:
       fail-fast: false
