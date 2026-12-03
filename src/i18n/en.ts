@@ -355,18 +355,15 @@ export const en = {
 
   // ---- Screen: library scene and collection cover ----
   sources: {
+    moreProblems: (n: number) => `+${n} more`,
     search: 'Search titles, companies, speakers',
     searchLabel: 'Search sources by title, company or speaker',
     outside: (word: string) => `Not in any ${word.toLowerCase()}`,
     none: 'Nothing matches.',
     open: (title: string) => `Open the details of ${title}`,
-    photosTitle: 'Venue photos. Open the session to see them in the details panel',
-    cellTitle: (area: string, n: number) => `${area}: ${plural(n, 'insight', 'insights')} from this session`,
-    slidesNote: 'Sessions not heard. Links to the published slides, and their points',
+    cellTitle: (area: string, n: number) => `${area}: ${plural(n, 'insight', 'insights')} from this source`,
     hasSlides: 'Has slides',
-    loose: 'Other sources',
     undated: 'Sources without a date',
-    looseKind: 'Articles, videos, docs and notes',
   },
   insights: {
     search: 'Search insights',
