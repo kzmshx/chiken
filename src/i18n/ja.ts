@@ -345,18 +345,15 @@ export const ja: Catalog = {
   },
 
   sources: {
+    moreProblems: (n: number) => `ほか ${n} 件`,
     search: '題・会社・登壇者で探す',
     searchLabel: 'インプットを題・会社・登壇者で探す',
     outside: (word: string) => `${word}に入っていないもの`,
     none: '当てはまるものはない。',
     open: (title: string) => `${title} の詳細を開く`,
-    photosTitle: '会場の写真。開くと詳細の欄に出る',
-    cellTitle: (area: string, n: number) => `${area}: このセッションの知見 ${n} 件`,
-    slidesNote: '聴いていないセッション。公開された資料へのリンクと要点',
+    cellTitle: (area: string, n: number) => `${area}: このインプットの知見 ${n} 件`,
     hasSlides: '資料あり',
-    loose: 'そのほかのインプット',
     undated: '日付のないインプット',
-    looseKind: '記事・動画・文書・メモ',
   },
   insights: {
     search: '知見を言葉で探す',

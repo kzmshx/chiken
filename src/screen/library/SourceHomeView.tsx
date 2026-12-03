@@ -2,12 +2,12 @@
 // For an export not narrowing the range (library), show the list of collections and recent sources.
 
 import { useStore } from '../state/state';
-import { TAKEN, collectionsWord, dayOf, firsthand, mediumCounts, mediumOf } from '../data/source';
+import { TAKEN, collectionsWord, dayOf, firsthand, mediumCounts } from '../data/source';
 import { L } from '../data/i18n';
-import { VocabTag } from '../blocks/VocabIcon';
 import type { Source } from '../../domain/types';
 import type { CollectionInfo } from '../payload';
 import { CodePill, Dot } from '../parts/ui';
+import { Bento, SourceCard } from './SourceCards';
 
 function Tiles({ cells }: { cells: [string, number | string][] }) {
   return (
@@ -155,16 +155,7 @@ function Library() {
       {recent.length > 0 && (
         <section>
           <h2 className="mb-3 text-[16px] font-bold">{L.home.recent}</h2>
-          <div className="grid gap-2">
-            {recent.map((s) => (
-              <button key={s.id} type="button" onClick={() => openSource(s)} className="grid grid-cols-[88px_112px_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border border-hair bg-surface px-4 py-2.5 text-left hover:border-axis">
-                <span className="text-[12px] tabular-nums text-ink2">{dayOf(s)}</span>
-                <VocabTag e={mediumOf(m.d.vocab, s.medium)} className="text-[12px] text-ink2" />
-                <span className="truncate text-[14px]">{s.title ?? s.label}</span>
-                <span className="text-[12px] tabular-nums text-ink2">{L.count.insights(m.insightsFrom(s.id).length)}</span>
-              </button>
-            ))}
-          </div>
+          <Bento>{recent.map((s) => <SourceCard key={s.id} x={s} onOpen={openSource} />)}</Bento>
         </section>
       )}
     </>
