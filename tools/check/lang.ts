@@ -16,7 +16,6 @@ const JAPANESE = /[\u3000-\u303f\u3040-\u30ff\u4e00-\u9fff\uff00-\uffef]/;
 const ALLOW: [RegExp, string][] = [
   [/^src\/i18n\/ja\.ts$/, 'the Japanese catalog'],
   [/^docs\/glossary\.md$/, 'written from the term table, with the Japanese words'],
-  [/^schema\/json\//, 'written from the schema, quoting the Japanese default headings from the catalog'],
   [/^test\/fixtures\/legacy\//, 'data folders in old formats, kept as they were written'],
   [/^CHANGELOG\.md$/, 'the history of releases, written from past commits'],
 ];
