@@ -9,6 +9,7 @@ import { runCheck } from '../../store/markdown-folder/file-check';
 import { initRoot } from '../../store/markdown-folder/scaffold';
 import { LANGS, isLang } from '../../i18n';
 import { migrate } from '../../store/markdown-folder/migrate';
+import { txOf } from '../../store/markdown-folder/folder-edit';
 import { serve } from '../../server/server';
 import { usage } from '../args';
 import { overlapLines, writeCmd, type Cmd } from '../command';
@@ -63,7 +64,7 @@ export const FOLDER: Record<string, Cmd> = {
     about: 'Move the data folder to the format of this chiken. --offset is the UTC offset for times; it defaults to the local clock',
     flags: ['offset'],
     write: (a) => ({
-      op: (tx) => migrate(tx, tx.root, { offset: a.flag('offset') }),
+      op: (e) => { const tx = txOf(e); return migrate(tx, tx.root, { offset: a.flag('offset') }); },
       human: (r) => (r.from === r.to ? `the format is current (${r.to}); nothing to move` : [`format ${r.from} → ${r.to}`, ...r.changes].join('\n')),
     }),
   }),

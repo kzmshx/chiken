@@ -16,5 +16,5 @@ paths:
 - Use plain, everyday words for screen text. Keep personal jargon and project nicknames out of it (for text that comes from the data, what the data folder says is the source of truth)
     - Screen and report text lives in the catalogs, `src/i18n/en.ts` (the source of the keys) and `src/i18n/ja.ts`. The core terms and their Japanese words live in `src/domain/glossary.ts` (ADR-0041)
 - Write comments in English, and only about why the code is written that way
-- Put reading and writing the data folder in `src/store/markdown-folder/` and exports in `src/export/`. Every write goes through the transaction in `src/store/markdown-folder/transaction.ts`
+- Put the rules of an edit in `src/operations/`, and have it write only through the promise in `src/store/store.ts` (`pnpm arch` stops imports of `markdown-folder` from there). Put reading and writing the data folder in `src/store/markdown-folder/` and exports in `src/export/`. Every write goes through the transaction in `src/store/markdown-folder/transaction.ts`
 - Do not write real data in examples or tests (CONTRIBUTING.md)

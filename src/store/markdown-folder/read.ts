@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { KEYS, type Config, type ExportConf, type Rules } from './layout';
-import { COLLECTION_ICON, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headings, type Icon } from '../../domain/fixed-values';
+import { COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headings, type Icon } from '../../domain/fixed-values';
 import { LANGS, catalogOf, isLang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './frontmatter';
@@ -145,7 +145,6 @@ export const headingsOf = (config: Pick<DataFolderConfig, 'sections' | 'lang'>):
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map((x) => x[1]);
 
-export const baseOf = (entries: VocabEntry[], id: string | undefined) => entries.find((e) => e.id === id)?.base;
 
 export function readDataFolder(root: string): DataFolder {
   const config = YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as DataFolderConfig;

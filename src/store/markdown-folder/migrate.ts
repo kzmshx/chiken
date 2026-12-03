@@ -1,6 +1,6 @@
 // Format versions of the data folder and migration between them (chiken migrate). ADR-0019
 // format in chiken.yaml is the data folder's format version. Missing means 0 (the shape before versions).
-// Migration runs one step per version in order. Edits happen in a transaction (tx.ts); dry-run shows them without writing
+// Migration runs one step per version in order. Edits happen in a transaction (transaction.ts); dry-run shows them without writing
 
 import fs from 'node:fs';
 import path from 'node:path';

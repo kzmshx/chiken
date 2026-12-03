@@ -1,7 +1,7 @@
 // Commands that show or search one item, and commands that add or remove links.
 
 import { ChikenError } from '../../runtime/errors';
-import { ops } from '../../operations/operations';
+import { operations } from '../../operations';
 import { usage } from '../args';
 import { relOf, writeCmd, type Cmd } from '../command';
 import { buildTree } from '../../domain/levels';
@@ -99,7 +99,7 @@ export const LINKS: Record<string, Cmd> = {
       const from = a.need('from', 'earlier ID');
       const to = a.need('to', 'later ID');
       const x = { kind: a.flag('kind'), reason: a.flag('reason'), main: a.has('main') };
-      return { op: (tx, v) => ops.link(tx, v, to, from, x), human: () => `linked: ${from} → ${to}` };
+      return { op: (e, s) => operations.link(e, s, to, from, x), human: () => `linked: ${from} → ${to}` };
     },
   }),
   unlink: writeCmd({
@@ -111,7 +111,7 @@ export const LINKS: Record<string, Cmd> = {
       if (a.args.length) usage('pass unlink as --from <earlier> --to <later>');
       const from = a.need('from', 'earlier ID');
       const to = a.need('to', 'later ID');
-      return { op: (tx, v) => ops.link(tx, v, to, from, null), human: () => `unlinked: ${from} → ${to}` };
+      return { op: (e, s) => operations.link(e, s, to, from, null), human: () => `unlinked: ${from} → ${to}` };
     },
   }),
   tag: writeCmd({
@@ -125,7 +125,7 @@ export const LINKS: Record<string, Cmd> = {
       const targets = a.args.length > 1 ? a.args.slice(1) : usage('targets (goals, problems, approaches or actions) are required');
       const by = a.flag('by');
       if (by !== undefined && by !== 'ai') usage('--by takes ai (leave it out for your own reason)');
-      return { op: (tx, v) => ops.tag(tx, v, ref, targets, [], a.flag('reason'), [], by === 'ai' ? 'ai' : undefined), human: (r) => `${r.id}: [${r.to.map((t) => t.id).join(',')}]` };
+      return { op: (e, s) => operations.tag(e, s, ref, targets, [], a.flag('reason'), [], by === 'ai' ? 'ai' : undefined), human: (r) => `${r.id}: [${r.to.map((t) => t.id).join(',')}]` };
     },
   }),
   untag: writeCmd({
@@ -135,7 +135,7 @@ export const LINKS: Record<string, Cmd> = {
     write: (a) => {
       const ref = a.arg(0, 'insight (<source>#<n>)');
       const targets = a.args.length > 1 ? a.args.slice(1) : usage('targets are required');
-      return { op: (tx, v) => ops.tag(tx, v, ref, [], targets), human: (r) => `${r.id}: [${r.to.map((t) => t.id).join(',')}]` };
+      return { op: (e, s) => operations.tag(e, s, ref, [], targets), human: (r) => `${r.id}: [${r.to.map((t) => t.id).join(',')}]` };
     },
   }),
 };

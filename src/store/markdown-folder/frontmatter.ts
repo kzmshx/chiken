@@ -1,5 +1,5 @@
 // The one place that reads and writes the frontmatter and body of Markdown notes.
-// read.ts (disk) and ops.ts (inside a transaction) read; ops.ts and migrate.ts write.
+// read.ts (disk) and folder-edit.ts (inside a transaction) read; folder-edit.ts and migrate.ts write.
 // Existing notes keep their frontmatter comments and style (order, inline lists); only changed fields are rewritten.
 // Only new notes are written from scratch in a fixed style.
 

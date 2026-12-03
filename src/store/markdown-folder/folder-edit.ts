@@ -1,0 +1,171 @@
+// The edit of a knowledge base kept in a Markdown folder (the promise in src/store/store.ts). Every write goes through the transaction (transaction.ts).
+// Knows where each kind of note lives, how files are named, how wiki links point to notes, and how chiken.yaml and areas.md are written.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import YAML from 'yaml';
+import { LAYOUT, headingsOf, linkRoot, mdFiles, readDataFolder, section, type DataFolder } from './read';
+import { SETTABLE, fieldError, fieldValue, isList, settable } from './layout';
+import { editFm, editFmDoc, keyOf, newMd, parseMd, yamlText } from './frontmatter';
+import type { Tx } from './transaction';
+import { langOf } from '../../i18n';
+import { fail, notFound } from '../../runtime/errors';
+import type { AreaFields, Edit, FieldRules, Fields, LevelKind, MilestoneFields, Snapshot, SourcePlace } from '../store';
+
+// Characters not allowed in file names become U+30FB (katakana middle dot)
+export const safeName = (name: string) => name.replace(/[\\/:*?"<>|#^[\]]/g, '\u30fb').trim();
+
+const FOLDER: Record<LevelKind, string> = { goal: LAYOUT.goals, problem: LAYOUT.problems, approach: LAYOUT.approaches, action: LAYOUT.actions };
+// The folder of a collection under sources/, by its core kind
+const COLLECTION_FOLDER: Record<string, string> = { event: 'events', series: 'series', book: 'books' };
+
+export const fieldRules: FieldRules = {
+  settable,
+  settableOf: (k) => SETTABLE[k],
+  isList,
+  value: fieldValue,
+  error: fieldError,
+};
+
+export const snapshotOf = (v: DataFolder): Snapshot => ({
+  kb: v.map,
+  sourceIds: new Set(v.sourceOf.keys()),
+  collections: v.collections,
+  headings: headingsOf(v.config),
+  lang: langOf(v.config.lang),
+});
+
+export class FolderEdit implements Edit {
+  readonly fieldRules = fieldRules;
+  // The data folder as it was read last. Files are looked up in it, as the snapshot the edit sees
+  private v: DataFolder;
+  constructor(readonly tx: Tx, v?: DataFolder) { this.v = v ?? readDataFolder(tx.root); }
+
+  get root() { return this.tx.root; }
+  read(): Snapshot { this.v = readDataFolder(this.root); return snapshotOf(this.v); }
+  // The snapshot of the data folder as read, without reading it again
+  current(): Snapshot { return snapshotOf(this.v); }
+  private rel(file: string) { return path.relative(this.root, file); }
+  private fileOf(id: string) { return this.v.files.get(id) ?? notFound(`not found: ${id}`); }
+  // Reads from the transaction rather than the disk so earlier edits in the same command are visible (on dry-run, edits do not reach the disk)
+  private md(id: string) { const file = this.fileOf(id); return parseMd(this.tx.read(file), file); }
+
+  has(id: string) { return this.v.files.has(id); }
+  where(id: string) { return this.rel(this.fileOf(id)); }
+  fields(id: string): Fields { return this.md(id).fm; }
+  body(id: string) { return this.md(id).body; }
+  section(id: string, heading: string) { return section(this.body(id), heading); }
+  update(id: string, fn: (f: Fields) => boolean | void, opts: { body?: (b: string) => string } = {}) { return editFm(this.tx, this.fileOf(id), fn, opts); }
+
+  create(kind: LevelKind, id: string, name: string, fields: Fields, body: string, opts: { mustBeNew?: boolean } = {}) {
+    const file = path.join(this.root, FOLDER[kind], `${id} ${safeName(name)}.md`);
+    if (opts.mustBeNew && fs.existsSync(file)) fail(`file already exists: ${file}`, 'exists');
+    this.tx.writeRaw(file, newMd(fields, body));
+    return this.rel(file);
+  }
+  private sourceFile(place: SourcePlace, base: string) {
+    if (!place.collection) return path.join(this.root, LAYOUT.sources, 'items', place.year, base);
+    const c = this.v.collections.find((x) => x.id === place.collection) ?? notFound(`no such collection: ${place.collection}`, place.collection);
+    return path.join(this.root, c.dir, place.note ? 'notes' : '', base);
+  }
+  createSource(place: SourcePlace, name: string, fields: Fields, body: string) {
+    const file = this.sourceFile(place, `${safeName(name)}.md`);
+    if (fs.existsSync(file)) fail(`file already exists: ${file}`, 'exists');
+    this.tx.writeRaw(file, newMd(fields, body));
+    return this.rel(file);
+  }
+  createCollection(base: string | undefined, name: string, fields: Fields, body: string) {
+    const file = path.join(this.root, LAYOUT.sources, COLLECTION_FOLDER[base ?? ''] ?? 'collections', safeName(name), '_index.md');
+    if (fs.existsSync(file)) fail(`file already exists: ${file}`, 'exists');
+    this.tx.writeRaw(file, newMd(fields, body));
+    return this.rel(file);
+  }
+  rename(id: string, name: string | undefined, fn: (f: Fields) => void, opts: { body?: (b: string) => string } = {}) {
+    const file = this.fileOf(id);
+    const to = name ? path.join(path.dirname(file), `${id} ${safeName(name)}.md`) : file;
+    if (to !== file && fs.existsSync(to)) fail(`file already exists: ${to}`);
+    editFm(this.tx, file, fn, { ...opts, to });
+    const relinked = this.relinkFiles(file, to, [to]);
+    return { file: this.rel(to), relinked };
+  }
+  moveSource(id: string, place: SourcePlace, fn: (f: Fields) => void) {
+    const file = this.fileOf(id);
+    const dest = this.sourceFile(place, path.basename(file));
+    if (dest !== file && fs.existsSync(dest)) fail(`file already exists: ${dest}`, 'exists');
+    editFm(this.tx, file, fn, { to: dest });
+    return this.rel(dest);
+  }
+  relink(from: string, to: string) {
+    const file = this.fileOf(from);
+    return this.relinkFiles(file, this.fileOf(to), [file]);
+  }
+  // Repoints wiki links in the data folder (paths relative to linkBase, separated by /) from the from file to the to file
+  private relinkFiles(from: string, to: string, skip: string[]): string[] {
+    const base = linkRoot(this.root, this.v.config);
+    const refOf = (f: string) => path.relative(base, f).replace(/\.md$/, '').split(path.sep).join('/');
+    const oldRef = refOf(from);
+    const newRef = refOf(to);
+    const relinked: string[] = [];
+    if (oldRef === newRef) return relinked;
+    for (const f of mdFiles(this.root)) {
+      if (skip.includes(f) || f.includes(`${path.sep}.chiken${path.sep}`)) continue;
+      const text = this.tx.read(f);
+      if (!text.includes(`[[${oldRef}`)) continue;
+      this.tx.writeRaw(f, text.split(`[[${oldRef}`).join(`[[${newRef}`));
+      relinked.push(this.rel(f));
+    }
+    return relinked;
+  }
+  remove(id: string) { this.tx.remove(this.fileOf(id)); }
+
+  // Milestones live in chiken.yaml. Edited as a YAML document, keeping comments and style
+  private editConfig(fn: (doc: YAML.Document) => void) {
+    const file = path.join(this.root, LAYOUT.config);
+    const doc = YAML.parseDocument(this.tx.read(file));
+    fn(doc);
+    this.tx.writeRaw(file, yamlText(doc));
+  }
+  addMilestone(x: MilestoneFields) {
+    this.editConfig((doc) => {
+      let seq = doc.get('milestones');
+      if (!YAML.isSeq(seq)) {
+        seq = doc.createNode([]);
+        const items = (doc.contents as YAML.YAMLMap).items;
+        const at = items.findIndex((p) => ['rules', 'sections', 'vocab', 'exports'].includes(String(keyOf(p))));
+        const pair = doc.createPair('milestones', seq);
+        if (at >= 0) items.splice(at, 0, pair);
+        else items.push(pair);
+      }
+      const node = doc.createNode(x) as YAML.YAMLMap;
+      node.flow = true;
+      (seq as YAML.YAMLSeq).add(node);
+    });
+  }
+  setMilestone(id: string, field: string, value: string | number | undefined) {
+    this.editConfig((doc) => {
+      const seq = doc.get('milestones') as YAML.YAMLSeq;
+      const node = seq.items.find((n) => YAML.isMap(n) && String(n.get('id')) === id) as YAML.YAMLMap;
+      if (value === undefined) node.delete(field);
+      else node.set(field, value);
+    });
+  }
+  removeMilestone(id: string) {
+    this.editConfig((doc) => {
+      const seq = doc.get('milestones') as YAML.YAMLSeq;
+      seq.items = seq.items.filter((n) => !(YAML.isMap(n) && String(n.get('id')) === id));
+      if (!seq.items.length) doc.delete('milestones');
+    });
+  }
+  // Adds an area at the end of areas in areas.md (the order sets the screen order and colors). Comments and style are kept
+  addArea(a: AreaFields) {
+    const file = path.join(this.root, LAYOUT.areas);
+    editFmDoc(this.tx, file, (doc) => {
+      const areas = doc.get('areas') as { add: (x: unknown) => void } | undefined ?? fail(`${LAYOUT.areas} has no areas`);
+      areas.add(doc.createNode({ id: a.id, name: a.name, ...(a.context ? { context: a.context } : {}), sum: a.sum }));
+    });
+    return LAYOUT.areas;
+  }
+}
+
+// The transaction under an edit, for the commands that work on the files themselves (migrate)
+export const txOf = (e: Edit): Tx => (e instanceof FolderEdit ? e.tx : fail('this command works only on a data folder'));
