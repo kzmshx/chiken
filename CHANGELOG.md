@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.20.0](https://github.com/kzmshx/chiken/compare/v0.19.0...v0.20.0) (2026-12-03)
+
+
+### Features
+
+* **edit:** add milestones and change their period and capacity from the plan scene in edit mode ([#138](https://github.com/kzmshx/chiken/issues/138)) ([a50e6ef](https://github.com/kzmshx/chiken/commit/a50e6ef2ba43254676604cb0a629875677e40bc4))
+* **i18n:** call a goal 目標 in Japanese and rename the default goal headings (format 8, ADR-0049) ([#140](https://github.com/kzmshx/chiken/issues/140)) ([4e9b5e3](https://github.com/kzmshx/chiken/commit/4e9b5e3262cb179144b66b36586da81f5977404a))
+* **library:** lay out sources of every kind newest first as a bento of cards with the first venue photo ([#141](https://github.com/kzmshx/chiken/issues/141)) ([61be839](https://github.com/kzmshx/chiken/commit/61be83932180a98531bf488825b9dee4e24ca8b7))
+* **panel:** list approaches and actions with no approach side by side in one section of the problem detail ([#139](https://github.com/kzmshx/chiken/issues/139)) ([47ea841](https://github.com/kzmshx/chiken/commit/47ea841910375885d5b9055cbec5c1562a365684))
+* **source:** take the picture of a source with source cover and show it on the library cards (ADR-0050) ([#142](https://github.com/kzmshx/chiken/issues/142)) ([ae39558](https://github.com/kzmshx/chiken/commit/ae39558cd9e78bdfc947ab341d8ba2e2574843e2))
+
+
+### Bug Fixes
+
+* **panel:** fold the sections of the source detail like the other details, with the chevron after the heading ([#143](https://github.com/kzmshx/chiken/issues/143)) ([a45d142](https://github.com/kzmshx/chiken/commit/a45d142bab57af141662722097cb22173a8a27b1))
+* tell the milestone under way from the next one to start instead of showing both as now ([#136](https://github.com/kzmshx/chiken/issues/136)) ([d0e0412](https://github.com/kzmshx/chiken/commit/d0e041222dc452f0eca0ff68e4d3c6943f28bd80))
+
 ## [0.19.0](https://github.com/kzmshx/chiken/compare/v0.18.0...v0.19.0) (2026-12-03)
 
 
