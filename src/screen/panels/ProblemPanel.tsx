@@ -7,10 +7,10 @@ import { type PRef } from '../data/map';
 import { L } from '../data/i18n';
 import type { ProblemLink } from '../../domain/types';
 import { useEdit } from '../edit/edit';
-import { ActionRow } from '../blocks/ActionRow';
+import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, Bullets, GLink, InsightsBehind, PLink } from '../blocks/blocks';
 import { EditableTitle, OpenFile, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../edit/EditControls';
-import { AiMark, Badge, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
+import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
 import { Tip } from '../controls/controls';
 
@@ -168,7 +168,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       )}
       {foundName && <p className="text-[14px] text-ink2">{found?.session ? L.problem.foundSession(foundName) : L.problem.foundSource(foundName)}</p>}
       {goals.length > 0 && (
-        <ul className="m-0 mb-3 grid list-none gap-2 p-0" aria-label={L.problem.goals}>
+        <ul className="m-0 mb-3 grid list-none gap-2 p-0" aria-label={L.noun.goals}>
           {goals.map((l) => (
             <li key={l.goal} className="rounded-xl bg-sunken px-4 py-2.5">
               <span className="flex flex-wrap items-baseline gap-2"><GLink id={l.goal} />{l.main && goals.length > 1 && <Badge>{L.goal.main}</Badge>}</span>
@@ -178,25 +178,25 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
         </ul>
       )}
       {pr.why && <p className="mt-2 rounded-lg border border-dashed border-axis px-3 py-2 text-[14px] leading-[1.75]">{pr.why}</p>}
+      <BodyTitle>{L.problem.now}</BodyTitle>
+      <Bullets list={pr.now} />
+      {pr.concern?.length ? (<><BodyTitle>{L.problem.concern}</BodyTitle><Bullets list={pr.concern} /></>) : null}
+      {pr.own?.length ? (<><BodyTitle>{L.problem.own}</BodyTitle><Bullets list={pr.own} /></>) : null}
       <Weigh pid={pr.id} />
       <Review pid={pr.id} />
-      <SectionTitle>{L.problem.now}</SectionTitle>
-      <Bullets list={pr.now} />
-      {pr.concern?.length ? (<><SectionTitle>{L.problem.concern}</SectionTitle><Bullets list={pr.concern} /></>) : null}
-      {pr.own?.length ? (<><SectionTitle>{L.problem.own}</SectionTitle><Bullets list={pr.own} /></>) : null}
       <Links title={L.problem.ups} icon={<ArrowRightToLine size={14} />} list={m.ups(pr.id)} other={(e) => e.up} adder={__EDIT__ ? <ProblemLinkAdder id={pr.id} /> : undefined} />
       <Links title={L.problem.downs} icon={<ArrowRightFromLine size={14} />} list={m.downs(pr.id)} other={(e) => e.down} />
       <Links title={L.linkKind.same} icon={<Repeat2 size={14} />} list={m.sames(pr.id)} other={(e) => (e.up === pr.id ? e.down : e.up)} />
       {aps.length > 0 && (
         <>
           <SectionTitle>{L.fmt.withCount(L.problem.approaches, aps.length)}</SectionTitle>
-          <div className="grid gap-4">
+          <div className="grid gap-3">
             {aps.map((x) => {
               const kids = m.tree.childrenOf(x.id).map((id) => m.actionById.get(id)).filter((a) => !!a);
               return (
                 <div key={x.id} className="grid gap-2">
                   <span className="flex flex-wrap items-baseline gap-2 font-semibold"><ApLink id={x.id} /><StatusBadge status={m.tree.approachStatus(x.id)} /></span>
-                  {kids.length > 0 && <div className="grid gap-3 border-l-2 border-hair pl-3">{kids.map((a) => <ActionRow key={a.id} a={a} />)}</div>}
+                  {kids.length > 0 && <div className="grid gap-0.5 border-l-2 border-hair pl-1">{kids.map((a) => <ActionLine key={a.id} a={a} />)}</div>}
                 </div>
               );
             })}
@@ -205,10 +205,10 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       )}
       <SectionTitle>{L.fmt.withCount(L.noun.actions, own.length + also.length)}</SectionTitle>
       {own.length + also.length ? (
-        <div className="grid gap-3">
-          {own.map((a) => <ActionRow key={a.id} a={a} />)}
-          {also.length > 0 && <p className="mt-1 text-[12px] font-semibold text-ink2">{L.problem.alsoNote}</p>}
-          {also.map((a) => <ActionRow key={a.id} a={a} />)}
+        <div className="-mx-2 grid gap-0.5">
+          {own.map((a) => <ActionLine key={a.id} a={a} />)}
+          {also.length > 0 && <p className="mx-2 mb-1 mt-3 text-[12px] font-semibold text-ink2">{L.problem.alsoNote}</p>}
+          {also.map((a) => <ActionLine key={a.id} a={a} />)}
         </div>
       ) : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
       <InsightsBehind target={pr.id} to="Problem" focus={focus} />

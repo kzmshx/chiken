@@ -6,12 +6,12 @@ import { useStore } from '../state/state';
 import type { Approach, Goal } from '../../domain/types';
 import { ledgerOf } from '../../domain/levels';
 import { L } from '../data/i18n';
-import { ActionRow } from '../blocks/ActionRow';
-import { InsightsBehind, PLink } from '../blocks/blocks';
+import { ActionLine } from '../blocks/ActionRow';
+import { InsightsBehind, ProblemLine } from '../blocks/blocks';
 import { Markdown } from './Markdown';
 import { EditableTitle, OpenFile, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
-import { AiMark, Badge, IdPill, SectionTitle, StatusBadge } from '../parts/ui';
+import { AiMark, Badge, BodyTitle, IdPill, SectionTitle, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
 import { Tip } from '../controls/controls';
 
@@ -43,29 +43,19 @@ export function GoalPanel({ g }: { g: Goal }) {
         <OpenFile id={g.id} />
       </div>
       <EditableTitle id={g.id} name={g.name} className={TITLE} />
-      {g.state && (<><SectionTitle>{L.sections.goal.state}</SectionTitle><Markdown src={g.state} compact /></>)}
-      {g.unknown && (<><SectionTitle>{L.sections.goal.unknown}</SectionTitle><Markdown src={g.unknown} compact /></>)}
+      {g.state && (<><BodyTitle>{L.sections.goal.state}</BodyTitle><Markdown src={g.state} compact /></>)}
+      {g.unknown && (<><BodyTitle>{L.sections.goal.unknown}</BodyTitle><Markdown src={g.unknown} compact /></>)}
       {(main.length > 0 || also.length > 0) && (
         <>
-          <SectionTitle>{L.fmt.withCount(L.goal.problems, links.length)}</SectionTitle>
-          <ul className="m-0 grid list-none gap-3 p-0">
-            {main.map((l) => (
-              <li key={l.problem}>
-                <span className="inline-flex max-w-full items-start"><PLink id={l.problem} /><RemoveButton label={L.edit.unbind} onClick={() => void edit?.run(['unlink', '--from', g.id, '--to', l.problem])} /></span>
-                <p className="mt-1 text-[14px] leading-[1.75] text-ink2">{l.reason}</p>
-              </li>
-            ))}
+          <SectionTitle>{L.fmt.withCount(L.noun.problems, links.length)}</SectionTitle>
+          <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">
+            {main.map((l) => <ProblemLine key={l.problem} id={l.problem} note={l.reason} end={<RemoveButton label={L.edit.unbind} onClick={() => void edit?.run(['unlink', '--from', g.id, '--to', l.problem])} />} />)}
           </ul>
           {also.length > 0 && (
             <>
-              <p className="mb-2 mt-4 text-[12px] font-semibold text-ink2">{L.goal.alsoNote}</p>
-              <ul className="m-0 grid list-none gap-3 p-0">
-                {also.map((l) => (
-                  <li key={l.problem}>
-                    <span className="inline-flex max-w-full items-start"><PLink id={l.problem} /><RemoveButton label={L.edit.unbind} onClick={() => void edit?.run(['unlink', '--from', g.id, '--to', l.problem])} /></span>
-                    <p className="mt-1 text-[14px] leading-[1.75] text-ink2">{l.reason}</p>
-                  </li>
-                ))}
+              <p className="mb-1 mt-3 text-[12px] font-semibold text-ink2">{L.goal.alsoNote}</p>
+              <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">
+                {also.map((l) => <ProblemLine key={l.problem} id={l.problem} note={l.reason} end={<RemoveButton label={L.edit.unbind} onClick={() => void edit?.run(['unlink', '--from', g.id, '--to', l.problem])} />} />)}
               </ul>
             </>
           )}
@@ -76,7 +66,7 @@ export function GoalPanel({ g }: { g: Goal }) {
           <SectionTitle>{L.goal.plan}</SectionTitle>
           <table className="w-full border-collapse text-[14px] tabular-nums">
             <thead>
-              <tr className="whitespace-nowrap text-left text-[12px] text-ink2">
+              <tr className="text-left align-bottom text-[12px] leading-[1.4] text-ink2">
                 <th className="py-1 pr-3 font-semibold">{L.plan.milestone}</th>
                 <th className="py-1 pr-3 text-right font-semibold">{L.plan.budget}</th>
                 <th className="py-1 pr-3 text-right font-semibold">{L.plan.planned}</th>
@@ -100,8 +90,8 @@ export function GoalPanel({ g }: { g: Goal }) {
       )}
       {direct.length > 0 && (
         <>
-          <SectionTitle>{L.fmt.withCount(L.goal.actions, direct.length)}</SectionTitle>
-          <div className="grid gap-3">{direct.map((a) => <ActionRow key={a.id} a={a} />)}</div>
+          <SectionTitle>{L.fmt.withCount(L.noun.actions, direct.length)}</SectionTitle>
+          <div className="-mx-2 grid gap-0.5">{direct.map((a) => <ActionLine key={a.id} a={a} />)}</div>
         </>
       )}
       {!links.length && !direct.length && <p className="mt-6 text-[14px] text-ink2">{L.goal.none}</p>}
@@ -125,19 +115,14 @@ export function ApproachPanel({ x }: { x: Approach }) {
         <OpenFile id={x.id} />
       </div>
       <EditableTitle id={x.id} name={x.name} className={TITLE} />
-      <dl className="m-0 grid grid-cols-[minmax(0,1fr)] gap-y-1 rounded-xl bg-sunken px-4 py-3 [&>dd]:mb-2 [&>dd:last-child]:mb-0">
-        <dt className="text-[12px] font-semibold text-ink2">{L.approach.problem}</dt>
-        <dd className="m-0"><PLink id={x.problem} /></dd>
-        {x.also?.length ? (
-          <>
-            <dt className="text-[12px] font-semibold text-ink2">{L.approach.also}</dt>
-            <dd className="m-0 grid gap-1">{x.also.map((id) => <span key={id}><PLink id={id} /></span>)}</dd>
-          </>
-        ) : null}
-      </dl>
-      {x.why && (<><SectionTitle>{L.sections.approach.why}</SectionTitle><Markdown src={x.why} compact /></>)}
-      <SectionTitle>{L.fmt.withCount(L.approach.actions, children.length)}</SectionTitle>
-      {children.length ? <div className="grid gap-3">{children.map((a) => <ActionRow key={a.id} a={a} />)}</div> : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
+      {x.why && (<><BodyTitle>{L.sections.approach.why}</BodyTitle><Markdown src={x.why} compact /></>)}
+      <SectionTitle>{L.fmt.withCount(L.noun.problems, 1 + (x.also?.length ?? 0))}</SectionTitle>
+      <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">
+        <ProblemLine id={x.problem} badge={x.also?.length ? <Badge>{L.goal.main}</Badge> : undefined} />
+        {(x.also ?? []).map((id) => <ProblemLine key={id} id={id} />)}
+      </ul>
+      <SectionTitle>{L.fmt.withCount(L.noun.actions, children.length)}</SectionTitle>
+      {children.length ? <div className="-mx-2 grid gap-0.5">{children.map((a) => <ActionLine key={a.id} a={a} />)}</div> : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
       {links.length > 0 && (
         <>
           <SectionTitle>{L.approach.links}</SectionTitle>

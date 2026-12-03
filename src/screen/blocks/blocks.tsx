@@ -71,6 +71,27 @@ export function GLink({ id, children, className }: { id: string; children?: Reac
     </button>
   );
 }
+// One row of a problem in a list of the detail panel (the problems of a goal or an approach). The ID and the name, with the reason or a note small below.
+// badge goes right of the name (main), and end at the end of the row (a remove button in edit mode)
+export function ProblemLine({ id, note, badge, end }: { id: string; note?: ReactNode; badge?: ReactNode; end?: ReactNode }) {
+  const { m, sel, select } = useStore();
+  const r = m.problems.get(id);
+  if (!r) return null;
+  const active = sel.k === 'problem' && sel.id === id;
+  return (
+    <li className={cx('grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 rounded-lg px-2 py-1.5 transition-colors', active ? 'bg-sunken shadow-[0_0_0_1px_var(--ink)]' : 'hover:bg-sunken')}>
+      <button type="button" onClick={() => select({ k: 'problem', id })} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 text-left">
+        <CodePill code={id} ci={r.ci} className="relative -top-px" />
+        <span className="min-w-0">
+          <span className="text-[14px] leading-[1.55] [word-break:auto-phrase]">{r.p.name}</span>{badge && <span className="ml-2 inline-block align-middle">{badge}</span>}
+          {note && <span className="mt-0.5 block text-[12px] leading-[1.6] text-ink2">{note}</span>}
+        </span>
+      </button>
+      {end}
+    </li>
+  );
+}
+
 export function ApLink({ id, children }: { id: string; children?: ReactNode }) {
   const { m, select } = useStore();
   const x = m.approachById.get(id);
@@ -149,8 +170,8 @@ function InsightItem({ i, on, withTargets, inSource, target, link, onRemove }: {
   const meta = [L.insightKind[i.kind], i.author === 'ai' ? null : L.author[i.author]].filter(Boolean).join(L.fmt.sep);
   const openSource = () => { if (!s) return; setMode('sources'); select(s.session ? { k: 'session', id: s.session, insight: i.id } : { k: 'source', id: s.id, insight: i.id }); };
   return (
-    <li id={`in-${i.id}`} className={cx('min-w-0 rounded-xl border bg-surface px-5 py-4', on ? 'border-ink' : 'border-hair')}>
-      <p className={'m-0 text-[15px] leading-[1.85] text-ink'}>{i.text}</p>
+    <li id={`in-${i.id}`} className={cx('min-w-0 rounded-xl border bg-surface px-4 py-3', on ? 'border-ink' : 'border-hair')}>
+      <p className={'m-0 text-[14px] leading-[1.75] text-ink'}>{i.text}</p>
       <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
         {!inSource && label && (s && mode !== 'sources'
           ? <Tip text={L.insight.openSource}><button type="button" onClick={openSource} className="max-w-full truncate hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">{label}</button></Tip>

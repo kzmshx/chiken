@@ -136,6 +136,12 @@ export function Dot({ ci, className }: { ci: number; className?: string }) {
   return <span style={{ '--c': col(ci) } as CSSProperties} className={cx('dot inline-block size-2.5 shrink-0 rounded-full', className)} />;
 }
 
+// The heading of a section of the item's own text in the detail panel (target state, now, why it may work). The same look as the headings of the action body (Markdown),
+// stronger than SectionTitle, which heads what is around the item (links, lists, insights)
+export function BodyTitle({ children }: { children: ReactNode }) {
+  return <h3 className="mb-2 mt-7 border-t border-hair pt-5 text-[16px] font-bold leading-snug text-ink">{children}</h3>;
+}
+
 export function SectionTitle({ children }: { children: ReactNode }) {
   return <h3 className="mb-2.5 mt-7 text-[12px] font-semibold tracking-wide text-ink2">{children}</h3>;
 }

@@ -18,7 +18,7 @@ export const en = {
   // ---- Display names of the value lists (ADR-0005, ADR-0015, ADR-0016). The English names live with the values (src/domain/fixed-values.ts). The same words on the screen, in the report and in every export ----
   ...VALUE_NAMES,
   // Insight links (ADR-0034). The meaning depends on the model at the other end. insightTo heads the target side, insightFrom heads the insight side
-  insightTo: { Goal: 'Insights behind the goal', Problem: 'Insights that help', Approach: 'Basis insights', Action: 'Basis insights' } satisfies Labels<InsightTo>,
+  insightTo: { Goal: 'Grounds', Problem: 'Clues', Approach: 'Grounds', Action: 'Grounds' } satisfies Labels<InsightTo>,
   insightFrom: { Goal: 'Goals it gives a reason for', Problem: 'Helps with', Approach: 'Approaches based on it', Action: 'Actions based on it' } satisfies Labels<InsightTo>,
   // Event types (type in _index.md). Values not listed here are shown as they are
   eventType: { conference: 'Conference', meetup: 'Meetup', study: 'Study group', webinar: 'Webinar' } as Record<string, string>,
@@ -245,23 +245,17 @@ export const en = {
     none: 'None.',
   },
   goal: {
-    problems: 'Problems it binds',
     main: 'main',
     alsoNote: 'Problems whose main goal is another, also bound to this goal',
-    plan: 'Budget and SP by milestone',
-    actions: 'Actions directly under it',
+    plan: 'Budget',
     none: 'None yet.',
   },
   approach: {
-    problem: 'Main problem',
-    also: 'Also moves',
     status: 'Status from the actions below',
-    actions: 'Actions',
-    links: 'Links to other approaches',
+    links: 'Links',
   },
   problem: {
     openBoard: 'Open on the map board',
-    goals: 'Goals that bind it',
     approaches: 'Approaches',
     foundSession: (name: string) => `Noticed in the session by ${name}.`,
     foundSource: (name: string) => `Noticed in “${name}”.`,
@@ -303,7 +297,7 @@ export const en = {
     approach: 'Approach',
     goal: 'Goal',
     also: 'Also moves',
-    links: 'Links to other actions',
+    links: 'Links',
     linkBefore: 'Needed before this',
     linkAfter: 'Comes after this',
     results: 'Results',
