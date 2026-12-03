@@ -1,5 +1,5 @@
 // The action list and board. Both group by area and main problem; pressing opens the detail panel and the order stays.
-// The list is a table of rows, the board lays out cards per problem in columns. Areas and problems can be folded.
+// The list is a table of rows, the board lays out the cards of each problem in a lane across the width (or in status columns). Areas and problems can be folded.
 
 import { useEffect, useState } from 'react';
 import { Columns3, FileText, LayoutGrid } from 'lucide-react';
@@ -53,6 +53,9 @@ function Bar({ all, extra, fold = true }: { all: Action[]; extra?: React.ReactNo
     />
   );
 }
+
+// On the board by problem, each problem is a lane across the width, and its action cards fill the lane
+const LANE = 'grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-3';
 
 // How the board splits into columns. By problem (area columns) or by status (idea, in progress, done, dropped columns)
 type BoardBy = 'problem' | 'status';
@@ -143,13 +146,13 @@ export function ActionBoardView() {
                 <Dot ci={ci} className="size-3 rounded-[4px]" />{area.name}
               </FoldHead>
               {open && (
-                <div className="mt-3" style={{ columnWidth: 320, columnGap: 24 }}>
+                <div className="mt-3 grid gap-6">
                   {problems.map(({ r, actions: as }) => {
                     const pOpen = !folded.has(`p:${r.p.id}`);
                     return (
-                      <div key={r.p.id} className="mb-6 break-inside-avoid">
+                      <div key={r.p.id}>
                         <ProblemHead r={r} list={as} open={pOpen} />
-                        {pOpen && <div className="mt-2 grid gap-3 pl-9">{as.map((a) => <ActionRow key={a.id} a={a} />)}</div>}
+                        {pOpen && <div className={cx('mt-2 pl-9', LANE)}>{as.map((a) => <ActionRow key={a.id} a={a} />)}</div>}
                       </div>
                     );
                   })}
@@ -158,7 +161,7 @@ export function ActionBoardView() {
             </section>
           );
         })}
-        {loose.length > 0 && <section><NoProblemHead list={loose} /><div className="mt-3" style={{ columnWidth: 320, columnGap: 24 }}><div className="mb-6 grid break-inside-avoid gap-3 pl-9">{loose.map((a) => <ActionRow key={a.id} a={a} />)}</div></div></section>}
+        {loose.length > 0 && <section><NoProblemHead list={loose} /><div className={cx('mt-3 pl-9', LANE)}>{loose.map((a) => <ActionRow key={a.id} a={a} />)}</div></section>}
       </div>
     </div>
   );
