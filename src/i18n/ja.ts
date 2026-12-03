@@ -189,7 +189,8 @@ export const ja: Catalog = {
     milestone: 'マイルストーン',
     prev: '前のマイルストーン',
     next: '次のマイルストーン',
-    current: '今',
+    // The name of the milestone to work in, with whether it is under way or has not started yet
+    on: (id: string, when: 'now' | 'next') => `${id}（${when === 'now' ? '今' : '次'}）`,
     range: (start: string, end: string) => `${start} 〜 ${end}`,
     capacity: '上限',
     allocated: 'Goal への割り当て',

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
 import { useStore } from '../state/state';
 import type { Action, Goal, Milestone } from '../../domain/types';
-import { currentMilestone, ledgerOf, type Ledger } from '../../domain/levels';
+import { ledgerOf, milestoneOn, type Ledger, type MilestoneOn } from '../../domain/levels';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, GLink, PageSwitch, PLink } from '../blocks/blocks';
@@ -18,8 +18,8 @@ const OPEN = new Set(['idea', 'doing']);
 export function PlanView() {
   const { m, today, milestone, setMilestone } = useStore();
   const list = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
-  const cur = currentMilestone(list, today);
-  const ms = list.find((x) => x.id === milestone) ?? cur ?? list[list.length - 1];
+  const cur = milestoneOn(list, today);
+  const ms = list.find((x) => x.id === milestone) ?? cur?.milestone ?? list[list.length - 1];
   if (!ms) return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
       <PageToolbar><PageSwitch /></PageToolbar>
@@ -73,9 +73,9 @@ export function PlanView() {
 
 // How to pick a milestone. Buttons to step back and forth, and a list of all in start order.
 // Milestones in use cannot be removed and grow every quarter, so the shape keeps its width whatever the count
-function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]; value: Milestone; current?: Milestone; onChange: (id: string) => void }) {
+function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]; value: Milestone; current?: MilestoneOn; onChange: (id: string) => void }) {
   const i = list.findIndex((x) => x.id === value.id);
-  const name = (x: Milestone) => (x.id === current?.id ? `${x.id}${L.fmt.paren(L.plan.current)}` : x.id);
+  const name = (x: Milestone) => (current && x.id === current.milestone.id ? L.plan.on(x.id, current.when) : x.id);
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
       <IconButton label={L.plan.prev} disabled={i <= 0} onClick={() => onChange(list[i - 1].id)}><ChevronLeft {...ICON} /></IconButton>

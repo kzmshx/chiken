@@ -204,7 +204,8 @@ export const en = {
     milestone: 'Milestone',
     prev: 'Previous milestone',
     next: 'Next milestone',
-    current: 'now',
+    // The name of the milestone to work in, with whether it is under way or has not started yet
+    on: (id: string, when: 'now' | 'next') => `${id} (${when === 'now' ? 'now' : 'next'})`,
     range: (start: string, end: string) => `${start} – ${end}`,
     capacity: 'Capacity',
     allocated: 'Allocated to goals',

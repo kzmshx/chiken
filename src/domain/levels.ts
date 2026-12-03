@@ -34,9 +34,14 @@ export function derivedStatus(children: Pick<Action, 'status'>[]): ActionStatus 
 // The date in local time (YYYY-MM-DD). toISOString is UTC, so in Japan it gives the previous day from 0:00 to 9:00
 export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-// The milestone that contains today. Without one, the earliest that has not started yet
-export function currentMilestone(ms: Milestone[], today: string): Milestone | undefined {
-  return ms.find((m) => m.start <= today && today <= m.end) ?? [...ms].filter((m) => m.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];
+// The milestone to work in (ADR-0029): the one that contains today (now). Without one, the earliest that has not started yet (next),
+// so that the quarter can be planned before it starts. when tells the two apart, so a milestone that has not started is never shown as the current one
+export type MilestoneOn = { milestone: Milestone; when: 'now' | 'next' };
+export function milestoneOn(ms: Milestone[], today: string): MilestoneOn | undefined {
+  const now = ms.find((m) => m.start <= today && today <= m.end);
+  if (now) return { milestone: now, when: 'now' };
+  const next = [...ms].filter((m) => m.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];
+  return next && { milestone: next, when: 'next' };
 }
 
 // The ledger of a milestone (ADR-0029). What is left of the capacity after the budgets of goals, and the SP, done SP and hours of the actions put in it.
@@ -82,14 +87,15 @@ export interface NowInput extends TreeInput {
   sources: Pick<Source, 'action'>[];
 }
 export interface Now {
-  milestone?: Milestone;
+  milestone?: MilestoneOn;
   ready: Action[];
   blocked: Action[]; // Ideas in the current milestone whose prerequisites are not done, or that have no SP
   doing: Action[];
   unrecorded: Action[];
 }
 export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
-  const ms = currentMilestone(m.milestones, today);
+  const on = milestoneOn(m.milestones, today);
+  const ms = on?.milestone;
   const byId = new Map(m.actions.map((a) => [a.id, a]));
   const pre = (to: string) => m.actionLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => byId.get(l.from)).filter((a): a is Action => !!a);
   const apPre = (to: string) => m.approachLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => l.from);
@@ -97,7 +103,7 @@ export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
   const recorded = new Set(m.sources.map((s) => s.action).filter((x): x is string => !!x));
   const planned = ms ? m.actions.filter((a) => a.milestone === ms.id && a.status === 'idea') : [];
   return {
-    ...(ms ? { milestone: ms } : {}),
+    ...(on ? { milestone: on } : {}),
     ready: planned.filter((a) => a.sp !== undefined && cleared(a)),
     blocked: planned.filter((a) => a.sp === undefined || !cleared(a)),
     doing: m.actions.filter((a) => a.status === 'doing'),

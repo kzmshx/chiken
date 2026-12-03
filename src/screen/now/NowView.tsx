@@ -11,14 +11,14 @@ import { ActionRow } from '../blocks/ActionRow';
 export function NowView() {
   const { m, today } = useStore();
   const n = nowOf(m.d, today, m.tree);
-  const ms = n.milestone;
+  const ms = n.milestone && L.plan.on(n.milestone.milestone.id, n.milestone.when);
   return (
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-6">
       <div className="mx-auto grid max-w-[1200px] gap-8">
         {ms ? (
           <>
-            <Group title={L.now.ready} note={L.now.readyNote(ms.id)} list={n.ready} />
-            <Group title={L.now.blocked} note={L.now.blockedNote(ms.id)} list={n.blocked} waiting />
+            <Group title={L.now.ready} note={L.now.readyNote(ms)} list={n.ready} />
+            <Group title={L.now.blocked} note={L.now.blockedNote(ms)} list={n.blocked} waiting />
           </>
         ) : <p className="rounded-xl border border-dashed border-axis p-6 text-center text-[14px] text-ink2">{L.now.noMilestone}</p>}
         <Group title={L.now.doing} note={L.now.doingNote} list={n.doing} />

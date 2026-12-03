@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, ArrowRightFromLine, CalendarRange, Compass, Library, Map as MapIcon, Play } from 'lucide-react';
 import { useStore, type Mode } from '../state/state';
-import { currentMilestone, ledgerOf, nowOf } from '../../domain/levels';
+import { ledgerOf, milestoneOn, nowOf } from '../../domain/levels';
 import { strategyAims } from '../../domain/goal-inputs';
 import { dayOf, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
@@ -96,11 +96,12 @@ function PlanCard() {
 
 function LedgerCard({ goals }: { goals: ReactNode }) {
   const { m, today, setMode, select, setMilestone } = useStore();
-  const ms = currentMilestone(m.d.milestones, today) ?? [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start)).at(-1)!;
+  const on = milestoneOn(m.d.milestones, today);
+  const ms = on?.milestone ?? [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start)).at(-1)!;
   const led = ledgerOf(m.d, ms.id, m.tree);
   const open = (gid?: string) => { setMilestone(null); setMode('plan'); if (gid) select({ k: 'goal', id: gid }); };
   return (
-    <Card icon={<CalendarRange {...ICON} />} title={L.nav.plan} to="plan" sub={`${ms.id}${L.fmt.sep}${L.plan.range(ms.start, ms.end)}`}>
+    <Card icon={<CalendarRange {...ICON} />} title={L.nav.plan} to="plan" sub={`${on ? L.plan.on(ms.id, on.when) : ms.id}${L.fmt.sep}${L.plan.range(ms.start, ms.end)}`}>
       <Stats cells={[
         ...(led.capacity !== undefined ? [[L.plan.capacity, L.plan.sp(led.capacity)] as [string, ReactNode]] : []),
         [L.plan.allocated, L.plan.sp(led.allocated)],
@@ -137,7 +138,7 @@ function NowCard() {
   const { m, today, setMode } = useStore();
   const n = nowOf(m.d, today, m.tree);
   return (
-    <Card icon={<Play {...ICON} />} title={L.nav.now} to="now" sub={n.milestone?.id}>
+    <Card icon={<Play {...ICON} />} title={L.nav.now} to="now" sub={n.milestone && L.plan.on(n.milestone.milestone.id, n.milestone.when)}>
       <Stats cells={[[L.now.ready, n.ready.length], [L.now.doing, n.doing.length], [L.now.unrecorded, n.unrecorded.length]]} />
       {(n.ready.length > 0 || n.doing.length > 0) && (
         <div className="grid gap-0.5">

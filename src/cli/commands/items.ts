@@ -5,7 +5,7 @@ import { operations } from '../../operations';
 import type { Edit, Snapshot } from '../../store/store';
 import { list, usage, type Args } from '../args';
 import { currentList, ofKind, originOf, overlapLines, relOf, writeCmd, type Cmd, type Kind } from '../command';
-import { buildTree, currentMilestone, ledgerOf, localDate, problemOfAction } from '../../domain/levels';
+import { buildTree, ledgerOf, localDate, milestoneOn, problemOfAction } from '../../domain/levels';
 import { indexInsightLinks } from '../../domain/insight-links';
 import { weighProblems } from '../../domain/priority-inputs';
 import { reviewProblems } from '../../domain/review-inputs';
@@ -336,19 +336,23 @@ export const ITEMS: Record<string, Cmd> = {
   }),
   'milestone ls': {
     usage: '',
-    about: 'List milestones by start date: the period, whether it is the current one (today is in it, or else the next to start), the capacity, the budgets allocated to goals and what remains, the SP of the actions in it (and how much is done), the hours, each goal\'s SP against its budget, and the SP of actions under no goal. A budget is a plan, not what a goal needs to be achieved; only allocations over the capacity are warned by the check',
+    about: 'List milestones by start date: the period, whether it is the current one (today is in it; marked *) or, when none is, the next to start (marked >), the capacity, the budgets allocated to goals and what remains, the SP of the actions in it (and how much is done), the hours, each goal\'s SP against its budget, and the SP of actions under no goal. A budget is a plan, not what a goal needs to be achieved; only allocations over the capacity are warned by the check',
     run: (_a, c) => {
       const m = c.v().map;
       const t = buildTree(m);
-      const cur = currentMilestone(m.milestones, localDate());
-      const xs = [...m.milestones].sort((a, b) => a.start.localeCompare(b.start)).map((ms) => ({ ...ms, current: ms.id === cur?.id, ...ledgerOf(m, ms.id, t) }));
+      const on = milestoneOn(m.milestones, localDate());
+      const xs = [...m.milestones].sort((a, b) => a.start.localeCompare(b.start)).map((ms) => {
+        const at = on?.milestone.id === ms.id ? on.when : undefined;
+        return { ...ms, current: at === 'now', ...(at === 'next' ? { next: true } : {}), ...ledgerOf(m, ms.id, t) };
+      });
       const line = (x: (typeof xs)[number]) => [
-        `${x.id}${x.current ? '*' : ' '} ${x.start}..${x.end}`,
+        `${x.id}${x.current ? '*' : 'next' in x ? '>' : ' '} ${x.start}..${x.end}`,
         `  capacity ${x.capacity ?? '-'}  allocated ${x.allocated}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  SP ${x.sp} (done ${x.doneSp})  hours ${x.hours}`,
         ...x.goals.map((g) => `  ${g.id}  SP ${g.sp} (done ${g.doneSp}) / budget ${g.budget ?? '-'}`),
         ...(x.outside.actions.length ? [`  no goal  SP ${x.outside.sp}  ${x.outside.actions.join(' ')}`] : []),
       ].join('\n');
-      c.out([...xs.map(line), ...(cur ? ['(* is the current milestone)'] : [])].join('\n'), xs);
+      const note = on && (on.when === 'now' ? '(* is the current milestone)' : '(> is the next milestone to start; none contains today)');
+      c.out([...xs.map(line), ...(note ? [note] : [])].join('\n'), xs);
     },
   },
   'milestone set': writeCmd({
