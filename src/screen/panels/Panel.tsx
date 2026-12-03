@@ -13,6 +13,9 @@ import { ProblemPanel } from './ProblemPanel';
 import { ApproachPanel, GoalPanel } from './LevelPanels';
 import { CellPanel, InputPanel } from './SourcePanels';
 
+const SNAP = 16;
+const snap = (w: number, screen: number) => [1 / 3, 1 / 2, 2 / 3].map((f) => Math.round(screen * f)).find((t) => Math.abs(w - t) <= SNAP) ?? w;
+
 export function Panel() {
   const { sel, setPanel, select, setPanelWidth } = useStore();
   const ref = useRef<HTMLElement>(null);
@@ -25,10 +28,11 @@ export function Panel() {
     }
     ref.current?.scrollTo({ top: 0 });
   }, [sel]);
-  // Dragging the left edge changes the width. The browser remembers the width per page; double-click restores the default
+  // Dragging the left edge changes the width. The browser remembers the width per page; double-click restores the default.
+  // Near a third, a half and two thirds of the screen (within SNAP px) the width stops there; dragging on past it lets go
   const startResize = (e: React.PointerEvent) => {
     e.preventDefault();
-    const move = (ev: PointerEvent) => setPanelWidth(window.innerWidth - ev.clientX);
+    const move = (ev: PointerEvent) => setPanelWidth(snap(window.innerWidth - ev.clientX, window.innerWidth));
     const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); document.body.style.cursor = ''; };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);

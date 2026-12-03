@@ -2,12 +2,12 @@
 
 import { useState, type ReactNode } from 'react';
 import { CalendarRange, ChevronDown, ChevronRight, ExternalLink, Flag, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
-import { pageOf, sceneOf, useStore, viewOf, type Page } from '../state/state';
+import { pageOf, sceneOf, useFold, useStore, viewOf, type Page } from '../state/state';
 import { type SourceGroup } from '../data/map';
 import { L } from '../data/i18n';
 import type { Insight, InsightLink } from '../../domain/types';
 import { INSIGHT_TO } from '../../domain/fixed-values';
-import { AiMark, CodePill, cx, ICON, IdPill, ReasonLine, SectionTitle, Segmented } from '../parts/ui';
+import { AiMark, BodyTitle, CodePill, cx, ICON, IdPill, ReasonLine, SectionTitle, Segmented } from '../parts/ui';
 import { useEdit } from '../edit/edit';
 import type { InsightTo } from '../../domain/fixed-values';
 import { InsightReason, InsightTags, RemoveButton } from '../edit/EditControls';
@@ -107,6 +107,24 @@ export function ApLink({ id, children }: { id: string; children?: ReactNode }) {
 // Insights with a reason (grounds, ADR-0038) come first, flat, the user's reasons then AI's; insights without a reason follow, grouped by source kind.
 // On a problem, insights without a reason fold into "N insights without a reason". If the selected insight is among them, keep it open.
 // In edit mode, links can be removed and reasons written
+// A part of the detail panel that folds when its heading is pressed. tier body has the heading of the item's own sections (BodyTitle);
+// links has the small heading of what is around it (links, lists, results, insights; SectionTitle). Open or closed is remembered per id (useFold)
+export function Fold({ id, title, tier = 'links', children }: { id: string; title: ReactNode; tier?: 'body' | 'links'; children: ReactNode }) {
+  const [open, setOpen] = useFold(id);
+  const Icon = open ? ChevronDown : ChevronRight;
+  const head = (
+    <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="group inline-flex items-center gap-1 text-left hover:text-ink">
+      {title}<Icon size={tier === 'body' ? 16 : 14} className="shrink-0 text-ink2 group-hover:text-ink" aria-hidden />
+    </button>
+  );
+  return (
+    <section>
+      {tier === 'body' ? <BodyTitle>{head}</BodyTitle> : <SectionTitle>{head}</SectionTitle>}
+      {open && children}
+    </section>
+  );
+}
+
 export function InsightsBehind({ target, to, focus }: { target: string; to: InsightTo; focus?: string }) {
   const { m } = useStore();
   const edit = useEdit();
@@ -121,7 +139,7 @@ export function InsightsBehind({ target, to, focus }: { target: string; to: Insi
   return (
     <>
       <div id={`ib-${target}`} className="scroll-mt-4" />
-      <SectionTitle>{L.fmt.withCount(L.insightTo[to], grounds.length + loose.length)}</SectionTitle>
+      <Fold id={`${to.toLowerCase()}-insights`} title={L.fmt.withCount(L.insightTo[to], grounds.length + loose.length)}>
       {grounds.length > 0 && <InsightList list={grounds} focus={focus} target={target} onRemove={onRemove} keepOrder />}
       {fold && (
         <Tip text={L.insight.looseTitle}><button type="button" aria-expanded={open} onClick={() => setOpenFor(open ? null : target)} className={cx('inline-flex items-center gap-1 text-[13px] text-ink2 hover:text-ink', grounds.length > 0 && 'mt-4')}>
@@ -129,6 +147,7 @@ export function InsightsBehind({ target, to, focus }: { target: string; to: Insi
         </button></Tip>
       )}
       {open && (loose.length > 0 || !grounds.length) && <InsightList list={loose} focus={focus} target={target} onRemove={onRemove} className={grounds.length > 0 || fold ? 'mt-4' : undefined} />}
+      </Fold>
     </>
   );
 }

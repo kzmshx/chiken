@@ -8,7 +8,7 @@ import { L } from '../data/i18n';
 import type { ProblemLink } from '../../domain/types';
 import { useEdit } from '../edit/edit';
 import { ActionLine } from '../blocks/ActionRow';
-import { ApLink, Bullets, GLink, InsightsBehind } from '../blocks/blocks';
+import { ApLink, Bullets, Fold, GLink, InsightsBehind } from '../blocks/blocks';
 import { EditableTitle, OpenFile, Pick, ProblemLinkAdder, ProblemStatusPick } from '../edit/EditControls';
 import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
@@ -32,8 +32,7 @@ function Links({ pid }: { pid: string }) {
     }] : [];
   };
   return (
-    <section aria-label={L.problem.links}>
-      <SectionTitle>{L.problem.links}</SectionTitle>
+    <Fold id="problem-links" title={L.problem.links}>
       <LinkDiagram
         center={{ head: <CodePill code={pid} ci={r.ci} />, name: r.p.name }}
         left={ups.flatMap((e) => node(e, e.up))}
@@ -43,7 +42,7 @@ function Links({ pid }: { pid: string }) {
         onOpen={(id) => select({ k: 'problem', id })}
         adder={__EDIT__ ? <ProblemLinkAdder id={pid} /> : undefined}
       />
-    </section>
+    </Fold>
   );
 }
 
@@ -201,7 +200,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       <Links pid={pr.id} />
       {aps.length > 0 && (
         <>
-          <SectionTitle>{L.fmt.withCount(L.problem.approaches, aps.length)}</SectionTitle>
+          <Fold id="problem-approaches" title={L.fmt.withCount(L.problem.approaches, aps.length)}>
           <div className="grid gap-3">
             {aps.map((x) => {
               const kids = m.tree.childrenOf(x.id).map((id) => m.actionById.get(id)).filter((a) => !!a);
@@ -213,9 +212,10 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
               );
             })}
           </div>
+          </Fold>
         </>
       )}
-      <SectionTitle>{L.fmt.withCount(L.noun.actions, own.length + also.length)}</SectionTitle>
+      <Fold id="problem-actions" title={L.fmt.withCount(L.noun.actions, own.length + also.length)}>
       {own.length + also.length ? (
         <div className="-mx-2 grid gap-0.5">
           {own.map((a) => <ActionLine key={a.id} a={a} />)}
@@ -223,6 +223,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
           {also.map((a) => <ActionLine key={a.id} a={a} />)}
         </div>
       ) : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
+      </Fold>
       <InsightsBehind target={pr.id} to="Problem" focus={focus} />
     </>
   );

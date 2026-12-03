@@ -18,6 +18,17 @@ marked.use({
   },
 });
 
+// Splits Markdown at its level-2 headings (## ...), outside code blocks. Text before the first heading has no title
+export function splitSections(src: string): { title?: string; body: string }[] {
+  const out: { title?: string; body: string }[] = [];
+  for (const t of marked.lexer(src, { gfm: true })) {
+    if (t.type === 'heading' && t.depth === 2) out.push({ title: t.text, body: '' });
+    else if (out.length) out[out.length - 1].body += t.raw;
+    else out.push({ body: t.raw });
+  }
+  return out.filter((p) => p.title !== undefined || p.body.trim());
+}
+
 // compact is a version one step smaller in type, for narrow places such as the detail panel
 export function Markdown({ src, compact }: { src: string; compact?: boolean }) {
   const html = useMemo(() => marked.parse(src, { async: false, gfm: true }) as string, [src]);
