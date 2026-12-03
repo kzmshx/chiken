@@ -4,8 +4,10 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import { useStore } from '../state/state';
-import { Dot, IdPill, cx } from '../parts/ui';
+import { cx, Dot } from '../parts/ui';
+import { GoalPill } from '../blocks/blocks';
 import { col } from '../data/color';
+import { goalColorIndex } from '../../domain/fixed-values';
 import { FLOW, type FlowFrame, type FlowLayout } from '../payload';
 import { L } from '../data/i18n';
 import type { Model, PRef } from '../data/map';
@@ -49,9 +51,10 @@ export function cardsIn(layout: FlowLayout, f: FlowFrame): string[] {
 export function GoalFrame({ id, note, w }: { id: string; note?: string; w: number }) {
   const { m } = useStore();
   const g = m.goalById.get(id);
+  // A goal frame takes the color of the goal (ADR-0055); the frame of problems bundled into no goal stays plain
   return (
-    <div className="size-full rounded-2xl border border-hair bg-sunken/40">
-      {g ? <FrameTitle mark={<IdPill code={g.id} className="px-2 text-[16px]" />} name={g.name} note={note} w={w} /> : <FrameTitle name={L.group.noGoal} note={note} w={w} muted />}
+    <div className={cx('size-full rounded-2xl border', g ? 'fl-area' : 'border-hair bg-sunken/40')} style={g ? ({ '--c': col(goalColorIndex(g)) } as CSSProperties) : undefined}>
+      {g ? <FrameTitle mark={<GoalPill g={g} className="px-2 text-[16px]" />} name={g.name} note={note} w={w} /> : <FrameTitle name={L.group.noGoal} note={note} w={w} muted />}
     </div>
   );
 }
@@ -82,7 +85,7 @@ export function useProblemGroups(fold: { goal: string; area: string }, keep: (r:
   const goals = [...m.d.goals].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
   const known = new Set(goals.map((g) => g.id));
   const byGoal = goals.map((g): ProblemGroup => ({
-    key: `${fold.goal}${g.id}`, label: `${g.id} ${g.name}`, head: <><IdPill code={g.id} />{g.name}</>,
+    key: `${fold.goal}${g.id}`, label: `${g.id} ${g.name}`, head: <><GoalPill g={g} />{g.name}</>,
     list: rows.filter((r) => mainGoal(m, r.p.id) === g.id),
   }));
   const none: ProblemGroup = {

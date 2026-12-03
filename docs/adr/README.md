@@ -62,5 +62,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0052](0052-open-the-next-planned-milestone-when-the-current-one-is-empty.md) | Open the next planned milestone when the current one is empty | accepted | 2026-12-03 | Domain, Home, Plan scene, Now scene |
 | [ADR-0053](0053-hold-forks-as-questions-and-fold-alternatives-and-goal-uncertainties-into-them.md) | Hold forks as questions, and fold alternatives and goal uncertainties into them | accepted | 2026-12-04 | Domain, Store, Operations, CLI, Export |
 | [ADR-0054](0054-keep-images-of-the-material-of-a-source-in-the-data-folder.md) | Keep images of the material of a source in the data folder | accepted | 2026-12-04 | Domain, Markdown folder, Store, Operations, CLI, Export, Library scene |
+| [ADR-0055](0055-give-goals-and-problems-a-color-from-the-palette.md) | Give goals and problems a color from the palette | accepted | 2026-12-04 | Domain, Markdown folder, Store, Map scene, Plan scene, Detail panel |
 
 <!-- adr-index:end -->

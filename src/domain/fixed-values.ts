@@ -51,6 +51,16 @@ export type QuestionStatus = (typeof QUESTION_STATUS)[number];
 // The kind of a goal (ADR-0029): improve (close the gap from now) or keep (hold a good state). An action with no problem between can sit only right under a keep goal
 export const GOAL_KIND = ['improve', 'keep'] as const;
 export type GoalKind = (typeof GOAL_KIND)[number];
+// The colors a goal or a problem can take (ADR-0055), in the order of the palette of the screen (--s1 to --s9). Without one, a goal takes the color of its ID and a problem that of its area
+export const COLOR = ['blue', 'orange', 'teal', 'amber', 'pink', 'green', 'violet', 'red', 'brown'] as const;
+export type Color = (typeof COLOR)[number];
+// The palette index of a goal: its color, else the number in its ID (G01 is the first), so renaming it keeps its color and goals next to each other differ
+export const goalColorIndex = (g: { id: string; color?: Color }): number => {
+  if (g.color) return COLOR.indexOf(g.color);
+  const n = Number(/\d+/.exec(g.id)?.[0] ?? NaN);
+  if (Number.isFinite(n) && n > 0) return (n - 1) % COLOR.length;
+  return [...g.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % COLOR.length;
+};
 // The size of an action (SP, ADR-0029). 1 SP is about 4 hours, 2 SP about 8 hours, 3 SP about 16 hours. Anything over 3 SP is split
 export const SP = [1, 2, 3] as const;
 export type Sp = (typeof SP)[number];
@@ -129,6 +139,7 @@ export const VALUE_NAMES = {
   // A goal takes the same status values as an action and only changes the display names (ADR-0029)
   goalStatus: { idea: 'Idea', doing: 'In progress', done: 'Achieved', dropped: 'Dropped' } satisfies Labels<GoalStatus>,
   goalKind: { improve: 'Improve', keep: 'Keep' } satisfies Labels<GoalKind>,
+  color: { blue: 'Blue', orange: 'Orange', teal: 'Teal', amber: 'Amber', pink: 'Pink', green: 'Green', violet: 'Violet', red: 'Red', brown: 'Brown' } satisfies Labels<Color>,
   origin: { self: 'Mine', ai: 'AI suggestion' } satisfies Labels<Origin>,
   author: { self: 'Me', external: 'Speaker or source', ai: 'AI suggestion' } satisfies Labels<Author>,
   insightKind: { fact: 'Fact', impression: 'Impression' } satisfies Labels<InsightKind>,

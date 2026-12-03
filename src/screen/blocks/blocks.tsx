@@ -6,7 +6,7 @@ import { mapMode, pageOf, sceneOf, useFold, useStore, viewOf, type Page } from '
 import { type SourceGroup } from '../data/map';
 import { L } from '../data/i18n';
 import type { Insight, InsightLink } from '../../domain/types';
-import { INSIGHT_TO } from '../../domain/fixed-values';
+import { goalColorIndex, INSIGHT_TO, type Color } from '../../domain/fixed-values';
 import { AiMark, BodyTitle, CodePill, cx, ICON, IdPill, ReasonLine, SectionTitle, Segmented } from '../parts/ui';
 import { useEdit } from '../edit/edit';
 import type { InsightTo } from '../../domain/fixed-values';
@@ -60,6 +60,11 @@ export function PLink({ id, children }: { id: string; children?: ReactNode }) {
   );
 }
 
+// The ID of a goal, in the color of the goal (ADR-0055)
+export function GoalPill({ g, className }: { g: { id: string; color?: Color }; className?: string }) {
+  return <CodePill code={g.id} ci={goalColorIndex(g)} className={className} />;
+}
+
 // Links to goals and approaches. Their IDs have no area color, so use a badge in the background color
 export function GLink({ id, children, className }: { id: string; children?: ReactNode; className?: string }) {
   const { m, select } = useStore();
@@ -67,7 +72,7 @@ export function GLink({ id, children, className }: { id: string; children?: Reac
   if (!g) return null;
   return (
     <button type="button" onClick={() => select({ k: 'goal', id })} className={cx('inline-flex max-w-full items-baseline gap-2 text-left hover:underline hover:decoration-axis hover:underline-offset-4', className)}>
-      <IdPill code={id} className="relative -top-px" /><span className="min-w-0">{children ?? g.name}</span>
+      <GoalPill g={g} className="relative -top-px" /><span className="min-w-0">{children ?? g.name}</span>
     </button>
   );
 }

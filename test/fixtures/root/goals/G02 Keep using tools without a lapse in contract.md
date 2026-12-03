@@ -1,6 +1,7 @@
 ---
 id: G02
 kind: keep
+color: green
 origin: self
 updated: 2026-01-10
 ---

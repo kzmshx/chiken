@@ -7,10 +7,10 @@ import type { Approach, Goal } from '../../domain/types';
 import { ledgerOf } from '../../domain/levels';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
-import { Fold, InsightsBehind, ProblemLine } from '../blocks/blocks';
+import { Fold, GoalPill, InsightsBehind, ProblemLine } from '../blocks/blocks';
 import { OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
-import { EditableTitle, OpenFile, Pick, RemoveButton } from '../edit/EditControls';
+import { ColorPick, EditableTitle, OpenFile, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
 import { AiMark, Badge, BodyTitle, IdPill, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
@@ -32,7 +32,7 @@ export function GoalPanel({ g }: { g: Goal }) {
   return (
     <>
       <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
-        <IdPill code={g.id} />
+        <ColorPick id={g.id} kind="goal" color={g.color} fallback={L.edit.colorOfId}><GoalPill g={g} /></ColorPick>
         <Pick label={L.edit.kind} value={g.kind} options={Object.entries(L.goalKind)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'kind', v])}>
           <Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>
         </Pick>

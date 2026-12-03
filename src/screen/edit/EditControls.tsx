@@ -9,7 +9,7 @@ import { L } from '../data/i18n';
 import { AiMark, cx, REASON_LINE, ReasonLine } from '../parts/ui';
 import { Choice, SearchPick, Tip } from '../controls/controls';
 import { levelOf } from '../../domain/levels';
-import { PROBLEM_STATUS, type ProblemStatus } from '../../domain/fixed-values';
+import { COLOR, PROBLEM_STATUS, type Color, type ProblemStatus } from '../../domain/fixed-values';
 
 const SELECT = 'inline-flex h-7 items-center gap-1 rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis';
 const INPUT = 'h-7 min-w-0 flex-1 rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink placeholder:text-ink2';
@@ -183,6 +183,14 @@ export function Pick<T extends string>({ label, value, options, onChange, childr
       </span>
     </Choice>
   );
+}
+
+// The color of a goal or a problem (ADR-0055), picked from the palette on its ID. Default clears it: a goal goes back to the color of its ID, a problem to that of its area
+const NO_COLOR = '-';
+export function ColorPick({ id, kind, color, fallback, children }: { id: string; kind: 'goal' | 'problem'; color?: Color; fallback: string; children: ReactNode }) {
+  const e = useEdit();
+  const options: [string, string][] = [[NO_COLOR, L.edit.colorDefault(fallback)], ...COLOR.map((c): [string, string] => [c, L.color[c]])];
+  return <Pick label={L.edit.color} value={color ?? NO_COLOR} options={options} onChange={(v) => void e?.run([kind, 'set', id, 'color', v === NO_COLOR ? '' : v])}>{children}</Pick>;
 }
 
 // The status of a problem (ADR-0039). A problem is faced from the moment it is made, so instead of a selection, show a close action and a reopen action

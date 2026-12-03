@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from '../../domain/fixed-values';
 import { ja } from '../../i18n/ja';
 import { en } from '../../i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, GoalKind, GoalStatus, Group, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, SourceRole, Sp, Taken } from '../../domain/model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, GoalKind, GoalStatus, Group, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, SourceRole, Sp, Taken } from '../../domain/model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -70,11 +70,11 @@ export const AreasFile = z.object({ contexts: z.array(ContextEntry).optional(), 
 const link = <K extends z.ZodType>(kind: K) => z.array(z.object({ id: z.string(), kind, reason: z.string() })).optional();
 
 export const GoalFile = z.object({
-  id: z.string(), kind: GoalKind, origin: Origin, status: GoalStatus.optional(), budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ hint: 'milestone:SP, comma-separated, e.g. 2027Q1:12' }), groups, updated: z.string().optional(),
+  id: z.string(), kind: GoalKind, origin: Origin, status: GoalStatus.optional(), color: Color.optional(), budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ hint: 'milestone:SP, comma-separated, e.g. 2027Q1:12' }), groups, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of a goal note' });
 
 export const ProblemFile = z.object({
-  id: z.string(), area: z.string(), origin: Origin, status: ProblemStatus.optional(), goals: z.array(z.object({ id: z.string(), reason: z.string() })).optional().meta({ description: 'The goals that bundle it, and why it stands in the way of each. The first is the main goal' }),
+  id: z.string(), area: z.string(), origin: Origin, status: ProblemStatus.optional(), color: Color.optional(), goals: z.array(z.object({ id: z.string(), reason: z.string() })).optional().meta({ description: 'The goals that bundle it, and why it stands in the way of each. The first is the main goal' }),
   before: link(LinkKind), groups, found: z.string().optional(), updated: z.string().optional(),
 }).meta({ title: 'frontmatter of a problem note' });
 
@@ -140,8 +140,8 @@ export type Rules = z.infer<typeof Rules>;
 const SHAPES = { goal: GoalFile.shape, problem: ProblemFile.shape, approach: ApproachFile.shape, action: ActionFile.shape, question: QuestionFile.shape, source: SourceFile.shape, insight: InsightEntry.shape };
 export type SetKind = keyof typeof SHAPES;
 export const SETTABLE = {
-  goal: ['kind', 'origin', 'status', 'budget', 'groups'],
-  problem: ['area', 'origin', 'status', 'groups', 'found'],
+  goal: ['kind', 'origin', 'status', 'budget', 'color', 'groups'],
+  problem: ['area', 'origin', 'status', 'color', 'groups', 'found'],
   approach: ['origin', 'problem', 'also', 'option', 'groups'],
   action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'hours', 'milestone', 'groups'],
   question: ['origin', 'status', 'goal', 'problem', 'approach', 'chosen', 'groups'],
