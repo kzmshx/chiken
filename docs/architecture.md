@@ -122,7 +122,7 @@ Components that have code but no decision (ADR) about them yet. See whether to w
 ## Current numbers
 
 - Components 20 (containers 8, components 11), externals 4
-- Files checked 121, imports across components 215
+- Files checked 121, imports across components 216
 - ADRs 40 (in effect 35)
 
 <!-- arch:end -->
