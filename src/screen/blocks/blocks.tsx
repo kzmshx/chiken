@@ -225,11 +225,10 @@ function InsightItem({ i, on, withTargets, inSource, target, link, onRemove }: {
 // What an insight supports (link targets). One row per target model, with the heading from the model (ADR-0034). The reason shows on hover
 function InsightTargets({ i }: { i: Insight }) {
   const { m, select } = useStore();
-  // Questions have no detail panel to open yet
-  const rows = INSIGHT_TO.filter((to) => to !== 'Question').map((to) => [to, m.links.from(i.id, to)] as const).filter(([, ls]) => ls.length);
+  const rows = INSIGHT_TO.map((to) => [to, m.links.from(i.id, to)] as const).filter(([, ls]) => ls.length);
   if (!rows.length) return null;
-  const name = (id: string) => m.goalById.get(id)?.name ?? m.problems.get(id)?.p.name ?? m.approachById.get(id)?.name ?? m.actionById.get(id)?.name ?? '';
-  const kOf = { Goal: 'goal', Problem: 'problem', Approach: 'approach', Action: 'action' } as const;
+  const name = (id: string) => m.goalById.get(id)?.name ?? m.problems.get(id)?.p.name ?? m.approachById.get(id)?.name ?? m.actionById.get(id)?.name ?? m.questionById.get(id)?.name ?? '';
+  const kOf = { Goal: 'goal', Problem: 'problem', Approach: 'approach', Action: 'action', Question: 'question' } as const;
   return (
     <div className="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 border-t border-hair pt-3">
       {rows.map(([to, ls]) => (

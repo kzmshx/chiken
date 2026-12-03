@@ -9,6 +9,7 @@ import type { ProblemLink } from '../../domain/types';
 import { useEdit } from '../edit/edit';
 import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, Bullets, Fold, GLink, InsightsBehind } from '../blocks/blocks';
+import { notChosen, OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { EditableTitle, OpenFile, Pick, ProblemLinkAdder, ProblemStatusPick } from '../edit/EditControls';
 import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
@@ -199,13 +200,14 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       <Weigh pid={pr.id} />
       <Review pid={pr.id} />
       <Links pid={pr.id} />
+      <QuestionsUnder parent={pr.id} fold="problem-questions" />
       {/* Approaches (with the actions under them) and actions with no approach in one list, side by side: an approach is only the parent of its actions */}
       <Fold id="problem-actions" title={L.fmt.withCount(L.noun.actions, kids.reduce((n, k) => n + k.length, 0) + own.length + also.length)}>
       {aps.length + own.length + also.length ? (
         <div className="-mx-2 grid gap-0.5">
           {aps.map((x, i) => (
-            <div key={x.id} className={cx('grid gap-0.5', i > 0 && 'mt-2')}>
-              <span className="flex flex-wrap items-baseline gap-2 px-2 py-1 font-semibold"><ApLink id={x.id} /><StatusBadge status={m.tree.approachStatus(x.id)} /></span>
+            <div key={x.id} className={cx('grid gap-0.5', i > 0 && 'mt-2', notChosen(m, x.id) && 'opacity-60')}>
+              <span className="flex flex-wrap items-baseline gap-2 px-2 py-1 font-semibold"><ApLink id={x.id} /><StatusBadge status={m.tree.approachStatus(x.id)} /><OptionMark id={x.id} link /></span>
               {kids[i].length > 0 && <div className="ml-2 grid gap-0.5 border-l-2 border-hair pl-1">{kids[i].map((a) => <ActionLine key={a.id} a={a} />)}</div>}
             </div>
           ))}

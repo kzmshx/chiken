@@ -1,12 +1,13 @@
-// The now scene (ADR-0031). In the current milestone: what can start now, what cannot start yet, in progress, and done without a result record.
+// The now scene (ADR-0031). In the current milestone: what can start now, what cannot start yet, the questions that can be decided (ADR-0053), in progress, and done without a result record.
 // Which bucket is decided by nowOf in src/domain/levels.ts. Cards show which problem or goal they are under, and the prerequisites they wait for
 
 import type { ReactNode } from 'react';
 import { useStore } from '../state/state';
-import type { Action } from '../../domain/types';
+import type { Action, Question } from '../../domain/types';
 import { nowOf } from '../../domain/levels';
 import { L } from '../data/i18n';
 import { ActionRow } from '../blocks/ActionRow';
+import { nameOf, QuestionLine } from '../blocks/QuestionBlocks';
 
 export function NowView() {
   const { m, today } = useStore();
@@ -19,6 +20,7 @@ export function NowView() {
           <>
             <Group title={L.now.ready} note={L.now.readyNote(ms)} list={n.ready} />
             <Group title={L.now.blocked} note={L.now.blockedNote(ms)} list={n.blocked} waiting />
+            {m.d.questions.length > 0 && <Settleable note={L.now.settleableNote(ms)} list={n.settleable} />}
           </>
         ) : <p className="rounded-xl border border-dashed border-axis p-6 text-center text-[14px] text-ink2">{L.now.noMilestone}</p>}
         <Group title={L.now.doing} note={L.now.doingNote} list={n.doing} />
@@ -42,6 +44,22 @@ function Group({ title, note, list, waiting }: { title: string; note: string; li
   );
 }
 
+// Open questions that can be decided now, under the parent they hang on
+function Settleable({ note, list }: { note: string; list: Question[] }) {
+  const { m } = useStore();
+  return (
+    <section>
+      <h2 className="text-[16px] font-bold">{L.now.settleable}<span className="ml-2 text-[12px] font-normal tabular-nums text-ink2">{L.fmt.count(list.length)}</span></h2>
+      <p className="mb-3 mt-1 text-[12px] text-ink2">{note}</p>
+      {list.length ? (
+        <ul className="m-0 grid max-w-[720px] list-none gap-0.5 rounded-xl border border-hair bg-surface p-2">
+          {list.map((q) => { const p = q.goal ?? q.problem ?? q.approach; return <QuestionLine key={q.id} q={q} note={p && `${p} ${nameOf(m, p)}`} />; })}
+        </ul>
+      ) : <p className="rounded-xl border border-dashed border-axis px-4 py-3 text-[14px] text-ink2">{L.now.none}</p>}
+    </section>
+  );
+}
+
 // Which goal or problem it is under. Items that cannot start yet also show the prerequisites not done (pressing opens the card, so text only)
 function Where({ a, waiting }: { a: Action; waiting?: boolean }) {
   const { m } = useStore();
@@ -54,9 +72,11 @@ function Where({ a, waiting }: { a: Action; waiting?: boolean }) {
     ...m.actionLinksOf(a.id).filter((l) => l.kind === 'pre' && l.to === a.id && m.actionById.get(l.from)?.status !== 'done').map((l) => l.from),
     ...(a.approach ? m.approachLinksOf(a.approach).filter((l) => l.kind === 'pre' && l.to === a.approach && m.tree.approachStatus(l.from) !== 'done').map((l) => l.from) : []),
   ] : [];
+  const undecided = waiting && m.tree.optionState(a.id) === 'open' ? (a.option ?? (a.approach ? m.approachById.get(a.approach)?.option : undefined)) : undefined;
   return (
     <>
       {parts.map((p, i) => <span key={i} className="block truncate">{p}</span>)}
+      {undecided && <span className="block font-semibold text-ink">{L.now.undecided(undecided)}</span>}
       {pending.length > 0 && <span className="block font-semibold text-ink">{L.now.waiting(pending.join(L.fmt.sep))}</span>}
       {waiting && a.sp === undefined && <span className="block font-semibold text-ink">{L.plan.unsized}</span>}
     </>

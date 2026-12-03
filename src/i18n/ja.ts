@@ -245,7 +245,10 @@ export const ja: Catalog = {
     ready: '今始められる',
     readyNote: (ms: string) => `${ms} の候補で、SP があり、前に要るものが済んだアクション`,
     blocked: 'まだ始められない',
-    blockedNote: (ms: string) => `${ms} の候補で、SP がないか、前に要るアクション・アプローチが済んでいないもの`,
+    blockedNote: (ms: string) => `${ms} の候補で、SP がないか、前に要るアクション・アプローチが済んでいないか、論点が決まっていないもの`,
+    settleable: '決められる論点',
+    settleableNote: (ms: string) => `先に済ませることが済んだか、選択肢が ${ms} に入っている、未決の論点`,
+    undecided: (q: string) => `論点 ${q} が決まっていない`,
     doing: '進行中',
     doingNote: 'マイルストーンによらず、進行中のアクション',
     unrecorded: '済んだのに記録がない',
@@ -272,6 +275,16 @@ export const ja: Catalog = {
   approach: {
     status: '下のアクションから決まった状態',
     links: 'つながり',
+  },
+  question: {
+    options: '選択肢',
+    fact: '選択肢はない。事実を確かめる論点',
+    needs: '先に済ませること',
+    waitedBy: 'これを待っている論点',
+    choose: '選ぶ',
+    unchoose: '選ぶのをやめる',
+    option: { open: '未決', chosen: '選んだ', notChosen: '選ばなかった' },
+    optionOf: (q: string, name: string) => `${q} の選択肢: ${name}`,
   },
   problem: {
     openList: '地図のリストで開く',

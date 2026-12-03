@@ -80,9 +80,9 @@ const firstId = async (...a: string[]) => {
 
 // What to shoot: the scenes and pages, then selected states (the detail panel). IDs are the first ones in the data
 async function targets(): Promise<[string, string][]> {
-  const [g, p, a, ap, s] = await Promise.all([firstId('goal', 'ls'), firstId('problem', 'ls'), firstId('action', 'ls'), firstId('approach', 'ls'), firstId('source', 'ls')]);
+  const [g, p, a, ap, s, q] = await Promise.all([firstId('goal', 'ls'), firstId('problem', 'ls'), firstId('action', 'ls'), firstId('approach', 'ls'), firstId('source', 'ls'), firstId('question', 'ls')]);
   const pages: [string, string][] = ['home', 'goals', 'plan', 'now', 'plist', 'pdiagram', 'alist', 'aboard', 'adiagram', 'sources', 'insights'].map((m) => [m, m]);
-  const picked: [string, string | undefined][] = [['goal', g && `goals:${g}`], ['problem', p && `plist:${p}`], ['approach', ap && `plist:${ap}`], ['action', a && `alist:${a}`], ['source', s && `sources:${s}`]];
+  const picked: [string, string | undefined][] = [['goal', g && `goals:${g}`], ['problem', p && `plist:${p}`], ['approach', ap && `plist:${ap}`], ['action', a && `alist:${a}`], ['source', s && `sources:${s}`], ['question', q && `plist:${q}`]];
   const all = [...pages, ...picked.filter((x): x is [string, string] => !!x[1])];
   const only = flag('only')?.split(',');
   return only ? only.map((h): [string, string] => [h.replace(':', '-'), h]) : all;

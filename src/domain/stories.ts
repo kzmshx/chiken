@@ -113,7 +113,7 @@ export const stories: Story[] = [
     groupBy: 'Goal',
     weighs: ['Question.status', 'Question.criteria', 'Question.chosen', 'Approach.option', 'Action.option', 'QuestionLink', 'InsightLink.reason'],
     needs: ['S02'],
-    scene: null,
+    scene: 'map',
     avoid: ['Milestone'],
   },
   {

@@ -97,9 +97,9 @@ function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean
         {m.links.from(i.id).filter((l) => l.to !== hide).map((l) => {
           const r = m.problems.get(l.to);
           if (r) return <Tip key={l.to} text={`${L.insightFrom.Problem}: ${r.p.name}`}><button type="button" onClick={() => select({ k: 'problem', id: l.to, insight: i.id })}><CodePill code={l.to} ci={r.ci} /></button></Tip>;
-          const x = l.toEntity === 'Goal' ? m.goalById.get(l.to) : l.toEntity === 'Approach' ? m.approachById.get(l.to) : m.actionById.get(l.to);
+          const x = l.toEntity === 'Goal' ? m.goalById.get(l.to) : l.toEntity === 'Approach' ? m.approachById.get(l.to) : l.toEntity === 'Question' ? m.questionById.get(l.to) : m.actionById.get(l.to);
           if (!x) return null;
-          const sel = l.toEntity === 'Goal' ? { k: 'goal' as const, id: l.to } : l.toEntity === 'Approach' ? { k: 'approach' as const, id: l.to } : { k: 'action' as const, id: l.to, insight: i.id };
+          const sel = l.toEntity === 'Goal' ? { k: 'goal' as const, id: l.to } : l.toEntity === 'Approach' ? { k: 'approach' as const, id: l.to } : l.toEntity === 'Question' ? { k: 'question' as const, id: l.to } : { k: 'action' as const, id: l.to, insight: i.id };
           return <Tip key={l.to} text={`${L.insightFrom[l.toEntity]}: ${x.name}`}><button type="button" onClick={() => select(sel)}><IdPill code={l.to} /></button></Tip>;
         })}
         {i.verify && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto underline decoration-axis underline-offset-4 hover:text-ink">{open ? L.common.close : L.insight.verify}</button>}

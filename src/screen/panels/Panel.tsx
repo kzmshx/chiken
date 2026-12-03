@@ -1,4 +1,4 @@
-// The frame of the detail panel. Shows the details of the selection (goal, problem, approach, source-problem pair, action, session, source); dragging the left edge resizes it.
+// The frame of the detail panel. Shows the details of the selection (goal, problem, approach, question, source-problem pair, action, session, source); dragging the left edge resizes it.
 // The detail panel shows only when something is selected (App.tsx)
 
 import { useEffect, useRef } from 'react';
@@ -12,6 +12,7 @@ import { ActionPanel } from './ActionPanel';
 import { ProblemPanel } from './ProblemPanel';
 import { ApproachPanel, GoalPanel } from './LevelPanels';
 import { CellPanel, InputPanel } from './SourcePanels';
+import { QuestionPanel } from './QuestionPanel';
 
 const SNAP = 16;
 const snap = (w: number, screen: number) => [1 / 3, 1 / 2, 2 / 3].map((f) => Math.round(screen * f)).find((t) => Math.abs(w - t) <= SNAP) ?? w;
@@ -65,6 +66,7 @@ function Body({ sel }: { sel: Sel }) {
   const { m } = useStore();
   if (sel.k === 'goal' && m.goalById.has(sel.id)) return <GoalPanel key={sel.id} g={m.goalById.get(sel.id)!} />;
   if (sel.k === 'approach' && m.approachById.has(sel.id)) return <ApproachPanel key={sel.id} x={m.approachById.get(sel.id)!} />;
+  if (sel.k === 'question' && m.questionById.has(sel.id)) return <QuestionPanel key={sel.id} q={m.questionById.get(sel.id)!} />;
   if (sel.k === 'problem' && m.problems.has(sel.id)) return <ProblemPanel r={m.problems.get(sel.id)!} focus={sel.insight} />;
   if (sel.k === 'cell' && m.problems.has(sel.p)) return <CellPanel src={sel.src} pid={sel.p} />;
   if (sel.k === 'action' && m.actionById.has(sel.id)) {

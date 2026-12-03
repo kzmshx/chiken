@@ -1,6 +1,6 @@
 // Reshapes the problem map data (the shape in src/domain/model.ts) into a form the screen can look up easily.
 
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, Problem, Area, ProblemLink, Session, SourceLink } from '../../domain/types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, Problem, Area, ProblemLink, Question, QuestionLink, Session, SourceLink } from '../../domain/types';
 import type { SourceGroup } from '../../domain/fixed-values';
 import type { LaidOutKnowledgeBase } from '../payload';
 import { buildTree, problemOfAction, type Tree } from '../../domain/levels';
@@ -62,6 +62,10 @@ export interface Model {
   goalLinksTo: (gid: string) => GoalLink[]; // Problems the goal bundles
   approachesOf: (pid: string) => Approach[]; // Approaches whose main problem is this problem
   approachLinksOf: (apid: string) => ApproachLink[];
+  // Questions (ADR-0053). What a question waits for, and the questions an action or a question is waited for by
+  questionById: Map<string, Question>;
+  needsOf: (qid: string) => QuestionLink[];
+  waitedBy: (id: string) => QuestionLink[];
 }
 
 export function buildModel(d: LaidOutKnowledgeBase): Model {
@@ -121,6 +125,8 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
   const goalLinksTo = group(d.goalLinks, (l) => [l.goal]);
   const approachesOf = group(d.approaches, (x) => [x.problem]);
   const approachLinksOf = group(d.approachLinks, (l) => [l.from, l.to]);
+  const needsOf = group(d.questionLinks ?? [], (l) => [l.to]);
+  const waitedBy = group(d.questionLinks ?? [], (l) => [l.from]);
   const tree = buildTree(d);
   const weights = weighProblems(d, tree);
   const none: ProblemWeight = { id: '', downstream: [], upstream: [], strategy: [], goals: [], sp: 0, unsized: 0 };
@@ -177,5 +183,8 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
     goalLinksTo: (gid) => goalLinksTo.get(gid) ?? [],
     approachesOf: (pid) => approachesOf.get(pid) ?? [],
     approachLinksOf: (apid) => approachLinksOf.get(apid) ?? [],
+    questionById: new Map((d.questions ?? []).map((q) => [q.id, q])),
+    needsOf: (qid) => needsOf.get(qid) ?? [],
+    waitedBy: (id) => waitedBy.get(id) ?? [],
   };
 }

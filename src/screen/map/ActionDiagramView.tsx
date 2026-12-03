@@ -9,6 +9,7 @@ import { useStore } from '../state/state';
 import { col } from '../data/color';
 import type { FlowFrame } from '../payload';
 import { AiMark, Badge, CodePill, cx } from '../parts/ui';
+import { notChosen } from '../blocks/QuestionBlocks';
 import { FramedGraph, type GraphEdge } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
@@ -74,6 +75,7 @@ export function ActionDiagramView() {
           a.origin === 'ai' ? 'border-dashed' : 'border-solid',
           active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : focus && chain.has(id) ? 'border-ink' : a.origin === 'ai' ? 'border-ai hover:border-ink' : 'border-axis/70 hover:border-ink',
           dim && !active && (shown ? 'opacity-35' : 'opacity-15'),
+          !dim && !active && notChosen(m, id) && 'opacity-60',
         )}
       >
         <span className="flex min-w-0 items-center gap-1.5">

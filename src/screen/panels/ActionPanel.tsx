@@ -7,6 +7,7 @@ import type { Action, ActionLink } from '../../domain/types';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Markdown, splitSections } from './Markdown';
 import { ApLink, Fold, GLink, InsightList, InsightsBehind, PLink } from '../blocks/blocks';
+import { OptionMark, QuestionLine } from '../blocks/QuestionBlocks';
 import { AiMark, Badge, StatusBadge } from '../parts/ui';
 import { dayOf } from '../data/source';
 import { L } from '../data/i18n';
@@ -66,6 +67,7 @@ export function ActionPanel({ a }: { a: Action }) {
   const edit = useEdit();
   const links = m.actionLinksOf(a.id);
   const results = m.resultsOf(a.id);
+  const waiting = m.waitedBy(a.id).map((l) => ({ l, q: m.questionById.get(l.to) })).filter((w) => !!w.q);
   const node = (l: ActionLink, other: string, kind: string): DiagramNode[] => {
     const o = m.actionById.get(other);
     return o ? [{
@@ -83,6 +85,7 @@ export function ActionPanel({ a }: { a: Action }) {
         <Pick label={L.edit.status} value={a.status} options={Object.entries(L.actionStatus)} onChange={(v) => void edit?.run(['action', 'set', a.id, 'status', v === 'idea' ? '' : v])}>
           <StatusBadge status={a.status} always={!!edit} />
         </Pick>
+        <OptionMark id={a.id} link />
         {a.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[a.origin]}</Badge>}
         {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
         <OpenFile id={a.id} />
@@ -124,6 +127,11 @@ export function ActionPanel({ a }: { a: Action }) {
             onOpen={(id) => select({ k: 'action', id })}
             adder={__EDIT__ ? <ActionLinkAdder id={a.id} /> : undefined}
           />
+        </Fold>
+      )}
+      {waiting.length > 0 && (
+        <Fold id="action-questions" title={L.fmt.withCount(L.question.waitedBy, waiting.length)}>
+          <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">{waiting.map(({ l, q }) => <QuestionLine key={q!.id} q={q!} note={l.reason} />)}</ul>
         </Fold>
       )}
       {results.length > 0 && (

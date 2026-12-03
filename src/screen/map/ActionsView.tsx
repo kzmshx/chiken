@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Columns3, FileText, LayoutGrid } from 'lucide-react';
 import { useStore } from '../state/state';
 import { ActionRow } from '../blocks/ActionRow';
+import { notChosen, OptionMark } from '../blocks/QuestionBlocks';
 import { ViewBar } from './ViewBar';
 import { type PRef } from '../data/map';
 import { useProblemGroups } from './groups';
@@ -93,13 +94,14 @@ function ProblemHead({ r, list, open }: { r: PRef; list: Action[]; open: boolean
 
 // The heading of an approach under a problem: its ID and name (opens the approach), the counts and the sum of SP, and its "why it may work" on one line
 function ApproachHead({ x, list }: { x: Approach; list: Action[] }) {
-  const { select } = useStore();
+  const { m, select } = useStore();
   return (
-    <div className="grid gap-0.5">
+    <div className={cx('grid gap-0.5', notChosen(m, x.id) && 'opacity-60')}>
       <div className="flex min-w-0 items-center gap-2">
         <button type="button" onClick={() => select({ k: 'approach', id: x.id })} className="inline-flex min-w-0 items-center gap-2 text-left text-[14px] font-semibold leading-[1.5] hover:underline hover:decoration-axis hover:underline-offset-4">
           <IdPill code={x.id} /><span className="min-w-0">{x.name}</span>
         </button>
+        <OptionMark id={x.id} />
         <Counts list={list} />
         <SpSum list={list} />
       </div>
@@ -108,9 +110,10 @@ function ApproachHead({ x, list }: { x: Approach; list: Action[] }) {
   );
 }
 
-// The sum of SP of the actions shown, with done SP and the number without SP
+// The sum of SP of the actions shown, with done SP and the number without SP. Options a settled question did not choose add none (ADR-0053)
 function SpSum({ list }: { list: Action[] }) {
-  const sized = list.filter((a) => a.sp !== undefined);
+  const { m } = useStore();
+  const sized = list.filter((a) => a.sp !== undefined && !notChosen(m, a.id));
   if (!list.length) return null;
   const sp = sized.reduce((n, a) => n + a.sp!, 0);
   const done = sized.filter((a) => a.status === 'done').reduce((n, a) => n + a.sp!, 0);
@@ -274,7 +277,7 @@ function ActionTable({ list, className }: { list: Action[]; className?: string }
             type="button"
             aria-pressed={active}
             onClick={() => select({ k: 'action', id: a.id })}
-            className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken', closed(a.status) && !active && 'opacity-60')}
+            className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken', (closed(a.status) || notChosen(m, a.id)) && !active && 'opacity-60')}
           >
             <span className="flex h-[22px] items-center text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
             <span className="flex h-[22px] items-center"><Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge></span>

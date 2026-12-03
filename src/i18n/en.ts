@@ -260,7 +260,10 @@ export const en = {
     ready: 'Ready to start',
     readyNote: (ms: string) => `Ideas in ${ms} with SP whose prerequisites are done`,
     blocked: 'Not ready yet',
-    blockedNote: (ms: string) => `Ideas in ${ms} without SP, or whose prerequisite actions or approaches are not done`,
+    blockedNote: (ms: string) => `Ideas in ${ms} without SP, whose prerequisite actions or approaches are not done, or whose question is not decided`,
+    settleable: 'Questions to decide',
+    settleableNote: (ms: string) => `Open questions whose needs are done, or with an option in ${ms}`,
+    undecided: (q: string) => `Question ${q} is not decided`,
     doing: 'In progress',
     doingNote: 'Actions in progress, whatever their milestone',
     unrecorded: 'Done without a record',
@@ -278,6 +281,16 @@ export const en = {
   approach: {
     status: 'Status from the actions below',
     links: 'Links',
+  },
+  question: {
+    options: 'Options',
+    fact: 'No options: a question of what is true',
+    needs: 'Needs first',
+    waitedBy: 'Questions waiting for this',
+    choose: 'Choose',
+    unchoose: 'Unchoose',
+    option: { open: 'Undecided', chosen: 'Chosen', notChosen: 'Not chosen' },
+    optionOf: (q: string, name: string) => `An option of ${q}: ${name}`,
   },
   problem: {
     openList: 'Open on the map list',

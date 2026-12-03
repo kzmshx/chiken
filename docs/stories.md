@@ -16,7 +16,7 @@ The source is [src/domain/stories.ts](../src/domain/stories.ts). What to look at
 | S02 | Bundle each Problem into a Goal | After setting a Goal, when gathering each Problem that stands in its way | S01 | Plan | [ADR-0036](adr/0036-put-the-goal-page-in-the-plan-scene-and-draw-lines-from-strategy.md)<br>[ADR-0037](adr/0037-set-goals-and-bundle-problems-by-drawing-lines-on-the-goal-page.md) |
 | S03 | Decide the priority of each Problem | When looking over the order between each Problem and the others to decide which to solve first | S02 | Map | [ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md)<br>[ADR-0051](adr/0051-group-the-map-scene-by-goal-show-approaches-and-sp-and-drop-the-problem-board.md) |
 | S04 | Estimate the weight of solving a Problem | When deciding priority needs the size of each Approach and Action under a Problem | — | Map | [ADR-0051](adr/0051-group-the-map-scene-by-goal-show-approaches-and-sp-and-drop-the-problem-board.md)<br>[ADR-0053](adr/0053-hold-forks-as-questions-and-fold-alternatives-and-goal-uncertainties-into-them.md) |
-| S14 | Settle a Question | Before choosing which Approach or Action to take for a Goal or Problem, or when the result of an Action comes in: seeing what is still undecided, which options it has, what they are compared by, which Insight support it, and whether what it waits for is done | S02 | **Gap** | [ADR-0053](adr/0053-hold-forks-as-questions-and-fold-alternatives-and-goal-uncertainties-into-them.md) |
+| S14 | Settle a Question | Before choosing which Approach or Action to take for a Goal or Problem, or when the result of an Action comes in: seeing what is still undecided, which options it has, what they are compared by, which Insight support it, and whether what it waits for is done | S02 | Map | [ADR-0053](adr/0053-hold-forks-as-questions-and-fold-alternatives-and-goal-uncertainties-into-them.md) |
 | S12 | Set the period and capacity of a Milestone | Before a period such as a quarter starts, when adding the next Milestone and deciding when it runs and how many SP can be spent in it | — | Plan | — |
 | S05 | Put an Action into a Milestone | After the Goal to start on is decided, when weighing each Action under it and assigning it to a Milestone | S03, S04, S14 | Plan | [ADR-0053](adr/0053-hold-forks-as-questions-and-fold-alternatives-and-goal-uncertainties-into-them.md) |
 | S06 | Look over a Milestone | When seeing which Goal each Action in a Milestone goes to, and how much | S05 | Plan | [ADR-0052](adr/0052-open-the-next-planned-milestone-when-the-current-one-is-empty.md) |
@@ -49,7 +49,6 @@ The source is [src/domain/stories.ts](../src/domain/stories.ts). What to look at
 Stories that no scene supports now.
 
 - S11 Add an Insight from a Source
-- S14 Settle a Question
 
 ## Not referred to by any story
 

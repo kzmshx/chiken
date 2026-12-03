@@ -1,0 +1,98 @@
+// Question details (ADR-0053, story S14). The status, the parent, the criteria and the answer, the options and where each stands,
+// what has to be finished before deciding, the questions waiting for this one, and the insights behind it.
+// In edit mode the status is picked from its badge, and an option is chosen or unchosen from its row (choosing settles the question)
+
+import { useStore } from '../state/state';
+import type { Question } from '../../domain/types';
+import { L } from '../data/i18n';
+import { ActionLine } from '../blocks/ActionRow';
+import { ApLink, Fold, GLink, InsightsBehind, ProblemLine } from '../blocks/blocks';
+import { nameOf, QuestionLine } from '../blocks/QuestionBlocks';
+import { Markdown } from './Markdown';
+import { EditableTitle, OpenFile, Pick } from '../edit/EditControls';
+import { useEdit } from '../edit/edit';
+import { AiMark, Badge, BodyTitle, cx, IdPill, StatusBadge } from '../parts/ui';
+import { TITLE } from './parts';
+
+export function QuestionPanel({ q }: { q: Question }) {
+  const { m, select } = useStore();
+  const edit = useEdit();
+  const options = m.tree.optionsOf(q.id);
+  const needs = m.needsOf(q.id);
+  const waiting = m.waitedBy(q.id).map((l) => ({ l, x: m.questionById.get(l.to) })).filter((w) => !!w.x);
+  const chosen = new Set(q.chosen ?? []);
+  // Choosing settles the question; unchoosing the last one opens it again
+  const toggle = (id: string) => {
+    const next = chosen.has(id) ? [...chosen].filter((x) => x !== id) : [...chosen, id];
+    void edit?.run(next.length ? ['question', 'set', q.id, 'chosen', next.join(',')] : ['question', 'set', q.id, 'status', 'open']);
+  };
+  const finished = (id: string) => m.questionById.get(id)?.status === 'settled' || m.actionById.get(id)?.status === 'done';
+  return (
+    <>
+      <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
+        <IdPill code={q.id} />
+        <Pick label={L.edit.status} value={q.status} options={Object.entries(L.questionStatus) as [Question['status'], string][]} onChange={(v) => void edit?.run(['question', 'set', q.id, 'status', v])}>
+          <StatusBadge status={q.status} question />
+        </Pick>
+        {q.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[q.origin]}</Badge>}
+        {q.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
+        <OpenFile id={q.id} />
+      </div>
+      <EditableTitle id={q.id} name={q.name} className={TITLE} />
+      <div className="mb-3 rounded-xl bg-sunken px-4 py-2.5">
+        {q.goal && <GLink id={q.goal} />}
+        {q.approach && <ApLink id={q.approach} />}
+        {q.problem && <ul className="m-0 -mx-2 list-none p-0"><ProblemLine id={q.problem} /></ul>}
+      </div>
+      {q.criteria && (<><BodyTitle>{L.sections.question.criteria}</BodyTitle><Markdown src={q.criteria} compact /></>)}
+      {q.answer && (<><BodyTitle>{L.sections.question.answer}</BodyTitle><Markdown src={q.answer} compact /></>)}
+      <Fold id="question-options" title={L.fmt.withCount(L.question.options, options.length)}>
+        {options.length ? (
+          <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">
+            {options.map((id) => {
+              const state = m.tree.optionState(id);
+              const a = m.actionById.get(id);
+              const badge = state && <Badge strong={state === 'chosen'} dashed={state === 'notChosen'}>{L.question.option[state]}</Badge>;
+              return (
+                <li key={id} className={cx('grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2', state === 'notChosen' && !a && 'opacity-60')}>
+                  {a ? <ActionLine a={a} option={false} note={badge} /> : (
+                    <span className="flex flex-wrap items-baseline gap-2 px-2 py-1.5"><ApLink id={id} /><StatusBadge status={m.tree.approachStatus(id)} />{badge}</span>
+                  )}
+                  {edit && q.status !== 'dropped' && (
+                    <button type="button" onClick={() => toggle(id)} className="mr-2 mt-1.5 whitespace-nowrap rounded-md border border-axis px-2 text-[12px] leading-5 text-ink2 hover:border-ink hover:text-ink">
+                      {chosen.has(id) ? L.question.unchoose : L.question.choose}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className="text-[14px] text-ink2">{L.question.fact}</p>}
+      </Fold>
+      {needs.length > 0 && (
+        <Fold id="question-needs" title={L.fmt.withCount(L.question.needs, needs.length)}>
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {needs.map((l) => {
+              const q2 = m.questionById.get(l.from);
+              return (
+                <li key={l.from} className={cx('rounded-xl border border-hair px-4 py-3', finished(l.from) && 'opacity-60')}>
+                  <button type="button" onClick={() => select(q2 ? { k: 'question', id: l.from } : { k: 'action', id: l.from })} className="inline-flex max-w-full flex-wrap items-baseline gap-2 text-left hover:underline hover:decoration-axis hover:underline-offset-4">
+                    <IdPill code={l.from} className="relative -top-px" /><span className="min-w-0 font-semibold">{nameOf(m, l.from)}</span>
+                    {q2 ? <StatusBadge status={q2.status} question /> : <StatusBadge status={m.actionById.get(l.from)?.status ?? 'idea'} />}
+                  </button>
+                  <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{l.reason}</p>
+                </li>
+              );
+            })}
+          </ul>
+        </Fold>
+      )}
+      {waiting.length > 0 && (
+        <Fold id="question-waited" title={L.fmt.withCount(L.question.waitedBy, waiting.length)}>
+          <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">{waiting.map(({ l, x }) => <QuestionLine key={x!.id} q={x!} note={l.reason} />)}</ul>
+        </Fold>
+      )}
+      <InsightsBehind target={q.id} to="Question" />
+    </>
+  );
+}
