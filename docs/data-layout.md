@@ -28,7 +28,8 @@ A data folder is a Markdown folder with a fixed structure. It can live anywhere 
 │   │       └── assets/        venue photos (optional). chiken writes thumbnails and shooting times (shots.json) to thumbs/ and reuses them
 │   ├── series/<name>/         collection: a series, channel or show
 │   ├── books/<name>/          collection: one book (a note per chapter)
-│   └── items/<year>/          sources without a collection (articles, videos, docs, notes)
+│   ├── items/<year>/          sources without a collection (articles, videos, docs, notes)
+│   └── covers/                pictures of sources (optional. Written by source cover, ADR-0050). chiken writes thumbnails to thumbs/ when building
 ├── exports/                   exported HTML (out of exports in chiken.yaml)
 └── .chiken/
     ├── history/               backups of files before they are rewritten (written by the CLI and edit mode)
@@ -252,6 +253,7 @@ who: Taro Example
 at: 2026-01-08T10:00+09:00   # the date and time of the source itself (the start of a talk, the publication of an article). With a time, write the offset too. If unknown, the date only (2026-01-08)
 takenAt: 2026-01-20       # the day it was taken (optional). Without it, the same as at. For a recording watched later or an article read later
 url: https://…            # the original article, video or document
+cover: sources/covers/<ID>.jpg   # the picture of the source, relative to the data folder (optional. Written by source cover, ADR-0050). The cards of the library show it
 groups: [private]         # groups (optional). Also apply to all insights of this source
 slides: [{label: …, host: Speaker Deck, url: https://…}]   # links to slides and other materials (optional)
 sum: …                    # overview (1 or 2 sentences). Written for notes too
@@ -400,6 +402,7 @@ exports:
 | `source set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: groups, at, takenAt, taken (live\|watched\|read\|skimmed), title, org, who, url, action, sum (summary), take (takeaway), role (strategy). List fields (groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
 | `source mv <source> <new ID>` | Change the ID of a source. &lt;collection&gt;/&lt;short name&gt; moves it into that collection's folder, a short name alone moves it to items/&lt;year&gt;/. What points at its insights is updated too |
 | `source rm <ID>` | Delete the source note, and remove what points at its insights (action basis, the source a problem was found in, collection summaries) |
+| `source cover <source> [--image <file or URL>] [--dry-run]` | Take the picture of a source and keep it in sources/covers/ (ADR-0050). Without --image, reads the og:image (else twitter:image) of the page at the url of the source. The cards of the library show it, as a session shows its first venue photo. Run it when ingesting an article, a video or a document that has a url |
 | `insight add <source> --text … --kind fact\|impression --author self\|external\|ai [--to <goal\|problem\|approach\|action>,…] [--who …] [--verify …] [--scope …] [--cite …]` | Add an insight. The number n is assigned inside the note; refer to it as &lt;source&gt;#&lt;n&gt;. --to links it to what it supports (add reasons with tag --reason); --scope is the situation it held in, --cite where it is in the source (slide number, time, section). With --to, up to 3 insights of other sources that support the same targets and share a rare word (a name) or nearly the same sentence are listed as overlaps to check; nothing is stopped |
 | `insight ls [--to <goal\|problem\|approach\|action> [--unreasoned]] [--source <source>] [--strategy]` | List insights. --to lists the ones that support that item; with --unreasoned, only those linked to it without a reason, the ones to review (ADR-0038). --strategy lists only the insights from strategy sources (source set &lt;ID&gt; role strategy), to see which aims of the strategy have a goal yet (ADR-0036) |
 | `insight set <source>#<n> kind\|author\|text\|who\|verify\|scope\|cite\|groups <value>` | Change one field of an insight. Link insights to goals, problems, approaches and actions with tag |
@@ -508,7 +511,7 @@ Warnings (only reported):
 - From 4 to 5, makes the links of insights one form ([ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)). Renames `problems` of insights to `to`, and moves `basis` of approaches and actions to `to` of the insights they point to (without a reason). The number of links does not change
 - From 5 to 6, removes `up` and `down` of `priority.md` ([ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md)). What can be read from the order is worked out from the links. `role` of sources is an optional field, so nothing is rewritten for it
 - From 6 to 7, allows the mark of a reason by AI (`by: ai`) on insight links ([ADR-0038](adr/0038-review-problems-through-insight-links-with-reasons-and-mark-ai-reasons.md)), and adds `archived` (archived) to the status of problems ([ADR-0039](adr/0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md)). Both only add, so only the version is rewritten
-- From 7 to 8, renames the default goal headings ([ADR-0049](adr/0049-call-a-goal-a-target-in-japanese-and-rename-the-goal-headings.md)). In goal notes, the `## ` lines that use the old default word of the `lang` of the data folder (in English "Still unknown", in Japanese both headings) are rewritten to the new default word. Headings whose word is set in `sections.goal` of `chiken.yaml` are left as they are, and the rest of the body does not change
+- From 7 to 8, renames the default goal headings ([ADR-0049](adr/0049-call-a-goal-a-target-in-japanese-and-rename-the-goal-headings.md)). In goal notes, the `## ` lines that use the old default word of the `lang` of the data folder (in English "Still unknown", in Japanese both headings) are rewritten to the new default word. Headings whose word is set in `sections.goal` of `chiken.yaml` are left as they are, and the rest of the body does not change. Format 8 also allows `cover` on source notes ([ADR-0050](adr/0050-take-the-picture-of-a-source-when-ingesting-and-keep-it-in-the-data-folder.md)), which only adds
 
 ## History
 

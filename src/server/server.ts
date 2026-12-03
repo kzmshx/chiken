@@ -65,7 +65,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
   }
   const hosts = new Set([`127.0.0.1:${opts.port}`, `localhost:${opts.port}`]);
   let photoOf: Map<string, Photo[]> | null = null;
-  let photoFiles = new Set<string>(); // Files /file/ may return (photos only)
+  let photoFiles = new Set<string>(); // Files /file/ may return (venue photos and the thumbnails of covers)
 
   const payload = async () => {
     const v = readDataFolder(root);
@@ -74,8 +74,8 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
     // It is a screen for fixing things, so groups, rules and taken do not filter anything out
     const found = v.config.exports.find((x) => x.name === opts.exportName);
     const e: ExportConf = found ? { ...found, include: undefined, exclude: undefined, rules: undefined, firsthand: false } : { name: 'edit', title: v.config.title, subtitle: v.config.lead, problems: 'all', out: '' };
-    photoFiles = new Set([...photoOf.values()].flat().flatMap((x) => [x.t, x.f]));
-    const { payload: p } = await makePayload(v, e, photoOf, (abs) => `/file/${encodeURIComponent(path.relative(root, abs))}`);
+    const { payload: p, used } = await makePayload(v, e, photoOf, (abs) => `/file/${encodeURIComponent(path.relative(root, abs))}`);
+    photoFiles = used;
     if (opts.edit) p.edit = { files: Object.fromEntries([...v.files].map(([id, f]) => [id, path.relative(root, f)])) };
     return p;
   };

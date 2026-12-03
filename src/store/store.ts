@@ -60,6 +60,9 @@ export interface Edit {
   // Repoints the links that point to from so that they point to to (before from is removed)
   relink(from: string, to: string): string[];
   remove(id: string): void;
+  // The picture of a source (ADR-0050). putCover keeps it where the store keeps pictures and returns the path to write in cover; removeCover removes the file cover points to
+  putCover(id: string, data: Uint8Array, ext: string): string;
+  removeCover(id: string): void;
   addMilestone(m: MilestoneFields): void;
   setMilestone(id: string, field: string, value: string | number | undefined): void;
   removeMilestone(id: string): void;

@@ -16,3 +16,7 @@ dist/
 # Words that must not be published (tools/check/leaks.ts). The words themselves are never written in the repository
 /.leakwords
 templates/
+
+# Thumbnails chiken writes when building the example folders
+/test/fixtures/**/thumbs/
+/examples/**/thumbs/

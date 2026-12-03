@@ -55,6 +55,7 @@ export const LAYOUT = {
   approaches: 'approaches',
   actions: 'actions',
   sources: 'sources',
+  covers: 'sources/covers', // The pictures of sources (ADR-0050). Thumbnails are written to thumbs/ inside when building
   exports: 'exports',
 } as const;
 
@@ -359,6 +360,11 @@ export function readDataFolder(root: string): DataFolder {
       if (Array.isArray(fm.slides) && fm.slides.length) src.links = fm.slides as Session['slides'];
     }
     if (fm.url) src.url = String(fm.url);
+    if (fm.cover) {
+      const file = path.resolve(root, String(fm.cover));
+      if (fs.existsSync(file)) src.cover = file;
+      else issues.push({ level: 'warn', code: 'missing_cover', msg: `${rel(f)}: the cover ${String(fm.cover)} does not exist (chiken source cover ${sid} takes it again)` });
+    }
     // Body text (without the title line and HTML comments). A body of only a URL (a just-ingested article) counts as no body (ADR-0021)
     const text = body.replace(/<!--[\s\S]*?-->/g, '').replace(/^#\s.*\n*/m, '').trim();
     if (text.split('\n').some((l) => l.trim() && !/^<?https?:\/\/\S+>?$/.test(l.trim()))) src.body = text;

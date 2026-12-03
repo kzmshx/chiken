@@ -21,7 +21,7 @@ The source is [src/domain/stories.ts](../src/domain/stories.ts). What to look at
 | S07 | Pick an Action for today | When the Action needed first is done, and one is picked from what can start now | S05 | Now | — |
 | S08 | See the progress of a Goal | When seeing how far each Problem, Approach and Action under a Goal has come | S05 | Plan | — |
 | S09 | Review a Problem | When checking whether a Problem matters in light of the strategy above, and which Insight it takes as grounds | S02 | Map | [ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)<br>[ADR-0038](adr/0038-review-problems-through-insight-links-with-reasons-and-mark-ai-reasons.md)<br>[ADR-0039](adr/0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md)<br>[ADR-0048](adr/0048-keep-how-to-write-each-item-in-one-guide-for-ai.md) |
-| S10 | Reread an Insight | When rereading each Insight picked up from an ingested Source, as help for thinking about a Problem | — | Library | — |
+| S10 | Reread an Insight | When rereading each Insight picked up from an ingested Source, as help for thinking about a Problem | — | Library | [ADR-0050](adr/0050-take-the-picture-of-a-source-when-ingesting-and-keep-it-in-the-data-folder.md) |
 
 ## What it sees and weighs
 
