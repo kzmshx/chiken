@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.22.0](https://github.com/kzmshx/chiken/compare/v0.21.0...v0.22.0) (2026-12-03)
+
+
+### Features
+
+* **library:** fold the records of tried actions under each month instead of mixing them into the source cards, and head the insight page by group ([#155](https://github.com/kzmshx/chiken/issues/155)) ([a648547](https://github.com/kzmshx/chiken/commit/a648547c1aab3d50dc91a93c89c58fdda1f24876))
+* **map:** count problems and insights in the diagram frames and let links bundle between frames (story S13) ([#152](https://github.com/kzmshx/chiken/issues/152)) ([b2716b0](https://github.com/kzmshx/chiken/commit/b2716b012b00ae8b0d0d3427f990b50802b20498))
+* **map:** give the outermost frames of the map diagrams more room and headline titles (gap 32px to 72px, title 14px to 20px, title band 44px to 60px) ([#151](https://github.com/kzmshx/chiken/issues/151)) ([a4094f0](https://github.com/kzmshx/chiken/commit/a4094f0717ee2037ff10fe27246cc7c113d95a29))
+
+
+### Bug Fixes
+
+* **panel:** leave Obsidian image embeds out of note bodies instead of showing their size as text ([#149](https://github.com/kzmshx/chiken/issues/149)) ([1763f25](https://github.com/kzmshx/chiken/commit/1763f25f60022fab056a9d9eb5dd03e66cdee0a9))
+* **plan:** open the next planned milestone when the current one has nothing in it (ADR-0052) ([#153](https://github.com/kzmshx/chiken/issues/153)) ([203a475](https://github.com/kzmshx/chiken/commit/203a4756dd145dc3ff574faafd04223693a1e093))
+* **screen:** keep the map toolbar, the goal-setting columns and wrapped fold headings in shape when the detail panel narrows the page ([#154](https://github.com/kzmshx/chiken/issues/154)) ([e44e297](https://github.com/kzmshx/chiken/commit/e44e29713490f612a6641fcb79ff35a02c4bf809))
+
 ## [0.21.0](https://github.com/kzmshx/chiken/compare/v0.20.0...v0.21.0) (2026-12-03)
 
 
