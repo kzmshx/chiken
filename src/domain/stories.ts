@@ -51,6 +51,17 @@ export const stories: Story[] = [
     avoid: [],
   },
   {
+    id: 'S13',
+    name: 'Look over where each {Problem} gathers, by {Area}',
+    when: 'Before setting a {Goal}, or when looking back on what has been picked up: seeing which {Area} holds many {Problem}, which {Area} draws many {Insight}, and how strongly each {Area} leans on the others',
+    sees: ['Area', 'Problem', 'InsightLink', 'ProblemLink'],
+    groupBy: 'Area',
+    weighs: ['Problem.area', 'InsightLink.to', 'ProblemLink'],
+    needs: [],
+    scene: 'map',
+    avoid: ['Action', 'ActionLink'],
+  },
+  {
     id: 'S01',
     name: 'Set a {Goal}',
     when: 'When deciding the next state to aim for, from the strategy above and each {Problem} felt strongly',

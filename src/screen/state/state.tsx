@@ -45,6 +45,7 @@ const W_MIN = 320;
 const defaultWidth = (pg: Page) => Math.round(Math.min(Math.max(window.innerWidth * W_DEFAULT[pg], W_MIN), 760));
 const G_KEY = 'chiken.grouped';
 const BY_KEY = 'chiken.groupBy';
+const LINES_KEY = 'chiken.lines';
 
 // Whether a section of the detail panel is open. Remembered per kind of section (id), the same across items and across reloads,
 // so a section already read can stay closed while moving between items
@@ -71,6 +72,12 @@ function readGrouped(): Grouped {
 export type GroupBy = 'goal' | 'area';
 function readGroupBy(): GroupBy {
   try { return localStorage.getItem(BY_KEY) === 'area' ? 'area' : 'goal'; } catch { return 'goal'; }
+}
+
+// How the map diagrams draw links: each link, or bundled into one line per pair of outermost frames (story S13). The same for both diagrams
+export type Lines = 'each' | 'frames';
+function readLines(): Lines {
+  try { return localStorage.getItem(LINES_KEY) === 'frames' ? 'frames' : 'each'; } catch { return 'each'; }
 }
 
 export type DocState = 'yes' | 'no';
@@ -105,6 +112,8 @@ interface Store {
   setGrouped: (view: keyof Grouped, on: boolean) => void;
   groupBy: GroupBy;
   setGroupBy: (by: GroupBy) => void;
+  lines: Lines;
+  setLines: (l: Lines) => void;
   folded: Set<string>; // Folded items. Areas (a:<id>) and problems (p:<id>) of the action list and board, areas (ba:<id>) and goals (bg:<id>, bg:- for no goal) of the problem list
   toggleFold: (key: string) => void;
   setFolded: (prefix: string, keys: string[]) => void; // Replaces only the folds starting with prefix by keys
@@ -192,6 +201,11 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const setGroupBy = useCallback((by: GroupBy) => {
     setGroupByRaw(by);
     try { localStorage.setItem(BY_KEY, by); } catch { /* Switch even if it cannot be remembered */ }
+  }, []);
+  const [lines, setLinesRaw] = useState(readLines);
+  const setLines = useCallback((l: Lines) => {
+    setLinesRaw(l);
+    try { localStorage.setItem(LINES_KEY, l); } catch { /* Switch even if it cannot be remembered */ }
   }, []);
   const [folded, setFoldedRaw] = useState<Set<string>>(() => new Set());
   const [psort, setPSort] = useState<PSort | null>(null);
@@ -283,7 +297,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     pstatus, togglePStatus: (x) => setPStatus((s) => toggle(s, x)),
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
     resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); },
-    grouped, setGrouped, groupBy, setGroupBy, folded, toggleFold, setFolded, psort, setPSort,
+    grouped, setGrouped, groupBy, setGroupBy, lines, setLines, folded, toggleFold, setFolded, psort, setPSort,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

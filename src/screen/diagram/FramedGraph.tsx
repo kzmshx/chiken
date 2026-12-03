@@ -1,18 +1,20 @@
 // Draws a map diagram grouped in frames. Uses the coordinates decided at build time (src/screen/payload.ts).
 // Links within a frame are ELK polylines with rounded corners; links across frames are curves. Both normally go under the cards.
 // Only the cross-frame lines of a path highlighted by press or hover go above the cards, outlined in the background color. Lines on the same side are spread along it.
+// Bundled (story S13), each link is hidden but the highlighted path, and one line per pair of outermost frames (areas, goals) carries the count of links between them.
 // Also handles the controls inside the diagram (drag, zoom, pressing empty space or Esc to clear the selection).
 
 import { useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
-import type { FlowFrame, FlowLayout } from '../payload';
+import { FLOW, type FlowFrame, type FlowLayout } from '../payload';
 import { cx } from '../parts/ui';
+import { L } from '../data/i18n';
 import { usePanZoom } from './usePanZoom';
 import { CanvasControls } from './CanvasControls';
 
 export type GraphEdge = { from: string; to: string; kind: 'pre' | 'ease' | 'alt' | 'same'; title: string };
 
 export function FramedGraph({
-  layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, group, over = true,
+  layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, group, bundle, over = true,
 }: {
   layout: FlowLayout;
   edges: GraphEdge[];
@@ -24,6 +26,7 @@ export function FramedGraph({
   renderFrame: (f: FlowFrame) => ReactNode;
   help: ReactNode;
   group?: { on: boolean; toggle: () => void; label?: string };
+  bundle?: { on: boolean; toggle: () => void; nameOf: (f: FlowFrame) => string }; // Whether links are bundled between the outermost frames, and the frame names for the line titles
   over?: boolean; // Whether cross-frame lines of the highlighted path go above the cards. Diagrams without frames keep them under
 }) {
   const { w: W, h: H } = layout.card;
@@ -42,6 +45,8 @@ export function FramedGraph({
   // Line layers. inner is polylines within a frame, under is cross-frame curves (below cards), over is cross-frame curves of the highlighted path (above cards, outlined).
   // Always drawing cross-frame lines above cards would hide the card titles, so only the highlighted path goes above
   const lit = (e: GraphEdge) => !!focus && chain.has(e.from) && chain.has(e.to);
+  const bundled = !!bundle?.on;
+  const pairs = useMemo(() => (bundled ? framePairs(layout, [...inner, ...outer], W, H) : []), [bundled, layout, inner, outer, W, H]);
   const layer = (list: GraphEdge[], kind: 'inner' | 'under' | 'over') => (
     <svg className={cx('pointer-events-none absolute left-0 top-0', kind === 'over' ? 'z-[3]' : 'z-[1]')} width={layout.width} height={layout.height} aria-hidden="true">
       <defs>
@@ -70,16 +75,98 @@ export function FramedGraph({
       <div ref={box} className="absolute inset-0 cursor-grab select-none overflow-hidden active:cursor-grabbing" {...handlers} {...clearOn(clear)}>
         <div ref={stage} className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ width: layout.width, height: layout.height, transform: transform() }}>
           {layout.frames.map((f) => <div key={f.id} data-zoom={`${f.x},${f.y},${f.w},${f.h}`} className="absolute" style={{ left: f.x, top: f.y, width: f.w, height: f.h }}>{renderFrame(f)}</div>)}
-          {layer(inner, 'inner')}
-          {layer(outer.filter((e) => !(over && lit(e))), 'under')}
+          {bundled && <FrameLines pairs={pairs} width={layout.width} height={layout.height} nameOf={bundle!.nameOf} dim={!!focus} />}
+          {layer(bundled ? inner.filter(lit) : inner, 'inner')}
+          {layer(outer.filter((e) => (bundled ? !over && lit(e) : !(over && lit(e)))), 'under')}
           {Object.entries(layout.cards).map(([id, p]) => (
             <div key={id} data-zoom={`${p.x},${p.y},${W},${H}`} className="absolute z-[2]" style={{ left: p.x, top: p.y, width: W, height: H }}>{renderCard(id, { width: '100%', height: '100%' })}</div>
           ))}
           {over && layer(outer.filter(lit), 'over')}
         </div>
-        <CanvasControls k={view.k} zoomBy={zoomBy} fit={fit} help={help} group={group} />
+        <CanvasControls
+          k={view.k} zoomBy={zoomBy} fit={fit} help={help} group={group}
+          lines={bundle && { on: bundle.on, toggle: bundle.toggle, label: bundle.on ? L.graph.unbundle : layout.frames.some(isOuter) ? L.graph.bundle : L.graph.bundleFlat }}
+        />
       </div>
     </div>
+  );
+}
+
+const isOuter = (f: FlowFrame) => f.kind === 'area' || f.kind === 'goal';
+
+interface FramePair { a: FlowFrame; b: FlowFrame; n: number; p: { x: number; y: number }; q: { x: number; y: number }; at: { x: number; y: number } }
+
+// The links between each pair of outermost frames: which frame each card is in, the count per pair, and a straight line between the frame borders
+function framePairs(layout: FlowLayout, edges: GraphEdge[], W: number, H: number): FramePair[] {
+  const outer = layout.frames.filter(isOuter);
+  const frameOf = (id: string) => {
+    const c = layout.cards[id];
+    return c && outer.find((f) => c.x + W / 2 >= f.x && c.x + W / 2 <= f.x + f.w && c.y + H / 2 >= f.y && c.y + H / 2 <= f.y + f.h);
+  };
+  const count = new Map<string, { a: FlowFrame; b: FlowFrame; n: number }>();
+  for (const e of edges) {
+    const fa = frameOf(e.from);
+    const fb = frameOf(e.to);
+    if (!fa || !fb || fa === fb) continue;
+    const [a, b] = outer.indexOf(fa) < outer.indexOf(fb) ? [fa, fb] : [fb, fa];
+    const key = `${a.kind}:${a.id}|${b.kind}:${b.id}`;
+    const cur = count.get(key) ?? { a, b, n: 0 };
+    cur.n += 1;
+    count.set(key, cur);
+  }
+  // Where the line from the center of f toward (tx, ty) leaves f
+  const edgeOf = (f: FlowFrame, tx: number, ty: number) => {
+    const cx0 = f.x + f.w / 2;
+    const cy0 = f.y + f.h / 2;
+    const dx = tx - cx0;
+    const dy = ty - cy0;
+    const t = Math.min(dx ? f.w / 2 / Math.abs(dx) : Infinity, dy ? f.h / 2 / Math.abs(dy) : Infinity);
+    return { x: cx0 + dx * t, y: cy0 + dy * t };
+  };
+  // The count goes at the middle of the line, or the nearest point along it that is off the cards and frame titles, so it covers no name
+  const cards = Object.values(layout.cards);
+  const onCard = (x: number, y: number) => cards.some((c) => x > c.x - 20 && x < c.x + W + 20 && y > c.y - 14 && y < c.y + H + 14)
+    || outer.some((f) => x > f.x && x < f.x + f.w && y > f.y - 14 && y < f.y + FLOW.area.padTop + 14); // Nor on a frame title
+  const labelAt = (p: { x: number; y: number }, q: { x: number; y: number }) => {
+    for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9]) {
+      const x = p.x + (q.x - p.x) * t;
+      const y = p.y + (q.y - p.y) * t;
+      if (!onCard(x, y)) return { x, y };
+    }
+    return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+  };
+  return [...count.values()].map(({ a, b, n }) => {
+    const ca = { x: a.x + a.w / 2, y: a.y + a.h / 2 };
+    const cb = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+    const p = edgeOf(a, cb.x, cb.y);
+    const q = edgeOf(b, ca.x, ca.y);
+    return { a, b, n, p, q, at: labelAt(p, q) };
+  });
+}
+
+// The bundled lines between frames. The lines go under the cards; the counts go above them so a card in the way does not hide them
+function FrameLines({ pairs, width, height, nameOf, dim }: { pairs: FramePair[]; width: number; height: number; nameOf: (f: FlowFrame) => string; dim: boolean }) {
+  const svg = (z: string, body: (x: FramePair) => ReactNode) => (
+    <svg className={cx('pointer-events-none absolute left-0 top-0', z, dim && 'opacity-30')} width={width} height={height} aria-hidden="true">
+      {pairs.map((x) => <g key={`${x.a.id}|${x.b.id}`}>{body(x)}</g>)}
+    </svg>
+  );
+  return (
+    <>
+      {svg('z-[1]', (x) => <line x1={x.p.x} y1={x.p.y} x2={x.q.x} y2={x.q.y} stroke="var(--ink2)" strokeOpacity={0.55} strokeWidth={2 + Math.log2(x.n) * 2} strokeLinecap="round" />)}
+      {svg('z-[3]', (x) => {
+        const { x: mx, y: my } = x.at;
+        const label = String(x.n);
+        const w = 20 + label.length * 9;
+        return (
+          <g className="pointer-events-auto">
+            <title>{L.graph.framePair(nameOf(x.a), nameOf(x.b), x.n)}</title>
+            <rect x={mx - w / 2} y={my - 14} width={w} height={28} rx={14} fill="var(--surface)" stroke="var(--ink2)" strokeOpacity={0.55} strokeWidth={1.5} />
+            <text x={mx} y={my + 6} textAnchor="middle" fontSize={16} fontWeight={700} fill="var(--ink)" className="tabular-nums">{label}</text>
+          </g>
+        );
+      })}
+    </>
   );
 }
 

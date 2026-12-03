@@ -3,11 +3,12 @@
 import type { ReactNode } from 'react';
 import { L } from '../data/i18n';
 
-export function GraphHelp({ lines, text, focus }: { lines: ReactNode; text: string; focus: string }) {
+export function GraphHelp({ lines, text, focus, note }: { lines: ReactNode; text: string; focus: string; note?: string }) {
   return (
     <>
       <div className="grid gap-1.5">{lines}</div>
       <p className="m-0">{text}</p>
+      {note && <p className="m-0">{note}</p>}
       <p className="m-0">{L.graph.focusClear(focus)}</p>
       <p className="m-0">{L.graph.controls}</p>
     </>
