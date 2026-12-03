@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.21.0](https://github.com/kzmshx/chiken/compare/v0.20.0...v0.21.0) (2026-12-03)
+
+
+### Features
+
+* **map:** group the problem list by goal by default and drop the problem board (ADR-0051) ([#146](https://github.com/kzmshx/chiken/issues/146)) ([557c20f](https://github.com/kzmshx/chiken/commit/557c20fe0643c642cabfcc5e653a6fc23a17d72b))
+* **map:** lay out the action list and board by goal, problem and approach with SP sums (ADR-0051) ([#147](https://github.com/kzmshx/chiken/issues/147)) ([40c8041](https://github.com/kzmshx/chiken/commit/40c8041d5a2ecabb32cb110de38561203890a8a8))
+* **map:** put problems and actions in goal frames on the map diagrams when grouping by goal (ADR-0051) ([#148](https://github.com/kzmshx/chiken/issues/148)) ([7a1beea](https://github.com/kzmshx/chiken/commit/7a1beea91edbb734966853a223c8ac536210f5ab))
+
+
+### Bug Fixes
+
+* **plan:** keep the picked milestone in the URL so reloading, sharing and going back keep it ([#144](https://github.com/kzmshx/chiken/issues/144)) ([79422ff](https://github.com/kzmshx/chiken/commit/79422ff5ae1fae40457759684792f1f59765d3d1))
+
 ## [0.20.0](https://github.com/kzmshx/chiken/compare/v0.19.0...v0.20.0) (2026-12-03)
 
 
