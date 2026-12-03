@@ -32,6 +32,8 @@ export const en = {
 
   // ---- Default section headings of the body (ADR-0013). Picked by the data folder's lang and changed with sections in chiken.yaml. The English ones live with the section keys ----
   sections: DEFAULT_HEADINGS_EN,
+  // The default goal headings up to format 7, which chiken migrate rewrites to the current ones (ADR-0049)
+  goalSectionsBefore8: { state: 'Target state', unknown: 'Still unknown' } as Record<'state' | 'unknown', string>,
 
   // ---- Words that edits write into the body ----
   write: {

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { en } from '../src/i18n/en';
 import { ja } from '../src/i18n/ja';
 import { fixture, inproc } from './helpers';
 
@@ -35,7 +36,7 @@ test('migrate moves old formats (no version, share, org, audience, day/time/date
   assert.equal((await cli('build')).ok, false); // no build while the format is old
   await run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
-  assert.match(after, /^format: 7/);
+  assert.match(after, /^format: 8/);
   assert.match(fs.readFileSync(prio, 'utf8'), /text: \[Start with P01\]/);
   assert.doesNotMatch(fs.readFileSync(prio, 'utf8'), /^(up|down):/m);
   assert.match(after, new RegExp(esc(`sections:\n  problem:\n    now: ${ja.sections.problem.now}\n  action:\n    verify: ${ja.sections.action.verify}\n    why: ${ja.sections.action.why}`)));
@@ -69,4 +70,51 @@ test('migrate moves old formats (no version, share, org, audience, day/time/date
   const html = fs.readFileSync(path.join(old, 'exports', 'all-self.html'), 'utf8');
   assert.match(html, /Hands-on workshop/);
   assert.match(html, /"at":"2026-01-08T15:00\+09:00"/);
+});
+
+test('migration from format 7 to 8 renames the old default goal headings of the lang of the data folder, unless sections.goal sets them (ADR-0049)', async (t) => {
+  const setup = (lang: 'en' | 'ja', extra = '') => {
+    const d = fixture(t);
+    const cfg = path.join(d, 'chiken.yaml');
+    fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 8/m, 'format: 7').replace(/^lang: en\n/m, lang === 'en' ? 'lang: en\n' : '') + extra);
+    const g = path.join(d, 'goals', fs.readdirSync(path.join(d, 'goals')).find((f) => f.startsWith('G01'))!);
+    const c = lang === 'en' ? en : ja;
+    const old = c.goalSectionsBefore8;
+    // A trailing comment on a heading stays; a line that only mentions the old word in the text does not change
+    fs.writeFileSync(g, fs.readFileSync(g, 'utf8')
+      .replace('## Target state', `## ${old.state}`)
+      .replace('## Uncertainties', `## ${old.unknown} <!-- unknown -->`)
+      .replace('How short the lock waits can be.', `How short the lock waits can be. ${old.unknown}`));
+    return { d, cfg, g, old, now: c.sections.goal };
+  };
+  // English: only "unknown" changes ("Target state" stays)
+  {
+    const { d, cfg, g, old, now } = setup('en');
+    const { run } = inproc(d);
+    const out = await run('migrate');
+    assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 8/m);
+    const body = fs.readFileSync(g, 'utf8');
+    assert.match(body, new RegExp(`^## ${esc(now.state)}$`, 'm'));
+    assert.match(body, new RegExp(`^## ${esc(now.unknown)} <!-- unknown -->$`, 'm'));
+    assert.match(body, new RegExp(`can be\\. ${esc(old.unknown)}$`, 'm'));
+    assert.match(out, /G01 .*: renamed the headings Still unknown → Uncertainties/);
+    assert.doesNotMatch(await run('check'), /G01.*does not read the heading/);
+  }
+  // Japanese (no lang): both headings change
+  {
+    const { d, g, old, now } = setup('ja');
+    const { run } = inproc(d);
+    await run('migrate');
+    const body = fs.readFileSync(g, 'utf8');
+    assert.match(body, new RegExp(`^## ${esc(now.state)}$`, 'm'));
+    assert.match(body, new RegExp(`^## ${esc(now.unknown)} <!-- unknown -->$`, 'm'));
+    assert.doesNotMatch(body, new RegExp(`^## (${esc(old.state)}|${esc(old.unknown)})`, 'm'));
+  }
+  // A heading set in sections.goal is the user's word and stays
+  {
+    const { d, g, old } = setup('en', 'sections:\n  goal:\n    unknown: Still unknown\n');
+    const { run } = inproc(d);
+    await run('migrate');
+    assert.match(fs.readFileSync(g, 'utf8'), new RegExp(`^## ${esc(old.unknown)} <!-- unknown -->$`, 'm'));
+  }
 });

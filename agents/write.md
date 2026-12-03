@@ -19,7 +19,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 
 - Name: the state that will be true once it is reached, in one sentence ("Web engineers release schema changes without incidents", "Vulnerability notices reach only the owners they affect"). Not an activity ("Improve releases")
 - Target state (`state`): how the user will see that the state holds
-- Still unknown (`unknown`): what is not decided yet, one thing per line
+- Uncertainties (`unknown`): what is not decided yet, one thing per line
 
 ## Problems
 
