@@ -1,0 +1,91 @@
+// Links: the order of problems, approaches and actions, goals bundling problems (ADR-0029), links between sources (ADR-0018), and insight links (ADR-0034)
+
+import type { Edit, Snapshot } from '../store/store';
+import { editInsight, kindOf, reasonOf, toEntry, toId, touch, type ToEntry } from './shared';
+import { fail, notFound } from '../runtime/errors';
+
+type Link = { id: string; kind: string; reason: string };
+type LinkInput = { kind?: string; reason?: string; main?: boolean } | null;
+
+// Links or unlinks problems (before of the later problem), approaches and actions (needs of the later one) or sources (refs of the referring side).
+// A goal-to-problem link is written with a reason to the problem's goals (ADR-0029). main makes that goal the main one (first in the list)
+export function link(e: Edit, s: Snapshot, later: string, earlier: string, l: LinkInput) {
+  if (s.sourceIds.has(later) && s.sourceIds.has(earlier)) return linkSources(e, s, earlier, later, l);
+  if (kindOf(s, earlier) === 'goal' && kindOf(s, later) === 'problem') return linkGoal(e, s, earlier, later, l);
+  const k = kindOf(s, later);
+  if (k !== kindOf(s, earlier) || (k !== 'problem' && k !== 'action' && k !== 'approach')) fail(`link problems to problems, approaches to approaches, actions to actions, sources to sources, or a goal to a problem (got ${earlier} and ${later}; check that they exist with chiken show)`);
+  if (later === earlier) fail('cannot link an item to itself');
+  const field = k === 'problem' ? 'before' : 'needs';
+  touch(e, s, later, (fm) => {
+    const xs = ((fm[field] as Link[] | undefined) ?? []).filter((x) => x.id !== earlier);
+    if (l) xs.push({ id: earlier, kind: l.kind ?? 'pre', reason: l.reason ?? fail('a reason is required to link') });
+    fm[field] = xs;
+  });
+  return { from: earlier, to: later, field };
+}
+
+export function linkGoal(e: Edit, s: Snapshot, goal: string, problem: string, l: LinkInput) {
+  if (l?.kind && l.kind !== 'goal') fail(`a link from a goal to a problem has no kind (or kind goal): ${l.kind}`);
+  type GL = { id: string; reason: string };
+  touch(e, s, problem, (fm) => {
+    const cur = (fm.goals as GL[] | undefined) ?? [];
+    const at = cur.findIndex((x) => x.id === goal);
+    let xs = cur.filter((x) => x.id !== goal);
+    if (l) {
+      const reason = l.reason ?? (at >= 0 ? cur[at].reason : fail('a reason is required to link a goal and a problem (why the problem stands in the way of the goal)'));
+      const entry = { id: goal, reason };
+      xs = l.main ? [entry, ...xs] : at >= 0 ? [...xs.slice(0, at), entry, ...xs.slice(at)] : [...xs, entry];
+    }
+    fm.goals = xs.length ? xs : undefined;
+  });
+  return { from: goal, to: problem, field: 'goals' };
+}
+
+// Links between sources (ADR-0018). refer is written to refs of the referring side (from). same has no direction and is written on the from side.
+// Unlinking removes it from whichever side it is written on
+export function linkSources(e: Edit, s: Snapshot, from: string, to: string, l: { kind?: string; reason?: string } | null) {
+  if (from === to) fail('cannot link an item to itself');
+  const kind = l?.kind ?? 'refer';
+  if (l && kind !== 'refer' && kind !== 'same') fail(`a link between sources is refer (one refers to the other) or same (same topic): ${kind}`);
+  type Ref = { id: string; kind: string; reason?: string };
+  const drop = (owner: string, other: string, kinds: string[]) => {
+    const refs = (e.fields(owner).refs as Ref[] | undefined) ?? [];
+    if (!refs.some((r) => r.id === other && kinds.includes(r.kind))) return;
+    touch(e, s, owner, (f) => { f.refs = ((f.refs as Ref[] | undefined) ?? []).filter((r) => !(r.id === other && kinds.includes(r.kind))); });
+  };
+  if (!l) {
+    drop(from, to, ['refer', 'same']);
+    drop(to, from, ['same']);
+    return { from, to, field: 'refs' };
+  }
+  if (kind === 'same') drop(to, from, ['same']);
+  touch(e, s, from, (fm) => {
+    const refs = ((fm.refs as Ref[] | undefined) ?? []).filter((r) => !(r.id === to && r.kind === kind));
+    refs.push({ id: to, kind, ...(l.reason ? { reason: l.reason } : {}) });
+    fm.refs = refs;
+  });
+  return { from, to, kind, field: 'refs' };
+}
+
+// Tags or untags an insight to goals, problems, approaches and actions (ADR-0034). With reason, every add gets that reason (overwriting it if already tagged).
+// Re-tagging without a reason keeps the existing reason (and its writer). created holds IDs of items just created in the same transaction.
+// by is the reason's writer, ai only when AI writes it. A reason given without by becomes the user's own and the AI mark is removed (ADR-0038)
+export function tag(e: Edit, s: Snapshot, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = [], by?: 'ai') {
+  if (by && !reason) fail('--by ai marks a reason written by AI; give the reason with --reason');
+  const known = new Set([...s.kb.goals, ...s.kb.problems, ...s.kb.approaches, ...s.kb.actions].map((x) => x.id).concat(created));
+  for (const t of add) if (!known.has(t)) notFound(`no such Goal, problem, approach or action: ${t}`, t);
+  let out: ToEntry[] = [];
+  editInsight(e, ref, (it) => {
+    out = ((it.to as ToEntry[] | undefined) ?? []).filter((t) => !remove.includes(toId(t)));
+    for (const t of add) {
+      const i = out.findIndex((x) => toId(x) === t);
+      const keep = i >= 0 ? reasonOf(out[i]) : undefined;
+      const next = reason ? toEntry(t, reason, by) : toEntry(t, keep?.reason, keep?.by);
+      if (i >= 0) out[i] = next;
+      else out.push(next);
+    }
+    if (out.length) it.to = out;
+    else delete it.to;
+  });
+  return { id: ref, to: out.map((t) => (typeof t === 'string' ? { id: t } : t)) };
+}

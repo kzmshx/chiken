@@ -1,7 +1,8 @@
 // Commands that add, list, set, rename and remove problems, actions, sources, insights, collections and areas.
 
 import { fieldHelp, isList, listFields, SETTABLE } from '../../store/markdown-folder/layout';
-import { ops } from '../../operations/operations';
+import { operations } from '../../operations';
+import type { Edit, Snapshot } from '../../store/store';
 import { list, usage, type Args } from '../args';
 import { currentList, ofKind, originOf, overlapLines, relOf, writeCmd, type Cmd, type Kind } from '../command';
 import { buildTree, currentMilestone, ledgerOf, localDate, problemOfAction } from '../../domain/levels';
@@ -25,11 +26,11 @@ const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCm
     if (mode && !asList) usage(`--${mode} works only on list fields (${listFields(k).join(', ')})`);
     if (mode && !list(value).length) usage(`--${mode} needs a value`);
     return {
-      op: (tx, v) => {
-        ofKind(v, id, k);
-        const cur = asList ? currentList(v, k, id, field) : [];
+      op: (e, s) => {
+        ofKind(s, id, k);
+        const cur = asList ? currentList(s, k, id, field) : [];
         const next = mode === 'add' ? [...cur, ...list(value).filter((x) => !cur.includes(x))] : mode === 'remove' ? cur.filter((x) => !list(value).includes(x)) : asList ? list(value) : value;
-        return ops.set(tx, v, id, field, next);
+        return operations.set(e, s, id, field, next);
       },
       human: (r) => {
         const x = r.value;
@@ -47,7 +48,7 @@ const renameCmd = (k: 'goal' | 'problem' | 'approach' | 'action'): Cmd => writeC
     const id = a.arg(0, 'ID');
     const name = a.rest(1) || usage('a new name is required');
     return {
-      op: (tx, v) => ops.rename(tx, v, ofKind(v, id, k), name, a.has('force')),
+      op: (e, s) => operations.rename(e, s, ofKind(s, id, k), name, a.has('force')),
       human: (r) => `${r.id} → ${r.file}${r.relinked.length ? ` (relinked: ${r.relinked.join(', ')})` : ''}`,
     };
   },
@@ -60,15 +61,15 @@ const rmCmd = (k: Kind): Cmd => writeCmd({
   max: 1,
   write: (a) => {
     const id = a.arg(0, 'ID');
-    if (k === 'source') return { op: (tx, v) => ops.rmSource(tx, v, ofKind(v, id, k)), human: (r) => `deleted: ${r.id}${r.touched.length ? ` (unlinked: ${r.touched.join(' ')})` : ''}` };
-    return { op: (tx, v) => ops.rm(tx, v, ofKind(v, id, k)), human: (r) => `deleted: ${r.id}${r.touched.length ? ` (unlinked: ${r.touched.join(' ')})` : ''}` };
+    if (k === 'source') return { op: (e, s) => operations.rmSource(e, s, ofKind(s, id, k)), human: (r) => `deleted: ${r.id}${r.touched.length ? ` (unlinked: ${r.touched.join(' ')})` : ''}` };
+    return { op: (e, s) => operations.rm(e, s, ofKind(s, id, k)), human: (r) => `deleted: ${r.id}${r.touched.length ? ` (unlinked: ${r.touched.join(' ')})` : ''}` };
   },
 });
 const made = (r: { id: string; file: string }) => `created: ${r.id} ${r.file}`;
 // --grounds: insights that ground the new item. Written to the insights' to (ADR-0034. Same notation as chiken tag)
-const withInsights = <R extends { id: string }>(refs: string[] | undefined, make: (tx: Parameters<typeof ops.tag>[0], v: Parameters<typeof ops.tag>[1]) => R) => (tx: Parameters<typeof ops.tag>[0], v: Parameters<typeof ops.tag>[1]) => {
-  const r = make(tx, v);
-  for (const ref of refs ?? []) ops.tag(tx, v, ref, [r.id], [], undefined, [r.id]);
+const withInsights = <R extends { id: string }>(refs: string[] | undefined, make: (e: Edit, s: Snapshot) => R) => (e: Edit, s: Snapshot) => {
+  const r = make(e, s);
+  for (const ref of refs ?? []) operations.tag(e, s, ref, [r.id], [], undefined, [r.id]);
   return r;
 };
 
@@ -80,7 +81,7 @@ export const ITEMS: Record<string, Cmd> = {
     examples: ['chiken goal add --name "Releases need no hand-run DDL" --kind improve --origin self --state "Anyone can release on any day"'],
     write: (a) => {
       const x = { name: a.need('name', 'name'), kind: a.need('kind', 'improve|keep'), state: a.flag('state'), unknown: a.flag('unknown'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (tx, v) => ops.newGoal(tx, v, x)), human: made };
+      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newGoal(e, s, x)), human: made };
     },
   }),
   'goal ls': {
@@ -111,7 +112,7 @@ export const ITEMS: Record<string, Cmd> = {
     write: (a) => {
       const goal = a.flag('goal');
       const x = { name: a.need('name', 'name'), area: a.need('area', 'area'), now: list(a.need('now', 'current state; comma-separated')), why: a.flag('why'), origin: originOf(a), goal: goal ? { id: goal, reason: a.need('reason', 'why the problem stands in the way of the goal') } : undefined };
-      return { op: (tx, v) => ops.newProblem(tx, v, x), human: made };
+      return { op: (e, s) => operations.newProblem(e, s, x), human: made };
     },
   }),
   'problem ls': {
@@ -146,7 +147,7 @@ export const ITEMS: Record<string, Cmd> = {
     examples: ['chiken approach add --name "Route DDL and run it with short waits and retries" --problem P02 --grounds conf/talk1#2 --origin ai --why "Most locks come from long waits"'],
     write: (a) => {
       const x = { name: a.need('name', 'name'), problem: a.need('problem', 'main problem'), also: list(a.flag('also')), why: a.flag('why'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (tx, v) => ops.newApproach(tx, v, x)), human: made };
+      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newApproach(e, s, x)), human: made };
     },
   }),
   'approach ls': {
@@ -172,7 +173,7 @@ export const ITEMS: Record<string, Cmd> = {
     write: (a) => {
       if ([a.flag('problem'), a.flag('approach'), a.flag('goal')].filter(Boolean).length !== 1) usage('give exactly one of --problem, --approach and --goal');
       const x = { name: a.need('name', 'name'), problem: a.flag('problem'), approach: a.flag('approach'), goal: a.flag('goal'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), sp: a.flag('sp'), milestone: a.flag('milestone'), verify: a.flag('verify'), until: a.flag('until'), why: a.flag('why'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (tx, v) => ops.newAction(tx, v, x)), human: made };
+      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newAction(e, s, x)), human: made };
     },
   }),
   'action ls': {
@@ -197,7 +198,7 @@ export const ITEMS: Record<string, Cmd> = {
     write: (a) => {
       const id = a.arg(0, 'action');
       const name = a.flag('name');
-      return { op: (tx, v) => ops.promote(tx, v, ofKind(v, id, 'action'), name, a.has('force')), human: (r) => `promoted: ${r.approach} ${r.approachFile}; ${r.id} is now under it (${r.file})${r.relinked.length ? ` (relinked: ${r.relinked.join(', ')})` : ''}` };
+      return { op: (e, s) => operations.promote(e, s, ofKind(s, id, 'action'), name, a.has('force')), human: (r) => `promoted: ${r.approach} ${r.approachFile}; ${r.id} is now under it (${r.file})${r.relinked.length ? ` (relinked: ${r.relinked.join(', ')})` : ''}` };
     },
   }),
   'action fold': writeCmd({
@@ -209,7 +210,7 @@ export const ITEMS: Record<string, Cmd> = {
     write: (a) => {
       const id = a.arg(0, 'action');
       const into = a.need('into', 'action to fold into');
-      return { op: (tx, v) => ops.fold(tx, v, ofKind(v, id, 'action'), ofKind(v, into, 'action'), a.has('force')), human: (r) => `folded: ${r.id} → ${r.into}${r.touched.length > 1 ? ` (updated: ${r.touched.slice(1).join(' ')})` : ''}${r.relinked.length ? ` (relinked: ${r.relinked.join(', ')})` : ''}` };
+      return { op: (e, s) => operations.fold(e, s, ofKind(s, id, 'action'), ofKind(s, into, 'action'), a.has('force')), human: (r) => `folded: ${r.id} → ${r.into}${r.touched.length > 1 ? ` (updated: ${r.touched.slice(1).join(' ')})` : ''}${r.relinked.length ? ` (relinked: ${r.relinked.join(', ')})` : ''}` };
     },
   }),
   'action rm': rmCmd('action'),
@@ -226,7 +227,7 @@ export const ITEMS: Record<string, Cmd> = {
     ],
     write: (a) => {
       const x = { medium: a.arg(0, 'medium (talk, article, video, podcast, book, paper, doc, note, interview, meeting, or one added in vocab)'), title: a.need('title', 'title'), id: a.need('id', 'short name of lowercase letters, digits and hyphens'), collection: a.flag('collection'), type: a.flag('type'), taken: a.flag('taken'), at: a.flag('at'), takenAt: a.flag('taken-at'), file: a.flag('file'), url: a.flag('url'), org: a.flag('org'), who: a.flag('who'), action: a.flag('action') };
-      return { op: (tx, v) => ops.addSource(tx, v, x), human: made };
+      return { op: (e, s) => operations.addSource(e, s, x), human: made };
     },
   }),
   'source ls': {
@@ -249,7 +250,7 @@ export const ITEMS: Record<string, Cmd> = {
     write: (a) => {
       const id = a.arg(0, 'source ID');
       const to = a.arg(1, 'new ID');
-      return { op: (tx, v) => ops.mvSource(tx, v, ofKind(v, id, 'source'), to), human: (r) => `${r.id} → ${r.to}  ${r.file}${r.touched.length ? ` (updated: ${r.touched.join(' ')})` : ''}` };
+      return { op: (e, s) => operations.mvSource(e, s, ofKind(s, id, 'source'), to), human: (r) => `${r.id} → ${r.to}  ${r.file}${r.touched.length ? ` (updated: ${r.touched.join(' ')})` : ''}` };
     },
   }),
   'source rm': rmCmd('source'),
@@ -263,7 +264,7 @@ export const ITEMS: Record<string, Cmd> = {
     write: (a) => {
       const sid = a.arg(0, 'source ID');
       const x = { text: a.need('text', 'text'), kind: a.need('kind', 'fact|impression'), author: a.need('author', 'self|external|ai'), who: a.flag('who'), to: list(a.flag('to')), verify: a.flag('verify'), scope: a.flag('scope'), cite: a.flag('cite') };
-      return { op: (tx, v) => ops.addInsight(tx, v, sid, x), human: (r) => [`added: ${r.id}`, ...overlapLines(r.overlaps)].join('\n') };
+      return { op: (e, s) => operations.addInsight(e, s, sid, x), human: (r) => [`added: ${r.id}`, ...overlapLines(r.overlaps)].join('\n') };
     },
   }),
   'insight ls': {
@@ -287,7 +288,7 @@ export const ITEMS: Record<string, Cmd> = {
     write: (a) => {
       const ref = a.arg(0, 'insight (<source>#<n>)');
       const field = a.arg(1, 'field');
-      return { op: (tx, v) => ops.setInsight(tx, v, ref, field, a.rest(2) || undefined), human: (r) => `${r.id}.${r.field} = ${r.value ?? '(removed)'}` };
+      return { op: (e, s) => operations.setInsight(e, s, ref, field, a.rest(2) || undefined), human: (r) => `${r.id}.${r.field} = ${r.value ?? '(removed)'}` };
     },
   }),
   'insight merge': writeCmd({
@@ -297,7 +298,7 @@ export const ITEMS: Record<string, Cmd> = {
     write: (a) => {
       const keep = a.arg(0, 'insight to keep');
       const drop = a.arg(1, 'insight to drop');
-      return { op: (tx, v) => ops.merge(tx, v, keep, drop), human: (r) => `merged: ${r.drop} → ${r.keep} [${r.to.join(',')}]` };
+      return { op: (e, s) => operations.merge(e, s, keep, drop), human: (r) => `merged: ${r.drop} → ${r.keep} [${r.to.join(',')}]` };
     },
   }),
   'insight rm': rmCmd('insight'),
@@ -309,7 +310,7 @@ export const ITEMS: Record<string, Cmd> = {
     examples: ['chiken collection add --id conf26 --name "Example Conf 2026" --kind event --type conference --dates 2026-06-10,2026-06-11'],
     write: (a) => {
       const x = { id: a.need('id', 'short name of lowercase letters, digits and hyphens'), name: a.need('name', 'name'), kind: a.need('kind', 'event|series|book, or one added in vocab'), type: a.flag('type'), dates: list(a.flag('dates')), url: a.flag('url'), dir: a.flag('dir') };
-      return { op: (tx, v) => ops.addCollection(tx, v, x), human: made };
+      return { op: (e, s) => operations.addCollection(e, s, x), human: made };
     },
   }),
   'collection ls': {
@@ -328,7 +329,7 @@ export const ITEMS: Record<string, Cmd> = {
     examples: ['chiken milestone add --id 2027Q1 --start 2027-01-01 --end 2027-03-31 --capacity 36'],
     write: (a) => {
       const x = { id: a.need('id', 'ID of letters, digits and hyphens, e.g. 2027Q1'), start: a.need('start', 'YYYY-MM-DD'), end: a.need('end', 'YYYY-MM-DD'), capacity: a.flag('capacity') };
-      return { op: (tx, v) => ops.addMilestone(tx, v, x), human: (r) => `added: ${r.id} ${r.start}..${r.end}${r.capacity !== undefined ? ` capacity ${r.capacity}` : ''}` };
+      return { op: (e, s) => operations.addMilestone(e, s, x), human: (r) => `added: ${r.id} ${r.start}..${r.end}${r.capacity !== undefined ? ` capacity ${r.capacity}` : ''}` };
     },
   }),
   'milestone ls': {
@@ -357,7 +358,7 @@ export const ITEMS: Record<string, Cmd> = {
       const id = a.arg(0, 'milestone');
       const field = a.arg(1, 'start|end|capacity');
       const value = a.rest(2);
-      return { op: (tx, v) => ops.setMilestone(tx, v, id, field, value), human: (r) => `${r.id}.${r.field} = ${r.value ?? '(removed)'}` };
+      return { op: (e, s) => operations.setMilestone(e, s, id, field, value), human: (r) => `${r.id}.${r.field} = ${r.value ?? '(removed)'}` };
     },
   }),
   'milestone rm': writeCmd({
@@ -366,7 +367,7 @@ export const ITEMS: Record<string, Cmd> = {
     max: 1,
     write: (a) => {
       const id = a.arg(0, 'milestone');
-      return { op: (tx, v) => ops.rmMilestone(tx, v, id), human: (r) => `removed: ${r.id}` };
+      return { op: (e, s) => operations.rmMilestone(e, s, id), human: (r) => `removed: ${r.id}` };
     },
   }),
 
@@ -377,7 +378,7 @@ export const ITEMS: Record<string, Cmd> = {
     examples: ['chiken area add --id release --name Release --sum "How and how often we ship" --context acme'],
     write: (a) => {
       const x = { id: a.need('id', 'lowercase letters only'), name: a.need('name', 'name'), sum: a.need('sum', 'description'), context: a.flag('context') };
-      return { op: (tx, v) => ops.addArea(tx, v, x), human: (r) => `added: ${r.id}` };
+      return { op: (e, s) => operations.addArea(e, s, x), human: (r) => `added: ${r.id}` };
     },
   }),
   'area ls': {

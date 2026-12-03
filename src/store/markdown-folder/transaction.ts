@@ -29,7 +29,7 @@ export class Tx {
     fs.copyFileSync(file, to);
     this.saved.push({ file, copy: to });
   }
-  // Writes content as is. md.ts builds a note's frontmatter and it is written here
+  // Writes content as is. frontmatter.ts builds a note's frontmatter and it is written here
   writeRaw(file: string, text: string) {
     const cur = fs.existsSync(file) ? this.read(file) : null;
     // Write CRLF if the current file uses CRLF, so files git checked out with CRLF on Windows do not get every line ending changed

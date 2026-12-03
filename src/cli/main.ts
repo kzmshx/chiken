@@ -10,6 +10,7 @@ import type { CheckResult, Finding } from '../store/markdown-folder/file-check';
 import { ChikenError, EXIT, type ErrorCode } from '../runtime/errors';
 import { LAYOUT, readDataFolder } from '../store/markdown-folder/read';
 import { transact } from '../store/markdown-folder/transaction';
+import { FolderEdit } from '../store/markdown-folder/folder-edit';
 import { Args, GLOBAL, parseWords, usage, type Flags } from './args';
 import { isWrite, type Change, type Cmd, type Ctx, type Executed, type Planned } from './command';
 import { CMDS, NOUNS, helpFor, resolve } from './commands';
@@ -76,14 +77,17 @@ function diffData(real: string, work: string): Change[] {
 function execute(root: string, plans: Planned[], opts: { dryRun?: boolean; force?: boolean }): Executed {
   const work = opts.dryRun ? copyData(root) : root;
   try {
-    const r = transact(work, (tx, v) => plans.map((p, i) => {
-      try {
-        return p.op.op(tx, i === 0 ? v : readDataFolder(tx.root));
-      } catch (e) {
-        if (plans.length > 1) (e as Error).message = `entry ${i + 1} (${p.key}): ${(e as Error).message}`;
-        throw e;
-      }
-    }), { force: opts.force });
+    const r = transact(work, (tx, v) => {
+      const edit = new FolderEdit(tx, v);
+      return plans.map((p, i) => {
+        try {
+          return p.op.op(edit, i === 0 ? edit.current() : edit.read());
+        } catch (e) {
+          if (plans.length > 1) (e as Error).message = `entry ${i + 1} (${p.key}): ${(e as Error).message}`;
+          throw e;
+        }
+      });
+    }, { force: opts.force });
     return { results: r.result, rolledBack: r.rolledBack, check: r.check, changed: r.changed, history: r.history, introduced: r.introduced, warned: r.warned, planned: opts.dryRun ? diffData(root, work) : null };
   } finally {
     if (opts.dryRun) fs.rmSync(work, { recursive: true, force: true });

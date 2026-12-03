@@ -86,6 +86,8 @@ export type SourceGroup = 'firsthand' | 'slides' | 'talk' | 'research' | 'plan' 
 export const firsthand = (t?: string) => t !== 'skimmed';
 // Looks up a value list. A value not in the list is kept and shown as is with the generic icon (the check reports it). other is the display name when there is no value (other of the catalog)
 export const entryOf = (list: VocabEntry[], id: string | undefined, other: string): VocabEntry => list.find((e) => e.id === id) ?? { id: id ?? '', label: id || other, icon: OTHER_ICON };
+// The core value a value of a value list inherits its behavior from (base)
+export const baseOf = (entries: VocabEntry[], id: string | undefined) => entries.find((e) => e.id === id)?.base;
 // The name in the heading of a collection: the event type for events, otherwise the display name of the collection kind. Display names come from the catalog (eventType, other)
 export const collectionLabel = (c: { eventType: Record<string, string>; other: string }, v: Vocab, kind: string, type?: string) => (type && c.eventType[type]) || entryOf(v.collection, kind, c.other).label;
 

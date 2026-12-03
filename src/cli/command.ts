@@ -4,15 +4,15 @@
 
 import path from 'node:path';
 import type { DataFolder } from '../store/markdown-folder/read';
-import type { Tx } from '../store/markdown-folder/transaction';
+import type { Edit, Snapshot } from '../store/store';
 import type { Finding, CheckResult } from '../store/markdown-folder/file-check';
 import { ChikenError } from '../runtime/errors';
-import { kindOf } from '../operations/operations';
+import { kindOf } from '../operations';
 import { usage, type Args } from './args';
 import { SAME, type Overlap } from '../domain/insight-links';
 
-// An edit. op runs inside the transaction and receives the data folder as it is at that point (v). human is the one-line result
-export interface Op<R = unknown> { op: (tx: Tx, v: DataFolder) => R; human: (r: R) => string }
+// An edit. op runs inside the transaction and receives the edit and the knowledge base as it is at that point (s). human is the one-line result
+export interface Op<R = unknown> { op: (e: Edit, s: Snapshot) => R; human: (r: R) => string }
 
 interface Base {
   usage: string; // Usage (without the noun and verb)
@@ -61,8 +61,8 @@ export interface Ctx {
 // ---- Checks shared by commands ----
 
 export type Kind = 'goal' | 'problem' | 'approach' | 'action' | 'source' | 'insight';
-export function ofKind(v: DataFolder, id: string, k: Kind): string {
-  const got = kindOf(v, id);
+export function ofKind(s: Pick<Snapshot, 'kb' | 'sourceIds'>, id: string, k: Kind): string {
+  const got = kindOf(s, id);
   if (!got) throw new ChikenError('not_found', `not found: ${id}`, id);
   if (got !== k) usage(`${id} is ${got === 'insight' || got === 'action' || got === 'approach' ? 'an' : 'a'} ${got} (use chiken ${got} …)`);
   return id;
@@ -74,8 +74,8 @@ export function originOf(a: Args): 'self' | 'ai' {
   return x as 'self' | 'ai';
 }
 // Current value of a list field
-export function currentList(v: DataFolder, k: Exclude<Kind, 'insight'>, id: string, field: string): string[] {
-  const m = v.map;
+export function currentList(s: Snapshot, k: Exclude<Kind, 'insight'>, id: string, field: string): string[] {
+  const m = s.kb;
   const list = { goal: m.goals, problem: m.problems, approach: m.approaches, action: m.actions, source: m.sources }[k] as { id: string }[];
   const o = list.find((x) => x.id === id) as Record<string, unknown> | undefined;
   return Array.isArray(o?.[field]) ? (o[field] as string[]) : [];
