@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.19.0](https://github.com/kzmshx/chiken/compare/v0.18.0...v0.19.0) (2026-12-03)
+
+
+### Features
+
+* **panel:** draw the problems and actions linked to the one in the detail as a small diagram ([#134](https://github.com/kzmshx/chiken/issues/134)) ([9262824](https://github.com/kzmshx/chiken/commit/9262824b389c494677f24779488c33cbc9024e0e))
+* **panel:** fold the sections of the detail panels and stop the panel width at a third, a half and two thirds ([#135](https://github.com/kzmshx/chiken/issues/135)) ([234a648](https://github.com/kzmshx/chiken/commit/234a6487dcfa3cfef7bba6e61055533813a168f0))
+* **panel:** give the detail panels three levels of weight, short headings and one-line lists ([#131](https://github.com/kzmshx/chiken/issues/131)) ([f335746](https://github.com/kzmshx/chiken/commit/f3357468c816584f761b52a236b0ae48c52eb2b7))
+
+
+### Bug Fixes
+
+* **ui:** run the dashed strategy-to-problem links down the gap before the problems, behind the goal cards ([#133](https://github.com/kzmshx/chiken/issues/133)) ([8d846fc](https://github.com/kzmshx/chiken/commit/8d846fc0fc86f2c5f3099118f67c6b4d0973b9aa))
+
+
+### Refactoring
+
+* edit a knowledge base through the promise of the store and split the operations by kind (ADR-0047) ([#125](https://github.com/kzmshx/chiken/issues/125)) ([0802b58](https://github.com/kzmshx/chiken/commit/0802b5833d1f0a084c0af963b4f1837016af024c))
+* give each component of the screen its own directory named by its ID ([#126](https://github.com/kzmshx/chiken/issues/126)) ([36cb425](https://github.com/kzmshx/chiken/commit/36cb42572c789a788d0195adfbede50876a54e91))
+* keep the English names of values in the domain and move Payload to the screen, so that the domain depends on nothing (ADR-0046) ([#122](https://github.com/kzmshx/chiken/issues/122)) ([8a84d48](https://github.com/kzmshx/chiken/commit/8a84d48b574e9c715208de101c7459860c00be28))
+* split the check into the rules of a knowledge base in the domain and the file-side check of the data folder ([#124](https://github.com/kzmshx/chiken/issues/124)) ([f5da588](https://github.com/kzmshx/chiken/commit/f5da588fa70f8c054080f6af88a9963011d64066))
+
+
+### Documentation
+
+* **agents:** keep how to write each item in one guide, chiken agents write (ADR-0048) ([#130](https://github.com/kzmshx/chiken/issues/130)) ([2dcb665](https://github.com/kzmshx/chiken/commit/2dcb665db2915621165659c979867ad7b797606e))
+* write the command table of docs/data-layout.md from the command table of the CLI ([#129](https://github.com/kzmshx/chiken/issues/129)) ([9384985](https://github.com/kzmshx/chiken/commit/9384985f0c1d0726ec7756c54c0d579a9f1c7bbb))
+
 ## [0.18.0](https://github.com/kzmshx/chiken/compare/v0.17.0...v0.18.0) (2026-12-03)
 
 
