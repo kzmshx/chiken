@@ -26,9 +26,9 @@ export function actionMarkdown(a: Action): string {
   return out.join('\n');
 }
 
-// [[path|name]] in the data folder becomes just the name (so the map reads without an editor)
+// [[path|name]] in the data folder becomes just the name (so the map reads without an editor). Embeds (![[…]]) are left for Markdown, which drops them
 function wikiLinks(md: string): string {
-  return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => label ?? target.split('/').pop() ?? target);
+  return md.replace(/(?<!!)\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => label ?? target.split('/').pop() ?? target);
 }
 
 // Size and milestone (ADR-0029) can be picked right from their displayed values. Hours are written with the result record, so they are only shown here

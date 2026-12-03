@@ -18,6 +18,18 @@ marked.use({
   },
 });
 
+// Obsidian embeds (![[photo.jpg|400]]) are not drawn: the files they point to are outside the export, and the photos of a session are shown in its own section.
+// Done as an inline token, so an embed written inside code stays as text
+marked.use({
+  extensions: [{
+    name: 'embed',
+    level: 'inline',
+    start: (src: string) => { const i = src.indexOf('![['); return i < 0 ? undefined : i; },
+    tokenizer: (src: string) => { const m = /^!\[\[[^\]\n]*\]\]/.exec(src); return m ? { type: 'embed', raw: m[0] } : undefined; },
+    renderer: () => '',
+  }],
+});
+
 // Splits Markdown at its level-2 headings (## ...), outside code blocks. Text before the first heading has no title
 export function splitSections(src: string): { title?: string; body: string }[] {
   const out: { title?: string; body: string }[] = [];

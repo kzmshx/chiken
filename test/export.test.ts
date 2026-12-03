@@ -123,3 +123,16 @@ test('a data folder without lang is Japanese (the default language, ADR-0041)', 
   assert.equal(catalogOf(undefined), ja);
   assert.equal(catalogOf('fr'), ja);
 });
+
+test('an export with rules drops Obsidian embeds from the note body, with the paths they point to', async (t) => {
+  const { root, cli } = inproc(fixture(t));
+  const note = path.join(root, 'sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md');
+  fs.appendFileSync(note, '\n## Photos\n\n![[notes-outside/assets/IMG_0001.JPG|400]] ![[notes-outside/assets/IMG_0002.JPG|400]]\n\nA line kept after the photos.\n');
+  assert.ok((await cli('build')).ok);
+  const org = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');
+  assert.match(org, /A line kept after the photos/);
+  assert.doesNotMatch(org, /IMG_0001/);
+  assert.doesNotMatch(org, /notes-outside/);
+  // Before, the wiki link rule left the size of each embed behind as text
+  assert.doesNotMatch(org, /!400 !400/);
+});
