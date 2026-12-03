@@ -13,11 +13,11 @@ import { FramedGraph, type GraphEdge } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
-import { AreaFrame, GoalFrame } from './groups';
+import { AreaFrame, GoalFrame, frameName } from './groups';
 import { Tip } from '../controls/controls';
 
 export function ActionDiagramView() {
-  const { m, sel, select, hover, setHover, keepAction, visible, grouped, setGrouped, groupBy } = useStore();
+  const { m, sel, select, hover, setHover, keepAction, visible, grouped, setGrouped, groupBy, lines, setLines } = useStore();
   const byGoal = groupBy === 'goal' && !!m.d.flow?.actionsByGoal;
   const layout = grouped.actions ? (byGoal ? m.d.flow?.actionsByGoal : m.d.flow?.actionsGrouped) : m.d.flow?.actionsFlat;
   const clear = useCallback(() => select({ k: 'root' }), [select]);
@@ -39,8 +39,8 @@ export function ActionDiagramView() {
     });
 
   const renderFrame = (f: FlowFrame) => {
-    if (f.kind === 'goal') return <GoalFrame id={f.id} />;
-    if (f.kind === 'area') return <AreaFrame id={f.id} />;
+    if (f.kind === 'goal') return <GoalFrame id={f.id} w={f.w} />;
+    if (f.kind === 'area') return <AreaFrame id={f.id} w={f.w} />;
     const r = m.problems.get(f.id);
     if (!r) return null;
     return (
@@ -100,11 +100,13 @@ export function ActionDiagramView() {
       renderCard={renderCard}
       renderFrame={renderFrame}
       group={{ on: grouped.actions, toggle: () => setGrouped('actions', !grouped.actions), label: byGoal ? L.graph.groupGoal : undefined }}
+      bundle={{ on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
           lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.actionLinkKind.alt} dash="1 5" arrow={false} /></>}
           text={grouped.actions ? (byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped) : L.graph.actionsFlat}
           focus={L.graph.actionsFocus}
+          note={lines === 'frames' ? (grouped.actions ? L.graph.bundled : L.graph.bundledFlat) : undefined}
         />
       )}
     />

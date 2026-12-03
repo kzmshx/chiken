@@ -11,6 +11,7 @@ The source is [src/domain/stories.ts](../src/domain/stories.ts). What to look at
 | ID | Deciding task | When | Needed first | Scene now | Decisions |
 | :- | :- | :- | :- | :- | :- |
 | S11 | Add an Insight from a Source | When ingesting a Source and writing down what it says, before deciding whether the fact is new or already held by an Insight of another Source | — | **Gap** | [ADR-0048](adr/0048-keep-how-to-write-each-item-in-one-guide-for-ai.md) |
+| S13 | Look over where each Problem gathers, by Area | Before setting a Goal, or when looking back on what has been picked up: seeing which Area holds many Problem, which Area draws many Insight, and how strongly each Area leans on the others | — | Map | — |
 | S01 | Set a Goal | When deciding the next state to aim for, from the strategy above and each Problem felt strongly | — | Plan | [ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)<br>[ADR-0036](adr/0036-put-the-goal-page-in-the-plan-scene-and-draw-lines-from-strategy.md)<br>[ADR-0037](adr/0037-set-goals-and-bundle-problems-by-drawing-lines-on-the-goal-page.md)<br>[ADR-0048](adr/0048-keep-how-to-write-each-item-in-one-guide-for-ai.md) |
 | S02 | Bundle each Problem into a Goal | After setting a Goal, when gathering each Problem that stands in its way | S01 | Plan | [ADR-0036](adr/0036-put-the-goal-page-in-the-plan-scene-and-draw-lines-from-strategy.md)<br>[ADR-0037](adr/0037-set-goals-and-bundle-problems-by-drawing-lines-on-the-goal-page.md) |
 | S03 | Decide the priority of each Problem | When looking over the order between each Problem and the others to decide which to solve first | S02 | Map | [ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md)<br>[ADR-0051](adr/0051-group-the-map-scene-by-goal-show-approaches-and-sp-and-drop-the-problem-board.md) |
@@ -28,6 +29,7 @@ The source is [src/domain/stories.ts](../src/domain/stories.ts). What to look at
 | ID | Sees | Grouped by | Weighs | Hides |
 | :- | :- | :- | :- | :- |
 | S11 | Source (`Source`)<br>Insight (`Insight`)<br>Insight link (`InsightLink`) | To of Insight link (`InsightLink.to`) | Text of Insight (`Insight.text`)<br>Source of Insight (`Insight.source`)<br>To of Insight link (`InsightLink.to`) | — |
+| S13 | Area (`Area`)<br>Problem (`Problem`)<br>Insight link (`InsightLink`)<br>Problem link (`ProblemLink`) | Area (`Area`) | Area of Problem (`Problem.area`)<br>To of Insight link (`InsightLink.to`)<br>Problem link (`ProblemLink`) | Action (`Action`)<br>Action link (`ActionLink`) |
 | S01 | Goal (`Goal`)<br>Problem (`Problem`)<br>Insight (`Insight`)<br>Insight link (`InsightLink`)<br>Goal link (`GoalLink`) | Source (`Source`) | Role of Source (`Source.role`)<br>Text of Insight (`Insight.text`)<br>Reason of Insight link (`InsightLink.reason`)<br>Concerns of Problem (`Problem.concern`)<br>Reason of Goal link (`GoalLink.reason`) | Action (`Action`)<br>Action link (`ActionLink`) |
 | S02 | Goal (`Goal`)<br>Problem (`Problem`)<br>Goal link (`GoalLink`)<br>Problem link (`ProblemLink`) | Goal (`Goal`) | Reason of Goal link (`GoalLink.reason`)<br>Kind of Problem link (`ProblemLink.kind`) | Action link (`ActionLink`) |
 | S03 | Problem (`Problem`)<br>Problem link (`ProblemLink`) | Goal (`Goal`) | Reason of Insight link (`InsightLink.reason`)<br>Role of Source (`Source.role`)<br>Kind of Problem link (`ProblemLink.kind`)<br>SP estimate of Action (`Action.sp`) | Action link (`ActionLink`) |
@@ -51,7 +53,6 @@ Stories that no scene supports now.
 In the domain model, but no story sees or weighs it. See whether a story is missing or the model has something it does not need.
 
 - Context (`Context`)
-- Area (`Area`)
 - Approach link (`ApproachLink`)
 - Session (`Session`)
 - Slides (`Slide`)

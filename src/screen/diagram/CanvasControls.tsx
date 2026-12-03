@@ -1,12 +1,16 @@
 // The control bar at the bottom left of the map diagram (legend and help, zoom out, zoom level, zoom in, fit to width).
 
 import { useState, type ReactNode } from 'react';
-import { Group, Info, Maximize, Minus, Plus } from 'lucide-react';
+import { Group, Info, Maximize, Minus, Plus, Waypoints } from 'lucide-react';
 import { IconButton } from '../parts/ui';
 import { L } from '../data/i18n';
 
-// With group, also show the switch for grouping in frames (label says which frames; by area when not given)
-export function CanvasControls({ k, zoomBy, fit, help, group }: { k: number; zoomBy: (f: number) => void; fit: () => void; help: ReactNode; group?: { on: boolean; toggle: () => void; label?: string } }) {
+// With group, also show the switch for grouping in frames (label says which frames; by area when not given). With lines, the switch for bundling links (story S13)
+export function CanvasControls({ k, zoomBy, fit, help, group, lines }: {
+  k: number; zoomBy: (f: number) => void; fit: () => void; help: ReactNode;
+  group?: { on: boolean; toggle: () => void; label?: string };
+  lines?: { on: boolean; toggle: () => void; label: string };
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -27,6 +31,7 @@ export function CanvasControls({ k, zoomBy, fit, help, group }: { k: number; zoo
             <IconButton label={group.on ? L.graph.ungroup : (group.label ?? L.graph.group)} pressed={group.on} onClick={group.toggle}><Group size={16} /></IconButton>
           </>
         )}
+        {lines && <IconButton label={lines.label} pressed={lines.on} onClick={lines.toggle}><Waypoints size={16} /></IconButton>}
       </div>
     </>
   );

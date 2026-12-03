@@ -10,12 +10,12 @@ import { L } from '../data/i18n';
 import { type FlowFrame } from '../payload';
 import { ProblemCard } from './ProblemCard';
 import { cx } from '../parts/ui';
-import { AreaFrame, GoalFrame } from './groups';
+import { AreaFrame, GoalFrame, cardsIn, frameName } from './groups';
 import { FramedGraph, type GraphEdge } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 
 export function ProblemDiagramView() {
-  const { m, sel, select, hover, visible, grouped, setGrouped, groupBy } = useStore();
+  const { m, sel, select, hover, visible, grouped, setGrouped, groupBy, lines, setLines } = useStore();
   const byGoal = groupBy === 'goal' && !!m.d.flow?.problemsByGoal;
   const layout = grouped.problems ? (byGoal ? m.d.flow?.problemsByGoal : m.d.flow?.problemsGrouped) : m.d.flow?.problemsFlat;
   const clear = useCallback(() => select({ k: 'root' }), [select]);
@@ -36,7 +36,10 @@ export function ProblemDiagramView() {
 
   const renderFrame = (f: FlowFrame) => {
     if (f.kind === 'note') return <div className="text-[12px] font-semibold tracking-wide text-ink2">{L.graph.loose}</div>;
-    return f.kind === 'goal' ? <GoalFrame id={f.id} /> : <AreaFrame id={f.id} />;
+    // The counts in the frame (story S13): problems, and by area also the insights that support them, each counted once
+    const ids = cardsIn(layout, f);
+    if (f.kind === 'goal') return <GoalFrame id={f.id} w={f.w} note={L.graph.frameCounts(ids.length)} />;
+    return <AreaFrame id={f.id} w={f.w} note={L.graph.frameCounts(ids.length, new Set(ids.flatMap((id) => m.insightsOf(id).map((i) => i.id))).size)} />;
   };
   const renderCard = (id: string, style: CSSProperties) => (
     <div className={cx('rounded-xl bg-page', !visible(id) && 'opacity-15')} style={style}>
@@ -54,6 +57,7 @@ export function ProblemDiagramView() {
       onClear={clear}
       group={{ on: grouped.problems, toggle: () => setGrouped('problems', !grouped.problems), label: byGoal ? L.graph.groupGoal : undefined }}
       over={grouped.problems}
+      bundle={{ on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       renderFrame={renderFrame}
       renderCard={renderCard}
       help={(
@@ -61,6 +65,7 @@ export function ProblemDiagramView() {
           lines={<Legend />}
           text={grouped.problems ? (byGoal ? L.graph.problemsByGoal : L.graph.problemsGrouped) : L.graph.problemsFlat}
           focus={L.graph.problemsFocus}
+          note={lines === 'frames' ? (grouped.problems ? L.graph.bundled : L.graph.bundledFlat) : undefined}
         />
       )}
     />
