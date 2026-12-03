@@ -41,6 +41,18 @@ const W_MIN = 320;
 const defaultWidth = (pg: Page) => Math.round(Math.min(Math.max(window.innerWidth * W_DEFAULT[pg], W_MIN), 760));
 const G_KEY = 'chiken.grouped';
 
+// Whether a section of the detail panel is open. Remembered per kind of section (id), the same across items and across reloads,
+// so a section already read can stay closed while moving between items
+export function useFold(id: string, initial = true): [boolean, (open: boolean) => void] {
+  const key = `chiken.section.${id}`;
+  const [open, setOpenRaw] = useState(() => { try { const v = localStorage.getItem(key); return v ? v === '1' : initial; } catch { return initial; } });
+  const setOpen = useCallback((o: boolean) => {
+    setOpenRaw(o);
+    try { localStorage.setItem(key, o ? '1' : '0'); } catch { /* Open and close even if it cannot be remembered */ }
+  }, [key]);
+  return [open, setOpen];
+}
+
 // Whether the map diagram is grouped by area frames. Grouped gives an overview per area; ungrouped makes links between items easier to follow
 export type Grouped = { problems: boolean; actions: boolean };
 function readGrouped(): Grouped {

@@ -1,8 +1,9 @@
 // Parts shared inside the detail panel. Title, key point list, external link list
 
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { cx } from '../parts/ui';
+import { useFold } from '../state/state';
 
 export const TITLE = 'mb-3 mt-1 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]';
 export function Title({ children }: { children: ReactNode }) {
@@ -42,9 +43,7 @@ export function ExternalLinks({ links }: { links: { label: string; url: string; 
 // A section of the detail panel. A heading (16px bold with a line above) marks the boundary; pressing it folds the section.
 // The browser remembers open or closed, the same across items (sections already read can stay closed). extra shows right of the heading only when closed
 export function Section({ id, title, count, open: initial = true, extra, children }: { id: string; title: string; count?: number; open?: boolean; extra?: ReactNode; children: ReactNode }) {
-  const key = `chiken.section.${id}`;
-  const [open, setOpenRaw] = useState(() => { try { const v = localStorage.getItem(key); return v ? v === '1' : initial; } catch { return initial; } });
-  const setOpen = (o: boolean) => { setOpenRaw(o); try { localStorage.setItem(key, o ? '1' : '0'); } catch { /* Open and close even if it cannot be remembered */ } };
+  const [open, setOpen] = useFold(id, initial);
   return (
     <section className="mt-7 border-t border-hair pt-4">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="group flex w-full items-center gap-2 py-1 text-left">

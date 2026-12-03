@@ -5,9 +5,9 @@
 import { useStore } from '../state/state';
 import type { Action, ActionLink } from '../../domain/types';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
-import { Markdown } from './Markdown';
-import { ApLink, GLink, InsightList, InsightsBehind, PLink } from '../blocks/blocks';
-import { AiMark, Badge, SectionTitle, StatusBadge } from '../parts/ui';
+import { Markdown, splitSections } from './Markdown';
+import { ApLink, Fold, GLink, InsightList, InsightsBehind, PLink } from '../blocks/blocks';
+import { AiMark, Badge, StatusBadge } from '../parts/ui';
 import { dayOf } from '../data/source';
 import { L } from '../data/i18n';
 import { ActionLinkAdder, AlsoAdder, EditableTitle, OpenFile, Pick, RemoveButton } from '../edit/EditControls';
@@ -46,6 +46,18 @@ function PlanPicks({ a }: { a: Action }) {
       </Pick></>)}
       {a.hours !== undefined && <>{L.fmt.sep}{L.plan.hoursOf(a.hours)}</>}
     </span>
+  );
+}
+
+// The body, one fold per ## section. Open or closed is remembered per heading, so "Steps" stays closed across actions once closed
+function ActionBody({ src }: { src: string }) {
+  const parts = splitSections(src);
+  return (
+    <div className="mt-6">
+      {parts.map((p, i) => p.title === undefined
+        ? <Markdown key={i} src={p.body} compact />
+        : <Fold key={i} id={`action-body-${p.title}`} title={p.title} tier="body"><Markdown src={p.body} compact /></Fold>)}
+    </div>
   );
 }
 
@@ -101,10 +113,9 @@ export function ActionPanel({ a }: { a: Action }) {
           </>
         ) : null}
       </dl>
-      <div className="mt-6"><Markdown src={wikiLinks(actionMarkdown(a))} compact /></div>
+      <ActionBody src={wikiLinks(actionMarkdown(a))} />
       {(links.length > 0 || edit) && (
-        <section aria-label={L.action.links}>
-          <SectionTitle>{L.action.links}</SectionTitle>
+        <Fold id="action-links" title={L.action.links}>
           <LinkDiagram
             center={{ head: <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>, name: a.name }}
             left={links.filter((l) => l.kind !== 'alt' && l.to === a.id).flatMap((l) => node(l, l.from, L.action.linkBefore))}
@@ -114,11 +125,10 @@ export function ActionPanel({ a }: { a: Action }) {
             onOpen={(id) => select({ k: 'action', id })}
             adder={__EDIT__ ? <ActionLinkAdder id={a.id} /> : undefined}
           />
-        </section>
+        </Fold>
       )}
       {results.length > 0 && (
-        <>
-          <SectionTitle>{L.action.results}</SectionTitle>
+        <Fold id="action-results" title={L.action.results}>
           <div className="grid gap-4">
             {results.map((r) => (
               <div key={r.id}>
@@ -130,7 +140,7 @@ export function ActionPanel({ a }: { a: Action }) {
               </div>
             ))}
           </div>
-        </>
+        </Fold>
       )}
       <InsightsBehind target={a.id} to="Action" />
     </>

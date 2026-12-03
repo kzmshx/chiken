@@ -7,11 +7,11 @@ import type { Approach, Goal } from '../../domain/types';
 import { ledgerOf } from '../../domain/levels';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
-import { InsightsBehind, ProblemLine } from '../blocks/blocks';
+import { Fold, InsightsBehind, ProblemLine } from '../blocks/blocks';
 import { Markdown } from './Markdown';
 import { EditableTitle, OpenFile, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
-import { AiMark, Badge, BodyTitle, IdPill, SectionTitle, StatusBadge } from '../parts/ui';
+import { AiMark, Badge, BodyTitle, IdPill, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
 import { Tip } from '../controls/controls';
 
@@ -47,7 +47,7 @@ export function GoalPanel({ g }: { g: Goal }) {
       {g.unknown && (<><BodyTitle>{L.sections.goal.unknown}</BodyTitle><Markdown src={g.unknown} compact /></>)}
       {(main.length > 0 || also.length > 0) && (
         <>
-          <SectionTitle>{L.fmt.withCount(L.noun.problems, links.length)}</SectionTitle>
+          <Fold id="goal-problems" title={L.fmt.withCount(L.noun.problems, links.length)}>
           <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">
             {main.map((l) => <ProblemLine key={l.problem} id={l.problem} note={l.reason} end={<RemoveButton label={L.edit.unbind} onClick={() => void edit?.run(['unlink', '--from', g.id, '--to', l.problem])} />} />)}
           </ul>
@@ -59,11 +59,12 @@ export function GoalPanel({ g }: { g: Goal }) {
               </ul>
             </>
           )}
+          </Fold>
         </>
       )}
       {rows.length > 0 && (
         <>
-          <SectionTitle>{L.goal.plan}</SectionTitle>
+          <Fold id="goal-budget" title={L.goal.plan}>
           <table className="w-full border-collapse text-[14px] tabular-nums">
             <thead>
               <tr className="text-left align-bottom text-[12px] leading-[1.4] text-ink2">
@@ -86,12 +87,14 @@ export function GoalPanel({ g }: { g: Goal }) {
               ))}
             </tbody>
           </table>
+          </Fold>
         </>
       )}
       {direct.length > 0 && (
         <>
-          <SectionTitle>{L.fmt.withCount(L.noun.actions, direct.length)}</SectionTitle>
+          <Fold id="goal-actions" title={L.fmt.withCount(L.noun.actions, direct.length)}>
           <div className="-mx-2 grid gap-0.5">{direct.map((a) => <ActionLine key={a.id} a={a} />)}</div>
+          </Fold>
         </>
       )}
       {!links.length && !direct.length && <p className="mt-6 text-[14px] text-ink2">{L.goal.none}</p>}
@@ -116,16 +119,18 @@ export function ApproachPanel({ x }: { x: Approach }) {
       </div>
       <EditableTitle id={x.id} name={x.name} className={TITLE} />
       {x.why && (<><BodyTitle>{L.sections.approach.why}</BodyTitle><Markdown src={x.why} compact /></>)}
-      <SectionTitle>{L.fmt.withCount(L.noun.problems, 1 + (x.also?.length ?? 0))}</SectionTitle>
+      <Fold id="approach-problems" title={L.fmt.withCount(L.noun.problems, 1 + (x.also?.length ?? 0))}>
       <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">
         <ProblemLine id={x.problem} badge={x.also?.length ? <Badge>{L.goal.main}</Badge> : undefined} />
         {(x.also ?? []).map((id) => <ProblemLine key={id} id={id} />)}
       </ul>
-      <SectionTitle>{L.fmt.withCount(L.noun.actions, children.length)}</SectionTitle>
+      </Fold>
+      <Fold id="approach-actions" title={L.fmt.withCount(L.noun.actions, children.length)}>
       {children.length ? <div className="-mx-2 grid gap-0.5">{children.map((a) => <ActionLine key={a.id} a={a} />)}</div> : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
+      </Fold>
       {links.length > 0 && (
         <>
-          <SectionTitle>{L.approach.links}</SectionTitle>
+          <Fold id="approach-links" title={L.approach.links}>
           <ul className="m-0 grid list-none gap-2 p-0">
             {links.map((l, i) => {
               const other = l.from === x.id ? l.to : l.from;
@@ -140,6 +145,7 @@ export function ApproachPanel({ x }: { x: Approach }) {
               );
             })}
           </ul>
+          </Fold>
         </>
       )}
       <InsightsBehind target={x.id} to="Approach" />
