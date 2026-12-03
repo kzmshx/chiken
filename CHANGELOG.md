@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.18.0](https://github.com/kzmshx/chiken/compare/v0.17.0...v0.18.0) (2026-12-03)
+
+
+### ⚠ BREAKING CHANGES
+
+* call the whole a knowledge base, keep data folder for where it is kept, and take --folder instead of --root (ADR-0044) ([#119](https://github.com/kzmshx/chiken/issues/119))
+* **serve:** open chiken serve in edit mode and take --view for viewing only (ADR-0043) ([#118](https://github.com/kzmshx/chiken/issues/118))
+
+### Features
+
+* **serve:** open chiken serve in edit mode and take --view for viewing only (ADR-0043) ([#118](https://github.com/kzmshx/chiken/issues/118)) ([6a75b5e](https://github.com/kzmshx/chiken/commit/6a75b5e346b79917aaf23b8f52b69db8ef456589))
+
+
+### Refactoring
+
+* call the whole a knowledge base, keep data folder for where it is kept, and take --folder instead of --root (ADR-0044) ([#119](https://github.com/kzmshx/chiken/issues/119)) ([7a75c86](https://github.com/kzmshx/chiken/commit/7a75c869c3a9cb2d105fa8226a46baa4de23c0dc))
+* lay out the code by layer under src/ and match components to directories (ADR-0045) ([#121](https://github.com/kzmshx/chiken/issues/121)) ([e0dbb2a](https://github.com/kzmshx/chiken/commit/e0dbb2a4359528f3929bc5a027d2d47c09a9ac4b))
+* **ui:** call the map view a diagram and stop calling an export a map, so that map means the scene only (ADR-0044) ([#120](https://github.com/kzmshx/chiken/issues/120)) ([73daa6e](https://github.com/kzmshx/chiken/commit/73daa6e08d26c54ce37e4940ad8e30ada96aa308))
+
+
+### Documentation
+
+* write the philosophy in the README as short paragraphs instead of bold-headed bullets ([#116](https://github.com/kzmshx/chiken/issues/116)) ([85874b1](https://github.com/kzmshx/chiken/commit/85874b19f56bc2297c8c4c5a04ee28f44e7679ad))
+
 ## [0.17.0](https://github.com/kzmshx/chiken/compare/v0.16.0...v0.17.0) (2026-12-03)
 
 
