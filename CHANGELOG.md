@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.23.0](https://github.com/kzmshx/chiken/compare/v0.22.0...v0.23.0) (2026-12-03)
+
+
+### Features
+
+* **domain:** hold forks as questions with options, criteria and an answer, and move alt links and goal uncertainties into them in format 9 (ADR-0053) ([#158](https://github.com/kzmshx/chiken/issues/158)) ([7b152b0](https://github.com/kzmshx/chiken/commit/7b152b0165897c7de96b2a1e8a0b76472cbe0b16))
+* **screen:** give goals and problems a color from the palette, with goals colored by their ID by default (ADR-0055) ([#161](https://github.com/kzmshx/chiken/issues/161)) ([b4ae06c](https://github.com/kzmshx/chiken/commit/b4ae06c445fe6418889d5b9a6245539e67c1ec3e))
+* **screen:** show questions with their options, criteria and answer, fade the options not chosen, and list the questions that can be decided on the now scene (ADR-0053) ([#159](https://github.com/kzmshx/chiken/issues/159)) ([55f716b](https://github.com/kzmshx/chiken/commit/55f716b2b502c41484a98359bdfdce80966d4406))
+* **source:** keep images of the material of a source in order and show them in the detail panel and on the card (ADR-0054) ([#160](https://github.com/kzmshx/chiken/issues/160)) ([a3307c6](https://github.com/kzmshx/chiken/commit/a3307c6132247cec1eb71b2d4c1c8e7f9606e854))
+
+
+### Bug Fixes
+
+* **plan:** fold the goal-setting lead into a help button, call strategy sources 戦略 in Japanese, and link strategy cards to their source ([#156](https://github.com/kzmshx/chiken/issues/156)) ([3f59e02](https://github.com/kzmshx/chiken/commit/3f59e024f86236db45deb14fecd8479027a7ca58))
+
 ## [0.22.0](https://github.com/kzmshx/chiken/compare/v0.21.0...v0.22.0) (2026-12-03)
 
 
