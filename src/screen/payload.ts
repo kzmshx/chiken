@@ -8,9 +8,9 @@ import type { Lang } from '../domain/fixed-values';
 export const FLOW = {
   action: { w: 264, h: 116 }, // Content: badge row 22 + gap 6 + 3 lines of name 63 + top and bottom padding 20 = 111. A little to spare
   problem: { w: 224, h: 148 },
-  area: { padTop: 44, pad: 16, gap: 16 },
+  area: { padTop: 60, pad: 16, gap: 16 }, // The outermost frames (areas, goals). padTop holds their title, the headline of the diagram
   group: { padTop: 40, pad: 12, gap: 12, layerGap: 40 }, // Problem frames (in the action diagram) and the layers inside area frames
-  rootGap: 32,
+  rootGap: 72, // Between the outermost frames, wide enough to tell them apart from the gaps inside a frame
   rootPad: 24,
 } as const;
 
