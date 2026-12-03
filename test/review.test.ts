@@ -93,12 +93,12 @@ test('shared export: removing a reason with dropped words also removes the AI ma
 test('migration from format 6 to 7 only rewrites format', async (t) => {
   const d = fixture(t);
   const cfg = path.join(d, 'chiken.yaml');
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 7/m, 'format: 6'));
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 8/m, 'format: 6'));
   const { cli, run } = inproc(d);
   const snapshot = () => Object.fromEntries(fs.readdirSync(d, { recursive: true }).map(String).filter((f) => f.endsWith('.md') && !f.startsWith('exports')).map((f) => [f, fs.readFileSync(path.join(d, f), 'utf8')]));
   const before = snapshot();
-  await run('migrate');
-  assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 7/m);
+  await run('migrate'); // on to the current format; the goals already use the current headings, so 7 to 8 rewrites nothing either
+  assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 8/m);
   assert.deepEqual(snapshot(), before);
   assert.match((await cli('check')).out, /^0 errors/m);
 });

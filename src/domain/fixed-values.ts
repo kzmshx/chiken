@@ -132,7 +132,7 @@ export const VALUE_NAMES = {
 };
 // The default English headings of the body sections (ADR-0013). The Japanese catalog translates them, and sections in chiken.yaml can change them
 export const DEFAULT_HEADINGS_EN = {
-  goal: { state: 'Target state', unknown: 'Still unknown' } satisfies Labels<SectionKey<'goal'>>,
+  goal: { state: 'Target state', unknown: 'Uncertainties' } satisfies Labels<SectionKey<'goal'>>,
   approach: { why: 'Why it may work' } satisfies Labels<SectionKey<'approach'>>,
   problem: { now: 'Now', concern: 'Concerns', own: 'My view', why: 'Why it is a problem' } satisfies Labels<SectionKey<'problem'>>,
   action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps' } satisfies Labels<SectionKey<'action'>>,

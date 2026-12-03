@@ -112,7 +112,7 @@ updated: 2027-01-05
 # No manual DDL at release
 
 ## Target state               <!-- state -->
-## Still unknown (optional)   <!-- unknown -->
+## Uncertainties (optional)   <!-- unknown -->
 ```
 
 - Draw a goal when deciding what to start, bundling some problems. Do not draw one per problem. Write links to outside documents (such as objective documents) in the body
@@ -297,7 +297,7 @@ insights:
 ## Settings (chiken.yaml)
 
 ```yaml
-format: 7                        # the version of the data folder format (ADR-0019). Written by chiken migrate
+format: 8                        # the version of the data folder format (ADR-0019). Written by chiken migrate
 lang: en                         # the language the data folder is written in (ja / en. Optional, default ja. ADR-0028). Sets the default body headings and the default language of the screen and the report of exports
 name: chiken
 title: Insights seen from problems   # the title of the data folder
@@ -508,6 +508,7 @@ Warnings (only reported):
 - From 4 to 5, makes the links of insights one form ([ADR-0034](adr/0034-make-insight-links-one-shape-that-links-any-model-with-a-reason.md)). Renames `problems` of insights to `to`, and moves `basis` of approaches and actions to `to` of the insights they point to (without a reason). The number of links does not change
 - From 5 to 6, removes `up` and `down` of `priority.md` ([ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md)). What can be read from the order is worked out from the links. `role` of sources is an optional field, so nothing is rewritten for it
 - From 6 to 7, allows the mark of a reason by AI (`by: ai`) on insight links ([ADR-0038](adr/0038-review-problems-through-insight-links-with-reasons-and-mark-ai-reasons.md)), and adds `archived` (archived) to the status of problems ([ADR-0039](adr/0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md)). Both only add, so only the version is rewritten
+- From 7 to 8, renames the default goal headings ([ADR-0049](adr/0049-call-a-goal-a-target-in-japanese-and-rename-the-goal-headings.md)). In goal notes, the `## ` lines that use the old default word of the `lang` of the data folder (in English "Still unknown", in Japanese both headings) are rewritten to the new default word. Headings whose word is set in `sections.goal` of `chiken.yaml` are left as they are, and the rest of the body does not change
 
 ## History
 

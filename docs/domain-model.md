@@ -28,7 +28,7 @@ classDiagram
     Status : idea / doing / done / dropped
     Name
     Target state?
-    Still unknown?
+    Uncertainties?
     Groups? : list
   }
   class GoalLink["Goal link"] {

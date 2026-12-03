@@ -315,6 +315,44 @@ const STEPS: Step[] = [
       return [`${LAYOUT.config}: wrote format: 7`];
     },
   },
+  {
+    from: 7,
+    to: 8,
+    title: 'rename the default goal headings (ADR-0049): rewrite the goal headings that use the old default words of the lang of the data folder, unless sections.goal in chiken.yaml sets them',
+    run(tx, root) {
+      const done: string[] = [];
+      const rel = (f: string) => path.relative(root, f);
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      const config = doc.toJS() as { lang?: unknown; sections?: { goal?: Record<string, unknown> } };
+      doc.set('format', 8);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      done.push(`${LAYOUT.config}: wrote format: 8`);
+      const c = catalogOf(config.lang);
+      const set = config.sections?.goal ?? {};
+      const renames = (['state', 'unknown'] as const)
+        .filter((k) => set[k] === undefined && c.goalSectionsBefore8[k] !== c.sections.goal[k])
+        .map((k) => ({ from: c.goalSectionsBefore8[k], to: c.sections.goal[k] }));
+      if (!renames.length) return done;
+      const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      for (const f of mdFiles(path.join(root, LAYOUT.goals))) {
+        const before = tx.read(f);
+        let after = before;
+        const hit: string[] = [];
+        for (const r of renames) {
+          // Only the heading line changes; a trailing comment (<!-- state -->) stays
+          const re = new RegExp(`^## ${esc(r.from)}([ \\t]*(?:<!--.*?-->)?[ \\t\\r]*)$`, 'gm');
+          if (!re.test(after)) continue;
+          hit.push(`${r.from} → ${r.to}`);
+          after = after.replace(re, `## ${r.to}$1`);
+        }
+        if (after === before) continue;
+        tx.writeRaw(f, after);
+        done.push(`${rel(f)}: renamed the headings ${hit.join(', ')}`);
+      }
+      return done;
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

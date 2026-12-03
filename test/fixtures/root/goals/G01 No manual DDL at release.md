@@ -13,6 +13,6 @@ updated: 2026-01-10
 
 On any day, table changes can go out without anyone watching.
 
-## Still unknown
+## Uncertainties
 
 How short the lock waits can be.

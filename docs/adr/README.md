@@ -56,5 +56,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0046](0046-keep-the-english-names-of-values-in-the-domain-so-that-it-depends-on-nothing.md) | Keep the English names of values in the domain so that it depends on nothing | accepted | 2026-12-03 | Domain, Words of the screen and the report, Data access, Export |
 | [ADR-0047](0047-edit-a-knowledge-base-through-the-promise-of-the-store.md) | Edit a knowledge base through the promise of the store | accepted | 2026-12-03 | Operations, Store, Markdown folder, CLI |
 | [ADR-0048](0048-keep-how-to-write-each-item-in-one-guide-for-ai.md) | Keep how to write each item in one guide for AI | accepted | 2026-12-03 | CLI |
+| [ADR-0049](0049-call-a-goal-a-target-in-japanese-and-rename-the-goal-headings.md) | Call a goal a target in Japanese and rename the goal headings with format 8 | accepted | 2026-12-03 | Domain, Words of the screen and the report, Markdown folder |
 
 <!-- adr-index:end -->
