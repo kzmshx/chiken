@@ -1,5 +1,6 @@
 // Writes the domain model diagram and term table (the generated part of docs/domain-model.md) from the data definitions
-// (src/domain/model.ts, src/store/markdown-folder/layout.ts). ADR-0014. The JSON Schema is written at packaging (tools/generate/json-schema.ts)
+// (src/domain/model.ts, src/store/markdown-folder/layout.ts). ADR-0014. Also writes docs/glossary.md and the command table of docs/data-layout.md.
+// The JSON Schema is written at packaging (tools/generate/json-schema.ts)
 //
 //   pnpm diagram
 
@@ -9,10 +10,12 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { ENTITIES } from '../../src/domain/model';
 import { TERMS, TERM_GROUPS, type Term } from '../../src/domain/glossary';
+import { CMDS } from '../../src/cli/commands';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DOC = path.join(ROOT, 'docs', 'domain-model.md');
 const GLOSSARY = path.join(ROOT, 'docs', 'glossary.md');
+const LAYOUT = path.join(ROOT, 'docs', 'data-layout.md');
 const START = '<!-- generated:start (written by pnpm diagram. Do not edit by hand) -->';
 const END = '<!-- generated:end -->';
 
@@ -84,5 +87,21 @@ function writeGlossary() {
   fs.writeFileSync(GLOSSARY, doc);
 }
 
+// The command table of "CLI" in docs/data-layout.md, written from the command table of the CLI (src/cli/commands/). The usage and the
+// about of each command are the same words as chiken <noun> <verb> --help
+function writeCommands() {
+  const start = '<!-- commands:start (written by pnpm diagram from src/cli/commands/. Do not edit by hand) -->';
+  const end = '<!-- commands:end -->';
+  const cell = (x: string) => x.replace(/\|/g, '\\|');
+  // Outside code, <ID> and the like would be read as HTML
+  const text = (x: string) => cell(x).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const rows = Object.entries(CMDS).map(([k, c]) => `| \`${cell(`${k} ${c.usage}`.trim())}\` | ${text(c.about)} |`);
+  const doc = fs.readFileSync(LAYOUT, 'utf8');
+  if (!doc.includes(start) || !doc.includes(end)) throw new Error(`no command table markers in ${path.relative(ROOT, LAYOUT)}`);
+  const body = [start, '', '| Command | What it does |', '| :- | :- |', ...rows, '', end].join('\n');
+  fs.writeFileSync(LAYOUT, doc.slice(0, doc.indexOf(start)) + body + doc.slice(doc.indexOf(end) + end.length));
+}
+
 main();
 writeGlossary();
+writeCommands();
