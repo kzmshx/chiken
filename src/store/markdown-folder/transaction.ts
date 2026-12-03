@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { runCheck, type CheckResult } from './check';
+import { runCheck, type CheckResult } from './file-check';
 import { readDataFolder, type DataFolder } from './read';
 import { ChikenError } from '../../runtime/errors';
 

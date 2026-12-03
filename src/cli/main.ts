@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { REPO } from '../runtime/paths';
-import type { CheckResult, Finding } from '../store/markdown-folder/check';
+import type { CheckResult, Finding } from '../store/markdown-folder/file-check';
 import { ChikenError, EXIT, type ErrorCode } from '../runtime/errors';
 import { LAYOUT, readDataFolder } from '../store/markdown-folder/read';
 import { transact } from '../store/markdown-folder/transaction';

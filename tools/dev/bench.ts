@@ -12,7 +12,7 @@ import path from 'node:path';
 import { format } from 'node:util';
 import { main } from '../../src/cli/main';
 import { makePayload } from '../../src/export/payload';
-import { runCheck } from '../../src/store/markdown-folder/check';
+import { runCheck } from '../../src/store/markdown-folder/file-check';
 import { readDataFolder, type ExportConf } from '../../src/store/markdown-folder/read';
 import { en } from '../../src/i18n/en';
 

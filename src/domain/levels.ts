@@ -1,5 +1,5 @@
 // The tree of levels (ADR-0029). Reads goal → problem → approach → action as one tree followed through main parents.
-// The way to read the tree lives only here, so that the check (src/store/markdown-folder/check.ts), the report (src/export/report.ts) and the screen (src/) give the same answer.
+// The way to read the tree lives only here, so that the rules (src/domain/rules.ts), the report (src/export/report.ts) and the screen (src/) give the same answer.
 // SP and hours add up along the tree of main parents. "Also" (also, and the goals of a problem from the second on) does not add.
 // This goes into the screen bundle, so it does not import zod
 

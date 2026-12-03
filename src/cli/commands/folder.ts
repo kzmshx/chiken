@@ -5,7 +5,7 @@ import path from 'node:path';
 import * as agents from '../agents';
 import { buildExports } from '../../export/build';
 import { releaseZip } from '../../export/release';
-import { runCheck } from '../../store/markdown-folder/check';
+import { runCheck } from '../../store/markdown-folder/file-check';
 import { initRoot } from '../../store/markdown-folder/scaffold';
 import { LANGS, isLang } from '../../i18n';
 import { migrate } from '../../store/markdown-folder/migrate';

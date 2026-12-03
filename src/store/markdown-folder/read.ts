@@ -33,7 +33,7 @@ export interface DataFolder {
   config: DataFolderConfig;
   collections: Collection[];
   map: KnowledgeBase;
-  issues: Issue[]; // Errors found while reading (unknown field names, notes without id, and so on). Reported by the check (check.ts)
+  issues: Issue[]; // Errors found while reading (unknown field names, notes without id, and so on). Reported by the check (file-check.ts)
   sourceOf: Map<string, string>; // Source id → collection id (its own id for a source without a collection)
   files: Map<string, string>; // id of a problem, action, source or collection → absolute file path
 }
