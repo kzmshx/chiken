@@ -5,7 +5,8 @@ import { useStore } from '../state';
 import { TAKEN, collectionsWord, dayOf, firsthand, mediumCounts, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
 import { VocabTag } from '../components/VocabIcon';
-import type { CollectionInfo, Source } from '../../domain/types';
+import type { Source } from '../../domain/types';
+import type { CollectionInfo } from '../payload';
 import { CodePill, Dot } from '../components/ui';
 
 function Tiles({ cells }: { cells: [string, number | string][] }) {

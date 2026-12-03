@@ -1,7 +1,7 @@
 // Builds the data passed from the data folder to the screen (Payload). Used by exports (build.ts) and edit mode (src/server/server.ts).
 // Narrows the knowledge base (scope.ts), assigns photos (photos.ts) and lays out the diagrams (flow.ts).
 
-import type { KnowledgeBase, Payload } from '../domain/types';
+import type { LaidOutKnowledgeBase, Payload } from '../screen/payload';
 import { collectionLabel } from '../domain/fixed-values';
 import { catalogOf, langOf } from '../i18n';
 import { resolveVocab, type ExportConf, type DataFolder } from '../store/markdown-folder/read';
@@ -10,13 +10,13 @@ import { narrow, toSummary } from './scope';
 import type { Photo } from './photos';
 
 // Payload of one export. photoUrl turns a photo's absolute file path into a URL the screen loads
-export async function makePayload(v: DataFolder, e: ExportConf, photoOf: Map<string, Photo[]>, photoUrl: (abs: string) => string, log: (s: string) => void = console.log): Promise<{ payload: Payload; map: KnowledgeBase; used: Set<string> }> {
+export async function makePayload(v: DataFolder, e: ExportConf, photoOf: Map<string, Photo[]>, photoUrl: (abs: string) => string, log: (s: string) => void = console.log): Promise<{ payload: Payload; map: LaidOutKnowledgeBase; used: Set<string> }> {
   // An export pointing to a missing rule set is an error in the check, and the build stops there
   const rules = e.rules ? v.config.rules?.[e.rules] : undefined;
   // Screen language (ADR-0028): the export's lang, else the data folder's. Display names of core values are looked up again in it, then rules apply (errors were reported on reading)
   const lang = langOf(e.lang ?? v.config.lang);
   const c = catalogOf(lang);
-  const m: KnowledgeBase = narrow({ ...v, map: { ...v.map, vocab: resolveVocab(v.config.vocab, [], lang) } }, e, rules, log);
+  const m: LaidOutKnowledgeBase = narrow({ ...v, map: { ...v.map, vocab: resolveVocab(v.config.vocab, [], lang) } }, e, rules, log);
   const photosUsed = new Set<string>();
   m.sessions = m.sessions.map((s) => {
     const ph = photoOf.get(s.id) ?? [];

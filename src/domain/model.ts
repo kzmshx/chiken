@@ -6,17 +6,15 @@
 // hint describes the expected form in the error messages of the CLI and check (on values with a fixed form)
 
 import { z } from 'zod';
-import { ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
-import { LANGS } from '../i18n';
-import { en } from '../i18n/en';
+import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
 import { TERMS } from './glossary';
 
-// Descriptions go into the docs and the JSON Schema, so the display names come from the English catalog
+// Descriptions go into the docs and the JSON Schema, so the display names are the English names of the values
 const described = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${v} (${k})`).join(', ');
 const T = TERMS.things;
 const V = TERMS.values;
 // Fields kept as body sections take their title from the default English headings
-const H = en.sections;
+const H = DEFAULT_HEADINGS_EN;
 
 // ---- IDs and values ----
 export const ContextId = z.string().regex(/^[a-z][a-z0-9]*$/).meta({ description: 'A lowercase letter, then lowercase letters and digits', hint: 'a lowercase letter, then lowercase letters and digits' });
@@ -46,21 +44,21 @@ export const InsightTo = z.enum(INSIGHT_TO).meta({ description: 'Goal, Problem, 
 export const SourceLinkKind = z.enum(SOURCE_LINK_KIND).meta({ description: 'Refers to (refer, has a direction) or the same topic (same, no direction)' });
 export const ActionLinkKind = z.enum(ACTION_LINK_KIND).meta({ description: 'Needed first (pre) or either one (alt). alt has no direction' });
 // Medium and collection kind have core values (held by chiken), and vocab in chiken.yaml can add more (ADR-0016)
-export const ActionStatus = z.enum(ACTION_STATUS).meta({ description: described(en.actionStatus) });
-export const ProblemStatus = z.enum(PROBLEM_STATUS).meta({ description: described(en.problemStatus) });
-export const GoalStatus = z.enum(GOAL_STATUS).meta({ description: described(en.goalStatus) });
+export const ActionStatus = z.enum(ACTION_STATUS).meta({ description: described(VALUE_NAMES.actionStatus) });
+export const ProblemStatus = z.enum(PROBLEM_STATUS).meta({ description: described(VALUE_NAMES.problemStatus) });
+export const GoalStatus = z.enum(GOAL_STATUS).meta({ description: described(VALUE_NAMES.goalStatus) });
 export const GoalKind = z.enum(GOAL_KIND).meta({ description: 'Improve (improve, closes the gap with now) or keep (keep, holds a good state)' });
 // The estimate (ADR-0029). 1 SP is about 4 hours, 2 SP about 8 hours and 3 SP about 16 hours
 export const Sp = z.union([z.literal(1), z.literal(2), z.literal(3)]).meta({ description: '1, 2 or 3 (about 4, 8 or 16 hours)', hint: '1, 2 or 3 (about 4, 8 or 16 hours)' });
 export const Hours = z.number().min(0).meta({ description: 'A number, 0 or more', hint: 'a number of hours, 0 or more' });
 const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((x) => !Number.isNaN(Date.parse(x))).meta({ hint: 'YYYY-MM-DD' });
-export const CoreMedium = z.enum(MEDIUM).meta({ description: described(en.medium) });
-export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `A core medium (${Object.entries(en.medium).map(([k, v]) => `${v} ${k}`).join(', ')}) or one added in vocab of chiken.yaml`, hint: 'lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml' });
-export const Taken = z.enum(TAKEN).meta({ description: described(en.taken) });
-export const NoteType = z.enum(NOTE_TYPE).meta({ description: described(en.noteType) });
-export const SourceRole = z.enum(SOURCE_ROLE).meta({ description: described(en.sourceRole) });
-export const CoreCollectionKind = z.enum(COLLECTION).meta({ description: described(en.collection) });
-export const CollectionKind = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `A core collection kind (${Object.entries(en.collection).map(([k, v]) => `${v} ${k}`).join(', ')}) or one added in vocab of chiken.yaml`, hint: 'lowercase letters, digits and hyphens: a core collection kind or one added in vocab.collection of chiken.yaml' });
+export const CoreMedium = z.enum(MEDIUM).meta({ description: described(VALUE_NAMES.medium) });
+export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `A core medium (${Object.entries(VALUE_NAMES.medium).map(([k, v]) => `${v} ${k}`).join(', ')}) or one added in vocab of chiken.yaml`, hint: 'lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml' });
+export const Taken = z.enum(TAKEN).meta({ description: described(VALUE_NAMES.taken) });
+export const NoteType = z.enum(NOTE_TYPE).meta({ description: described(VALUE_NAMES.noteType) });
+export const SourceRole = z.enum(SOURCE_ROLE).meta({ description: described(VALUE_NAMES.sourceRole) });
+export const CoreCollectionKind = z.enum(COLLECTION).meta({ description: described(VALUE_NAMES.collection) });
+export const CollectionKind = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `A core collection kind (${Object.entries(VALUE_NAMES.collection).map(([k, v]) => `${v} ${k}`).join(', ')}) or one added in vocab of chiken.yaml`, hint: 'lowercase letters, digits and hyphens: a core collection kind or one added in vocab.collection of chiken.yaml' });
 // Language (ADR-0028). The language the data folder is written in, and the language of the screen and the report
 export const Lang = z.enum(LANGS).meta({ description: 'Japanese (ja) or English (en)' });
 export const Icon = z.enum(ICONS).meta({ description: 'The icon of a value list entry (a Lucide name)' });

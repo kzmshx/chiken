@@ -53,5 +53,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0043](0043-open-chiken-serve-in-edit-mode-and-view-only-with-view.md) | Open chiken serve in edit mode and view only with --view | accepted | 2026-12-03 | Edit mode server, CLI, Dev tools and lint |
 | [ADR-0044](0044-call-the-whole-a-knowledge-base-and-keep-data-folder-for-where-it-is-kept.md) | Call the whole a knowledge base and keep data folder for where it is kept | accepted | 2026-12-03 | Domain, CLI, Store |
 | [ADR-0045](0045-lay-out-the-code-by-layer-and-match-components-to-directories.md) | Lay out the code by layer and match components to directories | accepted | 2026-12-03 | Domain, Operations, Store, Export, CLI, Edit mode server, Runtime, Dev tools and lint |
+| [ADR-0046](0046-keep-the-english-names-of-values-in-the-domain-so-that-it-depends-on-nothing.md) | Keep the English names of values in the domain so that it depends on nothing | accepted | 2026-12-03 | Domain, Words of the screen and the report, Data access, Export |
 
 <!-- adr-index:end -->

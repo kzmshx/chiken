@@ -7,7 +7,8 @@ import { ACTION_STATUS, PROBLEM_STATUS } from './data/source';
 // Default of the problem status filter. Archived problems were decided not to be followed, so they are hidden by default (ADR-0039)
 export const PSTATUS_SHOWN = PROBLEM_STATUS.filter((s) => s !== 'archived');
 import { localDate } from '../domain/levels';
-import type { Action, ActionKind, Origin, Payload } from '../domain/types';
+import type { Action, ActionKind, Origin } from '../domain/types';
+import type { Payload } from './payload';
 import type { Scene } from '../domain/fixed-values';
 
 // Scene > page > view (ADR-0031). Scenes are home, plan, now, map and library, in one row on the top bar.

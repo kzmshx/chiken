@@ -1,10 +1,10 @@
-// The fixed values (ADR-0005). The data definition (src/domain/model.ts), the CLI and export (node/) and the screen (src/) use the same lists.
-// Display names live in the catalog of each language (src/i18n/, ADR-0028), so the screen, the report and every export use the same words (ADR-0011).
+// The fixed values (ADR-0005). The domain model (src/domain/model.ts), the CLI, the exports and the screen use the same lists.
+// Their English names live here (VALUE_NAMES), and the catalog of each language (src/i18n/, ADR-0028) holds the display names, so the screen, the report and every export use the same words (ADR-0011).
 // No zod here (to keep zod out of the screen bundle)
 
 import type { VocabEntry, Vocab } from './types';
 
-// The keys of the value lists (ADR-0005). The catalog of each language (src/i18n/) holds the display names
+// The keys of the value lists (ADR-0005). Their English names are VALUE_NAMES below
 // Medium: what kind of thing one source is
 export const MEDIUM = ['talk', 'article', 'video', 'podcast', 'book', 'paper', 'doc', 'note', 'interview', 'meeting'] as const;
 // Taken: how the user took it. Anything but skimmed (slides or summary only) is firsthand. firsthand of an export can leave out skimmed
@@ -89,7 +89,7 @@ export const entryOf = (list: VocabEntry[], id: string | undefined, other: strin
 // The name in the heading of a collection: the event type for events, otherwise the display name of the collection kind. Display names come from the catalog (eventType, other)
 export const collectionLabel = (c: { eventType: Record<string, string>; other: string }, v: Vocab, kind: string, type?: string) => (type && c.eventType[type]) || entryOf(v.collection, kind, c.other).label;
 
-// The section keys of a body (ADR-0013). The default headings come from the catalog (sections) of the lang of the data folder, and sections in chiken.yaml can change them per kind and key (ADR-0027)
+// The section keys of a body (ADR-0013). The default headings come from DEFAULT_HEADINGS_EN and the catalog of the lang of the data folder, and sections in chiken.yaml can change them per kind and key (ADR-0027)
 export const SECTION_KEYS = {
   goal: ['state', 'unknown'],
   problem: ['now', 'concern', 'own', 'why'],
@@ -98,3 +98,40 @@ export const SECTION_KEYS = {
 } as const;
 export type SectionKey<K extends keyof typeof SECTION_KEYS> = (typeof SECTION_KEYS)[K][number];
 export type Headings = { [K in keyof typeof SECTION_KEYS]: Record<SectionKey<K>, string> };
+
+// ---- Languages and the English words of the values ----
+
+// The languages a data folder, an export and the screen can be in (ADR-0028). The first is the default
+export const LANGS = ['ja', 'en'] as const;
+export type Lang = (typeof LANGS)[number];
+
+type Labels<K extends string> = Record<K, string>;
+// The English names of the fixed values. The docs, the JSON Schema and the English catalog use them; the Japanese catalog (src/i18n/ja.ts) translates them
+export const VALUE_NAMES = {
+  medium: {
+    talk: 'Talk', article: 'Article', video: 'Video', podcast: 'Podcast', book: 'Book', paper: 'Paper', doc: 'Internal doc', note: 'Note', interview: 'Interview', meeting: 'Meeting',
+  } satisfies Labels<Medium>,
+  taken: { live: 'Heard live', watched: 'Watched a recording', read: 'Read in full', skimmed: 'Slides or summary only' } satisfies Labels<Taken>,
+  collection: { event: 'Event', series: 'Series', book: 'Book' } satisfies Labels<CollectionKind>,
+  noteType: { research: 'Research', plan: 'Plan', record: 'Record' } satisfies Labels<NoteType>,
+  sourceRole: { strategy: 'Strategy' } satisfies Labels<SourceRole>,
+  actionStatus: { idea: 'Idea', doing: 'In progress', done: 'Done', dropped: 'Dropped' } satisfies Labels<ActionStatus>,
+  problemStatus: { open: 'Open', resolved: 'Resolved', archived: 'Archived' } satisfies Labels<ProblemStatus>,
+  // A goal takes the same status values as an action and only changes the display names (ADR-0029)
+  goalStatus: { idea: 'Idea', doing: 'In progress', done: 'Achieved', dropped: 'Dropped' } satisfies Labels<GoalStatus>,
+  goalKind: { improve: 'Improve', keep: 'Keep' } satisfies Labels<GoalKind>,
+  origin: { self: 'Mine', ai: 'AI suggestion' } satisfies Labels<Origin>,
+  author: { self: 'Me', external: 'Speaker or source', ai: 'AI suggestion' } satisfies Labels<Author>,
+  insightKind: { fact: 'Fact', impression: 'Impression' } satisfies Labels<InsightKind>,
+  actionKind: { study: 'Study', try: 'Try', change: 'Change' } satisfies Labels<ActionKind>,
+  linkKind: { pre: 'Prerequisite', ease: 'Makes it easier', same: 'Similar structure' } satisfies Labels<LinkKind>,
+  actionLinkKind: { pre: 'Needed first', alt: 'Either one' } satisfies Labels<ActionLinkKind>,
+  sourceLinkKind: { refer: 'Refers to', same: 'Same topic' } satisfies Labels<SourceLinkKind>,
+};
+// The default English headings of the body sections (ADR-0013). The Japanese catalog translates them, and sections in chiken.yaml can change them
+export const DEFAULT_HEADINGS_EN = {
+  goal: { state: 'Target state', unknown: 'Still unknown' } satisfies Labels<SectionKey<'goal'>>,
+  approach: { why: 'Why it may work' } satisfies Labels<SectionKey<'approach'>>,
+  problem: { now: 'Now', concern: 'Concerns', own: 'My view', why: 'Why it is a problem' } satisfies Labels<SectionKey<'problem'>>,
+  action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps' } satisfies Labels<SectionKey<'action'>>,
+} satisfies Headings;

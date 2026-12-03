@@ -2,7 +2,7 @@
 // Not used in exported HTML (__EDIT__ is false).
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { Payload } from '../domain/types';
+import type { Payload } from './payload';
 import { L } from './data/i18n';
 
 export interface Edit {

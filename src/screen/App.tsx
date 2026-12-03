@@ -15,7 +15,7 @@ import { InsightsView } from './views/InsightsView';
 import { PlanView } from './views/PlanView';
 import { NowView } from './views/NowView';
 import { EditToast } from './components/EditControls';
-import type { Payload } from '../domain/types';
+import type { Payload } from './payload';
 import { L, setLang } from './data/i18n';
 import { Locale, Tip } from './components/controls';
 
