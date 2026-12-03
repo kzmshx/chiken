@@ -42,13 +42,13 @@ export function newAction(e: Edit, s: Snapshot, a: { name: string; problem?: str
   return { id, file };
 }
 
-// Goal (ADR-0029). The body holds the target state and what is still unknown
-export function newGoal(e: Edit, s: Snapshot, a: { name: string; kind: string; state?: string; unknown?: string; origin?: string }) {
+// Goal (ADR-0029). The body holds the target state. What is still unknown is held by questions under the goal (ADR-0053)
+export function newGoal(e: Edit, s: Snapshot, a: { name: string; kind: string; state?: string; origin?: string }) {
   const bad = e.fieldRules.error('goal', 'kind', a.kind);
   if (bad) fail(bad);
   const id = nextId(s, 'goal');
   const H = s.headings.goal;
-  const file = e.create('goal', id, a.name, { id, kind: a.kind, origin: a.origin ?? 'ai', updated: today() }, `# ${a.name}\n\n## ${H.state}\n\n${a.state ?? ''}\n${a.unknown ? `\n## ${H.unknown}\n\n${a.unknown}\n` : ''}`);
+  const file = e.create('goal', id, a.name, { id, kind: a.kind, origin: a.origin ?? 'ai', updated: today() }, `# ${a.name}\n\n## ${H.state}\n\n${a.state ?? ''}\n`);
   return { id, file };
 }
 
@@ -57,6 +57,20 @@ export function newApproach(e: Edit, s: Snapshot, a: { name: string; problem: st
   const id = nextId(s, 'approach');
   const H = s.headings.approach;
   const file = e.create('approach', id, a.name, { id, origin: a.origin ?? 'ai', problem: a.problem, also: a.also, updated: today() }, `# ${a.name}\n\n## ${H.why}\n\n${a.why ?? ''}\n`);
+  return { id, file };
+}
+
+// Question (ADR-0053). The parent is one of a goal, a problem or an approach. The body holds the criteria; the answer is written when it is settled
+export function newQuestion(e: Edit, s: Snapshot, a: { name: string; goal?: string; problem?: string; approach?: string; criteria?: string; origin?: string }) {
+  const parents = { goal: a.goal, problem: a.problem, approach: a.approach };
+  const given = Object.entries(parents).filter(([, v]) => v);
+  if (given.length !== 1) fail('a question has exactly one parent: a goal, a problem or an approach');
+  const [field, parent] = given[0];
+  const kinds = { goal: s.kb.goals, problem: s.kb.problems, approach: s.kb.approaches } as const;
+  if (!kinds[field as keyof typeof kinds].some((x) => x.id === parent)) notFound(`no such ${field}: ${parent}`, parent);
+  const id = nextId(s, 'question');
+  const H = s.headings.question;
+  const file = e.create('question', id, a.name, { id, origin: a.origin ?? 'ai', [field]: parent, updated: today() }, `# ${a.name}\n${a.criteria ? `\n## ${H.criteria}\n\n${a.criteria}\n` : ''}`);
   return { id, file };
 }
 
@@ -70,13 +84,18 @@ export function promote(e: Edit, s: Snapshot, id: string, name?: string, force =
   const H = s.headings;
   const why = e.section(id, H.action.why);
   const ap = nextId(s, 'approach');
-  const approachFile = e.create('approach', ap, a.name, { id: ap, origin: a.origin, problem: a.problem, also: a.also, groups: a.groups, updated: today() }, `# ${a.name}\n\n## ${H.approach.why}\n\n${why ?? ''}\n`, { mustBeNew: true });
+  const approachFile = e.create('approach', ap, a.name, { id: ap, origin: a.origin, problem: a.problem, also: a.also, option: a.option, groups: a.groups, updated: today() }, `# ${a.name}\n\n## ${H.approach.why}\n\n${why ?? ''}\n`, { mustBeNew: true });
   const r = e.rename(id, name, (fm) => {
     delete fm.problem;
     delete fm.also;
+    // The approach holds the hypothesis, so it becomes the option of the question instead (ADR-0053)
+    delete fm.option;
     fm.approach = ap;
     fm.updated = today();
   }, { body: (b) => { const nb = dropSection(b, H.action.why); return name ? nb.replace(/^#\s+.+$/m, `# ${name}`) : nb; } });
+  if (a.option) {
+    for (const q of s.kb.questions.filter((x) => x.chosen?.includes(id))) touch(e, s, q.id, (fm) => { fm.chosen = ((fm.chosen as string[]) ?? []).map((x) => (x === id ? ap : x)); });
+  }
   const insights = retargetInsights(e, s, id, ap);
   return { id, approach: ap, insights, approachFile, file: r.file, relinked: r.relinked };
 }
@@ -104,6 +123,8 @@ export function fold(e: Edit, s: Snapshot, id: string, into: string, force = fal
     const needs = ((fm.needs as L[] | undefined) ?? []).filter((x) => x.id !== id);
     for (const l of m.actionLinks.filter((x) => x.to === id && x.from !== into)) if (!needs.some((x) => x.id === l.from)) needs.push({ id: l.from, kind: l.kind, reason: l.reason });
     fm.needs = needs.length ? needs : undefined;
+    // An option folded into an action that is no option yet makes the target the option, so the question keeps its choice (ADR-0053)
+    if (a.option && !fm.option) fm.option = a.option;
     fm.updated = today();
   }, { body: (b) => appendToSection(b, H.steps, step) });
   const touched: string[] = [into, ...retargetInsights(e, s, id, into)];
@@ -118,6 +139,17 @@ export function fold(e: Edit, s: Snapshot, id: string, into: string, force = fal
   }
   // action of records
   for (const x of m.sources.filter((y) => y.action === id)) { touch(e, s, x.id, (fm) => { fm.action = into; }); touched.push(x.id); }
+  // Questions that wait for the folded action or chose it now point to the target (ADR-0053)
+  for (const q of m.questions.filter((x) => x.chosen?.includes(id) || m.questionLinks.some((l) => l.to === x.id && l.from === id))) {
+    touch(e, s, q.id, (fm) => {
+      const swap = (xs: string[]) => [...new Set(xs.map((x) => (x === id ? into : x)))];
+      if (Array.isArray(fm.chosen)) fm.chosen = swap(fm.chosen as string[]);
+      const needs = (fm.needs as L[] | undefined) ?? [];
+      const has = needs.some((x) => x.id === into);
+      if (needs.length) fm.needs = needs.flatMap((x) => (x.id !== id ? [x] : has ? [] : [{ ...x, id: into }]));
+    });
+    touched.push(q.id);
+  }
   const relinked = e.relink(id, into);
   e.remove(id);
   return { id, into, touched, relinked };

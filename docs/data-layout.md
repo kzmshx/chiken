@@ -19,6 +19,8 @@ A data folder is a Markdown folder with a fixed structure. It can live anywhere 
 │   └── AP01 Run DDL with short waits and retries.md
 ├── actions/                   actions (one file each)
 │   └── A001 Split one screen out into an API.md
+├── questions/                 questions (one file each. Optional)
+│   └── Q01 How to run DDL on large tables.md
 ├── sources/                   sources (talks, articles, videos and notes that insights were picked up from)
 │   ├── events/                collection: events (conferences, meetups, study groups)
 │   │   └── 2026-01 Example Conf/
@@ -37,7 +39,7 @@ A data folder is a Markdown folder with a fixed structure. It can live anywhere 
 ```
 
 - The names of the structure (folders and fixed files) are in English. The file names of the contents (problem names, source titles) can be in any language
-- The file names of goals, problems, approaches and actions are "ID name.md". Links are written by ID, so renaming does not break them
+- The file names of goals, problems, approaches, actions and questions are "ID name.md". Links are written by ID, so renaming does not break them. The name in the file name is cut at 60 characters; the name itself is the title line of the body
 - Source file names have no rule. They are ordered by the date and time in the frontmatter (`at`)
 
 ## IDs
@@ -49,6 +51,7 @@ A data folder is a Markdown folder with a fixed structure. It can live anywhere 
 | Problem | `P` and a serial number of 2 or more digits | `chiken problem add` |
 | Approach | `AP` and a serial number of 2 or more digits | `chiken approach add` |
 | Action | `A` and a serial number of 3 or more digits | `chiken action add` |
+| Question | `Q` and a serial number of 2 or more digits | `chiken question add` |
 | Collection | A short name of lowercase English letters and digits (`conf`) | `id` of `_index.md` |
 | Source | Inside a collection, `<collection>/<short name>` (`conf/talk1`). Without a collection, the short name | A person picks the short name (`chiken source add --id`). With `--collection`, `<collection>/` is put in front |
 | Insight | A number `n` that holds only inside the source note. From outside, `<source ID>#<n>` (`conf/talk1#1`) | `chiken insight add` |
@@ -97,6 +100,8 @@ Goals and approaches are put above problems and actions only when needed ([ADR-0
 | Problem | The first of `goals` (may be none) | From the second of `goals` |
 | Goal | None | None |
 
+Questions ([ADR-0053](adr/0053-hold-forks-as-questions-and-fold-alternatives-and-goal-uncertainties-into-them.md)) hang on a goal, a problem or an approach, but are not a level: they hold no SP and add none. The options a settled question did not choose add no SP to the levels above (their hours still add, since they were spent).
+
 ### Goals (goals/)
 
 ```markdown
@@ -113,10 +118,10 @@ updated: 2027-01-05
 # No manual DDL at release
 
 ## Target state               <!-- state -->
-## Uncertainties (optional)   <!-- unknown -->
 ```
 
 - Draw a goal when deciding what to start, bundling some problems. Do not draw one per problem. Write links to outside documents (such as objective documents) in the body
+- What is still unknown about reaching the goal is written as questions under the goal (see Questions), not in the body
 - A person decides the status, regardless of points used or milestones. Even when the budget is used up, a goal not reached stays in progress and continues into the next quarter. The points spent on a goal are seen as the sum of the SP and hours of the actions under it
 - Actions without a problem in between can be put only directly under a keep goal, and only when the trigger is decided from outside (a deadline, a request, a fixed allocation) and no reason is needed to choose what to do
 
@@ -152,7 +157,7 @@ updated: 2026-01-10
 - Open problems not bundled into any goal are concerns not being started now
 - "Why it is a problem" is written as the grounds of a problem not bundled into a goal. Once bundled into a goal, write that reason in `reason` of `goals`
 
-The body headings above are the defaults for `lang: en`. In a `lang: ja` data folder (and one without `lang`), the defaults are the Japanese words in `src/i18n/ja.ts` (key `sections.*`): for goals `state` and `unknown`, for problems `now`, `concern`, `own` and `why`, for approaches `why`, and for actions `verify`, `until`, `why` and `steps` ([ADR-0028](adr/0028-translate-the-screen-and-report-with-catalogs-and-default-to-japanese.md)).
+The body headings above are the defaults for `lang: en`. In a `lang: ja` data folder (and one without `lang`), the defaults are the Japanese words in `src/i18n/ja.ts` (key `sections.*`): for goals `state`, for questions `criteria` and `answer`, for problems `now`, `concern`, `own` and `why`, for approaches `why`, and for actions `verify`, `until`, `why` and `steps` ([ADR-0028](adr/0028-translate-the-screen-and-report-with-catalogs-and-default-to-japanese.md)).
 
 ### Approaches (approaches/)
 
@@ -162,8 +167,9 @@ id: AP01
 origin: ai
 problem: P02              # the main problem
 also: [P01]               # problems also moved forward (optional)
-needs:                    # links to other approaches (optional. Same form as needs of actions). Alternative ways are alt
-  - {id: AP02, kind: alt, reason: Another way for the same problem}
+needs:                    # approaches needed first (optional. Same form as needs of actions)
+  - {id: AP02, kind: pre, reason: The retries need the short waits first}
+option: Q01               # the question this approach is an option of (optional)
 groups: [private]
 updated: 2026-01-10
 ---
@@ -188,7 +194,8 @@ status: doing             # idea (proposal) / doing (in progress) / done (done) 
 problem: P02              # the main parent. One of problem (problem), approach (approach) or goal (keep goal)
 also: [P01]               # problems also moved forward (optional)
 needs:                    # actions needed first (optional)
-  - {id: A001, kind: pre, reason: Decide first how to build the test environment}   # pre (needed first) / alt (either one)
+  - {id: A001, kind: pre, reason: Decide first how to build the test environment}   # pre (needed first)
+option: Q01               # the question this action is an option of (optional)
 sp: 2                     # estimate (optional). 1, 2 or 3 (about 4, 8 or 16 hours)
 hours: 6.5                # hours spent (optional)
 milestone: 2027Q1         # the milestone it goes into (optional. An ID of milestones in chiken.yaml)
@@ -207,6 +214,8 @@ updated: 2026-01-10
 - Write why it may work only for actions directly under a problem. Under an approach the approach holds the reason, and directly under a keep goal no reason to choose is needed
 
 Writing a "## Steps" section in the body makes it an action with details, and the whole body is shown on the screen as the details (for the form see [action-template.md](action-template.md)).
+
+Alternative ways are not links between actions or approaches. They are the options of a question (see Questions).
 
 The result of trying is not kept in the action body but in a record note (`medium: note`, `type: record`) with `action: <action ID>`, and what was learned becomes insights of that note (author self, kind fact). The screen shows them under "Results" in the action details, and the insights can also ground other problems and actions ([ADR-0015](adr/0015-give-actions-and-problems-a-status-and-turn-results-into-insights.md)). Done and dropped actions and closed problems (resolved, archived) are shown faded and can be left out by filters.
 
@@ -375,28 +384,33 @@ exports:
 
 | Command | What it does |
 | :- | :- |
-| `goal add --name … --kind improve\|keep --origin self\|ai [--grounds <insight>,…] [--state …] [--unknown …]` | Add a goal: the next state that several problems are bound to, drawn when you decide what to start (ADR-0029). improve closes a gap with today; keep holds a good state (only a keep goal can hold actions without a problem). Assigns an ID and writes the "state" (and "unknown") sections of the body. --grounds links the insights it aims for (such as strategy insights) to it in the same write. Bind problems with link --from &lt;goal&gt; --to &lt;problem&gt; --reason … |
+| `goal add --name … --kind improve\|keep --origin self\|ai [--grounds <insight>,…] [--state …]` | Add a goal: the next state that several problems are bound to, drawn when you decide what to start (ADR-0029). improve closes a gap with today; keep holds a good state (only a keep goal can hold actions without a problem). Assigns an ID and writes the "state" section of the body (what is still unknown goes into questions under the goal, ADR-0053). --grounds links the insights it aims for (such as strategy insights) to it in the same write. Bind problems with link --from &lt;goal&gt; --to &lt;problem&gt; --reason … |
 | `goal ls [--status idea\|doing\|done\|dropped] [--milestone <milestone>]` | List goals with their problems, the insights linked to them as reasons to aim for them, and the SP of the actions under them (summed along the main parents). A goal with status idea is a proposal; the user decides by setting it to doing. --milestone sums only the actions in that milestone and shows its budget |
 | `goal set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: kind (improve\|keep), origin (self\|ai), status (idea\|doing\|done\|dropped), budget (milestone:SP, comma-separated, e.g. 2027Q1:12), groups. List fields (groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
 | `goal rename <ID> <new name>` | Change the heading and the file name, and rewrite wiki links inside the data folder. The ID stays. A name with origin: self needs --force |
-| `goal rm <ID>` | Delete the goal and remove what points at it. Stops while actions are under it as the main parent (move or remove them first) |
+| `goal rm <ID>` | Delete the goal and remove what points at it. Stops while actions or questions are under it as the main parent (move or remove them first) |
 | `problem add --name … --area <area> --now …(comma-separated) --origin self\|ai [--goal <goal> --reason …] [--why …]` | Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal |
 | `problem ls [--area <area>] [--status open\|resolved\|archived] [--goal <goal> \| --unbound] [--sort strategy\|downstream\|upstream\|sp\|unreasoned]` | List problems with what to weigh when choosing which to solve first (ADR-0035): strategy = insights from strategy sources (source set &lt;ID&gt; role strategy) linked to it, downstream / upstream = problems after / before it, followed through indirect links (similar is not followed), SP = SP of the actions under it that are not done or dropped, + the number of those without SP. grounds = insights linked to it with a reason (clues) / all its insights, to see which problems have been reviewed (ADR-0038). --sort orders by one of them, largest first (unreasoned = insights without a reason). --unbound lists only the problems bound to no goal |
 | `problem set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: area, origin (self\|ai), status (open\|resolved\|archived), groups, found. List fields (groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
 | `problem rename <ID> <new name>` | Change the heading and the file name, and rewrite wiki links inside the data folder. The ID stays. A name with origin: self needs --force |
-| `problem rm <ID>` | Delete the problem and remove what points at it. Stops while actions or approaches are under it as the main parent (move or remove them first) |
+| `problem rm <ID>` | Delete the problem and remove what points at it. Stops while actions, approaches or questions are under it as the main parent (move or remove them first) |
 | `approach add --name … --problem <problem> --origin self\|ai [--grounds <insight>,…] [--also <problem>,…] [--why …]` | Add an approach: a way that should move a problem forward, held as a hypothesis and checked by the actions under it (ADR-0029). Use one when 2 or more actions share it. Assigns an ID and writes the "why" section of the body. Put actions under it with action add --approach or action set &lt;action&gt; approach &lt;approach&gt; |
 | `approach ls [--problem <problem>]` | List approaches with their status and SP, both taken from the actions under them |
-| `approach set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: origin (self\|ai), problem, also, groups. List fields (also, groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
+| `approach set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: origin (self\|ai), problem, also, option, groups. option makes it one of the options of a question (ADR-0053). List fields (also, groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
 | `approach rename <ID> <new name>` | Change the heading and the file name, and rewrite wiki links inside the data folder. The ID stays. A name with origin: self needs --force |
-| `approach rm <ID>` | Delete the approach and remove what points at it. Stops while actions are under it as the main parent (move or remove them first) |
+| `approach rm <ID>` | Delete the approach and remove what points at it. Stops while actions or questions are under it as the main parent (move or remove them first) |
 | `action add --name … (--problem <problem> \| --approach <approach> \| --goal <keep goal>) --kind study\|try\|change --origin self\|ai [--sp 1\|2\|3] [--milestone <milestone>] [--grounds <insight>,…] [--also <problem>,…] [--verify …] [--until …] [--why …]` | Add an action: a unit you can start, one PBI of 1 to 3 SP (ADR-0029). Its main parent is one of a problem, an approach, or a keep goal (for work with no problem). Assigns an ID and writes the "verify" (what to find out), "until" (when it is done) and, under a problem, "why" (why it may work) sections of the body |
 | `action ls [--problem <problem>] [--approach <approach>] [--goal <goal>] [--milestone <milestone>] [--kind study\|try\|change] [--status idea\|doing\|done\|dropped]` | List actions. --problem also matches actions under its approaches; --goal matches every action below the goal along the main parents |
-| `action set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: kind (study\|try\|change), origin (self\|ai), status (idea\|doing\|done\|dropped), problem, approach, goal, also, sp, hours, milestone, groups. An action has one main parent: setting problem, approach or goal removes the other two. List fields (also, groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
+| `action set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: kind (study\|try\|change), origin (self\|ai), status (idea\|doing\|done\|dropped), problem, approach, goal, also, option, sp, hours, milestone, groups. An action has one main parent: setting problem, approach or goal removes the other two. option makes it one of the options of a question (ADR-0053). List fields (also, groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
 | `action rename <ID> <new name>` | Change the heading and the file name, and rewrite wiki links inside the data folder. The ID stays. A name with origin: self needs --force |
 | `action promote <action> [--name <new name of the action>]` | Turn an action into an approach so that it can be split into PBIs (ADR-0029). The new approach takes over the name, the "why" section, the basis, the problems and the groups. The action keeps its ID, status, links and records and becomes the first PBI under the approach; --name renames it (an owner-named action needs --force). Add the other PBIs with action add --approach. Only an action directly under a problem can be promoted |
 | `action fold <action> --into <action>` | Fold an action into the steps of another one and delete it (ADR-0029). Its body goes to the end of the "steps" section of the other action (created if missing) under a sub-heading with its name; its basis and needs move over, and its problems are added to also of the other action when they differ; what points at it (other actions' needs, record notes, wiki links) is moved to the other action, and links that would then point at itself are removed. An owner's action (origin: self) needs --force |
 | `action rm <ID>` | Delete the action and remove what points at it |
+| `question add --name … (--goal <goal> \| --problem <problem> \| --approach <approach>) --origin self\|ai [--grounds <insight>,…] [--criteria …]` | Add a question (ADR-0053): what has to be decided or found out to go on. A choice has approaches or actions as its options (set option &lt;question&gt; on each); a question of fact has none. Assigns an ID and writes the "criteria" section of the body. Make what it waits for with link --from &lt;action or question&gt; --to &lt;question&gt; --reason …, and settle it with question set &lt;question&gt; chosen &lt;option&gt;,… (a choice) or status settled (a fact), writing the answer in the body |
+| `question ls [--goal <goal>] [--problem <problem>] [--approach <approach>] [--status open\|settled\|dropped]` | List questions with their parent, status, options and what was chosen |
+| `question set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: origin (self\|ai), status (open\|settled\|dropped), goal, problem, approach, chosen, groups. A question has one parent: setting goal, problem or approach removes the other two. Setting chosen settles the question; setting status open or dropped clears chosen. List fields (chosen, groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
+| `question rename <ID> <new name>` | Change the heading and the file name, and rewrite wiki links inside the data folder. The ID stays. A name with origin: self needs --force |
+| `question rm <ID>` | Delete the question and remove what points at it |
 | `source add <medium> --id <short name> --title … --taken live\|watched\|read\|skimmed [--collection <collection>] [--at <date or datetime>] [--taken-at <date>] [--type <note type>] [--action <action>] [--url …] [--org …] [--who …] [--file <file name>]` | Create a source note. Dates are 2026-11-26 or 2026-11-26T10:40+09:00 with an offset. A note needs no --taken. A source inside an event with a time becomes a session. Record what you learned from an action with note --type record --action &lt;action&gt;. Write the summary (sum), takeaway (take) and key points (points) in the frontmatter of the note |
 | `source ls [--collection <collection>] [--medium <medium>]` | List sources |
 | `source set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: groups, at, takenAt, taken (live\|watched\|read\|skimmed), title, org, who, url, action, sum (summary), take (takeaway), role (strategy). List fields (groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
@@ -417,11 +431,11 @@ exports:
 | `area add --id <lowercase> --name … --sum … [--context <context>]` | Add an area at the end of areas in areas.md (the order sets the order and colors on screen) |
 | `area ls` | List contexts and areas |
 | `show <ID> [--insights]` | Show one item and its links in both directions. --insights also prints the start of each insight of a problem or source (the first 60 characters; in JSON, insightList holds the full text) |
-| `search <words>` | Search the names and text of goals, problems, approaches, actions and insights |
-| `link --from <earlier ID> --to <later ID> --kind … --reason … [--main]` | Link problems (pre\|ease\|same), approaches or actions (pre\|alt) or sources (refer\|same), from the earlier to the later one. For sources, --from is the one that refers. A goal binds a problem with --from &lt;goal&gt; --to &lt;problem&gt; --reason &lt;why the problem stands in the way of the goal&gt; (without --kind), written in goals of the problem; the first goal of a problem is its main goal, and --main makes this one the main goal. Problems, approaches, actions and goals need --reason |
+| `search <words>` | Search the names and text of goals, problems, approaches, actions, questions and insights |
+| `link --from <earlier ID> --to <later ID> --kind … --reason … [--main]` | Link problems (pre\|ease\|same), approaches or actions (pre) or sources (refer\|same), from the earlier to the later one. For sources, --from is the one that refers. An action or question that has to be finished before a question can be decided links with --from &lt;action or question&gt; --to &lt;question&gt; (ADR-0053); alternatives are not links but the options of a question. A goal binds a problem with --from &lt;goal&gt; --to &lt;problem&gt; --reason &lt;why the problem stands in the way of the goal&gt; (without --kind), written in goals of the problem; the first goal of a problem is its main goal, and --main makes this one the main goal. Problems, approaches, actions, questions and goals need --reason |
 | `unlink --from <earlier ID> --to <later ID>` | Remove a link |
-| `tag <source>#<n> <goal\|problem\|approach\|action…> [--reason … [--by ai]]` | Link an insight to what it supports (ADR-0034). The meaning follows the target: for a goal, a reason to aim for it; for a problem, a clue; for an approach, grounds for why it may work; for an action, its grounds. --reason says why this insight supports the targets (it replaces the reason already written; without it, a written reason is kept). --by ai marks a reason written by AI (ADR-0038); a reason given without it is yours, and replaces the mark |
-| `untag <source>#<n> <goal\|problem\|approach\|action…>` | Unlink an insight from what it supported |
+| `tag <source>#<n> <goal\|problem\|approach\|action\|question…> [--reason … [--by ai]]` | Link an insight to what it supports (ADR-0034). The meaning follows the target: for a goal, a reason to aim for it; for a problem, a clue; for an approach, grounds for why it may work; for an action, its grounds; for a question, grounds for settling it. --reason says why this insight supports the targets (it replaces the reason already written; without it, a written reason is kept). --by ai marks a reason written by AI (ADR-0038); a reason given without it is yours, and replaces the mark |
+| `untag <source>#<n> <goal\|problem\|approach\|action\|question…>` | Unlink an insight from what it supported |
 | `feedback --title … (--body … \| --body-file <file>) [--kind bug\|request\|docs] [--submit]` | Draft feedback on chiken itself (a bug, a request or a docs problem) as an issue on its public repository (ADR-0030). Without --submit it only prints the draft and the words from your data folder or machine that it contains. With --submit, a draft with such words is refused; otherwise it is filed with gh if gh is installed and logged in, or a prefilled issue URL is printed to open in a browser. Describe the problem with made-up examples (Acme, the example data folder), never with the contents of your data folder, and submit only after the user has read the draft. The version, the data folder format, Node and the OS are added to the body. Works outside a data folder too |
 | `check` | Check the data folder (IDs, references, values, cycles). Exits with 3 when there are errors |
 | `migrate [--offset +09:00]` | Move the data folder to the format of this chiken. --offset is the UTC offset for times; it defaults to the local clock |
@@ -498,9 +512,36 @@ Warnings (only reported):
 - Sources with `action` that are not record notes
 - `##` headings that chiken does not read in the bodies of problems and of actions without details (because their contents are not shown on the screen)
 
+### Questions (questions/)
+
+```markdown
+---
+id: Q01
+origin: ai
+status: settled           # open (not decided yet) / settled (decided or found out) / dropped (no longer asked). Without it, open
+problem: P02              # the parent. One of goal, problem or approach
+chosen: [AP01]            # the options chosen (only on a settled question that was a choice. One or more)
+needs:                    # actions and questions to finish before deciding (optional)
+  - {id: A003, kind: pre, reason: The study sets the longest wait the screens can bear}
+groups: [private]
+updated: 2026-01-12
+---
+
+# How to run DDL on large tables?
+
+## Criteria (optional)        <!-- criteria -->
+## Answer (optional)          <!-- answer -->
+```
+
+- A question is what has to be decided or found out to go on ([ADR-0053](adr/0053-hold-forks-as-questions-and-fold-alternatives-and-goal-uncertainties-into-them.md)). A choice (which way to take) has approaches or actions as its options; a question of fact (what is true) has none
+- The link between a question and its options is written only on the option (`option` of the approach or action). Options are usually under the parent of the question; an option outside it is a warning, since a choice across problems is often a question one level up
+- Settling a choice writes `chosen` and `status: settled`. The other options are not chosen: shown faded, their SP not added up, and not offered on the now scene. Their own status is not rewritten. An action under an approach that was not chosen is not chosen either
+- While a question is open, its options cannot start (they wait on the now scene). A question whose `needs` are done can be decided now
+- Write what the options are compared by under Criteria, and what was decided or found out, with why, under Answer. Insights that ground the decision are linked from `to` of the insight (ADR-0034)
+
 ## Format version
 
-`format` of `chiken.yaml` is the version of the data folder format (7 now. Without it, it is taken as 0).
+`format` of `chiken.yaml` is the version of the data folder format (9 now. Without it, it is taken as 0).
 
 - After installing a version of chiken that changes the format, look at the files and lines that change with `chiken migrate --dry-run`, then move with `chiken migrate`. Migrations run one version at a time in order, take backups like other writes, and roll back if the check finds more errors
 - An old version is an error in the check and is not exported until moved. A data folder of a newer version than chiken is not read and stops (upgrade chiken)
@@ -512,6 +553,7 @@ Warnings (only reported):
 - From 5 to 6, removes `up` and `down` of `priority.md` ([ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md)). What can be read from the order is worked out from the links. `role` of sources is an optional field, so nothing is rewritten for it
 - From 6 to 7, allows the mark of a reason by AI (`by: ai`) on insight links ([ADR-0038](adr/0038-review-problems-through-insight-links-with-reasons-and-mark-ai-reasons.md)), and adds `archived` (archived) to the status of problems ([ADR-0039](adr/0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md)). Both only add, so only the version is rewritten
 - From 7 to 8, renames the default goal headings ([ADR-0049](adr/0049-call-a-goal-a-target-in-japanese-and-rename-the-goal-headings.md)). In goal notes, the `## ` lines that use the old default word of the `lang` of the data folder (in English "Still unknown", in Japanese both headings) are rewritten to the new default word. Headings whose word is set in `sections.goal` of `chiken.yaml` are left as they are, and the rest of the body does not change. Format 8 also allows `cover` on source notes ([ADR-0050](adr/0050-take-the-picture-of-a-source-when-ingesting-and-keep-it-in-the-data-folder.md)), which only adds
+- From 8 to 9, holds forks as questions ([ADR-0053](adr/0053-hold-forks-as-questions-and-fold-alternatives-and-goal-uncertainties-into-them.md)). Either-one links (`alt` in `needs` of actions and approaches) that join items into a group (A–B and B–C make one) become one open question with all of them as options: its name is the reason of the first link, the other reasons go under Criteria, and its parent is the parent the items share, or else the parent of the item that held the first link. The uncertainties of a goal (the section under the old default word, or under `sections.goal.unknown`) become open questions under the goal, one per list item, or one for the whole text when it is not a list, with the words kept as they are. The section leaves the goal body and `sections.goal.unknown` leaves `chiken.yaml`
 
 ## History
 

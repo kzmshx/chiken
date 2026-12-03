@@ -69,7 +69,7 @@ export function ActionPanel({ a }: { a: Action }) {
   const node = (l: ActionLink, other: string, kind: string): DiagramNode[] => {
     const o = m.actionById.get(other);
     return o ? [{
-      id: other, head: <span className="text-[12px] font-semibold tabular-nums text-ink2">{other}</span>, name: o.name, kind, dashed: l.kind === 'alt', reason: l.reason,
+      id: other, head: <span className="text-[12px] font-semibold tabular-nums text-ink2">{other}</span>, name: o.name, kind, dashed: false, reason: l.reason,
       onRemove: edit ? () => void edit.run(['unlink', '--from', l.from, '--to', l.to]) : undefined,
     }] : [];
   };
@@ -118,10 +118,9 @@ export function ActionPanel({ a }: { a: Action }) {
         <Fold id="action-links" title={L.action.links}>
           <LinkDiagram
             center={{ head: <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>, name: a.name }}
-            left={links.filter((l) => l.kind !== 'alt' && l.to === a.id).flatMap((l) => node(l, l.from, L.action.linkBefore))}
-            right={links.filter((l) => l.kind !== 'alt' && l.from === a.id).flatMap((l) => node(l, l.to, L.action.linkAfter))}
-            below={links.filter((l) => l.kind === 'alt').flatMap((l) => node(l, l.from === a.id ? l.to : l.from, L.actionLinkKind.alt))}
-            labels={{ left: L.action.linkBefore, right: L.action.linkAfter, below: L.actionLinkKind.alt }}
+            left={links.filter((l) => l.to === a.id).flatMap((l) => node(l, l.from, L.action.linkBefore))}
+            right={links.filter((l) => l.from === a.id).flatMap((l) => node(l, l.to, L.action.linkAfter))}
+            labels={{ left: L.action.linkBefore, right: L.action.linkAfter }}
             onOpen={(id) => select({ k: 'action', id })}
             adder={__EDIT__ ? <ActionLinkAdder id={a.id} /> : undefined}
           />

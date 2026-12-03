@@ -8,7 +8,7 @@ import { ITEMS } from './items';
 import { LINKS } from './links';
 
 export const CMDS: Record<string, Cmd> = { ...ITEMS, ...LINKS, ...FOLDER };
-export const NOUNS = ['goal', 'problem', 'approach', 'action', 'milestone', 'source', 'insight', 'collection', 'area', 'skill'];
+export const NOUNS = ['goal', 'problem', 'approach', 'action', 'question', 'milestone', 'source', 'insight', 'collection', 'area', 'skill'];
 export const verbsOf = (n: string) => Object.keys(CMDS).filter((k) => k.startsWith(`${n} `));
 
 // Finds the command from the positional arguments: noun and verb first, then commands across kinds

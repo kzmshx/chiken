@@ -7,13 +7,17 @@ import { fail, notFound } from '../runtime/errors';
 type Link = { id: string; kind: string; reason: string };
 type LinkInput = { kind?: string; reason?: string; main?: boolean } | null;
 
-// Links or unlinks problems (before of the later problem), approaches and actions (needs of the later one) or sources (refs of the referring side).
+// Links or unlinks problems (before of the later problem), approaches and actions (needs of the later one), what a question waits for (needs of the question, ADR-0053)
+// or sources (refs of the referring side).
 // A goal-to-problem link is written with a reason to the problem's goals (ADR-0029). main makes that goal the main one (first in the list)
 export function link(e: Edit, s: Snapshot, later: string, earlier: string, l: LinkInput) {
   if (s.sourceIds.has(later) && s.sourceIds.has(earlier)) return linkSources(e, s, earlier, later, l);
   if (kindOf(s, earlier) === 'goal' && kindOf(s, later) === 'problem') return linkGoal(e, s, earlier, later, l);
   const k = kindOf(s, later);
-  if (k !== kindOf(s, earlier) || (k !== 'problem' && k !== 'action' && k !== 'approach')) fail(`link problems to problems, approaches to approaches, actions to actions, sources to sources, or a goal to a problem (got ${earlier} and ${later}; check that they exist with chiken show)`);
+  const ek = kindOf(s, earlier);
+  const toQuestion = k === 'question' && (ek === 'action' || ek === 'question');
+  if (!toQuestion && (k !== ek || (k !== 'problem' && k !== 'action' && k !== 'approach'))) fail(`link problems to problems, approaches to approaches, actions to actions, sources to sources, a goal to a problem, or an action or question to the question that waits for it (got ${earlier} and ${later}; check that they exist with chiken show)`);
+  if (l?.kind && l.kind !== 'pre' && k !== 'problem') fail(`a link between approaches, actions and questions is pre (needed first): ${l.kind}. Alternatives are the options of a question (chiken question add, then set option on each)`);
   if (later === earlier) fail('cannot link an item to itself');
   const field = k === 'problem' ? 'before' : 'needs';
   touch(e, s, later, (fm) => {
@@ -72,8 +76,8 @@ export function linkSources(e: Edit, s: Snapshot, from: string, to: string, l: {
 // by is the reason's writer, ai only when AI writes it. A reason given without by becomes the user's own and the AI mark is removed (ADR-0038)
 export function tag(e: Edit, s: Snapshot, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = [], by?: 'ai') {
   if (by && !reason) fail('--by ai marks a reason written by AI; give the reason with --reason');
-  const known = new Set([...s.kb.goals, ...s.kb.problems, ...s.kb.approaches, ...s.kb.actions].map((x) => x.id).concat(created));
-  for (const t of add) if (!known.has(t)) notFound(`no such Goal, problem, approach or action: ${t}`, t);
+  const known = new Set([...s.kb.goals, ...s.kb.problems, ...s.kb.approaches, ...s.kb.actions, ...s.kb.questions].map((x) => x.id).concat(created));
+  for (const t of add) if (!known.has(t)) notFound(`no such goal, problem, approach, action or question: ${t}`, t);
   let out: ToEntry[] = [];
   editInsight(e, ref, (it) => {
     out = ((it.to as ToEntry[] | undefined) ?? []).filter((t) => !remove.includes(toId(t)));

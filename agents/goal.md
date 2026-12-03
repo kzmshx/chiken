@@ -23,7 +23,7 @@ Group the problems into a few proposals. For each proposal, show:
 - `improve` (closes a gap with today) or `keep` (holds a good state)
 - the strategy insights it serves, with a one-line reason each
 - the problems it binds, with a one-line reason each (why the problem stands in the way)
-- the state to aim for, and what is not known yet
+- the state to aim for, and what is not known yet (each becomes a question under the goal)
 
 Prefer proposals that serve a part of the strategy with no goal yet, and problems with many problems after them. Say which strategy insights and problems no proposal covers. Do not change anything yet.
 
@@ -31,7 +31,8 @@ Prefer proposals that serve a part of the strategy with no goal yet, and problem
 
 Write the rows the user takes as commands, one per line, in a file, and check it with `chiken apply <file> --dry-run` first:
 
-- `["goal", "add", "--name", …, "--kind", "improve", "--origin", "ai", "--grounds", "<strategy insight>,…", "--state", …, "--unknown", …]`. `--grounds` links the strategy insights to the new goal in the same write
+- `["goal", "add", "--name", …, "--kind", "improve", "--origin", "ai", "--grounds", "<strategy insight>,…", "--state", …]`. `--grounds` links the strategy insights to the new goal in the same write
+- `["question", "add", "--name", …, "--goal", "<goal>", "--origin", "ai"]` for each thing not known yet
 - `["tag", "<strategy insight>", "<goal>", "--reason", …]` for each strategy insight, to write the reason
 - `["link", "--from", "<goal>", "--to", "<problem>", "--reason", …]` for each problem
 

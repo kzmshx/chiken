@@ -138,9 +138,11 @@ test('add goals and approaches to bundle problems and actions, change main paren
   assert.deepEqual(apl.map((x: { id: string; status: string; sp: number }) => `${x.id} ${x.status} ${x.sp}`), ['AP01 doing 3', 'AP02 idea 3']);
   assert.deepEqual((await json('action', 'ls', '--goal', 'G01')).map((x: { id: string }) => x.id), ['A002', 'A003', 'A004']);
   assert.deepEqual((await json('action', 'ls', '--problem', 'P02')).map((x: { id: string }) => x.id), ['A002', 'A003', 'A004']);
-  // An approach with actions under it and a goal with direct actions cannot be removed. Removing a goal also removes it from goals of problems
+  // An approach with actions under it and a goal with direct actions or questions cannot be removed. Removing a goal also removes it from goals of problems
   assert.equal((await cli('approach', 'rm', 'AP01')).ok, false);
   assert.equal((await cli('goal', 'rm', 'G02')).ok, false);
+  assert.match((await cli('goal', 'rm', 'G01')).out, /G01 holds questions: Q01/);
+  await run('question', 'rm', 'Q01');
   await run('goal', 'rm', 'G01');
   assert.deepEqual((await json('show', 'P02')).goals, []);
   // An action without a problem in between can only be placed directly under a keep goal

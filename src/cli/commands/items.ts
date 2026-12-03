@@ -14,7 +14,7 @@ import { reviewProblems } from '../../domain/review-inputs';
 
 const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
-  about: `Change one frontmatter field. Fields: ${fieldHelp(k)}.${k === 'action' ? ' An action has one main parent: setting problem, approach or goal removes the other two.' : ''} List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
+  about: `Change one frontmatter field. Fields: ${fieldHelp(k)}.${k === 'action' ? ' An action has one main parent: setting problem, approach or goal removes the other two.' : ''}${k === 'question' ? ' A question has one parent: setting goal, problem or approach removes the other two. Setting chosen settles the question; setting status open or dropped clears chosen.' : ''}${k === 'action' || k === 'approach' ? ' option makes it one of the options of a question (ADR-0053).' : ''} List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
   flags: ['add', 'remove'],
   max: Infinity,
   examples,
@@ -42,7 +42,7 @@ const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCm
     };
   },
 });
-const renameCmd = (k: 'goal' | 'problem' | 'approach' | 'action'): Cmd => writeCmd({
+const renameCmd = (k: 'goal' | 'problem' | 'approach' | 'action' | 'question'): Cmd => writeCmd({
   usage: '<ID> <new name>',
   about: 'Change the heading and the file name, and rewrite wiki links inside the data folder. The ID stays. A name with origin: self needs --force',
   max: Infinity,
@@ -56,7 +56,7 @@ const renameCmd = (k: 'goal' | 'problem' | 'approach' | 'action'): Cmd => writeC
   },
 });
 // What stops removing an item: what has it as the main parent
-const HOLDS: Partial<Record<Kind, string>> = { goal: 'actions are', approach: 'actions are', problem: 'actions or approaches are' };
+const HOLDS: Partial<Record<Kind, string>> = { goal: 'actions or questions are', approach: 'actions or questions are', problem: 'actions, approaches or questions are' };
 const rmCmd = (k: Kind): Cmd => writeCmd({
   usage: k === 'insight' ? '<source>#<n>' : '<ID>',
   about: k === 'source'
@@ -79,12 +79,12 @@ const withInsights = <R extends { id: string }>(refs: string[] | undefined, make
 
 export const ITEMS: Record<string, Cmd> = {
   'goal add': writeCmd({
-    usage: '--name … --kind improve|keep --origin self|ai [--grounds <insight>,…] [--state …] [--unknown …]',
-    about: 'Add a goal: the next state that several problems are bound to, drawn when you decide what to start (ADR-0029). improve closes a gap with today; keep holds a good state (only a keep goal can hold actions without a problem). Assigns an ID and writes the "state" (and "unknown") sections of the body. --grounds links the insights it aims for (such as strategy insights) to it in the same write. Bind problems with link --from <goal> --to <problem> --reason …',
-    flags: ['name', 'kind', 'origin', 'grounds', 'state', 'unknown'],
+    usage: '--name … --kind improve|keep --origin self|ai [--grounds <insight>,…] [--state …]',
+    about: 'Add a goal: the next state that several problems are bound to, drawn when you decide what to start (ADR-0029). improve closes a gap with today; keep holds a good state (only a keep goal can hold actions without a problem). Assigns an ID and writes the "state" section of the body (what is still unknown goes into questions under the goal, ADR-0053). --grounds links the insights it aims for (such as strategy insights) to it in the same write. Bind problems with link --from <goal> --to <problem> --reason …',
+    flags: ['name', 'kind', 'origin', 'grounds', 'state'],
     examples: ['chiken goal add --name "Releases need no hand-run DDL" --kind improve --origin self --state "Anyone can release on any day"'],
     write: (a) => {
-      const x = { name: a.need('name', 'name'), kind: a.need('kind', 'improve|keep'), state: a.flag('state'), unknown: a.flag('unknown'), origin: originOf(a) };
+      const x = { name: a.need('name', 'name'), kind: a.need('kind', 'improve|keep'), state: a.flag('state'), origin: originOf(a) };
       return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newGoal(e, s, x)), human: made };
     },
   }),
@@ -218,6 +218,33 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'action rm': rmCmd('action'),
+
+  'question add': writeCmd({
+    usage: '--name … (--goal <goal> | --problem <problem> | --approach <approach>) --origin self|ai [--grounds <insight>,…] [--criteria …]',
+    about: 'Add a question (ADR-0053): what has to be decided or found out to go on. A choice has approaches or actions as its options (set option <question> on each); a question of fact has none. Assigns an ID and writes the "criteria" section of the body. Make what it waits for with link --from <action or question> --to <question> --reason …, and settle it with question set <question> chosen <option>,… (a choice) or status settled (a fact), writing the answer in the body',
+    flags: ['name', 'goal', 'problem', 'approach', 'origin', 'grounds', 'criteria'],
+    examples: ['chiken question add --name "Where should DDL run?" --problem P02 --origin self --criteria "Runs without anyone watching on release day"'],
+    write: (a) => {
+      if ([a.flag('goal'), a.flag('problem'), a.flag('approach')].filter(Boolean).length !== 1) usage('give exactly one of --goal, --problem and --approach');
+      const x = { name: a.need('name', 'name'), goal: a.flag('goal'), problem: a.flag('problem'), approach: a.flag('approach'), criteria: a.flag('criteria'), origin: originOf(a) };
+      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newQuestion(e, s, x)), human: made };
+    },
+  }),
+  'question ls': {
+    usage: '[--goal <goal>] [--problem <problem>] [--approach <approach>] [--status open|settled|dropped]',
+    about: 'List questions with their parent, status, options and what was chosen',
+    flags: ['goal', 'problem', 'approach', 'status'],
+    run: (a, c) => {
+      const m = c.v().map;
+      const t = buildTree(m);
+      const xs = m.questions.filter((q) => (!a.flag('goal') || q.goal === a.flag('goal')) && (!a.flag('problem') || q.problem === a.flag('problem')) && (!a.flag('approach') || q.approach === a.flag('approach')) && (!a.flag('status') || q.status === a.flag('status')))
+        .map((q) => ({ id: q.id, parent: q.approach ?? q.problem ?? q.goal, origin: q.origin, status: q.status, name: q.name, options: t.optionsOf(q.id), chosen: q.chosen ?? [] }));
+      c.out(['# ID  parent  status  options  chosen  name', ...xs.map((x) => `${x.id}  ${(x.parent ?? '-').padEnd(5)} ${x.status.padEnd(8)} ${x.options.join(',') || '-'}  ${x.chosen.join(',') || '-'}  ${x.name}`)].join('\n'), xs);
+    },
+  },
+  'question set': setCmd('question', ['chiken question set Q01 chosen AP01', 'chiken question set Q02 status settled', 'chiken question set Q03 problem P04']),
+  'question rename': renameCmd('question'),
+  'question rm': rmCmd('question'),
 
   'source add': writeCmd({
     usage: '<medium> --id <short name> --title … --taken live|watched|read|skimmed [--collection <collection>] [--at <date or datetime>] [--taken-at <date>] [--type <note type>] [--action <action>] [--url …] [--org …] [--who …] [--file <file name>]',

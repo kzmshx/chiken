@@ -60,7 +60,7 @@ export interface Ctx {
 
 // ---- Checks shared by commands ----
 
-export type Kind = 'goal' | 'problem' | 'approach' | 'action' | 'source' | 'insight';
+export type Kind = 'goal' | 'problem' | 'approach' | 'action' | 'question' | 'source' | 'insight';
 export function ofKind(s: Pick<Snapshot, 'kb' | 'sourceIds'>, id: string, k: Kind): string {
   const got = kindOf(s, id);
   if (!got) throw new ChikenError('not_found', `not found: ${id}`, id);
@@ -76,7 +76,7 @@ export function originOf(a: Args): 'self' | 'ai' {
 // Current value of a list field
 export function currentList(s: Snapshot, k: Exclude<Kind, 'insight'>, id: string, field: string): string[] {
   const m = s.kb;
-  const list = { goal: m.goals, problem: m.problems, approach: m.approaches, action: m.actions, source: m.sources }[k] as { id: string }[];
+  const list = { goal: m.goals, problem: m.problems, approach: m.approaches, action: m.actions, question: m.questions, source: m.sources }[k] as { id: string }[];
   const o = list.find((x) => x.id === id) as Record<string, unknown> | undefined;
   return Array.isArray(o?.[field]) ? (o[field] as string[]) : [];
 }

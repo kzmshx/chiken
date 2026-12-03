@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from '../../domain/fixed-values';
 import { ja } from '../../i18n/ja';
 import { en } from '../../i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, GoalKind, GoalStatus, Group, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, SourceRole, Sp, Taken } from '../../domain/model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, GoalKind, GoalStatus, Group, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, SourceRole, Sp, Taken } from '../../domain/model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -43,8 +43,9 @@ const GoalSectionsFile = sectionsOf('goal');
 const ProblemSectionsFile = sectionsOf('problem');
 const ApproachSectionsFile = sectionsOf('approach');
 const ActionSectionsFile = sectionsOf('action');
-const SectionsFile = z.object({ goal: GoalSectionsFile.optional(), problem: ProblemSectionsFile.optional(), approach: ApproachSectionsFile.optional(), action: ActionSectionsFile.optional() })
-  .meta({ description: 'The words of the section headings of the body (ADR-0013, ADR-0027, ADR-0029). goal: state, unknown. problem: now, concern, own, why. approach: why. action: verify, until, why, steps (with steps, the whole body is shown as the details)' });
+const QuestionSectionsFile = sectionsOf('question');
+const SectionsFile = z.object({ goal: GoalSectionsFile.optional(), problem: ProblemSectionsFile.optional(), approach: ApproachSectionsFile.optional(), action: ActionSectionsFile.optional(), question: QuestionSectionsFile.optional() })
+  .meta({ description: 'The words of the section headings of the body (ADR-0013, ADR-0027, ADR-0029, ADR-0053). goal: state. problem: now, concern, own, why. approach: why. action: verify, until, why, steps (with steps, the whole body is shown as the details). question: criteria, answer' });
 const VocabEntryFile = z.object({ id: z.string(), label: z.string(), icon: Icon.optional(), base: z.string().optional() });
 const VocabFile = z.object({ medium: z.array(VocabEntryFile).optional(), collection: z.array(VocabEntryFile).optional() }).meta({ description: 'Values added to medium and collection kind (ADR-0016)' });
 
@@ -78,15 +79,25 @@ export const ProblemFile = z.object({
 }).meta({ title: 'frontmatter of a problem note' });
 
 export const ApproachFile = z.object({
-  id: z.string(), origin: Origin, problem: z.string(), also: strs, needs: link(ActionLinkKind), groups, updated: z.string().optional(),
+  id: z.string(), origin: Origin, problem: z.string(), also: strs, needs: link(ActionLinkKind),
+  option: z.string().optional().meta({ description: 'The question this approach is an option of (ADR-0053)' }), groups, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an approach note' });
 
 // The main parent is exactly one of problem, approach and goal (ADR-0029)
 export const ActionFile = z.object({
   id: z.string(), kind: ActionKind, origin: Origin, status: ActionStatus.optional(),
   problem: z.string().optional(), approach: z.string().optional(), goal: z.string().optional(), also: strs, needs: link(ActionLinkKind),
+  option: z.string().optional().meta({ description: 'The question this action is an option of (ADR-0053)' }),
   sp: Sp.optional(), hours: Hours.optional(), milestone: MilestoneId.optional(), groups, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an action note' });
+
+// The parent is exactly one of goal, problem and approach (ADR-0053)
+export const QuestionFile = z.object({
+  id: z.string(), origin: Origin, status: QuestionStatus.optional(),
+  goal: z.string().optional(), problem: z.string().optional(), approach: z.string().optional(),
+  chosen: strs.meta({ description: 'The options chosen, on a settled question that was a choice' }),
+  needs: link(ActionLinkKind).meta({ description: 'Actions and questions to finish before deciding' }), groups, updated: z.string().optional(),
+}).meta({ title: 'frontmatter of a question note' });
 
 export const CollectionFile = z.object({
   id: z.string(), kind: CollectionKind.optional(), type: z.string().optional(), name: z.string(), dates: strs,
@@ -115,8 +126,8 @@ export const SourceFile = z.object({
 // The field names check uses
 const keysOf = (o: z.ZodObject) => Object.keys(o.shape);
 export const KEYS = {
-  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), goalSections: keysOf(GoalSectionsFile), problemSections: keysOf(ProblemSectionsFile), approachSections: keysOf(ApproachSectionsFile), actionSections: keysOf(ActionSectionsFile), milestone: keysOf(Milestone), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
-  goal: keysOf(GoalFile), problem: keysOf(ProblemFile), approach: keysOf(ApproachFile), action: keysOf(ActionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
+  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), goalSections: keysOf(GoalSectionsFile), problemSections: keysOf(ProblemSectionsFile), approachSections: keysOf(ApproachSectionsFile), actionSections: keysOf(ActionSectionsFile), questionSections: keysOf(QuestionSectionsFile), milestone: keysOf(Milestone), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
+  goal: keysOf(GoalFile), problem: keysOf(ProblemFile), approach: keysOf(ApproachFile), action: keysOf(ActionFile), question: keysOf(QuestionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
 };
 
 export type Config = z.infer<typeof ConfigFile>;
@@ -126,13 +137,14 @@ export type Rules = z.infer<typeof Rules>;
 // ---- Fields changed with set ----
 // The fields set can change, per kind. Text is edited in the body, links with link and tag, and IDs with rename and mv.
 // The rules of values are the file definitions above as they are
-const SHAPES = { goal: GoalFile.shape, problem: ProblemFile.shape, approach: ApproachFile.shape, action: ActionFile.shape, source: SourceFile.shape, insight: InsightEntry.shape };
+const SHAPES = { goal: GoalFile.shape, problem: ProblemFile.shape, approach: ApproachFile.shape, action: ActionFile.shape, question: QuestionFile.shape, source: SourceFile.shape, insight: InsightEntry.shape };
 export type SetKind = keyof typeof SHAPES;
 export const SETTABLE = {
   goal: ['kind', 'origin', 'status', 'budget', 'groups'],
   problem: ['area', 'origin', 'status', 'groups', 'found'],
-  approach: ['origin', 'problem', 'also', 'groups'],
-  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'sp', 'hours', 'milestone', 'groups'],
+  approach: ['origin', 'problem', 'also', 'option', 'groups'],
+  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'hours', 'milestone', 'groups'],
+  question: ['origin', 'status', 'goal', 'problem', 'approach', 'chosen', 'groups'],
   source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take', 'role'],
   insight: ['kind', 'author', 'text', 'who', 'verify', 'scope', 'cite', 'groups'],
 } as const satisfies { [K in SetKind]: readonly (keyof (typeof SHAPES)[K])[] };

@@ -11,7 +11,7 @@ import { L } from '../data/i18n';
 import { usePanZoom } from './usePanZoom';
 import { CanvasControls } from './CanvasControls';
 
-export type GraphEdge = { from: string; to: string; kind: 'pre' | 'ease' | 'alt' | 'same'; title: string };
+export type GraphEdge = { from: string; to: string; kind: 'pre' | 'ease' | 'same'; title: string };
 
 export function FramedGraph({
   layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, group, bundle, over = true,
@@ -60,7 +60,7 @@ export function FramedGraph({
         const on = !focus || lit(e);
         const arrow = e.kind === 'pre' || e.kind === 'ease';
         return (
-          <g key={i} className={cx('tp', `tp-${e.kind === 'alt' ? 'same' : e.kind}`, kind !== 'inner' && 'tp-cross', !on && 'dim', focus && on && 'hl')}>
+          <g key={i} className={cx('tp', `tp-${e.kind}`, kind !== 'inner' && 'tp-cross', !on && 'dim', focus && on && 'hl')}>
             {kind === 'over' && <path d={d} className="tp-halo" />}
             <path d={d} className="tp-line" markerEnd={arrow ? `url(#fg-arrow-${kind})` : undefined} />
             <path d={d} className="tp-hit pointer-events-auto"><title>{e.title}</title></path>

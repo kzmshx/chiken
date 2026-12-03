@@ -19,7 +19,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 
 - Name: the state that will be true once it is reached, in one sentence ("Web engineers release schema changes without incidents", "Vulnerability notices reach only the owners they affect"). Not an activity ("Improve releases")
 - Target state (`state`): how the user will see that the state holds
-- Uncertainties (`unknown`): what is not decided yet, one thing per line
+- What is not decided yet is not written in the goal. Each becomes a question under it (Questions)
 
 ## Problems
 
@@ -31,6 +31,13 @@ These rules are for what you write. Names and sections with `origin: self` and i
 
 - Name: the way that should move the problem, as a hypothesis in one sentence ("Run DDL with short waits and retries")
 - Why it may work (`why`): the insights it rests on, and why you expect it to work
+
+## Questions
+
+- Name: what has to be decided or found out, as a question ending in a question mark ("Where should DDL run?", "Does the reader lose its connection during a long ALTER?"). One question. A choice names what is chosen, not the options
+- Criteria (`criteria`): what the options are compared by, one per line. Leave it out for a question of fact
+- Answer (`answer`): what was decided or found out, and why, written when it is settled. For a choice, the options taken also go in `chosen`
+- Put the question where the fork is: under the problem when the options move one problem, under the goal when they span problems, under the approach when it is a choice inside one way
 
 ## Actions
 

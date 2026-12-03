@@ -1,7 +1,7 @@
 // Edits that work on any kind of item: setting a field, renaming, and removing with the references to it
 
 import type { Edit, Fields, Snapshot } from '../store/store';
-import { isLevel, kindOf, levelList, retargetInsights, editInsight, today, touch, type ItemKind } from './shared';
+import { isNote, kindOf, noteList, retargetInsights, editInsight, today, touch, type ItemKind } from './shared';
 import { linkGoal } from './links';
 import { fail, notFound } from '../runtime/errors';
 
@@ -21,34 +21,54 @@ export function set(e: Edit, s: Snapshot, id: string, field: string, value: stri
   const bad = R.error(kk, field, val);
   if (bad) fail(bad);
   if (field === 'action' && value && !s.kb.actions.some((x) => x.id === value)) notFound(`no such action: ${value}`, String(value));
-  // An action has one main parent (ADR-0029). Writing one of problem, approach or goal removes the other two
+  if (field === 'option' && value && !s.kb.questions.some((x) => x.id === value)) notFound(`no such question: ${value}`, String(value));
+  // An action and a question have one parent (ADR-0029, ADR-0053). Writing one of problem, approach or goal removes the other two
   const parents = ['problem', 'approach', 'goal'];
-  const moving = kk === 'action' && parents.includes(field) && !!value;
+  const moving = (kk === 'action' || kk === 'question') && parents.includes(field) && !!value;
+  // chosen is written only on a settled question: choosing settles it, and opening or dropping it clears what was chosen
+  const choosing = kk === 'question' && field === 'chosen' && Array.isArray(val) && val.length > 0;
+  const unsettling = kk === 'question' && field === 'status' && val !== 'settled';
   touch(e, s, id, (fm) => {
     if (moving) for (const f of parents) if (f !== field) delete fm[f];
     fm[field] = Array.isArray(val) ? (val.length ? val : undefined) : val === '' ? undefined : val;
+    if (choosing) fm.status = 'settled';
+    if (unsettling) delete fm.chosen;
   });
   return { id, field, value: val };
 }
 
-// Renames a goal, problem, approach or action: changes the heading on the first line of the body and the name it is kept under, and repoints links to it. The ID stays.
+// Renames a goal, problem, approach, action or question: changes the heading on the first line of the body and the name it is kept under, and repoints links to it. The ID stays.
 // Names with origin: self are the user's own words, so they change only with force
 export function rename(e: Edit, s: Snapshot, id: string, name: string, force = false) {
   const k = kindOf(s, id);
-  if (!isLevel(k)) return fail('only goals, problems, approaches and actions can be renamed');
-  const item = levelList(s, k).find((x) => x.id === id)!;
+  if (!isNote(k)) return fail('only goals, problems, approaches, actions and questions can be renamed');
+  const item = noteList(s, k).find((x) => x.id === id)!;
   if (item.origin === 'self' && !force) fail(`${id} was named by its owner (origin: self); add force to rename it`);
   if (!/^#\s+.+$/m.test(e.body(id))) fail(`${id} has no heading in its body`);
   const r = e.rename(id, name, (fm: Fields) => { fm.updated = today(); }, { body: (b) => b.replace(/^#\s+.+$/m, `# ${name}`) });
   return { id, name, file: r.file, relinked: r.relinked };
 }
 
-// Removes a goal, problem, approach, action or insight along with references to it. Stops if an action or approach has it as its main parent
+// Removes a goal, problem, approach, action, question or insight along with references to it. Stops if an action, approach or question has it as its main parent
 export function rm(e: Edit, s: Snapshot, id: string) {
   const k = kindOf(s, id);
   const m = s.kb;
   const touchedIds: string[] = [];
   const dropNeeds = (owner: string, from: string) => touch(e, s, owner, (fm) => { fm.needs = ((fm.needs as Link[]) ?? []).filter((x) => x.id !== from); });
+  // Questions (ADR-0053): a parent with questions under it stops like one with actions; a removed option leaves the questions that chose it or waited for it
+  const questionsUnder = m.questions.filter((q) => q.goal === id || q.problem === id || q.approach === id).map((q) => q.id);
+  if (questionsUnder.length) fail(`${id} holds questions: ${questionsUnder.join(' ')} (move them or remove them first)`);
+  const dropFromQuestions = () => {
+    for (const q of m.questions.filter((x) => x.chosen?.includes(id) || m.questionLinks.some((l) => l.to === x.id && l.from === id))) {
+      touch(e, s, q.id, (fm) => {
+        const chosen = ((fm.chosen as string[] | undefined) ?? []).filter((x) => x !== id);
+        fm.chosen = chosen.length ? chosen : undefined;
+        const needs = ((fm.needs as Link[] | undefined) ?? []).filter((x) => x.id !== id);
+        fm.needs = needs.length ? needs : undefined;
+      });
+      touchedIds.push(q.id);
+    }
+  };
   if (k === 'goal') {
     const owners = m.actions.filter((a) => a.goal === id).map((a) => a.id);
     if (owners.length) fail(`${id} holds actions directly: ${owners.join(' ')} (move them or remove them first)`);
@@ -59,6 +79,7 @@ export function rm(e: Edit, s: Snapshot, id: string) {
     const owners = m.actions.filter((a) => a.approach === id).map((a) => a.id);
     if (owners.length) fail(`${id} holds actions: ${owners.join(' ')} (move them or remove them first)`);
     for (const l of m.approachLinks.filter((x) => x.from === id)) { dropNeeds(l.to, id); touchedIds.push(l.to); }
+    dropFromQuestions();
     touchedIds.push(...retargetInsights(e, s, id, null));
     e.remove(id);
   } else if (k === 'problem') {
@@ -71,10 +92,16 @@ export function rm(e: Edit, s: Snapshot, id: string) {
     e.remove(id);
   } else if (k === 'action') {
     for (const l of m.actionLinks.filter((x) => x.from === id)) { dropNeeds(l.to, id); touchedIds.push(l.to); }
+    dropFromQuestions();
+    touchedIds.push(...retargetInsights(e, s, id, null));
+    e.remove(id);
+  } else if (k === 'question') {
+    for (const x of [...m.approaches, ...m.actions].filter((y) => y.option === id)) { touch(e, s, x.id, (fm) => { delete fm.option; }); touchedIds.push(x.id); }
+    dropFromQuestions();
     touchedIds.push(...retargetInsights(e, s, id, null));
     e.remove(id);
   } else if (k === 'insight') {
     editInsight(e, id, (it, list) => { list.splice(list.indexOf(it), 1); });
-  } else fail(`only goals, problems, approaches, actions and insights can be removed: ${id}`);
+  } else fail(`only goals, problems, approaches, actions, questions and insights can be removed: ${id}`);
   return { id, kind: k, touched: touchedIds };
 }

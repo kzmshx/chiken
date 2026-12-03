@@ -39,8 +39,27 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
   const pref = (id: string) => `${id} ${P.get(id)?.name ?? G.get(id)?.name ?? AP.get(id)?.name ?? ''}`;
   const actionLine = (a: Action, pid?: string) => {
     const main = tree.problemOf(a);
-    const note = `${c.actionKind[a.kind]}${c.fmt.sep}${c.actionStatus[a.status]}${a.sp ? `${c.fmt.sep}${R.spSum(a.sp)}` : ''}${a.milestone ? `${c.fmt.sep}${a.milestone}` : ''}${pid && main && main !== pid ? R.mainIs(main) : ''}`;
+    const note = `${c.actionKind[a.kind]}${c.fmt.sep}${c.actionStatus[a.status]}${a.sp ? `${c.fmt.sep}${R.spSum(a.sp)}` : ''}${a.milestone ? `${c.fmt.sep}${a.milestone}` : ''}${pid && main && main !== pid ? R.mainIs(main) : ''}${tree.optionState(a.id) === 'notChosen' ? `${c.fmt.sep}${R.notChosen}` : ''}`;
     return `- ${a.id} ${a.name}${c.fmt.paren(note)}`;
+  };
+
+  // The questions under a goal, problem or approach (ADR-0053): status, options and what was chosen, what it waits for, criteria and answer
+  const flat = (t: string) => t.split('\n').map((x) => x.replace(/^- /, '').trim()).filter(Boolean).join(c.fmt.sep);
+  const questionsMd = (parent: string, h: string): string[] => {
+    const qs = tree.questionsOf(parent);
+    if (!qs.length) return [];
+    const opt = (id: string) => { const st = tree.optionState(id); return `${id} ${AP.get(id)?.name ?? A.get(id)?.name ?? ''}${st === 'chosen' ? c.fmt.paren(R.chosen) : st === 'notChosen' ? c.fmt.paren(R.notChosen) : ''}`; };
+    return [`${h}# ${R.questions}`, '', ...qs.flatMap((q) => {
+      const opts = tree.optionsOf(q.id);
+      const needs = d.questionLinks.filter((l) => l.to === q.id);
+      return [
+        `- ${q.id} ${q.name}${c.fmt.paren(c.questionStatus[q.status])}`,
+        ...(opts.length ? [`  - ${R.options}: ${opts.map(opt).join(c.fmt.comma)}`] : []),
+        ...(needs.length ? [`  - ${R.waitsFor}: ${needs.map((l) => `${l.from}: ${l.reason}`).join(c.fmt.comma)}`] : []),
+        ...(q.criteria ? [`  - ${c.sections.question.criteria}: ${flat(q.criteria)}`] : []),
+        ...(q.answer ? [`  - ${c.sections.question.answer}: ${flat(q.answer)}`] : []),
+      ];
+    }), ''];
   };
 
   const goalMd = (gid: string, h = '#') => {
@@ -55,9 +74,9 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
       `- ${R.origin}: ${c.origin[g.origin]}`,
       ...(budget.length ? [`- ${R.budget}: ${budget.map(([ms, n]) => `${ms} ${R.spSum(n)}${c.fmt.paren(R.spSum(tree.spOf(gid, ms)))}`).join(c.fmt.comma)}`] : []), '',
       ...(g.state ? [`${h}# ${c.sections.goal.state}`, '', g.state, ''] : []),
-      ...(g.unknown ? [`${h}# ${c.sections.goal.unknown}`, '', g.unknown, ''] : []),
       ...(bound.length ? [`${h}# ${R.boundProblems}`, '', ...bound.map((l) => `- ${pref(l.problem)}${l.main ? '' : c.fmt.paren(R.alsoGoals)}: ${l.reason}`), ''] : []),
       ...(direct.length ? [`${h}# ${R.actions}`, '', ...direct.map((a) => actionLine(a)), ''] : []),
+      ...questionsMd(gid, h),
       ...behind(gid, 'Goal', h),
     ].join('\n');
   };
@@ -119,8 +138,9 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
       ...weighMd(pid, h),
       ...(ups.length ? [`${h}# ${R.ups}`, '', ...ups.map((e) => `- ${pref(e.up)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
       ...(downs.length ? [`${h}# ${R.downs}`, '', ...downs.map((e) => `- ${pref(e.down)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
-      ...aps.flatMap((x) => [`${h}# ${R.approach}: ${x.id} ${x.name}${c.fmt.paren(`${c.actionStatus[tree.approachStatus(x.id)]}${x.problem !== pid ? R.mainIs(x.problem) : ''}`)}`, '', ...(x.why ? [x.why, ''] : []), ...d.actions.filter((a) => a.approach === x.id).map((a) => actionLine(a)), '', ...behind(x.id, 'Approach', `${h}#`)]),
+      ...aps.flatMap((x) => [`${h}# ${R.approach}: ${x.id} ${x.name}${c.fmt.paren(`${c.actionStatus[tree.approachStatus(x.id)]}${x.problem !== pid ? R.mainIs(x.problem) : ''}`)}`, '', ...(x.why ? [x.why, ''] : []), ...d.actions.filter((a) => a.approach === x.id).map((a) => actionLine(a)), '', ...questionsMd(x.id, `${h}#`), ...behind(x.id, 'Approach', `${h}#`)]),
       ...(acts.length ? [`${h}# ${R.actions}`, '', ...acts.map((a) => actionLine(a, pid)), ''] : []),
+      ...questionsMd(pid, h),
       ...behind(pid, 'Problem', h),
     ].join('\n');
   };

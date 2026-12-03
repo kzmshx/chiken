@@ -9,7 +9,9 @@ import { catalogOf } from '../../i18n';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { LAYOUT, mdFiles } from './read';
 import type { Tx } from './transaction';
-import { editFm, editFmDoc, keyOf, yamlText } from './frontmatter';
+import { editFm, editFmDoc, keyOf, newMd, parseMd, yamlText } from './frontmatter';
+import { safeName } from './folder-edit';
+import { localDate } from '../../domain/levels';
 
 
 export interface MigrateOptions { offset?: string } // UTC offset added to times (+09:00). Defaults to the local clock's offset
@@ -330,9 +332,11 @@ const STEPS: Step[] = [
       done.push(`${LAYOUT.config}: wrote format: 8`);
       const c = catalogOf(config.lang);
       const set = config.sections?.goal ?? {};
+      // Format 8 still had the uncertainties of a goal; their heading word is kept in the catalog for this step and the next
+      const now8 = { state: c.sections.goal.state, unknown: c.goalUnknownBefore9 };
       const renames = (['state', 'unknown'] as const)
-        .filter((k) => set[k] === undefined && c.goalSectionsBefore8[k] !== c.sections.goal[k])
-        .map((k) => ({ from: c.goalSectionsBefore8[k], to: c.sections.goal[k] }));
+        .filter((k) => set[k] === undefined && c.goalSectionsBefore8[k] !== now8[k])
+        .map((k) => ({ from: c.goalSectionsBefore8[k], to: now8[k] }));
       if (!renames.length) return done;
       const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       for (const f of mdFiles(path.join(root, LAYOUT.goals))) {
@@ -349,6 +353,105 @@ const STEPS: Step[] = [
         if (after === before) continue;
         tx.writeRaw(f, after);
         done.push(`${rel(f)}: renamed the headings ${hit.join(', ')}`);
+      }
+      return done;
+    },
+  },
+  {
+    from: 8,
+    to: 9,
+    title: 'hold forks as questions (ADR-0053): turn each group of either-one (alt) links into an open question with the linked items as its options, and each uncertainty of a goal into an open question under the goal',
+    run(tx, root) {
+      const done: string[] = [];
+      const rel = (f: string) => path.relative(root, f);
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      const config = doc.toJS() as { lang?: unknown; sections?: { goal?: Record<string, unknown> } };
+      const c = catalogOf(config.lang);
+      const word = String(config.sections?.goal?.unknown ?? c.goalUnknownBefore9);
+      doc.set('format', 9);
+      // The uncertainties heading is gone, so its word in sections goes too (with the maps left empty)
+      if (config.sections?.goal?.unknown !== undefined) {
+        doc.deleteIn(['sections', 'goal', 'unknown']);
+        if (!Object.keys((doc.getIn(['sections', 'goal']) as YAML.YAMLMap).toJSON()).length) doc.deleteIn(['sections', 'goal']);
+        if (!Object.keys((doc.get('sections') as YAML.YAMLMap).toJSON()).length) doc.delete('sections');
+        done.push(`${LAYOUT.config}: removed sections.goal.unknown`);
+      }
+      tx.writeRaw(cfgFile, yamlText(doc));
+      done.push(`${LAYOUT.config}: wrote format: 9`);
+      const qDir = path.join(root, LAYOUT.questions);
+      const taken = mdFiles(qDir).map((f) => Number(/^Q(\d+)/.exec(path.basename(f))?.[1] ?? 0));
+      let next = Math.max(0, ...taken);
+      const updated = localDate();
+      const addQuestion = (fm: Record<string, unknown>, name: string, criteria?: string[]) => {
+        const id = `Q${String(++next).padStart(2, '0')}`;
+        const file = path.join(qDir, `${id} ${safeName(name)}.md`);
+        const crit = criteria?.length ? `\n## ${c.sections.question.criteria}\n\n${criteria.map((x) => `- ${x}`).join('\n')}\n` : '';
+        tx.writeRaw(file, newMd({ id, ...fm, updated }, `# ${name}\n${crit}`));
+        return { id, file };
+      };
+      // Uncertainties of goals: one question per list item, or one for the whole text when it is not a list. The words are kept as they are
+      const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const join = c.lang === 'ja' ? '' : ' ';
+      const sec = new RegExp(`^## ${esc(word)}[ \\t]*(?:<!--.*?-->)?[ \\t\\r]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm');
+      for (const f of mdFiles(path.join(root, LAYOUT.goals)).sort()) {
+        const raw = tx.read(f);
+        const { fm, body } = parseMd(raw, f);
+        const m = sec.exec(body);
+        if (!m) continue;
+        const text = m[1].replace(/<!--[\s\S]*?-->/g, '').trim();
+        const items: string[] = [];
+        if (/^- /m.test(text)) {
+          for (const line of text.split('\n')) {
+            if (line.startsWith('- ')) items.push(line.slice(2).trim());
+            else if (line.trim() && items.length) items[items.length - 1] += join + line.trim();
+          }
+        } else if (text) items.push(text.split('\n').map((l) => l.trim()).filter(Boolean).join(join));
+        const made = items.map((name) => addQuestion({ origin: fm.origin ?? 'ai', goal: fm.id, ...(Array.isArray(fm.groups) ? { groups: fm.groups } : {}) }, name).id);
+        tx.writeRaw(f, raw.replace(m[0], '').replace(/\n{3,}/g, '\n\n').replace(/\n+$/, '\n'));
+        done.push(`${rel(f)}: moved the "${word}" section into questions ${made.join(', ') || '(it was empty)'}`);
+      }
+      // Either-one links: linked items form groups (A–B and B–C make one), and each group becomes a question with all of them as options
+      type Item = { id: string; file: string; parent?: string; needs: { id: string; kind: string; reason: string }[] };
+      const items = new Map<string, Item>();
+      for (const [dir, parentOf] of [[LAYOUT.approaches, (fm: Record<string, unknown>) => fm.problem], [LAYOUT.actions, (fm: Record<string, unknown>) => fm.approach ?? fm.problem ?? fm.goal]] as const) {
+        for (const f of mdFiles(path.join(root, dir)).sort()) {
+          const { fm } = parseMd(tx.read(f), f);
+          items.set(String(fm.id), { id: String(fm.id), file: f, parent: parentOf(fm) === undefined ? undefined : String(parentOf(fm)), needs: Array.isArray(fm.needs) ? fm.needs as Item['needs'] : [] });
+        }
+      }
+      const up = new Map<string, string>();
+      const find = (x: string): string => { const p = up.get(x) ?? x; if (p === x) return x; const r = find(p); up.set(x, r); return r; };
+      const links: { from: string; to: string; reason: string }[] = [];
+      for (const it of items.values()) for (const l of it.needs) if (l.kind === 'alt') { links.push({ from: String(l.id), to: it.id, reason: String(l.reason ?? '') }); up.set(find(String(l.id)), find(it.id)); }
+      const groups = new Map<string, typeof links>();
+      for (const l of links) { const k = find(l.to); groups.set(k, [...(groups.get(k) ?? []), l]); }
+      const field = (id: string) => (/^G\d/.test(id) ? 'goal' : /^AP\d/.test(id) ? 'approach' : 'problem');
+      for (const ls of groups.values()) {
+        const members = [...new Set(ls.flatMap((l) => [l.to, l.from]))];
+        const parents = new Set(members.map((x) => items.get(x)?.parent));
+        // The shared parent, else the parent of the item that held the first link (the others show up as options outside its tree)
+        const parent = parents.size === 1 && [...parents][0] ? [...parents][0]! : items.get(ls[0].to)?.parent;
+        const reasons = [...new Set(ls.map((l) => l.reason).filter(Boolean))];
+        const name = reasons[0] || members.join(' / ');
+        const q = addQuestion({ origin: 'ai', ...(parent ? { [field(parent)]: parent } : {}) }, name, reasons.slice(1));
+        for (const x of members) {
+          const it = items.get(x);
+          if (!it) continue;
+          // Edited as a YAML document so the other links keep their style. option goes before updated, where the CLI puts fields
+          editFmDoc(tx, it.file, (doc) => {
+            const needs = doc.get('needs');
+            if (YAML.isSeq(needs)) {
+              needs.items = needs.items.filter((n) => !(YAML.isMap(n) && n.get('kind') === 'alt'));
+              if (!needs.items.length) doc.delete('needs');
+            }
+            const items = (doc.contents as YAML.YAMLMap).items;
+            const at = items.findIndex((p) => String(keyOf(p)) === 'updated');
+            const pair = doc.createPair('option', q.id);
+            if (at >= 0) items.splice(at, 0, pair); else items.push(pair);
+          });
+        }
+        done.push(`${rel(q.file)}: made question ${q.id} from either-one links between ${members.join(', ')}${parent ? ` under ${parent}` : ''}`);
       }
       return done;
     },

@@ -3,7 +3,7 @@
 
 import { link, linkGoal, linkSources, tag } from './links';
 import { rename, rm, set } from './items';
-import { fold, newAction, newApproach, newGoal, newProblem, promote } from './levels';
+import { fold, newAction, newApproach, newGoal, newProblem, newQuestion, promote } from './levels';
 import { addInsight, merge, setInsight } from './insights';
 import { addCollection, addSource, mvSource, retargetSource, rmSource, setCover } from './sources';
 import { addArea, addMilestone, rmMilestone, setMilestone } from './milestones';
@@ -13,7 +13,7 @@ export { kindOf, nextId, type ItemKind } from './shared';
 export const operations = {
   link, linkGoal, linkSources, tag,
   set, rename, rm,
-  newGoal, newProblem, newApproach, newAction, promote, fold,
+  newGoal, newProblem, newApproach, newAction, newQuestion, promote, fold,
   addInsight, setInsight, merge,
   addSource, addCollection, retargetSource, rmSource, mvSource, setCover,
   addMilestone, setMilestone, rmMilestone, addArea,
