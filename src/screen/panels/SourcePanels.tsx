@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useStore } from '../state/state';
-import { InsightList, PLink } from '../blocks/blocks';
+import { Fold, InsightList, PLink } from '../blocks/blocks';
 import { Lightbox } from '../blocks/Lightbox';
 import { AiMark, CodePill, cx, IdPill, SectionTitle } from '../parts/ui';
 import { VocabTag } from '../blocks/VocabIcon';
@@ -11,7 +11,7 @@ import { InsightTags } from '../edit/EditControls';
 import { dayOf, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
 import type { Insight } from '../../domain/types';
-import { PointList, Section, Title } from './parts';
+import { PointList, Title } from './parts';
 import { Markdown } from './Markdown';
 import type { Model } from '../data/map';
 import { Tip } from '../controls/controls';
@@ -220,17 +220,17 @@ export function InputPanel({ id }: { id: string }) {
       ) : (
         <>
           {(sum || points?.length) ? (
-            <Section id="input-summary" title={L.source.summary}>
+            <Fold id="input-summary" tier="body" title={L.source.summary}><div className="text-[15px] leading-[1.8]">
               {sum && <p className="m-0">{sum}</p>}
               {points?.length ? <div className={cx(sum && 'mt-2')}><PointList list={points} /></div> : null}
-            </Section>
+            </div></Fold>
           ) : null}
-          {s?.take && <Section id="input-take" title={L.source.take}><p className="m-0">{s.take}</p></Section>}
-          <Section id="input-insights" title={L.noun.insights} count={pf ? shown.length : ins.length}>{insightsBody}</Section>
+          {s?.take && <Fold id="input-take" tier="body" title={L.source.take}><p className="m-0 text-[15px] leading-[1.8]">{s.take}</p></Fold>}
+          <Fold id="input-insights" title={L.fmt.withCount(L.noun.insights, pf ? shown.length : ins.length)}><div className="text-[15px] leading-[1.8]">{insightsBody}</div></Fold>
         </>
       )}
       {photos.length > 0 && (
-        <Section id="input-photos" title={L.source.photos} count={photos.length} open={false} extra={photos.slice(0, 4).map((ph, k) => <img key={k} src={ph.t} alt="" className="h-7 w-10 rounded object-cover" />)}>
+        <Fold id="input-photos" title={L.fmt.withCount(L.source.photos, photos.length)} initial={false} extra={photos.slice(0, 4).map((ph, k) => <img key={k} src={ph.t} alt="" className="h-7 w-10 rounded object-cover" />)}>
           <div className="grid grid-cols-3 gap-2">
             {photos.map((ph, k) => (
               <Tip key={k} text={L.photo.open}><button type="button" onClick={() => setLb(k)} className="aspect-[3/2] cursor-zoom-in overflow-hidden rounded-lg border border-hair bg-sunken hover:border-axis">
@@ -238,9 +238,9 @@ export function InputPanel({ id }: { id: string }) {
               </button></Tip>
             ))}
           </div>
-        </Section>
+        </Fold>
       )}
-      {m.sourceLinksOf(id).length > 0 && <Section id="input-links" title={L.source.links} count={m.sourceLinksOf(id).length} open={false}><SourceLinks id={id} /></Section>}
+      {m.sourceLinksOf(id).length > 0 && <Fold id="input-links" title={L.fmt.withCount(L.source.links, m.sourceLinksOf(id).length)} initial={false}><SourceLinks id={id} /></Fold>}
       {lb !== null && <Lightbox list={photos} i={lb} title={title} onClose={() => setLb(null)} onStep={(d) => setLb((lb + d + photos.length) % photos.length)} />}
     </>
   );

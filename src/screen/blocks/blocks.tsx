@@ -109,12 +109,14 @@ export function ApLink({ id, children }: { id: string; children?: ReactNode }) {
 // In edit mode, links can be removed and reasons written
 // A part of the detail panel that folds when its heading is pressed. tier body has the heading of the item's own sections (BodyTitle);
 // links has the small heading of what is around it (links, lists, results, insights; SectionTitle). Open or closed is remembered per id (useFold)
-export function Fold({ id, title, tier = 'links', children }: { id: string; title: ReactNode; tier?: 'body' | 'links'; children: ReactNode }) {
-  const [open, setOpen] = useFold(id);
+// initial is how it starts before anything is remembered; extra is shown next to the heading while it is closed (a preview, such as photo thumbnails)
+export function Fold({ id, title, tier = 'links', initial = true, extra, children }: { id: string; title: ReactNode; tier?: 'body' | 'links'; initial?: boolean; extra?: ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useFold(id, initial);
   const Icon = open ? ChevronDown : ChevronRight;
   const head = (
     <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="group inline-flex items-center gap-1 text-left hover:text-ink">
       {title}<Icon size={tier === 'body' ? 16 : 14} className="shrink-0 text-ink2 group-hover:text-ink" aria-hidden />
+      {extra && !open && <span className="ml-2 flex items-center gap-1">{extra}</span>}
     </button>
   );
   return (
