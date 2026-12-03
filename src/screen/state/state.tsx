@@ -13,15 +13,18 @@ import type { Payload } from '../payload';
 import type { Scene } from '../../domain/fixed-values';
 
 // Scene > page > view (ADR-0031). Scenes are home, plan, now, map and library, in one row on the top bar.
-// Plan has the goal page and the milestone page (ADR-0036), map the problem and action pages, library the source and insight pages. The problem and action pages both have 3 views: list, board and map (ADR-0008. p is problems, a is actions).
+// Plan has the goal page and the milestone page (ADR-0036), map the problem and action pages, library the source and insight pages.
+// The problem page has 2 views, list and map; the action page has 3, list, board and map (ADR-0051, after ADR-0008. p is problems, a is actions).
 // Mode is the unit of view; the page and scene follow from it
 export type View = 'list' | 'board' | 'diagram';
-export type Mode = 'home' | 'plan' | 'now' | 'sources' | 'insights' | 'goals' | `p${View}` | `a${View}`;
+export type Mode = 'home' | 'plan' | 'now' | 'sources' | 'insights' | 'goals' | 'plist' | 'pdiagram' | `a${View}`;
 export type Page = 'home' | 'plan' | 'now' | 'sources' | 'insights' | 'goals' | 'problems' | 'actions';
 export type { Scene };
 const VIEW_SET = new Set(['list', 'board', 'diagram']);
 export const pageOf = (m: Mode): Page => (VIEW_SET.has(m.slice(1)) ? (m[0] === 'p' ? 'problems' : 'actions') : (m as Page));
 export const viewOf = (m: Mode): View | null => (VIEW_SET.has(m.slice(1)) ? (m.slice(1) as View) : null);
+// The mode of a page of the map scene and a view. The problem page has no board, so it opens the list
+export const mapMode = (page: 'problems' | 'actions', view: View): Mode => (page === 'actions' ? `a${view}` : view === 'diagram' ? 'pdiagram' : 'plist');
 export const sceneOf = (m: Mode): Scene => (m === 'home' || m === 'plan' || m === 'now' ? m : m === 'goals' ? 'plan' : m === 'sources' || m === 'insights' ? 'library' : 'map');
 export type Sel =
   | { k: 'root' }
@@ -33,7 +36,7 @@ export type Sel =
   | { k: 'session'; id: string; insight?: string }
   | { k: 'source'; id: string; insight?: string }; // A source that is not a session (research, articles, etc.). insight is the insight it was opened from
 
-const MODES: Mode[] = ['home', 'plan', 'now', 'sources', 'insights', 'goals', 'plist', 'pboard', 'pdiagram', 'alist', 'aboard', 'adiagram'];
+const MODES: Mode[] = ['home', 'plan', 'now', 'sources', 'insights', 'goals', 'plist', 'pdiagram', 'alist', 'aboard', 'adiagram'];
 const W_KEY = 'chiken.panelWidths';
 
 // Default width of the detail panel. Wide for actions, whose Markdown details are read; narrower for problems and sessions, which are scanned as lists
@@ -41,6 +44,7 @@ const W_DEFAULT: Record<Page, number> = { home: 0.32, plan: 0.38, now: 0.38, sou
 const W_MIN = 320;
 const defaultWidth = (pg: Page) => Math.round(Math.min(Math.max(window.innerWidth * W_DEFAULT[pg], W_MIN), 760));
 const G_KEY = 'chiken.grouped';
+const BY_KEY = 'chiken.groupBy';
 
 // Whether a section of the detail panel is open. Remembered per kind of section (id), the same across items and across reloads,
 // so a section already read can stay closed while moving between items
@@ -61,6 +65,12 @@ function readGrouped(): Grouped {
     const v = JSON.parse(localStorage.getItem(G_KEY) ?? '{}');
     return { problems: v.problems === true, actions: v.actions !== false };
   } catch { return { problems: false, actions: true }; }
+}
+
+// What the lists and boards of the map scene are grouped by (ADR-0051). By goal is the default: deciding priority and reviewing problems are done within a goal (stories S03, S09)
+export type GroupBy = 'goal' | 'area';
+function readGroupBy(): GroupBy {
+  try { return localStorage.getItem(BY_KEY) === 'area' ? 'area' : 'goal'; } catch { return 'goal'; }
 }
 
 export type DocState = 'yes' | 'no';
@@ -93,7 +103,9 @@ interface Store {
   resetFilters: () => void;
   grouped: Grouped;
   setGrouped: (view: keyof Grouped, on: boolean) => void;
-  folded: Set<string>; // Folded items. Areas (a:<id>) and problems (p:<id>) of the action list and board, areas (ba:<id>) of the problem list and board
+  groupBy: GroupBy;
+  setGroupBy: (by: GroupBy) => void;
+  folded: Set<string>; // Folded items. Areas (a:<id>) and problems (p:<id>) of the action list and board, areas (ba:<id>) and goals (bg:<id>, bg:- for no goal) of the problem list
   toggleFold: (key: string) => void;
   setFolded: (prefix: string, keys: string[]) => void; // Replaces only the folds starting with prefix by keys
   psort: PSort | null;
@@ -122,7 +134,8 @@ export function useStore(): Store {
 // The milestone is read only on the milestone page; an unknown one opens the current milestone there (PlanView)
 function parseHash(): { mode: Mode | null; milestone: string | null; id: string | null } {
   const h = readHash(location.hash);
-  const mode = MODES.includes(h.view as Mode) ? (h.view as Mode) : null;
+  const view = h.view === 'pboard' ? 'plist' : h.view; // The problem board was removed (ADR-0051); its URLs open the list
+  const mode = MODES.includes(view as Mode) ? (view as Mode) : null;
   return { mode, milestone: mode === 'plan' ? h.milestone : null, id: h.id };
 }
 
@@ -174,6 +187,11 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
       localStorage.setItem(G_KEY, JSON.stringify(next));
       return next;
     });
+  }, []);
+  const [groupBy, setGroupByRaw] = useState(readGroupBy);
+  const setGroupBy = useCallback((by: GroupBy) => {
+    setGroupByRaw(by);
+    try { localStorage.setItem(BY_KEY, by); } catch { /* Switch even if it cannot be remembered */ }
   }, []);
   const [folded, setFoldedRaw] = useState<Set<string>>(() => new Set());
   const [psort, setPSort] = useState<PSort | null>(null);
@@ -265,7 +283,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     pstatus, togglePStatus: (x) => setPStatus((s) => toggle(s, x)),
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
     resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); },
-    grouped, setGrouped, folded, toggleFold, setFolded, psort, setPSort,
+    grouped, setGrouped, groupBy, setGroupBy, folded, toggleFold, setFolded, psort, setPSort,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

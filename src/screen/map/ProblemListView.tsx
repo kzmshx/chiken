@@ -1,15 +1,16 @@
-// The problem list. A table of rows per area. The columns are priority inputs (ADR-0035): strategy insights, later problems, earlier problems, SP not done yet.
+// The problem list. A table of rows per goal (the default) or per area (ADR-0051). The columns are priority inputs (ADR-0035): strategy insights, later problems, earlier problems, SP not done yet.
 // The last column is review progress (ADR-0038): grounds with a reason / linked insights.
-// Pressing a column heading sorts by that input, most first, in one table across areas. Pressing again goes back to per area. The grounds column sorts by most insights without a reason.
+// By goal, a problem is under its main goal only, and its other goals are marked after its name; problems bundled into no goal come last (stories S03, S09).
+// Pressing a column heading sorts by that input, most first, in one table across the groups. Pressing again goes back to the groups. The grounds column sorts by most insights without a reason.
 
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { useStore, type PSort } from '../state/state';
 import { ViewBar } from './ViewBar';
-import { AiMark, CodePill, cx, Dot, FoldHead, StatusBadge } from '../parts/ui';
+import { AiMark, CodePill, cx, Dot, FoldHead, IdPill, StatusBadge } from '../parts/ui';
 import { closed } from '../data/source';
 import { L } from '../data/i18n';
-import type { PRef } from '../data/map';
+import type { Model, PRef } from '../data/map';
 import { Tip } from '../controls/controls';
 
 // When the table is narrow (the detail panel open on a small screen), only SP and grounds stay next to the name, so the name is not cut into a sliver.
@@ -17,13 +18,37 @@ import { Tip } from '../controls/controls';
 const cols = () => cx('grid grid-cols-[48px_minmax(0,1fr)_64px_64px] items-start gap-x-3', L.lang === 'en' ? '@[640px]:grid-cols-[48px_minmax(0,1fr)_64px_56px_56px_64px_64px]' : '@[640px]:grid-cols-[48px_minmax(0,1fr)_40px_56px_56px_64px_64px]');
 const WIDE = (s: PSort) => s === 'strategy' || s === 'downstream' || s === 'upstream';
 
+// The main goal of a problem: the link marked main, else the first (ADR-0029)
+const mainGoal = (m: Model, pid: string) => { const ls = m.goalLinksOf(pid); return (ls.find((l) => l.main) ?? ls[0])?.goal; };
+
+interface Group { key: string; label: string; head: ReactNode; note?: string; list: PRef[] }
+
+function useGroups(): Group[] {
+  const { m, visible, groupBy } = useStore();
+  const rows = m.order.filter((r) => visible(r.p.id));
+  if (groupBy === 'area') {
+    return m.d.areas.map((area, ci): Group => ({
+      key: `ba:${area.id}`, label: area.name, head: <><Dot ci={ci} className="size-3 rounded-[4px]" />{area.name}</>,
+      list: rows.filter((r) => r.area.id === area.id),
+    })).filter((g) => g.list.length);
+  }
+  const goals = [...m.d.goals].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+  const known = new Set(goals.map((g) => g.id));
+  const byGoal = goals.map((g): Group => ({
+    key: `bg:${g.id}`, label: `${g.id} ${g.name}`, head: <><IdPill code={g.id} />{g.name}</>,
+    list: rows.filter((r) => mainGoal(m, r.p.id) === g.id),
+  }));
+  const none: Group = { key: 'bg:-', label: L.group.noGoal, head: <>{L.group.noGoal}</>, note: L.group.noGoalNote, list: rows.filter((r) => { const g = mainGoal(m, r.p.id); return !g || !known.has(g); }) };
+  return [...byGoal, none].filter((g) => g.list.length);
+}
+
 export function ProblemListView() {
-  const { m, sel, visible, folded, toggleFold, setFolded, psort, setPSort } = useStore();
+  const { m, sel, folded, toggleFold, setFolded, psort, setPSort, groupBy } = useStore();
   const focus = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : null;
   useEffect(() => {
     if (focus) document.getElementById(`pl-${focus}`)?.scrollIntoView({ block: 'nearest' });
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
-  const groups = m.d.areas.map((area, ci) => ({ area, ci, list: m.order.filter((r) => r.area.id === area.id && visible(r.p.id)) })).filter((g) => g.list.length);
+  const groups = useGroups();
   const total = groups.reduce((n, g) => n + g.list.length, 0);
   const key = (r: PRef) => {
     if (psort === 'unreasoned') return m.review(r.p.id).loose.length;
@@ -36,9 +61,9 @@ export function ProblemListView() {
       <div className="mx-auto grid max-w-[980px] gap-8">
         <ViewBar
           count={<span className="text-[12px] tabular-nums text-ink2">{L.fmt.count(total)}</span>}
-          onFold={psort ? undefined : () => setFolded('ba:', m.d.areas.map((a) => `ba:${a.id}`))}
-          onOpen={psort ? undefined : () => setFolded('ba:', [])}
-          foldLabel={L.fold.byArea}
+          onFold={psort ? undefined : () => setFolded(groupBy === 'goal' ? 'bg:' : 'ba:', groups.map((g) => g.key))}
+          onOpen={psort ? undefined : () => setFolded(groupBy === 'goal' ? 'bg:' : 'ba:', [])}
+          foldLabel={groupBy === 'goal' ? L.fold.byGoal : L.fold.byArea}
         />
         {psort ? (
           <section>
@@ -48,13 +73,14 @@ export function ProblemListView() {
             </p>
             <Table list={sorted} focus={focus} className="mt-2" />
           </section>
-        ) : groups.map(({ area, ci, list }) => {
-          const open = !folded.has(`ba:${area.id}`);
+        ) : groups.map(({ key, label, head, note, list }) => {
+          const open = !folded.has(key);
           return (
-            <section key={area.id}>
-              <FoldHead open={open} onToggle={() => toggleFold(`ba:${area.id}`)} label={area.name} count={<span className="shrink-0 text-[12px] font-normal tabular-nums text-ink2">{L.fmt.count(list.length)}</span>} className="text-[16px] font-bold">
-                <Dot ci={ci} className="size-3 rounded-[4px]" />{area.name}
+            <section key={key}>
+              <FoldHead open={open} onToggle={() => toggleFold(key)} label={label} count={<span className="shrink-0 text-[12px] font-normal tabular-nums text-ink2">{L.fmt.count(list.length)}</span>} className="text-[16px] font-bold">
+                {head}
               </FoldHead>
+              {open && note && <p className="ml-10 mt-1 text-[12px] text-ink2">{note}</p>}
               {open && <Table list={list} focus={focus} className="ml-10 mt-2" />}
             </section>
           );
@@ -70,7 +96,7 @@ const colName = (s: PSort) => (s === 'unreasoned' ? L.plist.unreasoned : colHead
 const colTitle = (s: PSort) => ({ strategy: L.plist.strategyTitle, downstream: L.plist.downsTitle, upstream: L.plist.upsTitle, sp: L.plist.spTitle, unreasoned: L.plist.groundsTitle })[s];
 
 function Table({ list, focus, className }: { list: PRef[]; focus: string | null; className?: string }) {
-  const { m, select, setHover, psort, setPSort } = useStore();
+  const { m, select, setHover, psort, setPSort, groupBy } = useStore();
   return (
     <div className={cx('@container overflow-hidden rounded-xl border border-hair bg-surface', className)}>
       <div className={cx(cols(), 'border-b border-hair bg-sunken px-4 py-1.5 text-[12px] font-semibold text-ink2')}>
@@ -91,6 +117,9 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
         const w = m.weight(r.p.id);
         const rv = m.review(r.p.id);
         const all = rv.grounds.length + rv.loose.length;
+        // By goal, the goals other than the one it is listed under. In one sorted table, every goal it is bundled into
+        const main = mainGoal(m, r.p.id);
+        const marks = groupBy === 'goal' ? m.goalLinksOf(r.p.id).map((l) => l.goal).filter((g) => psort || g !== main) : [];
         return (
           <button
             key={r.p.id}
@@ -105,6 +134,7 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
             <span className="flex h-[22px] items-center"><CodePill code={r.p.id} ci={r.ci} /></span>
             <Tip text={r.p.name} full><span className={cx('line-clamp-2 min-w-0 text-[14px] leading-[22px] [word-break:auto-phrase]', active && 'font-semibold')}>
               {r.p.name}{r.p.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}{r.p.status !== 'open' && <span className="ml-1.5 inline-block align-[-1px]"><StatusBadge status={r.p.status} /></span>}
+              {marks.map((g) => <Tip key={g} text={psort ? (m.goalById.get(g)?.name ?? g) : L.group.alsoGoal(g)}><span className="ml-1.5 inline-block align-[-1px]"><IdPill code={g} className="font-semibold text-ink2" /></span></Tip>)}
             </span></Tip>
             {[w.strategy.length, w.downstream.length, w.upstream.length].map((n, i) => (
               <span key={i} className={cx('hidden h-[22px] items-center justify-end text-[12px] tabular-nums @[640px]:flex', n ? 'text-ink' : 'text-ink2')}>{n}</span>
