@@ -1,4 +1,4 @@
-// A card of the action board. Shows the ID, kind, SP and whether it has details, the name (up to 3 lines), and the number of insights and links. Pressing it opens the details.
+// A card of the action board. Shows the ID, kind, SP, the question it is an option of and whether it has details, the name (up to 3 lines), and the number of insights and links. Pressing it opens the details.
 // note is a line added per scene ("needed first" on the now scene, which problem or goal it is under, etc.)
 
 import type { ReactNode } from 'react';
@@ -9,6 +9,7 @@ import { AiMark, Badge, cx, StatusBadge } from '../parts/ui';
 import { closed } from '../data/source';
 import { L } from '../data/i18n';
 import { Tip } from '../controls/controls';
+import { notChosen, OptionMark } from './QuestionBlocks';
 
 export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
   const { m, sel, select } = useStore();
@@ -24,14 +25,15 @@ export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
         'grid w-full gap-1 rounded-xl border bg-surface px-4 py-3 text-left transition-colors',
         a.origin === 'ai' ? 'border-dashed' : 'border-solid',
         active ? 'border-ink shadow-[0_0_0_1px_var(--ink)]' : a.origin === 'ai' ? 'border-ai hover:border-ink2' : 'border-hair hover:border-axis',
-        closed(a.status) && !active && 'opacity-60',
+        (closed(a.status) || notChosen(m, a.id)) && !active && 'opacity-60',
       )}
     >
       <span className="flex flex-wrap items-center gap-2">
         <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
         <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
         <StatusBadge status={a.status} />
-        {a.sp !== undefined && <SpBadge sp={a.sp} />}
+        {a.sp !== undefined && <SpBadge sp={a.sp} off={notChosen(m, a.id)} />}
+        <OptionMark id={a.id} />
         {a.origin === 'ai' && <AiMark />}
         {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
         {a.doc && <DocMark />}
@@ -55,33 +57,36 @@ export function DocMark() {
   );
 }
 
-// The estimate (SP) badge. Only the number; the tooltip says what it counts
-export function SpBadge({ sp }: { sp: number }) {
-  return <Tip text={L.action.sp}><span className="inline-block whitespace-nowrap rounded-md bg-sunken px-1.5 text-[12px] font-semibold leading-5 tabular-nums text-ink">{L.plan.sp(sp)}</span></Tip>;
+// The estimate (SP) badge. Only the number; the tooltip says what it counts. off strikes it through: an option not chosen adds no SP (ADR-0053)
+export function SpBadge({ sp, off }: { sp: number; off?: boolean }) {
+  return <Tip text={L.action.sp}><span className={cx('inline-block whitespace-nowrap rounded-md bg-sunken px-1.5 text-[12px] font-semibold leading-5 tabular-nums text-ink', off && 'line-through')}>{L.plan.sp(sp)}</span></Tip>;
 }
 
 // One row of an action (plan scene and home). Shows the status, ID, name (up to 2 lines) and SP. Pressing it opens the details
 // onOpen is for opening from a place without a detail panel (home), moving to another scene
-export function ActionLine({ a, note, onOpen }: { a: Action; note?: ReactNode; onOpen?: () => void }) {
-  const { sel, select } = useStore();
+// option false leaves out the option mark (in the question's own panel, where it would repeat the question)
+export function ActionLine({ a, note, onOpen, option = true }: { a: Action; note?: ReactNode; onOpen?: () => void; option?: boolean }) {
+  const { m, sel, select } = useStore();
+  const off = notChosen(m, a.id);
   const active = sel.k === 'action' && sel.id === a.id;
   return (
     <button
       type="button"
       onClick={() => { onOpen?.(); select({ k: 'action', id: a.id }); }}
       aria-pressed={active}
-      className={cx('grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-lg px-2 py-1.5 text-left transition-colors', active ? 'bg-sunken shadow-[0_0_0_1px_var(--ink)]' : 'hover:bg-sunken', closed(a.status) && !active && 'opacity-60')}
+      className={cx('grid w-full grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-lg px-2 py-1.5 text-left transition-colors', active ? 'bg-sunken shadow-[0_0_0_1px_var(--ink)]' : 'hover:bg-sunken', (closed(a.status) || off) && !active && 'opacity-60')}
     >
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
           <StatusBadge status={a.status} />
+          {option && <OptionMark id={a.id} />}
           {a.origin === 'ai' && <AiMark />}
         </span>
         <Tip text={a.name} full><span className="mt-0.5 line-clamp-2 block text-[14px] leading-[1.55] [word-break:auto-phrase]">{a.name}</span></Tip>
         {note && <span className="block text-[12px] leading-[1.6] text-ink2">{note}</span>}
       </span>
-      {a.sp !== undefined ? <SpBadge sp={a.sp} /> : <Tip text={L.action.sp}><span className="inline-block whitespace-nowrap rounded-md border border-dashed border-axis px-1.5 text-[12px] leading-[18px] text-ink2">{L.plan.unsized}</span></Tip>}
+      {a.sp !== undefined ? <SpBadge sp={a.sp} off={off} /> : <Tip text={L.action.sp}><span className="inline-block whitespace-nowrap rounded-md border border-dashed border-axis px-1.5 text-[12px] leading-[18px] text-ink2">{L.plan.unsized}</span></Tip>}
     </button>
   );
 }

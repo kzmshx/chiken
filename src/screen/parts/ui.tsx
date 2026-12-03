@@ -1,7 +1,7 @@
 // Screen parts. Spacing, type sizes and icon-to-text gaps use only what is set here.
 
 import type { CSSProperties, ReactNode } from 'react';
-import { Archive, Check, ChevronRight, Circle, CircleCheck, CircleDot, CircleSlash, Pencil, Search, Sparkles, X } from 'lucide-react';
+import { Archive, Check, ChevronRight, Circle, CircleCheck, CircleDot, CircleHelp, CircleSlash, Pencil, Search, Sparkles, X } from 'lucide-react';
 import { col } from '../data/color';
 import { L } from '../data/i18n';
 import { Choice, Tip } from '../controls/controls';
@@ -90,13 +90,15 @@ export function IdPill({ code, className }: { code: string; className?: string }
 
 // The status badge (ADR-0015). The default statuses (idea, open) are not shown. Icon and word side by side, never told apart by color alone
 const STATUS_ICON: Record<string, typeof CircleCheck> = { doing: CircleDot, done: CircleCheck, dropped: CircleSlash, resolved: CircleCheck, archived: Archive };
-// goal is a goal's status (same values as actions, with done called "achieved"). always shows the default status too (as the entry for changing status in edit mode)
-export function StatusBadge({ status, goal, always }: { status: string; goal?: boolean; always?: boolean }) {
-  const Icon = STATUS_ICON[status] ?? (always ? Circle : undefined);
-  const label = goal ? (L.goalStatus as Record<string, string>)[status] : (L.actionStatus as Record<string, string>)[status] ?? (L.problemStatus as Record<string, string>)[status];
+// goal is a goal's status (same values as actions, with done called "achieved"). always shows the default status too (as the entry for changing status in edit mode).
+// question is a question's status (ADR-0053): open is shown always, since an undecided question is what the reader looks for
+const QUESTION_ICON: Record<string, typeof CircleCheck> = { open: CircleHelp, settled: CircleCheck, dropped: CircleSlash };
+export function StatusBadge({ status, goal, question, always }: { status: string; goal?: boolean; question?: boolean; always?: boolean }) {
+  const Icon = question ? QUESTION_ICON[status] : STATUS_ICON[status] ?? (always ? Circle : undefined);
+  const label = question ? (L.questionStatus as Record<string, string>)[status] : goal ? (L.goalStatus as Record<string, string>)[status] : (L.actionStatus as Record<string, string>)[status] ?? (L.problemStatus as Record<string, string>)[status];
   if (!Icon || !label) return null;
   return (
-    <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-[12px] leading-5', status === 'doing' ? 'border-ink text-ink' : 'border-axis text-ink2')}>
+    <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-[12px] leading-5', status === 'doing' || (question && status === 'open') ? 'border-ink text-ink' : 'border-axis text-ink2')}>
       <Icon size={12} strokeWidth={2} aria-hidden />{label}
     </span>
   );

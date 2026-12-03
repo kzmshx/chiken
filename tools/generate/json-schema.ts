@@ -11,7 +11,7 @@ import { KnowledgeBase } from '../../src/domain/model';
 
 export const SCHEMAS: Record<string, z.ZodType> = {
   'map.schema.json': KnowledgeBase, 'chiken.yaml.schema.json': F.ConfigFile, 'areas.schema.json': F.AreasFile, 'goal.schema.json': F.GoalFile, 'problem.schema.json': F.ProblemFile, 'approach.schema.json': F.ApproachFile,
-  'action.schema.json': F.ActionFile, 'collection.schema.json': F.CollectionFile, 'source.schema.json': F.SourceFile,
+  'action.schema.json': F.ActionFile, 'question.schema.json': F.QuestionFile, 'collection.schema.json': F.CollectionFile, 'source.schema.json': F.SourceFile,
 };
 
 export function writeJsonSchema(out: string): string[] {

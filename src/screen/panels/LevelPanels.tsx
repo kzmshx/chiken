@@ -1,6 +1,6 @@
 // Goal and approach details (ADR-0029, ADR-0031).
-// Goal: kind, status, target state, still unknown, bundled problems and reasons, budget and SP per milestone, and actions directly under a keep goal.
-// Approach: main problem, why it may work, the status decided by the actions under it, those actions, links to other approaches, and basis insights
+// Goal: kind, status, target state, bundled problems and reasons, the questions under it, budget and SP per milestone, and actions directly under a keep goal.
+// Approach: the question it is an option of, main problem, why it may work, the questions under it, the status decided by the actions under it, those actions, links to other approaches, and basis insights
 
 import { useStore } from '../state/state';
 import type { Approach, Goal } from '../../domain/types';
@@ -8,6 +8,7 @@ import { ledgerOf } from '../../domain/levels';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
 import { Fold, InsightsBehind, ProblemLine } from '../blocks/blocks';
+import { OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
 import { EditableTitle, OpenFile, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
@@ -61,6 +62,7 @@ export function GoalPanel({ g }: { g: Goal }) {
           </Fold>
         </>
       )}
+      <QuestionsUnder parent={g.id} fold="goal-questions" />
       {rows.length > 0 && (
         <>
           <Fold id="goal-budget" title={L.goal.plan}>
@@ -112,6 +114,7 @@ export function ApproachPanel({ x }: { x: Approach }) {
       <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
         <IdPill code={x.id} />
         <Tip text={L.approach.status}><span><StatusBadge status={status} /></span></Tip>
+        <OptionMark id={x.id} link />
         <Origin origin={x.origin} />
         {x.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
         <OpenFile id={x.id} />
@@ -124,6 +127,7 @@ export function ApproachPanel({ x }: { x: Approach }) {
         {(x.also ?? []).map((id) => <ProblemLine key={id} id={id} />)}
       </ul>
       </Fold>
+      <QuestionsUnder parent={x.id} fold="approach-questions" />
       <Fold id="approach-actions" title={L.fmt.withCount(L.noun.actions, children.length)}>
       {children.length ? <div className="-mx-2 grid gap-0.5">{children.map((a) => <ActionLine key={a.id} a={a} />)}</div> : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
       </Fold>

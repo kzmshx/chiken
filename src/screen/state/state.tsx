@@ -30,6 +30,7 @@ export type Sel =
   | { k: 'root' }
   | { k: 'goal'; id: string }
   | { k: 'approach'; id: string }
+  | { k: 'question'; id: string }
   | { k: 'problem'; id: string; insight?: string }
   | { k: 'cell'; src: string; p: string }
   | { k: 'action'; id: string; insight?: string }
@@ -139,7 +140,7 @@ export function useStore(): Store {
   return s;
 }
 
-// URL # forms (url.ts): #<view>, #<view>:<problem, action or session id>, #<view>:<source id>/<problem id>, and #plan@<milestone> for the picked milestone.
+// URL # forms (url.ts): #<view>, #<view>:<goal, problem, approach, action, question or session id>, #<view>:<source id>/<problem id>, and #plan@<milestone> for the picked milestone.
 // The milestone is read only on the milestone page; an unknown one opens the current milestone there (PlanView)
 function parseHash(): { mode: Mode | null; milestone: string | null; id: string | null } {
   const h = readHash(location.hash);
@@ -152,6 +153,7 @@ function selOf(m: Model, id: string | null): Sel {
   if (!id) return { k: 'root' };
   if (m.goalById.has(id)) return { k: 'goal', id };
   if (m.approachById.has(id)) return { k: 'approach', id };
+  if (m.questionById.has(id)) return { k: 'question', id };
   if (m.problems.has(id)) return { k: 'problem', id };
   if (m.actionById.has(id)) return { k: 'action', id };
   if (m.sessions.has(id)) return { k: 'session', id };
@@ -162,7 +164,7 @@ function selOf(m: Model, id: string | null): Sel {
 }
 
 function hashOf(mode: Mode, milestone: string | null, sel: Sel): string {
-  const id = sel.k === 'goal' || sel.k === 'approach' || sel.k === 'problem' || sel.k === 'action' || sel.k === 'session' || sel.k === 'source' ? sel.id : sel.k === 'cell' ? `${sel.src}/${sel.p}` : null;
+  const id = sel.k === 'goal' || sel.k === 'approach' || sel.k === 'question' || sel.k === 'problem' || sel.k === 'action' || sel.k === 'session' || sel.k === 'source' ? sel.id : sel.k === 'cell' ? `${sel.src}/${sel.p}` : null;
   return writeHash({ view: mode, milestone: mode === 'plan' ? milestone : null, id });
 }
 
