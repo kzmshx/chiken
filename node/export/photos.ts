@@ -1,5 +1,5 @@
-// 会場の写真。まとまりごとに撮影時刻でセッションに割り当て、縮小画像と大きく見る画像を写真のフォルダの thumbs/ に書く。
-// 撮影時刻も thumbs/shots.json に残し、ファイルの大きさと更新日時が同じなら読み直さない（1 枚ずつ読むと、150 枚で 6 秒かかる）
+// Venue photos. Assigned to sessions by capture time per collection; thumbnails and large views are written to thumbs/ in the photo folder.
+// Capture times are cached in thumbs/shots.json and not reread while file size and mtime are unchanged (reading one by one takes 6 seconds for 150 photos)
 
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,13 +15,13 @@ async function shotTime(file: string): Promise<Date | null> {
     const exif = await exifr.parse(head, ['DateTimeOriginal']);
     if (exif?.DateTimeOriginal instanceof Date) return exif.DateTimeOriginal;
   } catch {
-    // EXIF のない画像（画面の写し）は下の作成日時に回す
+    // Images without EXIF (screenshots) fall through to the creation time below
   }
   try {
     const out = execFileSync('mdls', ['-raw', '-name', 'kMDItemContentCreationDate', file], { encoding: 'utf8' }).trim();
     if (out && out !== '(null)') return new Date(out.replace(' +0000', 'Z').replace(' ', 'T'));
   } catch {
-    // mdls がない環境では作成日時を使う
+    // Without mdls, use the creation time
   }
   return fs.statSync(file).birthtime;
 }
@@ -30,10 +30,10 @@ export const SHOTS = 'shots.json';
 type ShotEntry = { size: number; mtime: number; at: string | null };
 const isoOf = (d: Date | null) => (d && !Number.isNaN(d.getTime()) ? d.toISOString() : null);
 
-// 撮影時刻を、写真のフォルダの thumbs/shots.json から引く。ないものと、大きさか更新日時が変わったものだけ読み直して書き戻す
+// Looks up capture times in thumbs/shots.json of the photo folder. Rereads only missing ones and those whose size or mtime changed, and writes back
 export async function shotTimes(files: string[], cacheFile: string): Promise<Map<string, Date | null>> {
   let cache: Record<string, ShotEntry> = {};
-  try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch { /* ない・壊れているときは読み直す */ }
+  try { cache = JSON.parse(fs.readFileSync(cacheFile, 'utf8')); } catch { /* reread if missing or broken */ }
   const next: Record<string, ShotEntry> = {};
   const out = new Map<string, Date | null>();
   let changed = false;
@@ -69,7 +69,7 @@ async function assignPhotos(photosDir: string, collection: Collection, sessions:
     .sort()
     .map((f) => path.join(photosDir, f));
   const minutes = collection.sessionMinutes ?? 45;
-  // セッションの日時は時差つき（ADR-0016）なので、そのまま時刻に直せる
+  // Session dates carry a UTC offset (ADR-0016), so they convert to times directly
   const slots = sessions.filter((s) => s.firsthand).map((s) => {
     const start = new Date(s.at).getTime();
     return { id: s.id, start, end: start + minutes * 60_000 };
@@ -85,8 +85,8 @@ async function assignPhotos(photosDir: string, collection: Collection, sessions:
   return got;
 }
 
-// 縮小画像と大きく見る画像をファイルにして、書き出す HTML からの相対パスで読む。
-// zip では、同じ画像を assets/ の下に写し、HTML の中のパスを書き換える（writeSite）
+// Writes thumbnails and large views as files, loaded by paths relative to the built HTML.
+// In a zip, the same images are copied under assets/ and the paths in the HTML rewritten (writeSite)
 async function photosFor(thumbs: string, srcs: string[]): Promise<{ t: string; f: string }[]> {
   const out: { t: string; f: string }[] = [];
   for (const src of srcs) {
@@ -97,7 +97,7 @@ async function photosFor(thumbs: string, srcs: string[]): Promise<{ t: string; f
 
 export type Photo = { t: string; f: string };
 
-// 写真はまとまりごとに、撮影時刻でセッションに割り当てる。縮小画像と大きく見る画像を写真のフォルダの thumbs/ に書く
+// Photos are assigned to sessions by capture time per collection. Thumbnails and large views are written to thumbs/ in the photo folder
 export async function preparePhotos(v: Root): Promise<Map<string, Photo[]>> {
   const photoOf = new Map<string, Photo[]>();
   for (const b of v.collections.filter((x) => x.photos)) {

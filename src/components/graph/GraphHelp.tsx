@@ -1,4 +1,4 @@
-// マップの図の凡例と使い方。線の見本と、並べ方・強調のしかた・操作の説明を並べる。
+// The legend and help of the map diagram. Line samples, and how items are laid out, highlighted and controlled.
 
 import type { ReactNode } from 'react';
 import { L } from '../../model/i18n';

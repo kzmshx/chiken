@@ -1,4 +1,4 @@
-// データの型。データフォルダから組み立てる地図（MapData）と、画面に渡すデータ（Payload）。
+// The types of the data: the map built from a data folder (MapData) and the data handed to the screen (Payload).
 
 import type { z } from 'zod';
 import type * as S from './model';
@@ -6,16 +6,16 @@ import type { Flows } from './flow';
 import type { Lang } from './i18n';
 
 export interface Photo {
-  t: string; // 一覧に出す縮小画像
-  f: string; // 大きく見るときの画像
+  t: string; // The thumbnail shown in lists
+  f: string; // The image shown when enlarged
 }
 
-// ---- 地図（schema/model.ts から作る。形を変えるときは schema/model.ts を直す） ----
+// ---- Map (made from schema/model.ts. Change the shape in schema/model.ts) ----
 
 export type Slide = z.infer<typeof S.Slide>;
 export type Session = z.infer<typeof S.Session> & { photos?: Photo[] };
 export type Origin = z.infer<typeof S.Origin>;
-export type ActionKind = z.infer<typeof S.ActionKind>; // 調べる・試す・変える（踏み込みの浅い順）
+export type ActionKind = z.infer<typeof S.ActionKind>; // study, try, change (from lightest to deepest)
 export type LinkKind = z.infer<typeof S.LinkKind>;
 export type Author = z.infer<typeof S.Author>;
 export type Context = z.infer<typeof S.Context>;
@@ -37,15 +37,15 @@ export type ActionLink = z.infer<typeof S.ActionLink>;
 export type SourceLink = z.infer<typeof S.SourceLink>;
 export type MapData = Omit<z.infer<typeof S.MapData>, 'sessions'> & {
   sessions: Session[];
-  flow?: Flows; // マップの図の座標。ビルドのときに足す
+  flow?: Flows; // The coordinates of the map diagrams. Added at build time
 };
 
-// ---- まとめ（まとまりごとの、セッションから出た項目） ----
+// ---- Summary (items drawn from the sessions, per collection) ----
 
 export interface SummaryItem {
   name: string;
   sum: string;
-  sessions: string[]; // その項目が出たセッションの id
+  sessions: string[]; // The ids of the sessions the item came from
 }
 
 export interface SummaryTheme {
@@ -60,32 +60,32 @@ export interface Summary {
   themes: SummaryTheme[];
 }
 
-// 画面の入口と名前（ADR-0031）。ホームの中身と、ライブラリと地図の名前
+// The entry of the screen and its names (ADR-0031): what the home shows, and the names of the library and the map
 export interface Front {
-  home: 'cover' | 'summary'; // ホームの中身。インプットから始めるエクスポート（start: sources）はまとまりの表紙、ほかは 4 つの場面の要約
-  library: string; // ライブラリの名前。範囲を 1 つのまとまりに絞ったエクスポートはその名前、絞らないものは「ライブラリ」（画面の言葉で）
-  map: string; // 地図の名前。<context> の課題
-  context?: string; // エクスポートの領域がすべて 1 つのコンテキストに属するとき、その名前（node/export/payload.ts）
+  home: 'cover' | 'summary'; // What the home shows. An export that starts from sources (start: sources) shows the collection covers, others the summary of the four scenes
+  library: string; // The name of the library. The collection name in an export narrowed to one collection, otherwise "Library" (in the screen language)
+  map: string; // The name of the map: problems of <context>
+  context?: string; // The context name when all areas of the export belong to one context (node/export/payload.ts)
 }
 
-// 編集モードだけで渡すもの。課題・アクション・インプットの ID → データフォルダからの相対パス
+// Handed only in edit mode: the ID of a problem, action or source → its path relative to the data folder
 export interface EditInfo {
   files: Record<string, string>;
 }
 
-// エクスポートの範囲に入るまとまり（イベント・連載・本）。まとめはまとまりごとに持つ
+// A collection in the range of the export (event, series, book). Each collection has its own summary
 export interface CollectionInfo {
   id: string;
   name: string;
-  kind: string; // まとまりの種類（event・series・book）
-  type?: string; // イベントの種別
-  dates?: string[]; // 開かれた日
+  kind: string; // The collection kind (event, series, book)
+  type?: string; // The type of the event
+  dates?: string[]; // The days it was held
   kindLabel: string;
   summary?: Summary;
 }
 
 export interface Payload {
-  lang: Lang; // 画面の言葉（ADR-0028）。エクスポートの lang、なければ chiken.yaml の lang
+  lang: Lang; // The language of the screen (ADR-0028). The lang of the export, or else the lang of chiken.yaml
   front: Front;
   edit?: EditInfo;
   collections: CollectionInfo[];

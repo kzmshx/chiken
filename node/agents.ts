@@ -1,7 +1,7 @@
-// AI 向けの手順（chiken agents）と、AI の道具に置く入口のスキル（chiken skill。ADR-0023・ADR-0025）。
-// 手順は agents/<主題>.md に置き、動いている CLI の版を埋めて出す。手順と CLI の版がずれないよう、手順は CLI のパッケージに入れて配る。
-// 入口のスキルは agents/skills/<名前>/SKILL.md が正本で、chiken skill install --to <書く先> が、その道具の置き場所に chiken-<名前>/SKILL.md として書く。
-// SKILL.md は道具をまたぐ共通の形なので、書く先によって中身は変えない。
+// Instructions for AI (chiken agents) and the entry skills placed in AI tools (chiken skill. ADR-0023, ADR-0025).
+// Instructions live in agents/<topic>.md and are printed with the running CLI version filled in. They ship in the CLI package so they never drift from the CLI version.
+// The source of each entry skill is agents/skills/<name>/SKILL.md. chiken skill install --to <target> writes it into that tool's skill folder as chiken-<name>/SKILL.md.
+// SKILL.md is a format shared across tools, so the content is the same for every target.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -12,9 +12,10 @@ import { splitMd } from './root/md';
 
 const GUIDES = path.join(REPO, 'agents');
 const ENTRIES = path.join(GUIDES, 'skills');
-// install で書いた入口の印。印のないスキルは利用者か別の道具のもので、上書きも削除もしない
-const MARK = '<!-- chiken skill install: この入口は chiken skill uninstall で消せる -->';
-// 書く先。ホームは os.homedir() で決まる（Windows では USERPROFILE）
+// Mark of an entry written by install. A skill without it belongs to the user or another tool and is never overwritten or removed.
+// Its text must not change, or installed entries stop being recognized. It says, in Japanese: "this entry can be removed with chiken skill uninstall"
+const MARK = '<!-- chiken skill install: \u3053\u306e\u5165\u53e3\u306f chiken skill uninstall \u3067\u6d88\u305b\u308b -->';
+// Targets. The home folder comes from os.homedir() (USERPROFILE on Windows)
 export const TARGETS = {
   claude: { about: 'Claude Code', dir: () => path.join(os.homedir(), '.claude', 'skills') },
   agents: { about: 'Codex, GitHub Copilot, Cursor, Gemini CLI and others', dir: () => path.join(os.homedir(), '.agents', 'skills') },
@@ -38,7 +39,7 @@ const split = (md: string) => {
 
 export function topics(): { name: string; about: string }[] {
   const names = fs.readdirSync(GUIDES).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
-  // 使う順に並べ、ここにない主題は名前の順で後ろに置く
+  // In order of use; topics not listed here follow in name order
   const order = ['overview', 'init', 'ingest', 'record', 'share', 'goal', 'review', 'size', 'feedback'];
   return [...order, ...names.filter((n) => !order.includes(n)).sort()].filter((n) => names.includes(n)).map((name) => {
     const { fm } = split(fs.readFileSync(path.join(GUIDES, `${name}.md`), 'utf8'));
@@ -54,7 +55,7 @@ export function guide(topic = 'overview'): string {
   return body.replaceAll('{{version}}', version()).replace('{{topics}}', list);
 }
 
-// 入口のスキル。名前は chiken-<名前> にし、本文の末尾に印を付ける
+// Entry skills. Named chiken-<name>, with the mark at the end of the body
 export function entries(): { name: string; text: string }[] {
   return fs.readdirSync(ENTRIES).sort().map((d) => {
     const md = fs.readFileSync(path.join(ENTRIES, d, 'SKILL.md'), 'utf8').replace(/\r\n/g, '\n');
@@ -70,7 +71,7 @@ const installed = (dir: string) => (fs.existsSync(dir) ? fs.readdirSync(dir).fil
 export function install(to: Target): { to: Target; dir: string; written: string[]; unchanged: string[]; alsoIn: Target[] } {
   const dir = TARGETS[to].dir();
   const all = entries();
-  // 1 つでも印のない同じ名前のスキルがあれば、何も書かずに止める
+  // If any skill with the same name lacks the mark, stop without writing anything
   const foreign = all.filter((e) => fs.existsSync(file(dir, e.name)) && !ours(file(dir, e.name)));
   if (foreign.length) throw new ChikenError('exists', `skills with the same name already exist and were not written by chiken skill install: ${foreign.map((e) => path.join(dir, e.name)).join(', ')} (remove or move them, then run again)`);
   const written: string[] = [];
@@ -82,7 +83,7 @@ export function install(to: Target): { to: Target; dir: string; written: string[
     fs.writeFileSync(f, e.text);
     written.push(e.name);
   }
-  // ほかの書く先にも入っていれば知らせる（両方を読む道具では、入口が 2 つ見えうる）
+  // Tell if it is also installed in another target (a tool that reads both may see two entries)
   const alsoIn = NAMES.filter((t) => t !== to && installed(TARGETS[t].dir()).length);
   return { to, dir, written, unchanged, alsoIn };
 }
@@ -94,7 +95,7 @@ export function uninstall(to: Target): { to: Target; dir: string; removed: strin
   return { to, dir, removed };
 }
 
-// 書く先ごとの、入っている入口と、この版の入口と中身が違うもの
+// Per target: the installed entries, and those whose content differs from this version
 export function list(): { to: Target; about: string; dir: string; installed: string[]; stale: string[] }[] {
   const text = new Map(entries().map((e) => [e.name, e.text]));
   return NAMES.map((to) => {

@@ -1,13 +1,13 @@
-// 段の木（ADR-0029）。Goal → 課題 → アプローチ → アクションを、主の親でたどる 1 本の木として読む。
-// 点検（node/root/check.ts）、レポート（node/export/report.ts）、画面（src/）が同じ答えを出すように、木の読み方はここにだけ置く。
-// SP と使った時間は主の親の木で足し、「あわせて」（also、課題の goals の 2 つ目から）は足さない。
-// 画面の bundle に入るので zod を読まない
+// The tree of levels (ADR-0029). Reads goal → problem → approach → action as one tree followed through main parents.
+// The way to read the tree lives only here, so that the check (node/root/check.ts), the report (node/export/report.ts) and the screen (src/) give the same answer.
+// SP and hours add up along the tree of main parents. "Also" (also, and the goals of a problem from the second on) does not add.
+// This goes into the screen bundle, so it does not import zod
 
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Source } from './types';
 import type { ActionStatus } from './vocab';
 
 export type Level = 'goal' | 'problem' | 'approach' | 'action';
-// ID の形から段を引く。ID の頭の 1 文字で決めない（アプローチの AP とアクションの A が重なるため）
+// The level from the shape of an ID. Not decided by the first letter (the AP of an approach and the A of an action overlap)
 export function levelOf(id: string): Level | undefined {
   if (/^G[0-9]{2,}$/.test(id)) return 'goal';
   if (/^P[0-9]{2,}$/.test(id)) return 'problem';
@@ -16,13 +16,13 @@ export function levelOf(id: string): Level | undefined {
   return undefined;
 }
 
-// アクションの主の親。problem・approach・goal のうち書いてあるもの（2 つ以上あれば点検が止める。ここでは approach、problem、goal の順に見る）
+// The main parent of an action: whichever of problem, approach and goal is written (the check stops two or more; here approach, problem, goal are looked at in that order)
 export const parentOfAction = (a: Pick<Action, 'problem' | 'approach' | 'goal'>): string | undefined => a.approach ?? a.problem ?? a.goal;
-// アクションが向き合う課題。直に持つか、アプローチを通して持つ。維持の Goal の直下のアクションは持たない
+// The problem an action works on, held directly or through its approach. An action right under a keep goal has none
 export const problemOfAction = (approaches: Pick<Approach, 'id' | 'problem'>[], a: Pick<Action, 'problem' | 'approach'>): string | undefined =>
   a.problem ?? (a.approach ? approaches.find((x) => x.id === a.approach)?.problem : undefined);
 
-// アプローチの状態は、下のアクションから決める。下がなければ候補。すべてやめた → やめた。どれか進行中 → 進行中。済みがあって残り（候補）がない → 済み
+// The status of an approach comes from the actions under it. None under it → idea. All dropped → dropped. Any doing → doing. Some done and none left as idea → done
 export function derivedStatus(children: Pick<Action, 'status'>[]): ActionStatus {
   if (!children.length) return 'idea';
   if (children.every((a) => a.status === 'dropped')) return 'dropped';
@@ -31,27 +31,27 @@ export function derivedStatus(children: Pick<Action, 'status'>[]): ActionStatus 
   return 'idea';
 }
 
-// 手元の時刻での日付（YYYY-MM-DD）。toISOString は UTC なので、日本では 0〜9 時に前の日になる
+// The date in local time (YYYY-MM-DD). toISOString is UTC, so in Japan it gives the previous day from 0:00 to 9:00
 export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-// 今日を含むマイルストーン。なければ、まだ始まっていないうちで最も早いもの
+// The milestone that contains today. Without one, the earliest that has not started yet
 export function currentMilestone(ms: Milestone[], today: string): Milestone | undefined {
   return ms.find((m) => m.start <= today && today <= m.end) ?? [...ms].filter((m) => m.start > today).sort((a, b) => a.start.localeCompare(b.start))[0];
 }
 
-// マイルストーンの帳簿（ADR-0029）。上限から Goal の工数の割り当てを引いた残りと、入れたアクションの SP・済んだ SP・使った時間。
-// 工数は計画で、達するのに要る量ではないので、Goal ごとの SP が工数を超えても誤りにしない。Goal の外（Goal に束ねていない課題の下）のアクションも上限を使う
+// The ledger of a milestone (ADR-0029). What is left of the capacity after the budgets of goals, and the SP, done SP and hours of the actions put in it.
+// A budget is a plan, not what reaching the goal needs, so SP over the budget of a goal is not an error. Actions outside goals (under problems not bundled into a goal) also use the capacity
 export interface Ledger {
   id: string;
   capacity?: number;
-  allocated: number; // Goal の工数の合計
-  remaining?: number; // 上限 - 割り当て。上限がなければ持たない
-  sp: number; // 入れたアクションの SP の和
-  doneSp: number; // そのうち済んだもの
+  allocated: number; // Sum of the budgets of goals
+  remaining?: number; // Capacity minus allocated. Absent without a capacity
+  sp: number; // Sum of SP of the actions put in
+  doneSp: number; // Of those, the done ones
   hours: number;
   actions: string[];
   goals: { id: string; budget?: number; sp: number; doneSp: number; hours: number }[];
-  outside: { sp: number; actions: string[] }; // どの Goal の下にもないアクション
+  outside: { sp: number; actions: string[] }; // Actions not under any goal
 }
 export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: string, tree = buildTree(m)): Ledger {
   const ms = m.milestones.find((x) => x.id === msId);
@@ -72,9 +72,9 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
   };
 }
 
-// 着手の場面（ADR-0031）。今始められるもの・進行中・済んだのに結果の記録がないもの。
-// 今始められるのは、候補で、SP があり、今のマイルストーンに入り、前に要るアクション（needs の pre）と、アプローチの前に要るアプローチが済んだもの。
-// 前に要るものがやめたになっていても、済んではいないので始められるとはしない（つながりを外すか、別の前提を立てるのは人が決める）
+// The now scene (ADR-0031): what can start now, what is in progress, and what is done but has no record of its result.
+// An action can start now when it is an idea, has SP, is in the current milestone, and the actions needed first (pre in needs) and the approaches needed first by its approach are done.
+// A dropped prerequisite is not done, so it does not let the action start (removing the link or setting another prerequisite is for a person to decide)
 export interface NowInput extends TreeInput {
   milestones: Milestone[];
   actionLinks: ActionLink[];
@@ -84,7 +84,7 @@ export interface NowInput extends TreeInput {
 export interface Now {
   milestone?: Milestone;
   ready: Action[];
-  blocked: Action[]; // 今のマイルストーンの候補で、前に要るものが済んでいないか、SP がないもの
+  blocked: Action[]; // Ideas in the current milestone whose prerequisites are not done, or that have no SP
   doing: Action[];
   unrecorded: Action[];
 }
@@ -116,12 +116,12 @@ export interface TreeInput {
 export interface Tree {
   parentOf(id: string): string | undefined;
   childrenOf(id: string): string[];
-  // 主の親の木で、その下にあるアクション（間接も含む）。アクションならそれ自身
+  // The actions under it in the tree of main parents (indirect ones too). An action gives itself
   actionsUnder(id: string): Action[];
   problemOf(a: Action): string | undefined;
-  // 木をたどった先の Goal
+  // The goal reached by following the tree
   goalOf(id: string): string | undefined;
-  // 主の親の木で足した SP と使った時間。milestone を渡すと、そのマイルストーンのアクションだけを足す
+  // SP and hours added up along the tree of main parents. With milestone, only the actions in that milestone are added
   spOf(id: string, milestone?: string): number;
   hoursOf(id: string, milestone?: string): number;
   approachStatus(id: string): ActionStatus;

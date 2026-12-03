@@ -1,18 +1,18 @@
-// CLI の約束: 名詞と動詞の形、JSON の封筒、終了コード、使い方の誤り、ヘルプ、読む命令。
-// プロセスとしての約束（終了コード、JSON は標準出力に、誤りの文は標準エラーに）だけは、CLI を実際に起動して確かめる。ほかは同じプロセスの中で呼ぶ
+// The contract of the CLI: the noun-verb form, the JSON envelope, exit codes, usage errors, help, read commands.
+// Only the contract of the process (exit code, JSON on stdout, error text on stderr) is checked by actually starting the CLI. Everything else is called in the same process
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fixture, inproc, runner } from './helpers';
 
-test('一覧と中身が読める', async (t) => {
+test('lists and items can be read', async (t) => {
   const { json } = inproc(fixture(t));
   assert.equal((await json('problem', 'ls')).length, 3);
   assert.equal((await json('insight', 'ls')).length, 6);
   assert.deepEqual((await json('show', 'P02')).before.map((l: { from: string }) => l.from), ['P01']);
 });
 
-test('CLI のプロセスは、JSON の封筒を標準出力に、誤りの文を標準エラーに出し、約束どおりの終了コードで終わる', (t) => {
+test('the CLI process writes the JSON envelope to stdout and error text to stderr, and exits with the documented codes', (t) => {
   const { cli, exec } = runner(fixture(t));
   const env = JSON.parse(exec('--json', 'problem', 'ls').out);
   assert.equal(env.version, 3);
@@ -23,11 +23,11 @@ test('CLI のプロセスは、JSON の封筒を標準出力に、誤りの文�
   assert.equal(JSON.parse(nf.out).error.code, 'not_found');
   const bad = exec('--json', 'problem', 'add', '--name', 'x', '--area', 'db', '--now', 'y');
   assert.equal(bad.status, 1);
-  assert.equal(JSON.parse(bad.out).error.code, 'usage'); // --origin を省けない
+  assert.equal(JSON.parse(bad.out).error.code, 'usage'); // --origin cannot be left out
   const old = exec('link', 'P02', 'P01', '--kind', 'pre', '--reason', 'x');
   assert.equal(old.status, 1);
   assert.match(old.err, /--from/);
-  const cyc = exec('--json', 'link', '--from', 'P02', '--to', 'P01', '--kind', 'pre', '--reason', '輪');
+  const cyc = exec('--json', 'link', '--from', 'P02', '--to', 'P01', '--kind', 'pre', '--reason', 'cycle');
   assert.equal(cyc.status, 3);
   const ce = JSON.parse(cyc.out);
   assert.equal(ce.error.code, 'rolled_back');
@@ -35,15 +35,15 @@ test('CLI のプロセスは、JSON の封筒を標準出力に、誤りの文�
   assert.match(cli('--version').out, /^\d+\.\d+\.\d+/);
 });
 
-test('名詞と動詞の形だけを受け付け、値はファイルの定義で書く前に止める（0.1 の書き方は受け付けない）', async (t) => {
+test('only the noun-verb form is accepted, and values are checked against the file definitions before writing (the 0.1 syntax is rejected)', async (t) => {
   const { cli, exec } = inproc(fixture(t));
   for (const old of [['ls', 'problems'], ['new', 'problem'], ['set', 'P01', 'status', 'parked'], ['merge', 'conf/talk1#1', 'conf/talk1#2']]) assert.equal((await exec(...old)).status, 1, old.join(' '));
   assert.match((await exec('problem', 'add', '--help')).out, /Examples:/);
   assert.equal(JSON.parse((await exec('--json', 'problem', 'set', 'P02', 'groups', 'draft')).out).data.changed, true);
   assert.equal(JSON.parse((await exec('--json', 'problem', 'set', 'P02', 'groups', 'draft')).out).data.changed, false);
   assert.ok((await cli('problem', 'set', 'P02', 'groups', '')).ok);
-  assert.equal((await exec('action', 'set', 'P02', 'kind', 'try')).status, 1); // 種類の違う ID
-  // 値はファイルの定義（schema/files.ts）で確かめ、書く前に止める
+  assert.equal((await exec('action', 'set', 'P02', 'kind', 'try')).status, 1); // an ID of another kind
+  // Values are checked against the file definitions (schema/files.ts) and stopped before writing
   const bo = await exec('problem', 'set', 'P02', 'origin', 'someone');
   assert.equal(bo.status, 1);
   assert.match(bo.err, /origin must be one of: self, ai/);
@@ -51,7 +51,7 @@ test('名詞と動詞の形だけを受け付け、値はファイルの定義�
   assert.match((await exec('insight', 'set', 'article1#1', 'kind', 'rumor')).err, /kind must be one of: fact, impression/);
 });
 
-test('誤りを黙って受け流さない', async (t) => {
+test('errors are not silently ignored', async (t) => {
   const { cli } = inproc(fixture(t));
   assert.equal((await cli('insight', 'merge', 'conf/talk1#1', 'conf/talk1#1')).ok, false);
   assert.equal((await cli('problem', 'set', 'P01', 'kind', 'try')).ok, false);

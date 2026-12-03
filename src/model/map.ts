@@ -1,4 +1,4 @@
-// 課題の地図のデータ（schema/model.ts の形）を、画面が引きやすい形に組み直す。
+// Reshapes the problem map data (the shape in schema/model.ts) into a form the screen can look up easily.
 
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, MapData, Problem, Area, ProblemLink, Session, SourceLink } from '../../schema/types';
 import type { SourceGroup } from '../../schema/vocab';
@@ -7,15 +7,15 @@ import { indexInsightLinks, type InsightLinks } from '../../schema/insights';
 import { weighProblems, type ProblemWeight } from '../../schema/priority';
 import { reviewProblems, type ProblemReview } from '../../schema/review';
 
-// インプットの並びの区分。イベントのセッションは聴いた・読んだものと資料だけのものに分け、メモは種別、ほかは媒体で分ける（ADR-0005）
-// 足した媒体は、継いだ核の値の区分に入る。値の一覧にない媒体は「その他」（ADR-0016）。表示名はカタログの sourceGroup
+// Groups for ordering sources. Event sessions split into heard or read and slides only, notes by type, others by medium (ADR-0005)
+// An added medium falls into the group of the core value it inherits. A medium not in the value list is "other" (ADR-0016). Display names are sourceGroup in the catalog
 export type { SourceGroup };
 export const GROUP_ORDER: SourceGroup[] = ['firsthand', 'slides', 'talk', 'interview', 'meeting', 'research', 'plan', 'record', 'article', 'video', 'podcast', 'book', 'paper', 'doc', 'other'];
 
 
 export interface PRef {
   p: Problem;
-  ci: number; // 領域の番号（色）
+  ci: number; // Area index (color)
   area: Area;
 }
 
@@ -30,36 +30,36 @@ export interface Model {
   groupOf: (s: Source) => SourceGroup;
   groups: SourceGroup[];
   insightById: Map<string, Insight>;
-  links: InsightLinks; // 知見のつながり（ADR-0034）。知見の側からも行き先の側からも引く
-  insightsOf: (id: string) => Insight[]; // その Goal・課題・アプローチ・アクションを支える知見
+  links: InsightLinks; // Insight links (ADR-0034). Looked up from both the insight side and the target side
+  insightsOf: (id: string) => Insight[]; // Insights supporting that goal, problem, approach or action
   insightsAt: (src: string, pid: string) => Insight[];
   insightsFrom: (src: string) => Insight[];
   actionById: Map<string, Action>;
-  problemOf: (a: Action) => string | undefined; // アクションが向き合う課題（アプローチを通したものも含む。ADR-0029）
+  problemOf: (a: Action) => string | undefined; // The problem an action faces (including through an approach. ADR-0029)
   sourceOfSession: (sid: string) => Source | undefined;
-  resultsOf: (aid: string) => Source[]; // アクションの結果を記録したメモ（ADR-0015）
-  sourceLinksOf: (sid: string) => SourceLink[]; // インプットのつながり（両向き。ADR-0018）
-  actionsOf: (pid: string) => Action[]; // 主な課題がこの課題のもの
-  actionsAlso: (pid: string) => Action[]; // あわせて進む課題としてこの課題を持つもの
+  resultsOf: (aid: string) => Source[]; // Notes recording the results of an action (ADR-0015)
+  sourceLinksOf: (sid: string) => SourceLink[]; // Source links (both directions. ADR-0018)
+  actionsOf: (pid: string) => Action[]; // Actions whose main problem is this problem
+  actionsAlso: (pid: string) => Action[]; // Actions that also move this problem forward
   ups: (pid: string) => ProblemLink[];
   downs: (pid: string) => ProblemLink[];
   sames: (pid: string) => ProblemLink[];
-  // 後ろに続く課題・前にある課題（間接も含む）。優先を決める材料（weight）と同じたどり方
+  // Later and earlier problems (including indirect ones). Followed the same way as the priority inputs (weight)
   below: (pid: string) => Set<string>;
   above: (pid: string) => Set<string>;
-  weight: (pid: string) => ProblemWeight; // 優先を決める材料（ADR-0035）
-  review: (pid: string) => ProblemReview; // レビューの材料（ADR-0038）
+  weight: (pid: string) => ProblemWeight; // Priority inputs (ADR-0035)
+  review: (pid: string) => ProblemReview; // Review inputs (ADR-0038)
   actionLinksOf: (aid: string) => ActionLink[];
-  // 前に要るアクションをたどった先（間接も含む）。つながりの図で、選んだアクションの経路を強調するのに使う
+  // Actions reached by following those needed first (including indirect ones). Used to highlight the path of the selected action in the link diagram
   actionAbove: (aid: string) => Set<string>;
   actionBelow: (aid: string) => Set<string>;
-  // 段（ADR-0029）。主の親の木と、Goal・アプローチの引き方
+  // Levels (ADR-0029). The tree of main parents, and lookups of goals and approaches
   tree: Tree;
   goalById: Map<string, Goal>;
   approachById: Map<string, Approach>;
-  goalLinksOf: (pid: string) => GoalLink[]; // 課題を束ねる Goal（最初が主）
-  goalLinksTo: (gid: string) => GoalLink[]; // Goal が束ねる課題
-  approachesOf: (pid: string) => Approach[]; // 主な課題がこの課題のアプローチ
+  goalLinksOf: (pid: string) => GoalLink[]; // Goals bundling the problem (the first is main)
+  goalLinksTo: (gid: string) => GoalLink[]; // Problems the goal bundles
+  approachesOf: (pid: string) => Approach[]; // Approaches whose main problem is this problem
   approachLinksOf: (apid: string) => ApproachLink[];
 }
 
@@ -95,10 +95,10 @@ export function buildModel(d: MapData): Model {
   for (const i of d.insights) (bySrc.get(i.source) ?? bySrc.set(i.source, []).get(i.source)!).push(i);
   const links = indexInsightLinks(d.insightLinks);
   const insightById = new Map(d.insights.map((i) => [i.id, i]));
-  // アクションのつながりを、課題のつながりと同じ形（前 → 後）にそろえる。どちらか（alt）は same として扱う
+  // Shape action links like problem links (earlier -> later). Either one (alt) is treated as same
   const aEdges: { up: string; down: string; kind: string }[] = d.actionLinks.map((l) => ({ up: l.from, down: l.to, kind: l.kind === 'alt' ? 'same' : 'pre' }));
   const dir = d.problemLinks.filter((e) => e.kind !== 'same' && problems.has(e.up) && problems.has(e.down));
-  // 引く回数が多いものは、組み立てのときに索引にしておく（課題・アクション・知見が増えても、1 回の描画で全件をなめないように）
+  // Frequent lookups are indexed at build time (so one draw does not scan everything as problems, actions and insights grow)
   const group = <T,>(xs: T[], keys: (x: T) => string[]) => {
     const g = new Map<string, T[]>();
     for (const x of xs) for (const k of keys(x)) (g.get(k) ?? g.set(k, []).get(k)!).push(x);

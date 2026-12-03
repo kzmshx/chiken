@@ -1,10 +1,11 @@
 format: 7
+lang: en
 name: chiken
-title: Acme の開発の地図
-lead: カンファレンスと記事で拾った知見を、Acme の開発で向き合っている課題につないだ地図。
+title: Acme development map
+lead: A map that connects insights picked up at conferences and in articles to the problems Acme development faces.
 exports:
   - name: all
-    title: Acme の開発の地図
-    subtitle: 課題・アクション・知見のすべて
+    title: Acme development map
+    subtitle: All problems, actions and insights
     problems: all
     out: exports/all.html

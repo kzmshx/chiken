@@ -1,3 +1,3 @@
 #!/bin/sh
-# コミットしようとしている変更に、公開してはいけない語が入っていないかを確かめる（tools/leaks.ts）
+# Checks that the changes about to be committed contain no word that must not be published (tools/leaks.ts)
 exec pnpm -s leaks --staged

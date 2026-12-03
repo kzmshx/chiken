@@ -9,7 +9,7 @@
       "type": "string"
     },
     "priorityNote": {
-      "description": "どこから手を付けるか（AI の提案）",
+      "description": "Where to start (an AI proposal)",
       "type": "object",
       "properties": {
         "text": {
@@ -32,15 +32,15 @@
           "id": {
             "type": "string",
             "pattern": "^[a-z][a-z0-9]*$",
-            "description": "英小文字で始まる英小文字と数字",
+            "description": "A lowercase letter, then lowercase letters and digits",
             "hint": "a lowercase letter, then lowercase letters and digits"
           },
           "name": {
             "type": "string",
-            "title": "名前"
+            "title": "Name"
           },
           "sum": {
-            "title": "説明",
+            "title": "Summary",
             "type": "string"
           }
         },
@@ -49,8 +49,8 @@
           "name"
         ],
         "additionalProperties": false,
-        "title": "コンテキスト",
-        "description": "課題が属する組織・プロジェクト（会社、個人の開発など）。1 つのデータフォルダに複数置け、領域はどれかのコンテキストに属する。知見はコンテキストをまたいで使える"
+        "title": "Context",
+        "description": "The organization or project a problem belongs to (a company, personal development and so on). One data folder can hold more than one, and each area belongs to one of them. Insights can be used across contexts"
       }
     },
     "areas": {
@@ -61,23 +61,23 @@
           "id": {
             "type": "string",
             "pattern": "^[a-z]+$",
-            "description": "英小文字だけ",
+            "description": "Lowercase letters only",
             "hint": "lowercase letters only"
           },
           "name": {
             "type": "string",
-            "title": "名前"
+            "title": "Name"
           },
           "sum": {
             "type": "string",
-            "title": "説明"
+            "title": "Summary"
           },
           "context": {
-            "title": "コンテキスト",
+            "title": "Context",
             "ref": "Context",
             "type": "string",
             "pattern": "^[a-z][a-z0-9]*$",
-            "description": "英小文字で始まる英小文字と数字",
+            "description": "A lowercase letter, then lowercase letters and digits",
             "hint": "a lowercase letter, then lowercase letters and digits"
           }
         },
@@ -87,8 +87,8 @@
           "sum"
         ],
         "additionalProperties": false,
-        "title": "領域",
-        "description": "課題の分類。アーキテクチャと API、データベースなど"
+        "title": "Area",
+        "description": "A category of problems, such as architecture and API, or databases"
       }
     },
     "milestones": {
@@ -99,24 +99,24 @@
           "id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$",
-            "description": "英数字とハイフン（2027Q1 など）",
+            "description": "Letters, digits and hyphens (2027Q1, for example)",
             "hint": "letters, digits and hyphens, e.g. 2027Q1"
           },
           "start": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "hint": "YYYY-MM-DD",
-            "title": "始まり"
+            "title": "Start"
           },
           "end": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "hint": "YYYY-MM-DD",
-            "title": "終わり"
+            "title": "End"
           },
           "capacity": {
-            "title": "上限",
-            "description": "その期間に使えるポイント（SP）の上限。Goal の工数の割り当ては、ここから引く",
+            "title": "Capacity",
+            "description": "The SP that can be used in the period. The budgets of goals are taken from it",
             "hint": "a number of SP, 0 or more",
             "type": "number",
             "minimum": 0
@@ -128,8 +128,8 @@
           "end"
         ],
         "additionalProperties": false,
-        "title": "マイルストーン",
-        "description": "アクションが入る期間（四半期など）。chiken.yaml の milestones に並べる"
+        "title": "Milestone",
+        "description": "The period an action goes into (a quarter, for example). Listed in milestones of chiken.yaml"
       }
     },
     "goals": {
@@ -140,7 +140,7 @@
           "id": {
             "type": "string",
             "pattern": "^G[0-9]{2,}$",
-            "description": "G と 2 桁以上の数",
+            "description": "G and 2 or more digits",
             "hint": "G and 2 or more digits, e.g. G01"
           },
           "kind": {
@@ -149,8 +149,8 @@
               "improve",
               "keep"
             ],
-            "description": "改善（improve、今との差を埋める）か維持（keep、今のよい状態を保つ）か",
-            "title": "種類"
+            "description": "Improve (improve, closes the gap with now) or keep (keep, holds a good state)",
+            "title": "Kind"
           },
           "origin": {
             "type": "string",
@@ -158,8 +158,8 @@
               "self",
               "ai"
             ],
-            "description": "自分（self）か AI の提案（ai）か",
-            "title": "出どころ"
+            "description": "The user (self) or an AI proposal (ai)",
+            "title": "Origin"
           },
           "status": {
             "type": "string",
@@ -169,30 +169,30 @@
               "done",
               "dropped"
             ],
-            "description": "書かなければ候補（idea）",
-            "title": "状態"
+            "description": "Idea (idea) when not written",
+            "title": "Status"
           },
           "name": {
             "type": "string",
-            "title": "名前"
+            "title": "Name"
           },
           "state": {
-            "title": "目指す姿",
+            "title": "Target state",
             "type": "string"
           },
           "unknown": {
-            "title": "まだ分からないこと",
+            "title": "Still unknown",
             "type": "string"
           },
           "budget": {
-            "title": "工数",
-            "description": "マイルストーンごとに、この Goal へ振るつもりの SP（計画）。マイルストーンの上限から引く。達するのに要る量の見積もりではなく、書かなければ割り当てない",
+            "title": "Budget",
+            "description": "The SP planned for this goal in each milestone, taken from the capacity of the milestone. Not an estimate of what reaching the goal needs. Without it, nothing is allocated",
             "ref": "Milestone",
             "type": "object",
             "propertyNames": {
               "type": "string",
               "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$",
-              "description": "英数字とハイフン（2027Q1 など）",
+              "description": "Letters, digits and hyphens (2027Q1, for example)",
               "hint": "letters, digits and hyphens, e.g. 2027Q1"
             },
             "additionalProperties": {
@@ -201,12 +201,12 @@
             }
           },
           "groups": {
-            "title": "グループ",
+            "title": "Groups",
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン",
+              "description": "Lowercase letters, digits and hyphens",
               "hint": "lowercase letters, digits and hyphens"
             }
           }
@@ -220,7 +220,7 @@
         ],
         "additionalProperties": false,
         "title": "Goal",
-        "description": "着手を決めるときに、いくつかの課題を束ねて置く次の姿。究極の理想ではない（ADR-0029）"
+        "description": "The next state to aim for, bundling some problems when deciding what to start. Not the ultimate ideal (ADR-0029)"
       }
     },
     "goalLinks": {
@@ -231,7 +231,7 @@
           "goal": {
             "type": "string",
             "pattern": "^G[0-9]{2,}$",
-            "description": "G と 2 桁以上の数",
+            "description": "G and 2 or more digits",
             "hint": "G and 2 or more digits, e.g. G01",
             "title": "Goal",
             "ref": "Goal"
@@ -239,20 +239,20 @@
           "problem": {
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
-            "description": "P と 2 桁以上の数",
+            "description": "P and 2 or more digits",
             "hint": "P and 2 or more digits, e.g. P03",
-            "title": "課題",
+            "title": "Problem",
             "ref": "Problem"
           },
           "reason": {
             "type": "string",
-            "title": "理由",
-            "description": "なぜその課題がこの Goal の障壁なのか"
+            "title": "Reason",
+            "description": "Why the problem stands in the way of this goal"
           },
           "main": {
             "type": "boolean",
-            "title": "主か",
-            "description": "課題の goals の最初が主の Goal。ほかは「あわせて」"
+            "title": "Main",
+            "description": "The first of goals of the problem is the main goal. The others are \"also\""
           }
         },
         "required": [
@@ -262,8 +262,8 @@
           "main"
         ],
         "additionalProperties": false,
-        "title": "Goal のつながり",
-        "description": "課題を Goal に束ねる。課題の側の goals に理由つきで書く"
+        "title": "Goal link",
+        "description": "Bundles a problem into a goal. Written with a reason in goals of the problem"
       }
     },
     "problems": {
@@ -274,15 +274,15 @@
           "id": {
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
-            "description": "P と 2 桁以上の数",
+            "description": "P and 2 or more digits",
             "hint": "P and 2 or more digits, e.g. P03"
           },
           "area": {
             "type": "string",
             "pattern": "^[a-z]+$",
-            "description": "英小文字だけ",
+            "description": "Lowercase letters only",
             "hint": "lowercase letters only",
-            "title": "領域",
+            "title": "Area",
             "ref": "Area"
           },
           "origin": {
@@ -291,8 +291,8 @@
               "self",
               "ai"
             ],
-            "description": "自分（self）か AI の提案（ai）か",
-            "title": "出どころ"
+            "description": "The user (self) or an AI proposal (ai)",
+            "title": "Origin"
           },
           "status": {
             "type": "string",
@@ -301,12 +301,12 @@
               "resolved",
               "archived"
             ],
-            "description": "書かなければ向き合っている（open）",
-            "title": "状態"
+            "description": "Open (open) when not written",
+            "title": "Status"
           },
           "name": {
             "type": "string",
-            "title": "名前"
+            "title": "Name"
           },
           "now": {
             "minItems": 1,
@@ -314,38 +314,38 @@
             "items": {
               "type": "string"
             },
-            "title": "今の状態"
+            "title": "Now"
           },
           "concern": {
-            "title": "気にしていること",
+            "title": "Concerns",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "own": {
-            "title": "自分の見立て",
+            "title": "My view",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "why": {
-            "title": "課題と見た理由",
+            "title": "Why it is a problem",
             "type": "string"
           },
           "found": {
-            "title": "気づいたインプット",
+            "title": "Found in",
             "ref": "Source",
             "type": "string"
           },
           "groups": {
-            "title": "グループ",
+            "title": "Groups",
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン",
+              "description": "Lowercase letters, digits and hyphens",
               "hint": "lowercase letters, digits and hyphens"
             }
           }
@@ -359,8 +359,8 @@
           "now"
         ],
         "additionalProperties": false,
-        "title": "課題",
-        "description": "コンテキストの中で、自分が感じるもの、または AI が提案するもの"
+        "title": "Problem",
+        "description": "Something in a context that the user feels, or that AI proposes"
       }
     },
     "problemLinks": {
@@ -371,17 +371,17 @@
           "up": {
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
-            "description": "P と 2 桁以上の数",
+            "description": "P and 2 or more digits",
             "hint": "P and 2 or more digits, e.g. P03",
-            "title": "前にある課題",
+            "title": "Earlier problem",
             "ref": "Problem"
           },
           "down": {
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
-            "description": "P と 2 桁以上の数",
+            "description": "P and 2 or more digits",
             "hint": "P and 2 or more digits, e.g. P03",
-            "title": "後にある課題",
+            "title": "Later problem",
             "ref": "Problem"
           },
           "kind": {
@@ -391,12 +391,12 @@
               "ease",
               "same"
             ],
-            "description": "前提になる（pre）・進めると楽になる（ease）・似た構造（same）",
-            "title": "種類"
+            "description": "A prerequisite (pre), makes it easier (ease) or similar structure (same)",
+            "title": "Kind"
           },
           "reason": {
             "type": "string",
-            "title": "理由"
+            "title": "Reason"
           }
         },
         "required": [
@@ -406,8 +406,8 @@
           "reason"
         ],
         "additionalProperties": false,
-        "title": "課題のつながり",
-        "description": "課題どうしの前後の関係。AI が推論したつながりも、採ったものとして扱う"
+        "title": "Problem link",
+        "description": "The order between problems. Links inferred by AI are treated as accepted too"
       }
     },
     "approaches": {
@@ -418,7 +418,7 @@
           "id": {
             "type": "string",
             "pattern": "^AP[0-9]{2,}$",
-            "description": "AP と 2 桁以上の数",
+            "description": "AP and 2 or more digits",
             "hint": "AP and 2 or more digits, e.g. AP01"
           },
           "origin": {
@@ -427,43 +427,43 @@
               "self",
               "ai"
             ],
-            "description": "自分（self）か AI の提案（ai）か",
-            "title": "出どころ"
+            "description": "The user (self) or an AI proposal (ai)",
+            "title": "Origin"
           },
           "name": {
             "type": "string",
-            "title": "名前"
+            "title": "Name"
           },
           "why": {
-            "title": "効きそうな理由",
+            "title": "Why it may work",
             "type": "string"
           },
           "problem": {
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
-            "description": "P と 2 桁以上の数",
+            "description": "P and 2 or more digits",
             "hint": "P and 2 or more digits, e.g. P03",
-            "title": "主な課題",
+            "title": "Main problem",
             "ref": "Problem"
           },
           "also": {
-            "title": "あわせて進む課題",
+            "title": "Also moves",
             "ref": "Problem",
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^P[0-9]{2,}$",
-              "description": "P と 2 桁以上の数",
+              "description": "P and 2 or more digits",
               "hint": "P and 2 or more digits, e.g. P03"
             }
           },
           "groups": {
-            "title": "グループ",
+            "title": "Groups",
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン",
+              "description": "Lowercase letters, digits and hyphens",
               "hint": "lowercase letters, digits and hyphens"
             }
           }
@@ -475,8 +475,8 @@
           "problem"
         ],
         "additionalProperties": false,
-        "title": "アプローチ",
-        "description": "課題を前に進めるはずのやり方。仮説として持ち、下のアクションの結果で確かめる。2 つ以上のアクションが同じ仮説を共有するときに置く。状態と SP は下のアクションから決める（ADR-0029）"
+        "title": "Approach",
+        "description": "A way that should move a problem forward. Held as a hypothesis and tested by the results of the actions under it. Used when two or more actions share the same hypothesis. Its status and SP come from the actions under it (ADR-0029)"
       }
     },
     "approachLinks": {
@@ -487,17 +487,17 @@
           "from": {
             "type": "string",
             "pattern": "^AP[0-9]{2,}$",
-            "description": "AP と 2 桁以上の数",
+            "description": "AP and 2 or more digits",
             "hint": "AP and 2 or more digits, e.g. AP01",
-            "title": "前のアプローチ",
+            "title": "Earlier approach",
             "ref": "Approach"
           },
           "to": {
             "type": "string",
             "pattern": "^AP[0-9]{2,}$",
-            "description": "AP と 2 桁以上の数",
+            "description": "AP and 2 or more digits",
             "hint": "AP and 2 or more digits, e.g. AP01",
-            "title": "後のアプローチ",
+            "title": "Later approach",
             "ref": "Approach"
           },
           "kind": {
@@ -506,12 +506,12 @@
               "pre",
               "alt"
             ],
-            "description": "前に要る（pre）・どちらか（alt）。alt は向きを持たない",
-            "title": "種類"
+            "description": "Needed first (pre) or either one (alt). alt has no direction",
+            "title": "Kind"
           },
           "reason": {
             "type": "string",
-            "title": "理由"
+            "title": "Reason"
           }
         },
         "required": [
@@ -521,8 +521,8 @@
           "reason"
         ],
         "additionalProperties": false,
-        "title": "アプローチのつながり",
-        "description": "アクションのつながりと同じ形。やり方の分岐は「どちらか」（alt）で表す"
+        "title": "Approach link",
+        "description": "The same shape as an action link. Alternative ways are written as either one (alt)"
       }
     },
     "sessions": {
@@ -538,69 +538,69 @@
           "at": {
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2}))?$",
-            "description": "YYYY-MM-DD か、時差つきの日時 YYYY-MM-DDTHH:MM+09:00",
+            "description": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00",
             "hint": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00",
-            "title": "日時"
+            "title": "Date and time"
           },
           "day": {
             "type": "integer",
             "minimum": 1,
             "maximum": 9007199254740991,
-            "title": "何日目",
-            "description": "まとまりの dates と日時から数える（保存しない）"
+            "title": "Day",
+            "description": "Counted from dates of the collection and the date and time (not stored)"
           },
           "time": {
             "type": "string",
             "pattern": "^[0-9]{2}:[0-9]{2}$",
-            "title": "時刻",
-            "description": "日時の時刻（保存しない）",
+            "title": "Time",
+            "description": "The time of the date and time (not stored)",
             "hint": "HH:MM"
           },
           "name": {
             "type": "string",
-            "title": "呼び名"
+            "title": "Name"
           },
           "title": {
-            "title": "題",
+            "title": "Title",
             "type": "string"
           },
           "who": {
-            "title": "登壇者",
+            "title": "Speaker",
             "type": "string"
           },
           "firsthand": {
             "type": "boolean",
-            "title": "直接受け取ったか",
-            "description": "受け取り方が資料や要約だけ（skimmed）でないか"
+            "title": "Firsthand",
+            "description": "Whether it was taken as something other than slides or summary only (skimmed)"
           },
           "sum": {
-            "title": "概要",
+            "title": "Summary",
             "type": "string"
           },
           "take": {
-            "title": "持ち帰ったこと",
+            "title": "Takeaway",
             "type": "string"
           },
           "points": {
-            "title": "資料の要点",
+            "title": "Key points of the slides",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "slides": {
-            "title": "資料",
+            "title": "Slides",
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
                 "label": {
                   "type": "string",
-                  "title": "題"
+                  "title": "Label"
                 },
                 "host": {
                   "type": "string",
-                  "title": "置き場所"
+                  "title": "Host"
                 },
                 "url": {
                   "type": "string",
@@ -613,8 +613,8 @@
                 "url"
               ],
               "additionalProperties": false,
-              "title": "資料",
-              "description": "セッションの公開された資料（Speaker Deck など）"
+              "title": "Slides",
+              "description": "The published slides of a session (Speaker Deck and so on)"
             }
           }
         },
@@ -627,8 +627,8 @@
           "firsthand"
         ],
         "additionalProperties": false,
-        "title": "セッション",
-        "description": "イベントのまとまりの中で、時刻のある日時を持つインプット（メモを除く。聴いていないものも含む）"
+        "title": "Session",
+        "description": "A source in an event collection whose date and time has a time (not a note. Includes ones not heard)"
       }
     },
     "sources": {
@@ -640,7 +640,7 @@
             "type": "string"
           },
           "session": {
-            "title": "セッション",
+            "title": "Session",
             "ref": "Session",
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]*(\\/[a-z0-9][a-z0-9-]*)*$",
@@ -648,25 +648,25 @@
           },
           "label": {
             "type": "string",
-            "title": "名前"
+            "title": "Name"
           },
           "title": {
-            "title": "題",
+            "title": "Title",
             "type": "string"
           },
           "collection": {
-            "title": "まとまり",
+            "title": "Collection",
             "type": "string"
           },
           "medium": {
-            "title": "媒体",
+            "title": "Medium",
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]*$",
-            "description": "核の媒体（登壇 talk・記事 article・動画 video・ポッドキャスト podcast・本 book・論文 paper・組織の文書 doc・メモ note・インタビュー interview・会議 meeting）か、chiken.yaml の vocab で足した値",
+            "description": "A core medium (Talk talk, Article article, Video video, Podcast podcast, Book book, Paper paper, Internal doc doc, Note note, Interview interview, Meeting meeting) or one added in vocab of chiken.yaml",
             "hint": "lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml"
           },
           "taken": {
-            "title": "受け取り方",
+            "title": "Taken",
             "type": "string",
             "enum": [
               "live",
@@ -674,64 +674,64 @@
               "read",
               "skimmed"
             ],
-            "description": "その場で聴いた（live）・録画を観た（watched）・全文を読んだ（read）・資料や要約だけ（skimmed）"
+            "description": "Heard live (live), Watched a recording (watched), Read in full (read), Slides or summary only (skimmed)"
           },
           "noteType": {
-            "title": "メモの種別",
+            "title": "Note type",
             "type": "string",
             "enum": [
               "research",
               "plan",
               "record"
             ],
-            "description": "調べたこと（research）・構想のメモ（plan）・記録（record）"
+            "description": "Research (research), Plan (plan), Record (record)"
           },
           "role": {
-            "title": "役割",
-            "description": "構想（組織の方針など、課題と Goal を選ぶ拠り所）なら strategy。その知見が課題に結ばれていると、課題の「構想への効き」に数える（ADR-0035）",
+            "title": "Role",
+            "description": "strategy for a strategy source (the policy of the organization and so on, what problems and goals are chosen by). When its insights are linked to a problem, they count toward the strategy fit of the problem (ADR-0035)",
             "type": "string",
             "enum": [
               "strategy"
             ]
           },
           "at": {
-            "title": "日時",
-            "description": "インプットそのものの日時（登壇なら開始、記事なら公開）",
+            "title": "Date and time",
+            "description": "The date and time of the source itself (the start of a talk, the publication of an article)",
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2}))?$",
             "hint": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00"
           },
           "takenAt": {
-            "title": "受け取った日",
-            "description": "書かなければ日時と同じ",
+            "title": "Taken at",
+            "description": "The same as the date and time when not written",
             "type": "string",
             "pattern": "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2}))?$",
             "hint": "YYYY-MM-DD, or a date and time with an offset, YYYY-MM-DDTHH:MM+09:00"
           },
           "sum": {
-            "title": "概要",
+            "title": "Summary",
             "type": "string"
           },
           "points": {
-            "title": "要点",
+            "title": "Key points",
             "type": "array",
             "items": {
               "type": "string"
             }
           },
           "links": {
-            "title": "リンク",
+            "title": "Links",
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
                 "label": {
                   "type": "string",
-                  "title": "題"
+                  "title": "Label"
                 },
                 "host": {
                   "type": "string",
-                  "title": "置き場所"
+                  "title": "Host"
                 },
                 "url": {
                   "type": "string",
@@ -744,8 +744,8 @@
                 "url"
               ],
               "additionalProperties": false,
-              "title": "資料",
-              "description": "セッションの公開された資料（Speaker Deck など）"
+              "title": "Slides",
+              "description": "The published slides of a session (Speaker Deck and so on)"
             }
           },
           "url": {
@@ -753,25 +753,25 @@
             "type": "string"
           },
           "body": {
-            "title": "本文",
-            "description": "ノートの本文の Markdown（題の行と HTML のコメントを除く）",
+            "title": "Body",
+            "description": "The Markdown body of the note (without the title line and HTML comments)",
             "type": "string"
           },
           "action": {
-            "title": "結果を記録したアクション",
-            "description": "メモ（記録）に書く。試した結果の知見を、アクションの結果として出す",
+            "title": "Action of the result",
+            "description": "Written in a note (record). The insights from trying it are shown as the result of the action",
             "ref": "Action",
             "type": "string",
             "pattern": "^A[0-9]{3,}$",
             "hint": "A and 3 or more digits, e.g. A012"
           },
           "groups": {
-            "title": "グループ",
+            "title": "Groups",
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン",
+              "description": "Lowercase letters, digits and hyphens",
               "hint": "lowercase letters, digits and hyphens"
             }
           }
@@ -781,8 +781,8 @@
           "label"
         ],
         "additionalProperties": false,
-        "title": "インプット",
-        "description": "知見が書かれている場所"
+        "title": "Source",
+        "description": "Where insights are written"
       }
     },
     "insights": {
@@ -795,15 +795,15 @@
           },
           "source": {
             "type": "string",
-            "title": "インプット",
+            "title": "Source",
             "ref": "Source"
           },
           "text": {
             "type": "string",
-            "title": "本文"
+            "title": "Text"
           },
           "who": {
-            "title": "話し手",
+            "title": "Speaker",
             "type": "string"
           },
           "kind": {
@@ -812,8 +812,8 @@
               "fact",
               "impression"
             ],
-            "description": "事実（fact）か所感（impression）か",
-            "title": "種類"
+            "description": "A fact (fact) or an impression (impression)",
+            "title": "Kind"
           },
           "author": {
             "type": "string",
@@ -822,30 +822,30 @@
               "external",
               "ai"
             ],
-            "description": "自分（self）・外部の登壇者や資料や記事（external）・AI の提案（ai）",
-            "title": "書き手"
+            "description": "The user (self), an outside speaker, document or article (external), or an AI proposal (ai)",
+            "title": "Author"
           },
           "verify": {
-            "title": "確かめられること",
+            "title": "What can be checked",
             "type": "string"
           },
           "scope": {
-            "title": "前提",
-            "description": "その知見が成り立った状況（規模、組織の形、使っていたもの）。根拠として読む人が、自分にも当てはまるかを確かめる",
+            "title": "Scope",
+            "description": "The situation the insight held in (scale, shape of the organization, what was used). Lets a reader who uses it as grounds check whether it applies to them",
             "type": "string"
           },
           "cite": {
-            "title": "位置",
-            "description": "インプットの中の位置（スライドの番号、動画の時刻、記事の節）。原文とずれていないかを確かめる",
+            "title": "Cite",
+            "description": "Where in the source it is (a slide number, a time in a video, a section of an article). Lets a reader check it against the original",
             "type": "string"
           },
           "groups": {
-            "title": "グループ",
+            "title": "Groups",
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン",
+              "description": "Lowercase letters, digits and hyphens",
               "hint": "lowercase letters, digits and hyphens"
             }
           }
@@ -858,8 +858,8 @@
           "author"
         ],
         "additionalProperties": false,
-        "title": "知見",
-        "description": "インプットから受け取ったもの。事実・事例・数字（fact）と、自分の受け止め（impression、所感）がある"
+        "title": "Insight",
+        "description": "Something picked up from a source. Facts, cases and numbers (fact), or how the user took it (impression)"
       }
     },
     "insightLinks": {
@@ -869,13 +869,13 @@
         "properties": {
           "insight": {
             "type": "string",
-            "title": "知見",
+            "title": "Insight",
             "ref": "Insight"
           },
           "to": {
             "type": "string",
-            "title": "行き先",
-            "description": "Goal・課題・アプローチ・アクションの ID"
+            "title": "To",
+            "description": "The ID of a goal, problem, approach or action"
           },
           "toEntity": {
             "type": "string",
@@ -885,17 +885,17 @@
               "Approach",
               "Action"
             ],
-            "description": "読み込むときに、行き先の ID がどのモデルのものかで決める。画面とレポートは ID の形から読まず、これを読む",
-            "title": "行き先のモデル"
+            "description": "Set when reading, from which model the ID at the other end belongs to. The screen and the report read this, not the form of the ID",
+            "title": "Model at the other end"
           },
           "reason": {
-            "title": "理由",
-            "description": "なぜこの知見が行き先を支えるのか",
+            "title": "Reason",
+            "description": "Why this insight supports the other end",
             "type": "string"
           },
           "by": {
-            "title": "理由の書き手",
-            "description": "AI が書いた理由なら ai。本人が書き換えると外れる（ADR-0038）",
+            "title": "Reason author",
+            "description": "ai for a reason written by AI. Goes away when the user rewrites it (ADR-0038)",
             "type": "string",
             "const": "ai"
           }
@@ -906,8 +906,8 @@
           "toEntity"
         ],
         "additionalProperties": false,
-        "title": "知見のつながり",
-        "description": "知見が Goal・課題・アプローチ・アクションを支える。意味は行き先のモデルで決まる（Goal: 目指す理由、課題: 手がかり、アプローチ: 効きそうな理由の根拠、アクション: 根拠）。インプットのノートの知見の to に書く（ADR-0034）"
+        "title": "Insight link",
+        "description": "An insight supports a goal, problem, approach or action. The meaning depends on the model at the other end (goal: a reason to aim for it, problem: a help, approach: grounds for why it should work, action: grounds). Written in to of the insight in the source note (ADR-0034)"
       }
     },
     "actions": {
@@ -918,7 +918,7 @@
           "id": {
             "type": "string",
             "pattern": "^A[0-9]{3,}$",
-            "description": "A と 3 桁以上の数",
+            "description": "A and 3 or more digits",
             "hint": "A and 3 or more digits, e.g. A012"
           },
           "kind": {
@@ -928,8 +928,8 @@
               "try",
               "change"
             ],
-            "description": "踏み込みの深さ: 調べる（study、判断の材料を作る）・試す（try、1 か所で小さく動かす）・変える（change、チームや本番の仕組みを変える）",
-            "title": "種類"
+            "description": "How deep it goes: study (makes material for a decision), try (a small move in one place) or change (changes how the team or production works)",
+            "title": "Kind"
           },
           "origin": {
             "type": "string",
@@ -937,8 +937,8 @@
               "self",
               "ai"
             ],
-            "description": "自分（self）か AI の提案（ai）か",
-            "title": "出どころ"
+            "description": "The user (self) or an AI proposal (ai)",
+            "title": "Origin"
           },
           "status": {
             "type": "string",
@@ -948,28 +948,28 @@
               "done",
               "dropped"
             ],
-            "description": "書かなければ候補（idea）",
-            "title": "状態"
+            "description": "Idea (idea) when not written",
+            "title": "Status"
           },
           "name": {
             "type": "string",
-            "title": "名前"
+            "title": "Name"
           },
           "why": {
-            "title": "効きそうな理由",
+            "title": "Why it may work",
             "type": "string"
           },
           "problem": {
-            "title": "主な課題",
-            "description": "主の親。課題・アプローチ・Goal（維持のものだけ）のどれか 1 つ",
+            "title": "Main problem",
+            "description": "The main parent. Exactly one of a problem, an approach or a goal (keep goals only)",
             "ref": "Problem",
             "type": "string",
             "pattern": "^P[0-9]{2,}$",
             "hint": "P and 2 or more digits, e.g. P03"
           },
           "approach": {
-            "title": "アプローチ",
-            "description": "主の親",
+            "title": "Approach",
+            "description": "The main parent",
             "ref": "Approach",
             "type": "string",
             "pattern": "^AP[0-9]{2,}$",
@@ -977,25 +977,25 @@
           },
           "goal": {
             "title": "Goal",
-            "description": "主の親。維持の Goal だけ",
+            "description": "The main parent. Keep goals only",
             "ref": "Goal",
             "type": "string",
             "pattern": "^G[0-9]{2,}$",
             "hint": "G and 2 or more digits, e.g. G01"
           },
           "also": {
-            "title": "あわせて進む課題",
+            "title": "Also moves",
             "ref": "Problem",
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^P[0-9]{2,}$",
-              "description": "P と 2 桁以上の数",
+              "description": "P and 2 or more digits",
               "hint": "P and 2 or more digits, e.g. P03"
             }
           },
           "sp": {
-            "title": "見積もり（SP）",
+            "title": "SP estimate",
             "anyOf": [
               {
                 "type": "number",
@@ -1010,44 +1010,44 @@
                 "const": 3
               }
             ],
-            "description": "1・2・3（約 4・8・16 時間）",
+            "description": "1, 2 or 3 (about 4, 8 or 16 hours)",
             "hint": "1, 2 or 3 (about 4, 8 or 16 hours)"
           },
           "hours": {
-            "title": "使った時間",
+            "title": "Hours spent",
             "type": "number",
             "minimum": 0,
-            "description": "0 以上の数",
+            "description": "A number, 0 or more",
             "hint": "a number of hours, 0 or more"
           },
           "milestone": {
-            "title": "マイルストーン",
+            "title": "Milestone",
             "ref": "Milestone",
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$",
-            "description": "英数字とハイフン（2027Q1 など）",
+            "description": "Letters, digits and hyphens (2027Q1, for example)",
             "hint": "letters, digits and hyphens, e.g. 2027Q1"
           },
           "verify": {
-            "title": "確かめること",
+            "title": "What to verify",
             "type": "string"
           },
           "until": {
-            "title": "終わりの条件",
+            "title": "Done when",
             "type": "string"
           },
           "groups": {
-            "title": "グループ",
+            "title": "Groups",
             "type": "array",
             "items": {
               "type": "string",
               "pattern": "^[a-z0-9][a-z0-9-]*$",
-              "description": "英小文字・数字・ハイフン",
+              "description": "Lowercase letters, digits and hyphens",
               "hint": "lowercase letters, digits and hyphens"
             }
           },
           "doc": {
-            "title": "詳細",
+            "title": "Details",
             "type": "string"
           }
         },
@@ -1059,8 +1059,8 @@
           "name"
         ],
         "additionalProperties": false,
-        "title": "アクション",
-        "description": "着手可能な単位（PBI）。課題に対して次にやること。調べる・試す・変える"
+        "title": "Action",
+        "description": "A unit that can be started (a PBI). The next thing to do for a problem. Study, try or change"
       }
     },
     "actionLinks": {
@@ -1071,17 +1071,17 @@
           "from": {
             "type": "string",
             "pattern": "^A[0-9]{3,}$",
-            "description": "A と 3 桁以上の数",
+            "description": "A and 3 or more digits",
             "hint": "A and 3 or more digits, e.g. A012",
-            "title": "前のアクション",
+            "title": "Earlier action",
             "ref": "Action"
           },
           "to": {
             "type": "string",
             "pattern": "^A[0-9]{3,}$",
-            "description": "A と 3 桁以上の数",
+            "description": "A and 3 or more digits",
             "hint": "A and 3 or more digits, e.g. A012",
-            "title": "後のアクション",
+            "title": "Later action",
             "ref": "Action"
           },
           "kind": {
@@ -1090,12 +1090,12 @@
               "pre",
               "alt"
             ],
-            "description": "前に要る（pre）・どちらか（alt）。alt は向きを持たない",
-            "title": "種類"
+            "description": "Needed first (pre) or either one (alt). alt has no direction",
+            "title": "Kind"
           },
           "reason": {
             "type": "string",
-            "title": "理由"
+            "title": "Reason"
           }
         },
         "required": [
@@ -1105,8 +1105,8 @@
           "reason"
         ],
         "additionalProperties": false,
-        "title": "アクションのつながり",
-        "description": "やることの段取り。課題のつながりとは独立に持つ"
+        "title": "Action link",
+        "description": "The order of the work. Held apart from problem links"
       }
     },
     "sourceLinks": {
@@ -1116,12 +1116,12 @@
         "properties": {
           "from": {
             "type": "string",
-            "title": "参照している側",
+            "title": "Referring source",
             "ref": "Source"
           },
           "to": {
             "type": "string",
-            "title": "参照されている側",
+            "title": "Referred source",
             "ref": "Source"
           },
           "kind": {
@@ -1130,11 +1130,11 @@
               "refer",
               "same"
             ],
-            "description": "参照している（refer、向きがある）・同じ話題（same、向きを持たない）",
-            "title": "種類"
+            "description": "Refers to (refer, has a direction) or the same topic (same, no direction)",
+            "title": "Kind"
           },
           "reason": {
-            "title": "理由",
+            "title": "Reason",
             "type": "string"
           }
         },
@@ -1144,8 +1144,8 @@
           "kind"
         ],
         "additionalProperties": false,
-        "title": "インプットのつながり",
-        "description": "講演が記事を紹介した、記事が論文を引いている、同じ話題を扱う、など（ADR-0018）。参照している側のノートの refs に書く"
+        "title": "Source link",
+        "description": "A talk introduced an article, an article cites a paper, two sources share a topic, and so on (ADR-0018). Written in refs of the referring note"
       }
     },
     "vocab": {
@@ -1160,14 +1160,14 @@
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9-]*$",
                 "title": "ID",
-                "description": "ノートに書く値。変えない"
+                "description": "The value written in notes. Never changed"
               },
               "label": {
                 "type": "string",
-                "title": "表示名"
+                "title": "Display name"
               },
               "icon": {
-                "title": "アイコン",
+                "title": "Icon",
                 "type": "string",
                 "enum": [
                   "presentation",
@@ -1196,11 +1196,11 @@
                   "code",
                   "circle-help"
                 ],
-                "description": "値の一覧のアイコン（Lucide の名前）"
+                "description": "The icon of a value list entry (a Lucide name)"
               },
               "base": {
-                "title": "継ぐ核の値",
-                "description": "振る舞い（使える項目、セッションになるか、並びの区分）を継ぐ核の値",
+                "title": "Base value",
+                "description": "The core value whose behavior (fields it can use, whether it becomes a session, its section in the order) it inherits",
                 "type": "string"
               }
             },
@@ -1209,8 +1209,8 @@
               "label"
             ],
             "additionalProperties": false,
-            "title": "値",
-            "description": "媒体やまとまりの種類の値。核の値と、chiken.yaml の vocab で足した値"
+            "title": "Value",
+            "description": "A value of medium or collection kind. The core values and those added in vocab of chiken.yaml"
           }
         },
         "collection": {
@@ -1222,14 +1222,14 @@
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9-]*$",
                 "title": "ID",
-                "description": "ノートに書く値。変えない"
+                "description": "The value written in notes. Never changed"
               },
               "label": {
                 "type": "string",
-                "title": "表示名"
+                "title": "Display name"
               },
               "icon": {
-                "title": "アイコン",
+                "title": "Icon",
                 "type": "string",
                 "enum": [
                   "presentation",
@@ -1258,11 +1258,11 @@
                   "code",
                   "circle-help"
                 ],
-                "description": "値の一覧のアイコン（Lucide の名前）"
+                "description": "The icon of a value list entry (a Lucide name)"
               },
               "base": {
-                "title": "継ぐ核の値",
-                "description": "振る舞い（使える項目、セッションになるか、並びの区分）を継ぐ核の値",
+                "title": "Base value",
+                "description": "The core value whose behavior (fields it can use, whether it becomes a session, its section in the order) it inherits",
                 "type": "string"
               }
             },
@@ -1271,8 +1271,8 @@
               "label"
             ],
             "additionalProperties": false,
-            "title": "値",
-            "description": "媒体やまとまりの種類の値。核の値と、chiken.yaml の vocab で足した値"
+            "title": "Value",
+            "description": "A value of medium or collection kind. The core values and those added in vocab of chiken.yaml"
           }
         }
       },
@@ -1281,8 +1281,8 @@
         "collection"
       ],
       "additionalProperties": false,
-      "title": "値の一覧",
-      "description": "核の値を先に、足した値を書いた順に並べる"
+      "title": "Value list",
+      "description": "The core values first, then the added values in the order written"
     }
   },
   "required": [
@@ -1307,6 +1307,6 @@
     "vocab"
   ],
   "additionalProperties": false,
-  "title": "地図",
-  "description": "すべてをまとめる"
+  "title": "Map",
+  "description": "Holds everything"
 }

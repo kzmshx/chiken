@@ -1,5 +1,5 @@
-// chiken のパッケージの最上位のフォルダと、作業用の置き場。
-// ソースから動かすとき（node/lib/paths.ts）も、npm のパッケージから動かすとき（dist/cli.mjs）も、package.json のあるフォルダを最上位とみなす
+// The top folder of the chiken package, and the work folder.
+// Whether running from source (node/lib/paths.ts) or from the npm package (dist/cli.mjs), the folder with package.json is the top
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -17,11 +17,11 @@ function packageRoot(): string {
 }
 
 export const REPO = packageRoot();
-// ソースの clone から動かしているか（画面の雛形をその場で Vite で組み立てる）
-// npm 向けにまとめた dist/cli.mjs では、tools/package.ts が CHIKEN_BUNDLED を埋め込む
+// Whether running from a source clone (the screen templates are then built on the spot with Vite)
+// In dist/cli.mjs bundled for npm, tools/package.ts embeds CHIKEN_BUNDLED
 export const FROM_SOURCE = !process.env.CHIKEN_BUNDLED && fs.existsSync(path.join(REPO, 'src', 'main.tsx'));
-// 作業用の置き場（画面の雛形、検査に渡す地図）。zip の中身はデータフォルダの .chiken/release/ に置く。CHIKEN_CACHE で変えられる。
-// clone ではリポジトリの .cache/、npm のパッケージでは ~/.cache/chiken/
+// The work folder (screen templates, maps passed to checks). Zip contents go to .chiken/release/ in the data folder. CHIKEN_CACHE overrides it.
+// .cache/ of the repository in a clone, ~/.cache/chiken/ for the npm package
 export const CACHE = process.env.CHIKEN_CACHE
   ? path.resolve(process.env.CHIKEN_CACHE)
   : FROM_SOURCE ? path.join(REPO, '.cache') : path.join(os.homedir(), '.cache', 'chiken');

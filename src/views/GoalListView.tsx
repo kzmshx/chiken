@@ -1,10 +1,10 @@
-// Goal を立てるページ（ストーリー S01、ADR-0036）。計画の場面の 1 ページで、全幅の 3 列に 構想 → Goal → 課題 を並べ、つながりを線で引く。
-// - 構想: 構想のインプット（role: strategy）の知見。押すと全文を出す
-// - Goal: 状態の順（候補 → 進行中 → 達した → やめた）。押すと詳細の欄
-// - 課題: Goal に束ねた課題（Goal の順）→ 構想とだけ結ばれた課題 → ほかの課題（畳む）。どの Goal にも束ねていない課題には印を付ける
-// 線は、構想 → Goal（知見のつながり）と Goal → 課題（Goal のつながり）をふだん引く。構想から課題へ直に結んだつながりは、構想のカードに寄せたか開いたときだけ破線で引く。
-// 寄せたカードにつながるものだけを濃くする。列は 240px より狭くせず、足りなければ横に送る。線の座標は描いたカードの位置から決める（列の高さが中身で変わるため、ビルドのときには決めない）
-// 編集モードでは、構想と Goal のカードの取っ手から線を伸ばして結ぶ（ADR-0037、src/components/GoalEdit.tsx）
+// The goal page (story S01, ADR-0036). A page of the plan scene: strategy -> goal -> problem in 3 full-width columns, with lines for the links.
+// - Strategy: insights of strategy sources (role: strategy). Press to show the full text
+// - Goal: in status order (idea -> in progress -> achieved -> dropped). Press for the detail panel
+// - Problem: problems bundled into goals (goal order) -> problems linked only to a strategy -> other problems (folded). Problems bundled into no goal get a mark
+// Lines for strategy -> goal (insight links) and goal -> problem (goal links) are always drawn. Links from a strategy directly to a problem are drawn dashed only when the strategy card is hovered or opened.
+// Only what links to the hovered card is darkened. Columns are never narrower than 240px; if short, scroll sideways. Line coordinates come from the drawn card positions (column heights depend on content, so not decided at build time)
+// In edit mode, drag a line from the handle of a strategy or goal card to link (ADR-0037, src/components/GoalEdit.tsx)
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowRightFromLine, ChevronDown, ChevronRight, Compass } from 'lucide-react';
@@ -21,7 +21,7 @@ type Edge = { from: string; to: string; direct?: boolean; pending?: boolean };
 type Line = Edge & { d: string };
 type Box = { left: number; top: number; width: number };
 
-// カードの右の縁から左の縁へ、横に膨らむ線
+// A line bulging sideways from the right edge of one card to the left edge of another
 const curve = (x1: number, y1: number, x2: number, y2: number) => {
   const dx = Math.max((x2 - x1) / 2, 24);
   return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`;
@@ -39,22 +39,22 @@ export function GoalListView() {
   const draft = picked?.to === NEW_GOAL ? picked.from : null;
   const pdraft = picked?.to === NEW_PROBLEM ? picked.from : null;
 
-  // Goal は状態の順、同じ状態の中では、結ばれた構想の上のものから（線が交わりにくいように）
+  // Goals in status order, and within the same status, by the topmost linked strategy (so lines cross less)
   const aimIx = new Map(aims.map((a, i) => [a.insight, i]));
   const firstAim = (gid: string) => Math.min(...m.d.insightLinks.filter((l) => l.to === gid && aimIx.has(l.insight)).map((l) => aimIx.get(l.insight)!), Infinity);
   const goals = [...m.d.goals].sort((a, b) => GOAL_STATUS.indexOf(a.status) - GOAL_STATUS.indexOf(b.status) || firstAim(a.id) - firstAim(b.id) || a.id.localeCompare(b.id));
-  // 新しい Goal の受け口と書きかけのカードは、立てたあとに入る位置に出す（候補の Goal のうち、その構想の順の位置。ID は最も大きいので同じ構想の Goal の後）
+  // The new goal drop and draft card go where the goal will land (among idea goals, at the position of that strategy's order. Its ID is the largest, so after goals of the same strategy)
   const newFrom = draft ?? (reaching?.kind === 'aim' ? reaching.from : null);
   const slot = newFrom === null ? -1 : (() => {
     const k = aimIx.get(newFrom) ?? Infinity;
     const i = goals.findIndex((g) => g.status !== 'idea' || firstAim(g.id) > k);
     return i < 0 ? goals.length : i;
   })();
-  // 課題は、Goal に束ねたもの（Goal の順）→ 構想とだけ結ばれたもの（構想の順）→ ほか
+  // Problems: bundled into goals (goal order) -> linked only to a strategy (strategy order) -> others
   const open_ = m.order.filter((r) => r.p.status === 'open').map((r) => r.p.id);
   const seen = new Set<string>();
   const bound: string[] = [];
-  const endOf = new Map<string, number>(); // Goal ごとの、束ねた課題の並びの終わり（新しい課題の入る位置）
+  const endOf = new Map<string, number>(); // Per goal, the end of its bundled problems (where a new problem goes)
   for (const g of goals) {
     for (const l of m.goalLinksTo(g.id)) if (!seen.has(l.problem) && m.problems.has(l.problem)) { seen.add(l.problem); bound.push(l.problem); }
     endOf.set(g.id, bound.length);
@@ -71,20 +71,20 @@ export function GoalListView() {
   const focusAim = hover && aimIx.has(hover) ? hover : null;
   const direct: Edge[] = [...open].filter((x) => aimIx.has(x)).concat(focusAim ? [focusAim] : [])
     .flatMap((x) => aims[aimIx.get(x)!].problems.map((l) => ({ from: x, to: l.to, direct: true })));
-  // Goal から伸ばしている間（と理由を書いている間）は、ほかの課題も開く
+  // While dragging from a goal (and writing the reason), other problems are also unfolded
   const showRest = rest || reaching?.kind === 'goal' || picked?.kind === 'goal';
   const shown = new Set([...bound, ...aimed, ...(showRest ? others : [])]);
   const pending: Edge[] = picked ? [{ from: picked.from, to: picked.to, pending: true }] : [];
   const all = [...edges, ...direct, ...pending].filter((e) => !m.problems.has(e.to) || shown.has(e.to));
-  // 伸ばしている間は、結べる行き先だけを濃くする
+  // While dragging, only valid targets are darkened
   const targets = reaching ? new Set(reaching.kind === 'aim' ? [...goals.map((g) => g.id), NEW_GOAL] : [...shown, NEW_PROBLEM]) : null;
-  // 新しい課題の受け口と書きかけのカードは、その Goal に束ねた課題の後に出す
+  // The new problem drop and draft card go after the problems bundled into that goal
   const newGoalOf = pdraft ?? (reaching?.kind === 'goal' ? reaching.from : null);
   const pslot = newGoalOf === null ? -1 : endOf.get(newGoalOf) ?? bound.length;
-  // 濃くするものは、引いていない直のつながりもたどる（課題を選んだとき、直に結ばれた構想も濃くする）
+  // What to darken also follows direct links that are not drawn (selecting a problem also darkens strategies linked to it directly)
   const reach = [...edges, ...aims.flatMap((a) => a.problems.map((l) => ({ from: a.insight, to: l.to })))];
 
-  // 寄せたもの（なければ選んだもの）につながるものを濃くする
+  // Darken what links to the hovered item (or the selected one if none)
   const focus = hover ?? (sel.k === 'goal' || sel.k === 'problem' ? sel.id : null);
   const lit = useMemo(() => {
     if (!focus) return null;
@@ -117,7 +117,7 @@ export function GoalListView() {
       if (!a || !b) return [];
       return [{ ...e, d: curve(a.right - o.left, anchorY(a) - o.top, b.left - o.left, anchorY(b) - o.top) }];
     }));
-    // 理由の欄は行き先のカードのすぐ下に重ねる。右の列では、はみ出さないように右の縁へ寄せる
+    // The reason field overlaps right below the target card. In the right column, it aligns to the right edge so it does not overflow
     const t = picked && !isNew(picked.to) ? at(picked.to) : undefined;
     if (t) {
       const width = Math.max(t.width, 280);
@@ -131,7 +131,7 @@ export function GoalListView() {
     return () => ro.disconnect();
   }, [measure, open, showRest]);
 
-  // 伸ばしている線は、取っ手のカードから指先まで。行き先に乗ったら、その左の縁（ふだんの線と同じ高さ）につける
+  // The line being dragged runs from the handle's card to the pointer. Over a target, it attaches to its left edge (the same height as normal lines)
   let reachD: string | null = null;
   if (reaching && box.current) {
     const o = box.current.getBoundingClientRect();
@@ -148,7 +148,7 @@ export function GoalListView() {
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
     <PageToolbar><PageSwitch /></PageToolbar>
     <div className={cx('relative min-h-0 overflow-auto px-6 pb-16 pt-5', reaching && 'select-none')}>
-      {/* 伸ばしている間は、説明と同じ場所に操作の案内を重ねる（高さが変わって行き先が動かないように） */}
+      {/* While dragging, the control hint overlays the description in the same place (so the height does not change and the targets do not move) */}
       <div className="mb-4 grid max-w-[900px] text-[12px] leading-[1.6]">
         <p className={cx('[grid-area:1/1] text-ink2', reaching && 'invisible')}>{L.glist.lead}</p>
         {reaching && <p className="[grid-area:1/1] font-semibold text-ink">{L.edit.reachHint}</p>}

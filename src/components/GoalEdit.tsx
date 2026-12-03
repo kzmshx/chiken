@@ -1,6 +1,6 @@
-// 編集モードの Goal のページの操作（ADR-0037）。構想と Goal のカードの取っ手から線を伸ばし、行き先のカードの横で理由を書いて結ぶ。
-// 構想から「新しい Goal」の受け口へ伸ばすと書きかけのカードで Goal を立て、Goal から「新しい課題」の受け口へ伸ばすと課題を足して束ねる。押したまま動かして離しても、押して離してから行き先を押してもよい。Esc でやめる。
-// 編集モードでないときは何も描かない。書き換えは CLI と同じ命令（tag・link・goal add --grounds）に落とす
+// Edit mode on the goal page (ADR-0037). Drag a line from the handle of a strategy or goal card, and write the reason next to the target card to link them.
+// Dragging from a strategy to the "new goal" drop sets up a goal with a draft card; dragging from a goal to the "new problem" drop adds a problem and bundles it. Either drag and release, or press and release and then press the target. Esc cancels.
+// Outside edit mode it draws nothing. Writes go through the same commands as the CLI (tag, link, goal add --grounds)
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { Plus } from 'lucide-react';
@@ -10,23 +10,23 @@ import { L } from '../model/i18n';
 import { cx, IdPill } from './ui';
 import { Select } from './EditControls';
 
-// 新しい Goal・課題の受け口と書きかけのカードの印（data-node と data-drop に使う）
+// Markers of the new goal and new problem drops and the draft cards (used in data-node and data-drop)
 export const NEW_GOAL = '__new-goal';
 export const NEW_PROBLEM = '__new-problem';
 export const isNew = (id: string) => id === NEW_GOAL || id === NEW_PROBLEM;
-// 構想から Goal へ伸ばすか（aim）、Goal から課題へ伸ばすか（goal）
+// Whether dragging from a strategy to a goal (aim) or from a goal to a problem (goal)
 export type Reach = 'aim' | 'goal';
-export interface Reaching { from: string; kind: Reach; x: number; y: number; over?: string } // over: 指先が乗っている行き先。線はその左の縁につける
+export interface Reaching { from: string; kind: Reach; x: number; y: number; over?: string } // over: the target under the pointer. The line attaches to its left edge
 export interface Picked { from: string; kind: Reach; to: string }
 
-// 行き先のカードには data-drop（ID）と data-drop-for（どちらから伸ばしたときの行き先か）を付ける
+// Target cards carry data-drop (the ID) and data-drop-for (which kind of drag they are a target of)
 export const dropProps = (id: string, kind: Reach) => ({ 'data-drop': id, 'data-drop-for': kind });
 
 export function useReach() {
   const [reaching, setReaching] = useState<Reaching | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
-  // ハンドラーは描き直しを待たずに今の状態を読む（離したあとの click が、終わった伸ばしを拾わないように）
-  // pressed は取っ手を押したままか。押したまま動かしたときだけ moved にする（押して離してから動かすのは、行き先を押す前の動き）
+  // Handlers read the current state without waiting for a redraw (so the click after release does not pick up a finished drag)
+  // pressed is whether the handle is held. moved is set only when moving while held (moving after press and release is the move before pressing the target)
   const cur = useRef<(Reaching & { sx: number; sy: number; pressed: boolean; moved: boolean }) | null>(null);
   const stop = useCallback(() => { cur.current = null; setReaching(null); }, []);
   const start = useCallback((from: string, kind: Reach, ev: ReactPointerEvent) => {
@@ -36,7 +36,7 @@ export function useReach() {
     setPicked(null);
     setReaching({ from, kind, x: ev.clientX, y: ev.clientY });
   }, []);
-  // 取っ手をキーで押したとき。構想からはそのまま書きかけのカードを出す。Goal からは、指先で行き先を押す
+  // When the handle is pressed with a key. From a strategy, show the draft card right away. From a goal, press the target with the pointer
   const startByKey = useCallback((from: string, kind: Reach, el: HTMLElement) => {
     if (kind === 'aim') { setPicked({ from, kind, to: NEW_GOAL }); return; }
     const r = el.getBoundingClientRect();
@@ -64,7 +64,7 @@ export function useReach() {
       if (c.pressed && Math.hypot(e.clientX - c.sx, e.clientY - c.sy) > 6) c.moved = true;
       setReaching({ from: c.from, kind: c.kind, x: c.x, y: c.y, over: at(c.x, c.y) });
     };
-    // 押したまま動かして離したら、そこで結ぶ。動かさずに離したら、次に押した所で結ぶ
+    // Released after moving while held: link there. Released without moving: link at the next press
     const up = (e: PointerEvent) => {
       const c = cur.current;
       if (!c?.pressed) return;
@@ -74,9 +74,9 @@ export function useReach() {
     const click = (e: MouseEvent) => {
       const c = cur.current;
       if (!c) return;
-      if (!c.moved && (e.target as HTMLElement).closest('[data-handle]')) return; // 取っ手を押して離した、その click
+      if (!c.moved && (e.target as HTMLElement).closest('[data-handle]')) return; // The click of pressing and releasing the handle
       e.preventDefault();
-      e.stopPropagation(); // 行き先のカードを選ぶ動きにさせない
+      e.stopPropagation(); // Do not let it select the target card
       finish(e.clientX, e.clientY);
     };
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') stop(); };
@@ -94,7 +94,7 @@ export function useReach() {
   return { reaching, picked, start, startByKey, close: useCallback(() => setPicked(null), []) };
 }
 
-// カードの右の縁の取っ手。寄せたとき（とキーで選んだとき）だけ見せる
+// The handle on the right edge of a card. Shown only on hover (and when selected with a key)
 export function Handle({ id, kind, on, start, startByKey }: { id: string; kind: Reach; on: boolean } & Pick<ReturnType<typeof useReach>, 'start' | 'startByKey'>) {
   const e = useEdit();
   if (!e) return null;
@@ -115,7 +115,7 @@ export function Handle({ id, kind, on, start, startByKey }: { id: string; kind: 
   );
 }
 
-// 新しい Goal・課題の受け口。伸ばしている間だけ、立てたあとに入る位置に出す
+// The new goal and new problem drops. Shown only while dragging, at the position the new item will take
 export function NewDrop({ kind }: { kind: Reach }) {
   const id = kind === 'aim' ? NEW_GOAL : NEW_PROBLEM;
   return (
@@ -138,14 +138,14 @@ function Buttons({ ok, disabled, onCancel }: { ok: string; disabled: boolean; on
   );
 }
 
-// Esc でやめる。Enter（Shift なし）で送る
+// Esc cancels. Enter (without Shift) sends
 const keys = (onCancel: () => void) => (ev: React.KeyboardEvent<HTMLElement>) => {
   if (ev.key === 'Escape') { ev.preventDefault(); onCancel(); }
   const t = ev.target;
   if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing && t instanceof HTMLTextAreaElement) { ev.preventDefault(); t.form?.requestSubmit(); }
 };
 
-// 行き先のカードの横に出す理由の欄。結び済みなら今の理由を入れておき、書き換えにも使う。Goal と課題の理由は必須
+// The reason field shown next to the target card. If already linked, it holds the current reason and is used to rewrite it. Goals and problems require a reason
 export function ReasonForm({ picked, onClose }: { picked: Picked; onClose: () => void }) {
   const e = useEdit();
   const { m } = useStore();
@@ -171,7 +171,7 @@ export function ReasonForm({ picked, onClose }: { picked: Picked; onClose: () =>
   );
 }
 
-// 書きかけの Goal のカード。構想から立てる Goal は本人が書いたもの（origin: self）で、状態は候補（goal add の既定）
+// The draft goal card. A goal set up from a strategy is the user's (origin: self), with status idea (the default of goal add)
 export function GoalDraft({ from, onClose }: { from: string; onClose: () => void }) {
   const e = useEdit();
   const { select } = useStore();
@@ -188,7 +188,7 @@ export function GoalDraft({ from, onClose }: { from: string; onClose: () => void
     const made = await e.exec(['goal', 'add', `--name=${n}`, `--kind=${kind}`, '--origin=self', `--grounds=${from}`, ...(st ? [`--state=${st}`] : [])]);
     const id = (made.result as { id?: string } | undefined)?.id;
     if (!made.ok || !id) return;
-    // 理由は 2 回目の書き換えで書く。失敗しても Goal と結び付きは残り、理由が欠けるだけ
+    // The reason is written in a second write. If it fails, the goal and the link stay and only the reason is missing
     if (reason.trim()) await e.run(['tag', from, id, `--reason=${reason.trim()}`]);
     onClose();
     select({ k: 'goal', id });
@@ -205,8 +205,8 @@ export function GoalDraft({ from, onClose }: { from: string; onClose: () => void
   );
 }
 
-// 書きかけの課題のカード。Goal から足す課題は本人が書いたもの（origin: self）で、同じ書き換えでその Goal に束ねる（理由は必須）。
-// 画面で書くのは名前・領域・今の状態だけ。気にしていることと自分の見立ては、詳細の欄の「ファイルを開く」で書く
+// The draft problem card. A problem added from a goal is the user's (origin: self) and is bundled into that goal in the same write (a reason is required).
+// Only the name, area and current state are written on the screen. Concerns and the user's view are written with "Open file" in the detail panel
 export function ProblemDraft({ goal, onClose }: { goal: string; onClose: () => void }) {
   const e = useEdit();
   const { m, select } = useStore();

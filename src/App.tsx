@@ -20,7 +20,7 @@ import { L, setLang } from './model/i18n';
 import { Locale } from './components/controls';
 
 export function App({ p }: { p: Payload }) {
-  // 描く前に画面の言葉を決める。編集モードでデータを読み直して言葉が変わっても、ここで差し替わる
+  // Set the screen words before drawing. When edit mode reloads the data and the words change, they are swapped here
   setLang(p.lang);
   return (
     <Locale>
@@ -43,7 +43,7 @@ function Shell() {
 
 function Main() {
   const { mode, sel, panel, setPanel, panelWidth, scene } = useStore();
-  // ホームは、詳細の欄を出さずに幅いっぱいに使う
+  // The home takes the full width, without the detail panel
   if (mode === 'home') {
     return (
       <div className="relative min-h-0">
@@ -51,7 +51,7 @@ function Main() {
       </div>
     );
   }
-  // 詳細の欄は、何かを選んだときだけ出す。選んでいなければ幅を左に返す
+  // The detail panel shows only when something is selected. Otherwise its width goes back to the left
   const open = sel.k !== 'root';
   const cols = !open ? '1fr' : panel ? `1fr ${panelWidth}px` : '1fr 44px';
   return (

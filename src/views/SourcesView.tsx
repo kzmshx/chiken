@@ -1,6 +1,6 @@
-// インプットの表示。新しい月から順に、まとまり（カンファレンス・ミートアップなど）と、まとまりのないインプット（記事・動画・文書・メモ）を並べる。
-// まとまりの中のセッションは、聴いた・読んだものを日ごとに並べて概要・写真・持ち帰ったこと・知見が手がかりになる課題を出し、資料だけのものはその後に短く並べる。
-// セッションでないインプット（調べたこと・構想のメモ・記録・記事）は 1 行ずつ並べ、押すと詳細の欄に知見が出る。
+// The source view. From the newest month, collections (conferences, meetups, etc.) and sources without a collection (articles, videos, docs, notes).
+// Sessions in a collection: heard or read ones by day with summary, photos, takeaways and the problems their insights help; slides-only ones briefly after.
+// Sources that are not sessions (research, strategy notes, records, articles) are one row each; pressing shows their insights in the detail panel.
 
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state';
@@ -16,7 +16,7 @@ export function SourcesView() {
   const { p, m, sel, select } = useStore();
   const box = useRef<HTMLDivElement>(null);
   const jumping = useRef(false);
-  // 押したセッションを一覧の上に寄せる。寄せている間は、スクロールに合わせた選択を止める
+  // Scroll the pressed session to the top of the list. While scrolling, selection following the scroll is paused
   const pick = (id: string) => {
     select({ k: 'session', id });
     const el = box.current?.querySelector<HTMLElement>(`[data-sid="${id}"]`);
@@ -25,8 +25,8 @@ export function SourcesView() {
     el.scrollIntoView({ block: 'start', behavior: 'smooth' });
     window.setTimeout(() => { jumping.current = false; }, 700);
   };
-  // 詳細の欄にセッションを出しているときだけ、一覧をスクロールすると上のほうに来たセッションに替える（履歴には積まない）。
-  // 課題や知見を開いているときに替えると、押したものがスクロールで消えるため
+  // Only while the detail panel shows a session, scrolling the list switches to the session that reaches the top (not pushed to history).
+  // Switching while a problem or insight is open would make what was pressed vanish with the scroll
   const selRef = useRef(sel);
   selRef.current = sel;
   useEffect(() => {
@@ -41,7 +41,7 @@ export function SourcesView() {
     root.querySelectorAll('[data-sid]').forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [select]);
-  // 開いたときにセッションが選ばれていたら、そこまでスクロールする
+  // If a session was selected on open, scroll to it
   useEffect(() => {
     if (sel.k !== 'session' && sel.k !== 'source') return;
     const el = box.current?.querySelector<HTMLElement>(sel.k === 'session' ? `[data-sid="${sel.id}"]` : `[data-src="${sel.id}"]`);
@@ -52,7 +52,7 @@ export function SourcesView() {
   const [taken, setTaken] = useState<Taken | ''>('');
   const [coll, setColl] = useState('');
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  // 絞り込み。登壇（セッション）も、インプットとしての項目（媒体・受け取り方・まとまり・題）で当てる
+  // Filters. Talks (sessions) also match on their fields as sources (medium, taken, collection, title)
   const keep = (x?: Source) => !!x && mediumMatch(m.d.vocab, x.medium, medium) && (!taken || x.taken === taken) && (!coll || (coll === '_none' ? !x.collection : x.collection === coll))
     && words.every((w) => `${x.title ?? ''} ${x.label} ${m.sessions.get(x.session ?? '')?.title ?? ''} ${m.sessions.get(x.session ?? '')?.who ?? ''}`.toLowerCase().includes(w));
   const filtered = !!(q || medium || taken || coll);
@@ -181,8 +181,8 @@ export function SourcesView() {
 
 type Group = { id: string; name: string; kindLabel: string; month: string; sessions: Session[]; others: Source[] };
 
-// 時の順（新しい順）に並べたまとまり。まとまりは開かれた月に、まとまりのないインプットは月ごとに 1 つのまとまりにして並べる。
-// 日付のないインプットは最後に置く
+// Collections in time order (newest first). A collection goes in the month it was held; sources without a collection form one group per month.
+// Sources without a date go last
 function groupSources(m: Model, p: Payload): Group[] {
   const sessionOf = (s: Session) => m.sourceOfSession(s.id);
   const out: Group[] = p.collections.map((b) => ({
@@ -195,12 +195,12 @@ function groupSources(m: Model, p: Payload): Group[] {
   for (const mo of months) {
     out.push({ id: `_loose-${mo}`, name: mo ? L.sources.loose : L.sources.undated, kindLabel: L.sources.looseKind, month: mo, sessions: [], others: loose.filter((x) => (dayOf(x)?.slice(0, 7) ?? '') === mo) });
   }
-  // 月の新しい順。日付のないものは最後。同じ月では、まとまりを先に置く
+  // Newest month first. Undated last. Within a month, collections first
   return out.filter((g) => g.sessions.length || g.others.length)
     .sort((a, b) => (a.month === '' ? 1 : 0) - (b.month === '' ? 1 : 0) || b.month.localeCompare(a.month) || (a.id.startsWith('_') ? 1 : 0) - (b.id.startsWith('_') ? 1 : 0));
 }
 
-// セッションでないインプットを種類ごとに 1 行ずつ並べる
+// Sources that are not sessions, one row each by kind
 function SourceRows({ list }: { list: Source[] }) {
   const { m, sel, select } = useStore();
   if (!list.length) return null;

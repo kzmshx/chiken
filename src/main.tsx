@@ -9,13 +9,13 @@ import { setLang } from './model/i18n';
 
 applyTheme(savedTheme());
 
-// 書き出した HTML は、データを <script id="chiken-data" type="application/json"> に埋め込んである（node/export/app.ts）。
-// 編集モード（chiken serve）はサーバーから読む
+// Exported HTML embeds the data in <script id="chiken-data" type="application/json"> (node/export/app.ts).
+// Edit mode (chiken serve) reads it from the server
 const payload = JSON.parse(document.getElementById('chiken-data')?.textContent || 'null') as Payload | null;
-// 編集モードはデータを読む前の文（読み込み中など）を、サーバーが html の lang に入れた言葉で出す
+// Edit mode shows text before data is read (loading, etc.) in the language the server put in the html lang
 setLang(payload?.lang ?? document.documentElement.lang);
 
-// 撮る道具（tools/shots.ts）が待つ印。書き出した HTML はデータを持って始まるので、最初に描いたあとに上げる（編集モードは edit.tsx が上げる）
+// Signal the screenshot tool (tools/shots.ts) waits for. Exported HTML starts with its data, so raise it after the first draw (edit.tsx raises it in edit mode)
 if (!__EDIT__) requestAnimationFrame(() => requestAnimationFrame(() => { document.documentElement.dataset.ready = '1'; }));
 
 createRoot(document.getElementById('root')!).render(

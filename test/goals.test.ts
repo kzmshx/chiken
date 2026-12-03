@@ -1,4 +1,4 @@
-// Goal を立てる材料（ADR-0036）: 構想の知見ごとの Goal と束ねていない課題、束ねていない課題の並び、CLI の旗、AI の手順。
+// Inputs for setting goals (ADR-0036): goals and unbundled problems per strategy insight, the order of unbundled problems, CLI flags, the instructions for AI.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { fixture, inproc } from './helpers';
 
 const map = (x: Partial<WeighInput>): WeighInput => ({ goals: [], goalLinks: [], problems: [], problemLinks: [], approaches: [], actions: [], sources: [], insights: [], insightLinks: [], ...x }) as WeighInput;
 
-test('構想の知見ごとに、結ばれた Goal と、Goal に束ねていない課題を出す。構想でないインプットの知見は出さない', () => {
+test('for each strategy insight, list the linked goals and the problems not bundled into a goal; insights of non-strategy sources are left out', () => {
   const m = map({
     goals: [{ id: 'G01' }] as WeighInput['goals'],
     goalLinks: [{ goal: 'G01', problem: 'P01', main: true }] as WeighInput['goalLinks'],
@@ -19,7 +19,7 @@ test('構想の知見ごとに、結ばれた Goal と、Goal に束ねていな
     sources: [{ id: 'plan', role: 'strategy' }, { id: 'talk' }] as WeighInput['sources'],
     insights: [{ id: 'plan#1', source: 'plan' }, { id: 'plan#2', source: 'plan' }, { id: 'talk#1', source: 'talk' }] as WeighInput['insights'],
     insightLinks: [
-      { insight: 'plan#1', to: 'G01', toEntity: 'Goal', reason: 'なりたい姿そのもの' },
+      { insight: 'plan#1', to: 'G01', toEntity: 'Goal', reason: 'The state we want to be in' },
       { insight: 'plan#1', to: 'P01', toEntity: 'Problem' },
       { insight: 'plan#2', to: 'P02', toEntity: 'Problem' },
       { insight: 'talk#1', to: 'P04', toEntity: 'Problem' },
@@ -31,11 +31,11 @@ test('構想の知見ごとに、結ばれた Goal と、Goal に束ねていな
   assert.deepEqual(aims[0].unbound, []);
   assert.deepEqual(aims[1].goals, []);
   assert.deepEqual(aims[1].unbound, ['P02']);
-  // 束ねていない、向き合っている課題。構想の知見の多いもの、後ろに続く課題の多いものから
+  // Open problems not bundled into a goal, those with more strategy insights and more later problems first
   assert.deepEqual(unboundProblems(m as AimInput, weighProblems(m)), ['P02', 'P04']);
 });
 
-test('CLI: insight ls --strategy・problem ls --unbound・goal ls の目指す理由の数、agents goal', async (t) => {
+test('CLI: insight ls --strategy, problem ls --unbound, the reasons count of goal ls, agents goal', async (t) => {
   const { cli, json, run } = inproc(fixture(t));
   assert.deepEqual(await json('insight', 'ls', '--strategy'), []);
   await run('source', 'set', 'article1', 'role', 'strategy');
@@ -51,22 +51,22 @@ test('CLI: insight ls --strategy・problem ls --unbound・goal ls の目指す�
   assert.match((await cli('agents', 'goal')).out, /goal add/);
 });
 
-test('goal add --grounds: 作った Goal を同じ書き換えで知見に結ぶ。ない知見なら Goal も作らない（ADR-0037）', async (t) => {
+test('goal add --grounds links the new goal to an insight in the same write, and creates no goal for a missing insight (ADR-0037)', async (t) => {
   const { cli, json } = inproc(fixture(t));
   const before = (await json('goal', 'ls') as unknown[]).length;
-  const r = await cli('goal', 'add', '--name', '出したい日に出せる', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1');
+  const r = await cli('goal', 'add', '--name', 'Ship on the day we choose', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1');
   assert.ok(r.ok, r.out);
   const id = /created: (G\d+)/.exec(r.out)![1];
   assert.ok(((await json('show', 'conf/talk1#1')).to as { id: string }[]).some((x) => x.id === id));
-  assert.equal((await cli('goal', 'add', '--name', '結べない', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#99')).ok, false);
+  assert.equal((await cli('goal', 'add', '--name', 'Cannot be linked', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#99')).ok, false);
   assert.equal((await json('goal', 'ls') as unknown[]).length, before + 1);
   assert.match((await cli('check')).out, /^0 errors/m);
 });
 
-test('書き出し: 課題をまだ束ねていない Goal も出す。下の課題がすべて外れた Goal は配るエクスポートで外す', async (t) => {
+test('build: a goal that bundles no problem yet is in both the personal and the shared export', async (t) => {
   const d = fixture(t);
   const { root, cli } = inproc(d);
-  const made = await cli('goal', 'add', '--name', '立てたばかり', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1');
+  const made = await cli('goal', 'add', '--name', 'Just set', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1');
   const id = /created: (G\d+)/.exec(made.out)![1];
   assert.ok((await cli('build')).ok);
   const payloadOf = (name: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(root, 'exports', `${name}.html`), 'utf8'))![1]);
@@ -75,17 +75,30 @@ test('書き出し: 課題をまだ束ねていない Goal も出す。下の課
   assert.ok(goals('conf-team').includes(id));
 });
 
-test('problem add --goal: 作った課題を同じ書き換えで Goal に束ねる。理由がないか、ない Goal なら作らない（ADR-0037）', async (t) => {
+test('build: a goal whose problems are all left out of a shared export is left out too, and stays in the personal export', async (t) => {
+  const { root, cli } = inproc(fixture(t));
+  const made = await cli('goal', 'add', '--name', 'Only for me', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1');
+  const id = /created: (G\d+)/.exec(made.out)![1];
+  // P03 is private, and conf-team excludes private
+  assert.ok((await cli('link', '--from', id, '--to', 'P03', '--reason', 'It is the only problem in the way', '--main')).ok);
+  assert.ok((await cli('build')).ok);
+  const payloadOf = (name: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(root, 'exports', `${name}.html`), 'utf8'))![1]);
+  const goals = (name: string) => (payloadOf(name).map.goals as { id: string }[]).map((g) => g.id);
+  assert.ok(goals('all-self').includes(id));
+  assert.ok(!goals('conf-team').includes(id));
+});
+
+test('problem add --goal bundles the new problem into a goal in the same write, and creates nothing without a reason or for a missing goal (ADR-0037)', async (t) => {
   const { cli, json } = inproc(fixture(t));
   const area = (await json('area', 'ls') as { areas: { id: string }[] }).areas[0].id;
   const before = (await json('problem', 'ls') as unknown[]).length;
-  const add = (...xs: string[]) => cli('problem', 'add', '--name', '決めた理由が残らない', '--area', area, '--now', '議論がチャットに流れる', '--origin', 'self', ...xs);
+  const add = (...xs: string[]) => cli('problem', 'add', '--name', 'Reasons for decisions are not kept', '--area', area, '--now', 'Discussions get lost in chat', '--origin', 'self', ...xs);
   assert.equal((await add('--goal', 'G01')).ok, false);
-  assert.equal((await add('--goal', 'G99', '--reason', '理由')).ok, false);
-  const r = await add('--goal', 'G01', '--reason', '理由が残らないと、出す日を選べない');
+  assert.equal((await add('--goal', 'G99', '--reason', 'a reason')).ok, false);
+  const r = await add('--goal', 'G01', '--reason', 'Without the reasons we cannot choose a release day');
   assert.ok(r.ok, r.out);
   const id = /created: (P\d+)/.exec(r.out)![1];
-  assert.deepEqual((await json('show', 'G01')).problems.find((x: { id: string }) => x.id === id)?.reason, '理由が残らないと、出す日を選べない');
+  assert.deepEqual((await json('show', 'G01')).problems.find((x: { id: string }) => x.id === id)?.reason, 'Without the reasons we cannot choose a release day');
   assert.equal((await json('problem', 'ls') as unknown[]).length, before + 1);
   assert.match((await cli('check')).out, /^0 errors/m);
 });

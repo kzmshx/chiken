@@ -1,4 +1,4 @@
-// 課題・アクション・インプット・知見・まとまり・領域を足す・並べる・変える・名前を変える・消す命令。
+// Commands that add, list, set, rename and remove problems, actions, sources, insights, collections and areas.
 
 import { fieldHelp, isList, listFields, SETTABLE } from '../../../schema/files';
 import { ops } from '../../root/ops';
@@ -65,7 +65,7 @@ const rmCmd = (k: Kind): Cmd => writeCmd({
   },
 });
 const made = (r: { id: string; file: string }) => `created: ${r.id} ${r.file}`;
-// --grounds: 作った項目の根拠の知見。知見の to に書く（ADR-0034。chiken tag と同じ書き方）
+// --grounds: insights that ground the new item. Written to the insights' to (ADR-0034. Same notation as chiken tag)
 const withInsights = <R extends { id: string }>(refs: string[] | undefined, make: (tx: Parameters<typeof ops.tag>[0], v: Parameters<typeof ops.tag>[1]) => R) => (tx: Parameters<typeof ops.tag>[0], v: Parameters<typeof ops.tag>[1]) => {
   const r = make(tx, v);
   for (const ref of refs ?? []) ops.tag(tx, v, ref, [r.id], [], undefined, [r.id]);

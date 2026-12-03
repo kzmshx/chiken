@@ -1,11 +1,11 @@
-// 編集モード。画面を手元のサーバーで開き、つながりと種類を画面の上で付け外しして、データフォルダのファイルの frontmatter に書き戻す。
+// Edit mode. Serves the screen from a local server, lets links and kinds be changed on the screen, and writes them back to the frontmatter of the data folder's files.
 //
-//   pnpm chiken serve [--edit] [--port 5178] [--export <エクスポートの名前>] [--watch]
+//   pnpm chiken serve [--edit] [--port 5178] [--export <export name>] [--watch]
 //
-// --watch はソースの clone での開発用。src/ と schema/ が変わったら画面を組み立て直し、開いているページを読み直させる
+// --watch is for development in a source clone. When src/ or schema/ changes, it rebuilds the screen and makes open pages reload
 //
-// 書き換えは CLI と同じトランザクション（node/root/tx.ts）で流し、点検で止まったら戻す。画面は書き換えるたびにデータを読み直す。
-// 手元だけで使う。外から届かないよう 127.0.0.1 で待ち受ける。
+// Edits run through the same transaction as the CLI (node/root/tx.ts) and are rolled back if the check stops them. The screen reloads the data after each edit.
+// Local use only. Listens on 127.0.0.1 so it cannot be reached from outside.
 
 import fs from 'node:fs';
 import http from 'node:http';
@@ -19,16 +19,16 @@ import { preparePhotos, type Photo } from './export/photos';
 import { readRoot, type ExportConf } from './root/read';
 import { catalogOf, langOf } from '../schema/i18n';
 
-// 画面から届いた書き換えの命令（CLI と同じ引数の並び）を流す。CLI が命令の表で計画し、トランザクションに流す
+// Runs edit commands sent from the screen (the same argument lists as the CLI). The CLI plans them with the command table and runs them in a transaction
 export type RunWords = (words: string[]) => { results: unknown[]; rolledBack: boolean; introduced: { msg: string }[] };
 
 export async function serve(root: string, opts: { port: number; edit: boolean; exportName?: string; watch?: boolean }, run: RunWords) {
   console.log('building the screen…');
-  // 起動ごとのトークン。画面の HTML に埋め、API を呼ぶときにヘッダーで送らせる。ほかのサイトのページからは読めないので、
-  // そこから API を呼ばれても通らない（CSRF と DNS rebinding への備え）
+  // A token per launch. It is embedded in the screen's HTML and sent in a header on API calls. Pages of other sites cannot read it,
+  // so API calls from them fail (protection against CSRF and DNS rebinding)
   const token = randomBytes(24).toString('hex');
-  // 画面の言葉は起動したときのデータフォルダ（--export を渡したらそのエクスポート）の lang。データを読んだあとは、データの lang で描く
-  // 読めないデータフォルダでも起動はし、画面でデータの誤りを見せる
+  // The screen language is the lang of the data folder at launch (or of the export given with --export). Once the data is loaded, it renders in the data's lang
+  // It starts even if the data folder cannot be read, and shows the data errors on the screen
   const lang = (() => {
     try {
       const conf = readRoot(root).config;
@@ -42,7 +42,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
     return built.replace('<head>', `<head><meta name="chiken-token" content="${token}">${watch ? '<meta name="chiken-watch" content="1">' : ''}`);
   };
   let html = await page();
-  // 画面の版。--watch で組み立て直すたびに上げ、ページは /api/version を見て変わったら読み直す
+  // Screen version. Bumped on each --watch rebuild; pages poll /api/version and reload when it changes
   let version = 1;
   if (watch) {
     let timer: NodeJS.Timeout | undefined;
@@ -65,13 +65,13 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
   }
   const hosts = new Set([`127.0.0.1:${opts.port}`, `localhost:${opts.port}`]);
   let photoOf: Map<string, Photo[]> | null = null;
-  let photoFiles = new Set<string>(); // /file/ で返してよいファイル（写真だけ）
+  let photoFiles = new Set<string>(); // Files /file/ may return (photos only)
 
   const payload = async () => {
     const v = readRoot(root);
     photoOf ??= await preparePhotos(v);
-    // 既定はすべてを出す。--export で chiken.yaml の exports の 1 つの範囲に合わせられる。
-    // 直すための画面なので、グループと規則と受け取り方では外さない
+    // Shows everything by default. --export narrows it to the scope of one export in chiken.yaml.
+    // It is a screen for fixing things, so groups, rules and taken do not filter anything out
     const found = v.config.exports.find((x) => x.name === opts.exportName);
     const e: ExportConf = found ? { ...found, include: undefined, exclude: undefined, rules: undefined, firsthand: false } : { name: 'edit', title: v.config.title, subtitle: v.config.lead, problems: 'all', out: '' };
     photoFiles = new Set([...photoOf.values()].flat().flatMap((x) => [x.t, x.f]));
@@ -89,9 +89,9 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
     try {
-      // 手元の名前（127.0.0.1・localhost）で開かれたときだけ答える
+      // Answer only when opened by a local host name (127.0.0.1, localhost)
       if (!hosts.has(req.headers.host ?? '')) return send(res, 403, 'forbidden', 'text/plain');
-      // API はトークンが要る。書き換えは JSON だけを受け付ける
+      // The API needs the token. Edits accept JSON only
       if (url.pathname.startsWith('/api/')) {
         if (req.headers['x-chiken-token'] !== token) return send(res, 403, { error: 'wrong token (reload the page)' });
         if (req.method === 'POST' && !(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: 'send JSON' });
@@ -108,7 +108,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
         console.log(`chiken ${argv.join(' ')} → ${r.rolledBack ? 'undone' : 'written'}`);
         return send(res, r.rolledBack ? 409 : 200, { ok: !r.rolledBack, result: r.results[0], errors });
       }
-      // データフォルダのファイルを、OS で .md に結び付いたアプリ（エディタ）で開く。特定のエディタには頼らない
+      // Opens a data folder file in the app the OS associates with .md (an editor). Does not depend on a specific editor
       if (req.method === 'POST' && url.pathname === '/api/open') {
         if (!opts.edit) return send(res, 403, { error: 'not in edit mode' });
         const { id } = JSON.parse(await readBody(req)) as { id: string };
@@ -119,7 +119,7 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
         return send(res, 200, { ok: true });
       }
       if (req.method === 'GET' && url.pathname.startsWith('/file/')) {
-        // 写真の縮小画像だけを返す。データフォルダのノートや設定は返さない
+        // Returns photo thumbnails only, never notes or settings of the data folder
         const f = path.resolve(root, decodeURIComponent(url.pathname.slice('/file/'.length)));
         if (!photoFiles.has(f) || !fs.existsSync(f)) return send(res, 404, 'not found', 'text/plain');
         return send(res, 200, fs.readFileSync(f), 'image/jpeg');

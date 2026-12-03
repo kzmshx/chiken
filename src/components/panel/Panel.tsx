@@ -1,5 +1,5 @@
-// 詳細の欄の枠。選んだもの（Goal・課題・アプローチ・インプットと課題の組・アクション・セッション・インプット）の詳細を出し、左の縁を引いて幅を変えられる。
-// 詳細の欄は何かを選んだときだけ出る（App.tsx）
+// The frame of the detail panel. Shows the details of the selection (goal, problem, approach, source-problem pair, action, session, source); dragging the left edge resizes it.
+// The detail panel shows only when something is selected (App.tsx)
 
 import { useEffect, useRef } from 'react';
 import type React from 'react';
@@ -15,7 +15,7 @@ import { CellPanel, InputPanel } from './SourcePanels';
 export function Panel() {
   const { sel, setPanel, select, setPanelWidth } = useStore();
   const ref = useRef<HTMLElement>(null);
-  // 選んだものが変わったら、欄を先頭まで戻す。知見を指して開いたときは、その知見まで寄せる
+  // When the selection changes, scroll the panel back to the top. When opened pointing at an insight, scroll to that insight
   useEffect(() => {
     const focus = (sel.k === 'problem' || sel.k === 'action') && sel.insight;
     if (focus) {
@@ -24,7 +24,7 @@ export function Panel() {
     }
     ref.current?.scrollTo({ top: 0 });
   }, [sel]);
-  // 左の縁を引くと幅が変わる。幅はページごとにブラウザに覚えさせ、ダブルクリックで既定に戻す
+  // Dragging the left edge changes the width. The browser remembers the width per page; double-click restores the default
   const startResize = (e: React.PointerEvent) => {
     e.preventDefault();
     const move = (ev: PointerEvent) => setPanelWidth(window.innerWidth - ev.clientX);
@@ -67,7 +67,7 @@ function Body({ sel }: { sel: Sel }) {
   }
   if (sel.k === 'session' && m.sourceOfSession(sel.id)) return <InputPanel key={sel.id} id={m.sourceOfSession(sel.id)!.id} />;
   if (sel.k === 'source' && m.sourceById.has(sel.id)) return <InputPanel key={sel.id} id={sel.id} />;
-  // 選んだものがデータフォルダから消えたとき（編集モードで消した直後など）
+  // When the selection is gone from the data folder (just after deleting it in edit mode, etc.)
   return <p className="pt-2 text-[14px] text-ink2">{L.panel.missing}</p>;
 }
 

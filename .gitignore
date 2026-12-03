@@ -3,8 +3,8 @@ dist/
 .cache/
 
 # --- Claude Code ---
-# .claude/ の正典（rules/*.md（非 local）, settings.json）と CLAUDE.md はコミットする。
-# claude-configs から link.sh で張る overlay symlink（個人設定）だけ追跡しない。
+# .claude/ (rules/*.md except local, settings.json) and CLAUDE.md are committed.
+# Only the overlay symlinks for personal settings, linked from claude-configs by link.sh, are not tracked.
 /CLAUDE.local.md
 /.local/
 /.claude/rules/local
@@ -13,6 +13,6 @@ dist/
 
 .DS_Store
 
-# 公開してはいけない語の一覧（tools/leaks.ts）。語そのものをリポジトリに書かない
+# Words that must not be published (tools/leaks.ts). The words themselves are never written in the repository
 /.leakwords
 templates/

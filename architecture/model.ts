@@ -1,46 +1,46 @@
-// chiken の構造（構成要素）のモデルの型。コードの範囲・依存してよい向き・判断（ADR）を、構成要素の単位で持つ。
-// 構成要素と外部は architecture/chiken.ts に、ストーリーは architecture/stories.ts に書く。
-// tools/arch.ts が、コードの実際の姿（どのファイルがどの構成要素に入るか、どこを import しているか、ADR がどの構成要素を指すか）を集め、
-// 決まりで検査して、図と表を docs/architecture.md に書き出す（ADR-0001、ADR-0033）。
+// The types of the structure model (components) of chiken. Holds the code range, the allowed dependency directions and the decisions (ADRs) per component.
+// Components and externals are written in architecture/chiken.ts, stories in architecture/stories.ts.
+// tools/arch.ts gathers the actual state of the code (which file goes into which component, what imports what, which components an ADR points to),
+// checks it against the rules, and writes the diagrams and tables to docs/architecture.md (ADR-0001, ADR-0033).
 
-// 構成要素: システム・コンテナ・コンポーネントの 3 階層。C は構成要素の ID、X は外部の ID の合併
+// Component: three levels, system, container and component. C is the union of component IDs, X the union of external IDs
 export interface Component<C extends string = string, X extends string = string> {
   id: C;
   kind: 'system' | 'container' | 'component';
   name: string;
-  sum: string; // 何をする構成要素か
-  parent?: C; // 親の構成要素（システムにはない）
-  paths: string[]; // この構成要素に入るファイル（glob）。コンテナが子を持つときは、子の側に書く
-  dependsOn: C[]; // 依存してよい構成要素。ここにない向きの import は検査で止まる
-  packages?: string[]; // この構成要素だけが import してよい npm のパッケージ。ほかの構成要素が import すると検査で止まる（ADR-0040）
-  flows?: Flow<X>[]; // 外部とのやりとり（コンテナだけ）
+  sum: string; // What the component does
+  parent?: C; // The parent component (none for the system)
+  paths: string[]; // The files in this component (globs). When a container has children, write them on the children
+  dependsOn: C[]; // The components it may depend on. An import in any other direction fails the lint
+  packages?: string[]; // npm packages only this component may import. An import from another component fails the lint (ADR-0040)
+  flows?: Flow<X>[]; // Flows to and from externals (containers only)
 }
 
-// 外部: chiken が読む・書き出す相手。全体の図にだけ出る
+// External: what chiken reads from or writes to. Shown only in the overall diagram
 export interface External<X extends string = string> {
   id: X;
   name: string;
   sum: string;
-  links?: { to: X; label: string }[]; // ほかの外部への流れ（配る zip → 読む人 など）
+  links?: { to: X; label: string }[]; // Flows to other externals (shared zip → readers, and so on)
 }
 
-// コンテナと外部のやりとり
+// A flow between a container and an external
 export interface Flow<X extends string = string> {
   to: X;
   label: string;
-  dir: 'in' | 'out'; // in: 外から読む、out: 外へ書き出す
+  dir: 'in' | 'out'; // in: reads from outside, out: writes to outside
 }
 
-// 判断（ADR）: docs/adr/NNNN-*.md の frontmatter から集める
+// Decision (ADR): gathered from the frontmatter of docs/adr/NNNN-*.md
 export const ADR_STATUS = ['proposed', 'accepted', 'superseded', 'deprecated'] as const;
 export interface Adr {
   id: string; // ADR-NNNN
   file: string;
   title: string;
-  status: string; // ADR_STATUS のどれか。frontmatter から読むので、検査で確かめる
+  status: string; // One of ADR_STATUS. Read from the frontmatter, so the lint checks it
   date: string; // YYYY-MM-DD
-  components: string[]; // 判断が関わる構成要素。コンテナを指せば、その子にも効く
-  stories: string[]; // 判断が関わるストーリー（任意）
+  components: string[]; // The components the decision concerns. Pointing to a container covers its children too
+  stories: string[]; // The stories the decision concerns (optional)
   commits: string[];
   supersededBy?: string;
 }

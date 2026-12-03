@@ -1,61 +1,51 @@
-// 日本語のカタログ（ADR-0028）。鍵の正本で、英語のカタログ（en.ts）は同じ鍵をすべて持つ（足りなければ型の誤りになる）。
-// 値の一覧の表示名、本文の見出しの既定、雛形の文、画面とレポートの決まった言葉を持つ。使う人が書いたもの（題・名前・領域・規則・vocab の表示名）は訳さない。
-// 画面の bundle に入るので zod を読まない
+// The Japanese catalog (ADR-0028). It has the same keys as the English catalog (en.ts).
+// This file goes into the screen bundle, so it does not import zod
 
-import type { ActionKind, ActionLinkKind, ActionStatus, Author, GoalKind, GoalStatus, CollectionKind, InsightKind, InsightTo, LinkKind, Medium, NoteType, Origin, ProblemStatus, SectionKey, SourceGroup, SourceLinkKind, SourceRole, Taken } from '../vocab';
+import type { Catalog } from './en';
+import { nouns } from './terms';
 
-type Labels<K extends string> = Record<K, string>;
-
-export const ja = {
+export const ja: Catalog = {
   lang: 'ja',
 
-  // ---- 値の一覧の表示名（ADR-0005・ADR-0015・ADR-0016）。画面とレポートとどのエクスポートでも同じ語にする ----
   medium: {
     talk: '登壇', article: '記事', video: '動画', podcast: 'ポッドキャスト', book: '本', paper: '論文', doc: '組織の文書', note: 'メモ', interview: 'インタビュー', meeting: '会議',
-  } satisfies Labels<Medium>,
-  taken: { live: 'その場で聴いた', watched: '録画を観た', read: '全文を読んだ', skimmed: '資料や要約だけ' } satisfies Labels<Taken>,
-  collection: { event: 'イベント', series: '連載', book: '本' } satisfies Labels<CollectionKind>,
-  noteType: { research: '調べたこと', plan: '構想のメモ', record: '記録' } satisfies Labels<NoteType>,
-  sourceRole: { strategy: '構想' } satisfies Labels<SourceRole>,
-  actionStatus: { idea: '候補', doing: '進行中', done: '済み', dropped: 'やめた' } satisfies Labels<ActionStatus>,
-  problemStatus: { open: '向き合っている', resolved: '解消した', archived: 'アーカイブした' } satisfies Labels<ProblemStatus>,
-  // Goal の状態はアクションと同じ値で、表示名だけを変える（ADR-0029）
-  goalStatus: { idea: '候補', doing: '進行中', done: '達した', dropped: 'やめた' } satisfies Labels<GoalStatus>,
-  goalKind: { improve: '改善', keep: '維持' } satisfies Labels<GoalKind>,
-  origin: { self: '自分が感じている', ai: 'AI の提案' } satisfies Labels<Origin>,
-  author: { self: '自分', external: '登壇・資料・記事', ai: 'AI の提案' } satisfies Labels<Author>,
-  insightKind: { fact: '事実', impression: '所感' } satisfies Labels<InsightKind>,
-  actionKind: { study: '調べる', try: '試す', change: '変える' } satisfies Labels<ActionKind>,
-  linkKind: { pre: '前提になる', ease: '進めると楽になる', same: '似た構造' } satisfies Labels<LinkKind>,
-  actionLinkKind: { pre: '前に要る', alt: 'どちらか' } satisfies Labels<ActionLinkKind>,
-  sourceLinkKind: { refer: '参照している', same: '同じ話題' } satisfies Labels<SourceLinkKind>,
-  // 知見のつながり（ADR-0034）。意味は行き先のモデルで決まる。insightTo は行き先の側の見出し、insightFrom は知見の側の見出し
-  insightTo: { Goal: '目指す理由になる知見', Problem: '手がかりになる知見', Approach: '根拠の知見', Action: '根拠の知見' } satisfies Labels<InsightTo>,
-  insightFrom: { Goal: '目指す理由にする Goal', Problem: '手がかりになる課題', Approach: '根拠にするアプローチ', Action: '根拠にするアクション' } satisfies Labels<InsightTo>,
-  // イベントの種別（_index.md の type）。ここにない値はそのまま出す
+  },
+  taken: { live: 'その場で聴いた', watched: '録画を観た', read: '全文を読んだ', skimmed: '資料や要約だけ' },
+  collection: { event: 'イベント', series: '連載', book: '本' },
+  noteType: { research: '調べたこと', plan: '構想のメモ', record: '記録' },
+  sourceRole: { strategy: '構想' },
+  actionStatus: { idea: '候補', doing: '進行中', done: '済み', dropped: 'やめた' },
+  problemStatus: { open: '向き合っている', resolved: '解消した', archived: 'アーカイブした' },
+  goalStatus: { idea: '候補', doing: '進行中', done: '達した', dropped: 'やめた' },
+  goalKind: { improve: '改善', keep: '維持' },
+  origin: { self: '自分が感じている', ai: 'AI の提案' },
+  author: { self: '自分', external: '登壇・資料・記事', ai: 'AI の提案' },
+  insightKind: { fact: '事実', impression: '所感' },
+  actionKind: { study: '調べる', try: '試す', change: '変える' },
+  linkKind: { pre: '前提になる', ease: '進めると楽になる', same: '似た構造' },
+  actionLinkKind: { pre: '前に要る', alt: 'どちらか' },
+  sourceLinkKind: { refer: '参照している', same: '同じ話題' },
+  insightTo: { Goal: '目指す理由になる知見', Problem: '手がかりになる知見', Approach: '根拠の知見', Action: '根拠の知見' },
+  insightFrom: { Goal: '目指す理由にする Goal', Problem: '手がかりになる課題', Approach: '根拠にするアプローチ', Action: '根拠にするアクション' },
   eventType: { conference: 'カンファレンス', meetup: 'ミートアップ', study: '勉強会', webinar: 'ウェビナー' } as Record<string, string>,
-  // 値の一覧にない値
   other: 'その他',
-  // インプットの並びの区分（src/model/map.ts）
   sourceGroup: {
     firsthand: '聴いた・読んだセッション', slides: '資料だけのセッション', talk: '登壇', research: '調べたこと', plan: '構想のメモ', record: '記録',
     article: '記事', video: '動画', podcast: 'ポッドキャスト', book: '本', paper: '論文', doc: '組織の文書', interview: 'インタビュー', meeting: '会議', other: 'その他',
-  } satisfies Labels<SourceGroup>,
-
-  // ---- 本文の見出しの既定（ADR-0013）。データフォルダの lang で選び、chiken.yaml の sections で変えられる ----
-  sections: {
-    goal: { state: '目指す姿', unknown: 'まだ分からないこと' } satisfies Labels<SectionKey<'goal'>>,
-    approach: { why: '効きそうな理由' } satisfies Labels<SectionKey<'approach'>>,
-    problem: { now: '今の状態', concern: '気にしていること', own: '自分の見立て', why: 'なぜ課題と見たか' } satisfies Labels<SectionKey<'problem'>>,
-    action: { verify: '確かめること', until: '終わりの条件', why: '効きそうな理由', steps: '手順' } satisfies Labels<SectionKey<'action'>>,
   },
 
-  // ---- 書き換えが本文に書く言葉 ----
+  sections: {
+    goal: { state: '目指す姿', unknown: 'まだ分からないこと' },
+    approach: { why: '効きそうな理由' },
+    problem: { now: '今の状態', concern: '気にしていること', own: '自分の見立て', why: 'なぜ課題と見たか' },
+    action: { verify: '確かめること', until: '終わりの条件', why: '効きそうな理由', steps: '手順' },
+  },
+
   write: {
     foldedFrom: (id: string) => `（もとの ${id}）`,
+    selfDrop: '自分',
   },
 
-  // ---- 雛形（chiken init） ----
   init: {
     lead: '拾った知見と、向き合っている課題、次にやるアクションをつないだ地図。',
     context: '自分の仕事',
@@ -65,11 +55,10 @@ export const ja = {
     areasText: 'コンテキスト（課題が属する組織やプロジェクト）と、課題を分ける領域を frontmatter に書く。',
   },
 
-  // ---- 書き方 ----
   fmt: {
-    sep: '・', // 短い語を並べる
-    gap: '　', // 名前と登壇者のように、別の項目を 1 行に並べる
-    comma: '、', // ID や課題を並べる
+    sep: '・',
+    gap: '　',
+    comma: '、',
     paren: (s: string) => `（${s}）`,
     withCount: (label: string, n: number) => `${label}（${n}）`,
     count: (n: number) => `${n} 件`,
@@ -81,14 +70,12 @@ export const ja = {
     including: (list: string) => `（${list} を含む）`,
   },
 
-  // ---- 書き出しが決める名前（node/export/payload.ts） ----
   side: {
     library: 'ライブラリ',
     problems: '課題',
     problemsOf: (context: string) => `${context} の課題`,
   },
 
-  // ---- 画面: 数え方 ----
   count: {
     insights: (n: number) => `知見 ${n}`,
     actions: (n: number) => `アクション ${n}`,
@@ -97,10 +84,9 @@ export const ja = {
     sources: (n: number) => `インプット ${n}`,
     docs: (n: number) => `詳細あり ${n}`,
   },
-  noun: { goals: 'Goal', problems: '課題', approaches: 'アプローチ', actions: 'アクション', insights: '知見', sources: 'インプット', sessions: 'セッション' },
+  noun: nouns('ja'),
   common: { close: '閉じる', none: 'ない。', noneYet: 'まだない。', noMatch: '一致するものがない。' },
 
-  // ---- 画面: 上部のバーとページ ----
   nav: {
     scenes: '場面',
     pages: 'ページ',
@@ -139,7 +125,6 @@ export const ja = {
   },
   theme: { label: '表示の色', auto: 'OS の設定に合わせる', light: 'ライト', dark: 'ダーク' },
 
-  // ---- 画面: 絞り込みと探す欄 ----
   filter: {
     label: '絞り込み',
     title: '出どころや種類で絞る',
@@ -150,7 +135,6 @@ export const ja = {
     actionKind: 'アクションの種類',
     doc: '詳細の有無',
     reset: 'すべて表示に戻す',
-    // 切り替えのチップのツールチップ。what は「自分が感じている課題」のように、何を出すか
     problemsWith: (label: string) => `${label}課題`,
     actionsWith: (label: string) => `${label}アクション`,
     docActions: (label: string) => `${label}のアクション`,
@@ -176,7 +160,6 @@ export const ja = {
     byProblem: '課題ごとにすべて畳む',
   },
 
-  // ---- 画面: マップの図 ----
   graph: {
     help: '凡例と使い方',
     helpClose: '凡例と使い方を閉じる',
@@ -201,7 +184,6 @@ export const ja = {
     actionsFocus: 'アクションを押すかポインターを重ねると、前に要るものと後に続くものを、間接のものまで含めて強調する。',
   },
 
-  // ---- 画面: 計画と着手の場面（ADR-0031） ----
   plan: {
     milestone: 'マイルストーン',
     prev: '前のマイルストーン',
@@ -248,7 +230,6 @@ export const ja = {
     none: 'ない。',
   },
 
-  // ---- 画面: 詳細の欄 ----
   panel: {
     open: '詳細の欄を開く',
     collapse: '詳細の欄を畳む',
@@ -348,11 +329,9 @@ export const ja = {
     original: '元のページ',
     slides: '資料',
     byProblem: '課題で絞る',
-    // 太字の課題の名前を挟む前と後
     onlyFor: ['', ' の手がかりになる知見だけを出している'] as [string, string],
     showAll: 'すべて出す',
     noInsights: 'このインプットから拾った知見はない。',
-    // アクションへのリンクを挟む前と後
     resultOf: ['', ' を試した結果の記録'] as [string, string],
     tabs: 'ノートと知見',
     note: 'ノート',
@@ -368,7 +347,6 @@ export const ja = {
     next: '次の写真',
   },
 
-  // ---- 画面: ライブラリの場面とまとまりの表紙 ----
   sources: {
     search: '題・会社・登壇者で探す',
     searchLabel: 'インプットを題・会社・登壇者で探す',
@@ -403,7 +381,6 @@ export const ja = {
     byArea: '領域ごとの課題',
     priority: 'どこから手を付けるか（AI の提案）',
     loose: '何にも結ばれていない知見',
-    // 太字の数の後に続ける
     looseText: (_n: number) => ' 件。Goal・課題・アプローチ・アクションのどれも支えていない知見で、新しい課題の芽か、結び忘れかもしれない。',
     looseOpen: '知見のページで見る',
     looseNone: 'ない。取り込んだ知見はすべて、何かに結ばれている。',
@@ -416,7 +393,6 @@ export const ja = {
     weighTopNote: '押すと課題のリストを、後ろに続く課題の多い順に開く',
   },
 
-  // ---- 画面: 課題とアクションのページ ----
   glist: {
     lead: '構想 → Goal → 課題 の順につながりを引く。構想のカードを押すと全文を出し、Goal を飛ばして課題に結んだつながりを破線で出す。破線の枠の課題は、どの Goal にも束ねていない',
     concepts: '構想',
@@ -458,15 +434,13 @@ export const ja = {
     noProblem: '課題を持たないアクション（維持の Goal の直下）',
   },
 
-  // ---- 編集モード ----
   edit: {
     title: 'chiken（編集モード）',
     mode: '編集モード',
     busy: '（書き戻し中）',
     rename: '名前を書き直す（本文の見出しとファイル名が変わる。ID は変わらない）',
     change: (what: string) => `${what}を変える`,
-    // 課題の状態は選ぶのではなく、閉じる・戻す操作にする（ADR-0039）
-    problemOps: { open: '向き合っている状態に戻す', resolved: '解消済みにする', archived: 'アーカイブする' } satisfies Labels<ProblemStatus>,
+    problemOps: { open: '向き合っている状態に戻す', resolved: '解消済みにする', archived: 'アーカイブする' },
     now: (label: string) => `${label}（今）`,
     openFile: 'ファイルを開く',
     linkTo: 'つなぐ先',
@@ -495,11 +469,9 @@ export const ja = {
     unreachable: (msg: string) => `サーバーに届かない: ${msg}`,
     loading: '読み込んでいる…',
     loadFailed: (msg: string) => `データを読めなかった（${msg}）。chiken serve が動いているか確かめて、開き直す。`,
-    // 知見のつながりの理由（ADR-0038）
     writeReason: '理由を書く',
     fixReason: '理由を直す',
     reasonFor: 'この知見がこれを支える理由',
-    // Goal のページで線を伸ばして結ぶ（ADR-0037）
     setGoal: 'Goal を立てる（線を伸ばす）',
     bindProblems: '課題を束ねる（線を伸ばす）',
     reachHint: '行き先のカードで離すか、行き先を押す。Esc でやめる',
@@ -518,7 +490,6 @@ export const ja = {
     unbind: 'この Goal から外す',
   },
 
-  // ---- レポート（node/export/report.ts） ----
   report: {
     supports: (ids: string) => `（支えるもの: ${ids}）`,
     because: (reason: string) => `（理由: ${reason}）`,
@@ -585,5 +556,3 @@ export const ja = {
     readmeExample: 'AI に渡すときの例: 「report.md を読んで、P03 に関係する知見と、試せるアクションを説明して」',
   },
 };
-
-export type Catalog = typeof ja;

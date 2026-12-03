@@ -1,16 +1,16 @@
-// 課題のレビューの材料（ストーリー S09、ADR-0038）。どれも保存せず、つながりから出す。CLI と画面が同じものを使う。構想の知見は優先の材料（priority.ts）が持つ。
-// 理由のある知見のつながりを「手がかり」と読む。理由のないものは、まだ確かめていない知見。
-// ここは zod を読まない（画面の bundle に zod を入れないため）
+// Inputs for reviewing a problem (story S09, ADR-0038). Nothing is stored; all is worked out from the links. The CLI and the screen use the same code. Strategy insights are in the priority inputs (priority.ts).
+// Insight links with a reason are read as grounds. Those without a reason are insights not checked yet.
+// No zod here (to keep zod out of the screen bundle)
 
 import type { GoalLink, InsightLink, Problem } from './types';
 import type { WeighInput } from './priority';
 
 export interface ProblemReview {
   id: string;
-  goals: GoalLink[]; // 束ねた Goal と、障壁である理由
-  why: boolean; // 課題と見た理由（本文の節）があるか
-  grounds: InsightLink[]; // 理由のある知見のつながり（手がかり）。本人の理由が先、AI の理由が後
-  loose: InsightLink[]; // 理由のない知見のつながり
+  goals: GoalLink[]; // The goals it is bundled into, and why it stands in their way
+  why: boolean; // Whether the why section of the body is written
+  grounds: InsightLink[]; // Insight links with a reason (grounds). Reasons by the user first, by AI after
+  loose: InsightLink[]; // Insight links without a reason
 }
 
 export type ReviewInput = Pick<WeighInput, 'goalLinks' | 'insightLinks'> & { problems: Pick<Problem, 'id' | 'why'>[] };

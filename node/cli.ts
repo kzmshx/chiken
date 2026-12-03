@@ -1,6 +1,6 @@
-// chiken の CLI の入口。本体は node/cli/main.ts、命令の表は node/cli/commands/。
+// Entry point of the chiken CLI. The body is node/cli/main.ts and the command table is node/cli/commands/.
 //
-//   chiken [--root <データフォルダ>] [--json] [--dry-run] [--force] <名詞> <動詞> …
+//   chiken [--root <data folder>] [--json] [--dry-run] [--force] <noun> <verb> …
 
 import { main } from './cli/main';
 

@@ -1,6 +1,6 @@
-// アクションの詳細。詳細の欄に出し、左のアクションの一覧は残す。
-// 決まった形の Markdown（確かめること・終わりの条件・効きそうな理由・前提・手順・構成図）を描き、
-// 根拠の知見とほかのアクションとのつながりを添える。詳細のあるアクションはノートの本文を使い、なければ見出しの項目から組み立てる。
+// Action details. Shown in the detail panel, keeping the action list on the left.
+// Draws Markdown in a fixed shape (what to verify, done when, why it may work, prerequisites, steps, diagrams),
+// with the basis insights and links to other actions. An action with details uses the note body; otherwise it is built from the heading fields.
 
 import { useStore } from '../../state';
 import type { Action } from '../../../schema/types';
@@ -25,12 +25,12 @@ export function actionMarkdown(a: Action): string {
   return out.join('\n');
 }
 
-// データフォルダの [[パス|名前]] は、名前だけにする（地図はエディタがなくても読めるようにする）
+// [[path|name]] in the data folder becomes just the name (so the map reads without an editor)
 function wikiLinks(md: string): string {
   return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => label ?? target.split('/').pop() ?? target);
 }
 
-// 大きさとマイルストーン（ADR-0029）を、表示の値のまま選べるようにする。工数は結果の記録で書くので、ここでは出すだけ
+// Size and milestone (ADR-0029) can be picked right from their displayed values. Hours are written with the result record, so they are only shown here
 const NONE = '-';
 function PlanPicks({ a }: { a: Action }) {
   const { m } = useStore();
@@ -70,7 +70,7 @@ export function ActionPanel({ a }: { a: Action }) {
       </div>
       <EditableTitle id={a.id} name={a.name} className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]" />
       <dl className="m-0 grid grid-cols-[minmax(0,1fr)] gap-y-1 rounded-xl bg-sunken px-4 py-3 [&>dd]:mb-2 [&>dd:last-child]:mb-0">
-        {/* 主の親を課題にすると、アプローチと Goal は外れる（ADR-0029）。アプローチか Goal の下のものは、ここでは付け替えない */}
+        {/* Making a problem the main parent removes the approach and goal (ADR-0029). Items under an approach or goal are not reparented here */}
         {(m.problemOf(a) || (edit && !a.approach && !a.goal)) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.problem}</dt>
         <dd className="m-0 flex items-start gap-1">
           {m.problemOf(a) && <PLink id={m.problemOf(a)!} />}

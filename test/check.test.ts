@@ -1,22 +1,23 @@
-// 点検（chiken check）の指摘: 例のデータフォルダが通ること、見せる範囲の綴りの誤り、読まない見出し。
+// Findings of the check (chiken check): the example data folders pass, misspelled groups settings, headings that are not read.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
+import { en } from '../schema/i18n/en';
 import { fixture, REPO, inproc } from './helpers';
 
-test('データフォルダが点検を通る', async (t) => {
+test('the data folder passes the check', async (t) => {
   const { cli } = inproc(fixture(t));
   const r = await cli('check');
   assert.ok(r.ok, r.out);
 });
 
-test('README の例（examples/acme）は点検を通る', async () => {
+test('the README example (examples/acme) passes the check', async () => {
   inproc(path.join(REPO, 'examples', 'acme')).run('check');
 });
 
-test('見せる範囲の綴りの誤りは、点検で止め、書き出さない', async (t) => {
+test('misspelled groups settings fail the check and the build', async (t) => {
   const { root, cli } = inproc(fixture(t));
   const y = path.join(root, 'chiken.yaml');
   const orig = fs.readFileSync(y, 'utf8');
@@ -27,24 +28,26 @@ test('見せる範囲の綴りの誤りは、点検で止め、書き出さな�
   const p = path.join(root, 'problems', fs.readdirSync(path.join(root, 'problems')).find((f) => f.startsWith('P03'))!);
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('groups: [private]', 'group: [private]'));
   assert.equal((await cli('check')).ok, false);
-  // もとからあるエラーでは、関係のない書き換えを止めない
+  // An existing error does not stop an unrelated write
   assert.ok((await cli('tag', 'conf/talk1#1', 'P02')).ok);
 });
 
-test('本文の見出しの言葉を chiken.yaml の sections で変えられ、読まない見出しは知らせる', async (t) => {
+test('sections in chiken.yaml rename the body headings, and headings that are not read are reported', async (t) => {
   const d = fixture(t);
-  fs.appendFileSync(path.join(d, 'chiken.yaml'), 'sections:\n  problem:\n    now: Now\n    why: Why\n  action:\n    verify: Verify\n    until: Until\n    why: Why it may work\n');
+  // The fixture is written with the default English headings (lang: en). Change them to words that are not the defaults
+  fs.appendFileSync(path.join(d, 'chiken.yaml'), 'sections:\n  problem:\n    now: Today\n    why: Why\n  action:\n    verify: Verify\n    until: Until\n    why: Why it may work\n');
   for (const f of fs.readdirSync(path.join(d, 'problems'))) {
     const p = path.join(d, 'problems', f);
-    fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('## 今の状態', '## Now') + (f.startsWith('P01') ? '\n## Notes\n\n- 読まれない\n' : ''));
+    fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(`## ${en.sections.problem.now}\n`, '## Today\n') + (f.startsWith('P01') ? '\n## Notes\n\n- not read\n' : ''));
   }
   const { run } = inproc(d);
   const out = await run('check');
   assert.match(out, /chiken does not read the heading "Notes"/);
+  assert.doesNotMatch(out, /does not read the heading "Today"/);
   assert.match(out, /^0 errors/m);
-  const made = JSON.parse(await run('--json', 'problem', 'add', '--name', '英語の課題', '--area', 'arch', '--now', 'a', '--why', 'b', '--origin', 'self')).data;
-  assert.match(fs.readFileSync(path.join(d, made.file), 'utf8'), /## Now\n\n- a\n\n## Why\n\nb/);
-  const act = JSON.parse(await run('--json', 'action', 'add', '--name', '英語のアクション', '--problem', made.id, '--kind', 'try', '--verify', 'v', '--until', 'u', '--why', 'w', '--origin', 'self')).data;
+  const made = JSON.parse(await run('--json', 'problem', 'add', '--name', 'A problem with custom headings', '--area', 'arch', '--now', 'a', '--why', 'b', '--origin', 'self')).data;
+  assert.match(fs.readFileSync(path.join(d, made.file), 'utf8'), /## Today\n\n- a\n\n## Why\n\nb/);
+  const act = JSON.parse(await run('--json', 'action', 'add', '--name', 'An action with custom headings', '--problem', made.id, '--kind', 'try', '--verify', 'v', '--until', 'u', '--why', 'w', '--origin', 'self')).data;
   assert.match(fs.readFileSync(path.join(d, act.file), 'utf8'), /## Verify\n\nv\n\n## Until\n\nu\n\n## Why it may work\n\nw/);
   const shown = JSON.parse(await run('--json', 'show', act.id));
   assert.equal(shown.version, 3);

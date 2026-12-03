@@ -1,7 +1,7 @@
-// 枠でまとめたマップの図を描く。座標はビルドのときに決めたもの（schema/flow.ts）を使う。
-// 同じ枠の中のつながりは ELK の折れ線を角を丸めて描き、枠をまたぐつながりは曲線で描く。どちらもふだんはカードの下に置く。
-// 押すかポインターを重ねて強調した経路の、枠をまたぐ線だけ、下地の色の縁取りを付けてカードの上に出す。同じ辺につく線は辺に沿ってずらす。
-// 図の中の操作（ドラッグ、拡大縮小、何もないところを押すか Esc で選択を外す）もここで持つ。
+// Draws a map diagram grouped in frames. Uses the coordinates decided at build time (schema/flow.ts).
+// Links within a frame are ELK polylines with rounded corners; links across frames are curves. Both normally go under the cards.
+// Only the cross-frame lines of a path highlighted by press or hover go above the cards, outlined in the background color. Lines on the same side are spread along it.
+// Also handles the controls inside the diagram (drag, zoom, pressing empty space or Esc to clear the selection).
 
 import { useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import type { FlowFrame, FlowLayout } from '../../../schema/flow';
@@ -24,7 +24,7 @@ export function FramedGraph({
   renderFrame: (f: FlowFrame) => ReactNode;
   help: ReactNode;
   group?: { on: boolean; toggle: () => void };
-  over?: boolean; // 強調した経路の、枠をまたぐ線をカードの上に出すか。枠のない図では出さず、いつも下にくぐらせる
+  over?: boolean; // Whether cross-frame lines of the highlighted path go above the cards. Diagrams without frames keep them under
 }) {
   const { w: W, h: H } = layout.card;
   const { box, stage, transform, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width);
@@ -39,8 +39,8 @@ export function FramedGraph({
     const outer = shown.filter((e) => !layout.routes[`${e.from}>${e.to}`]);
     return { inner: shown.filter((e) => layout.routes[`${e.from}>${e.to}`]), outer, ports: crossPorts(outer, layout.cards, W, H) };
   }, [layout, edgeKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  // 線の層。inner は同じ枠の中の折れ線、under は枠をまたぐ曲線（カードの下）、over は強調した経路の枠をまたぐ曲線（カードの上、縁取り付き）。
-  // 枠をまたぐ線をいつもカードの上に重ねると、カードの題が読めなくなるため、上に出すのは強調した経路だけにする
+  // Line layers. inner is polylines within a frame, under is cross-frame curves (below cards), over is cross-frame curves of the highlighted path (above cards, outlined).
+  // Always drawing cross-frame lines above cards would hide the card titles, so only the highlighted path goes above
   const lit = (e: GraphEdge) => !!focus && chain.has(e.from) && chain.has(e.to);
   const layer = (list: GraphEdge[], kind: 'inner' | 'under' | 'over') => (
     <svg className={cx('pointer-events-none absolute left-0 top-0', kind === 'over' ? 'z-[3]' : 'z-[1]')} width={layout.width} height={layout.height} aria-hidden="true">
@@ -83,7 +83,7 @@ export function FramedGraph({
   );
 }
 
-// 折れ線の角を丸める
+// Round the corners of a polyline
 function rounded(pts: { x: number; y: number }[], r = 10): string {
   if (pts.length < 3) return `M${pts.map((p) => `${p.x},${p.y}`).join(' L')}`;
   let d = `M${pts[0].x},${pts[0].y}`;
@@ -98,7 +98,7 @@ function rounded(pts: { x: number; y: number }[], r = 10): string {
   return `${d} L${z.x},${z.y}`;
 }
 
-// 枠をまたぐ線の出入りの位置。左右に離れていれば横の辺、重なっていれば上下の辺から出し、同じ辺の線は辺に沿ってずらす
+// Where a cross-frame line leaves and enters. Side edges if apart horizontally, top or bottom if overlapping; lines on the same side are spread along it
 function crossPorts(list: { from: string; to: string }[], cards: Record<string, { x: number; y: number }>, W: number, H: number): Map<string, string> {
   type Side = 'l' | 'r' | 't' | 'b';
   const sideOf = (a: { x: number; y: number }, b: { x: number; y: number }): [Side, Side] => {
@@ -115,7 +115,7 @@ function crossPorts(list: { from: string; to: string }[], cards: Record<string, 
     add(`${e.to}:${s2}`, key);
     return { e, key, s1, s2 };
   });
-  // 辺の上の並びは、相手のカードの位置の順にして、線どうしが出入り口で交わらないようにする
+  // Order on a side follows the position of the card at the other end, so lines do not cross at the ports
   for (const [k, keys] of slots) {
     const [id, side] = k.split(':');
     const other = (key: string) => { const [f, t] = key.split('>'); return cards[f === id ? t : f]; };

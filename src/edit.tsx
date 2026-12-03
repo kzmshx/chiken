@@ -1,25 +1,25 @@
-// 編集モード（chiken serve --edit）の仕組み。データをサーバーから読み、書き換えを頼み、終わったら読み直す。
-// 書き出した HTML（__EDIT__ が false）では、ここは使われない。
+// The machinery of edit mode (chiken serve --edit). Reads data from the server, requests writes, and reloads after them.
+// Not used in exported HTML (__EDIT__ is false).
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Payload } from '../schema/types';
 import { L } from './model/i18n';
 
 export interface Edit {
-  run: (argv: string[]) => Promise<boolean>; // CLI と同じ引数の並び（chiken を除く）。サーバーが CLI の命令の表で流す
-  exec: (argv: string[]) => Promise<{ ok: boolean; result?: unknown }>; // run と同じで、命令の結果（作った項目の ID など）も返す
+  run: (argv: string[]) => Promise<boolean>; // The same arguments as the CLI (without chiken). The server runs them through the CLI command table
+  exec: (argv: string[]) => Promise<{ ok: boolean; result?: unknown }>; // Same as run, and also returns the command result (such as the ID of the created item)
   busy: boolean;
   message: { ok: boolean; text: string } | null;
   clear: () => void;
-  open: ((id: string) => void) | null; // データフォルダのファイルを OS の既定のアプリで開く
-  file: (id: string) => string | undefined; // データフォルダからの相対パス
+  open: ((id: string) => void) | null; // Opens the file in the data folder with the OS default app
+  file: (id: string) => string | undefined; // Path relative to the data folder
 }
 
-// サーバーが画面の HTML に埋めたトークン。API を呼ぶたびに送る（node/serve.ts）
+// The token the server embedded in the screen HTML. Sent with every API call (node/serve.ts)
 const headers: Record<string, string> = { 'x-chiken-token': document.querySelector<HTMLMetaElement>('meta[name="chiken-token"]')?.content ?? '' };
 
 const Ctx = createContext<Edit | null>(null);
-// 編集できるときだけ値を返す。書き出した HTML と、--edit なしで開いたときは null
+// Returns a value only when editing is possible. null in exported HTML and when opened without --edit
 export const useEdit = () => useContext(Ctx);
 
 export function EditRoot({ children }: { children: (p: Payload) => ReactNode }) {
@@ -37,10 +37,10 @@ export function EditRoot({ children }: { children: (p: Payload) => ReactNode }) 
     }
   }, []);
   useEffect(() => { void load(); }, [load]);
-  // 撮る道具（tools/shots.ts）が待つ印。データを読んだら data-ready を上げ、書き戻しの間は data-busy を付ける
+  // Signals the screenshot tool (tools/shots.ts) waits for. data-ready goes up once data is read, data-busy is set during writes
   useEffect(() => { if (p) { const el = document.documentElement; el.dataset.ready = String(Number(el.dataset.ready ?? 0) + 1); } }, [p]);
   useEffect(() => { document.documentElement.toggleAttribute('data-busy', busy); }, [busy]);
-  // serve --watch のとき、画面を組み立て直したら読み直す
+  // With serve --watch, reload when the screen is rebuilt
   useEffect(() => {
     if (!document.querySelector('meta[name="chiken-watch"]')) return;
     let first: number | null = null;

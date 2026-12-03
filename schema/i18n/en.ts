@@ -1,51 +1,68 @@
-// 英語のカタログ（ADR-0028）。鍵は日本語のカタログ（ja.ts）と同じものをすべて持つ。
-// 語は CLI の名詞（problem・action・source・insight・collection・area・context・session・export）にそろえ、文頭だけを大文字にする
+// The English catalog (ADR-0028, ADR-0041). It is the source of the keys: every other catalog has the same keys, and a missing one is a type error.
+// It holds the display names of the value lists, the default section headings, the scaffold text and the fixed words of the screen and the report.
+// What users write (titles, names, areas, rules, display names in vocab) is not translated.
+// Words follow the CLI nouns (problem, action, source, insight, collection, area, context, session, export), capitalized only at the start of a sentence.
+// This file goes into the screen bundle, so it does not import zod
 
-import type { Catalog } from './ja';
+import type { ActionKind, ActionLinkKind, ActionStatus, Author, GoalKind, GoalStatus, CollectionKind, InsightKind, InsightTo, LinkKind, Medium, NoteType, Origin, ProblemStatus, SectionKey, SourceGroup, SourceLinkKind, SourceRole, Taken } from '../vocab';
+import { nouns } from './terms';
+
+type Labels<K extends string> = Record<K, string>;
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export const en: Catalog = {
+export const en = {
   lang: 'en',
 
+  // ---- Display names of the value lists (ADR-0005, ADR-0015, ADR-0016). The same words on the screen, in the report and in every export ----
   medium: {
     talk: 'Talk', article: 'Article', video: 'Video', podcast: 'Podcast', book: 'Book', paper: 'Paper', doc: 'Internal doc', note: 'Note', interview: 'Interview', meeting: 'Meeting',
-  },
-  taken: { live: 'Heard live', watched: 'Watched a recording', read: 'Read in full', skimmed: 'Slides or summary only' },
-  collection: { event: 'Event', series: 'Series', book: 'Book' },
-  noteType: { research: 'Research', plan: 'Plan', record: 'Record' },
-  sourceRole: { strategy: 'Strategy' },
-  actionStatus: { idea: 'Idea', doing: 'In progress', done: 'Done', dropped: 'Dropped' },
-  problemStatus: { open: 'Open', resolved: 'Resolved', archived: 'Archived' },
-  goalStatus: { idea: 'Idea', doing: 'In progress', done: 'Achieved', dropped: 'Dropped' },
-  goalKind: { improve: 'Improve', keep: 'Keep' },
-  origin: { self: 'Mine', ai: 'AI suggestion' },
-  author: { self: 'Me', external: 'Speaker or source', ai: 'AI suggestion' },
-  insightKind: { fact: 'Fact', impression: 'Impression' },
-  actionKind: { study: 'Study', try: 'Try', change: 'Change' },
-  linkKind: { pre: 'Prerequisite', ease: 'Makes it easier', same: 'Similar structure' },
-  actionLinkKind: { pre: 'Needed first', alt: 'Either one' },
-  sourceLinkKind: { refer: 'Refers to', same: 'Same topic' },
-  insightTo: { Goal: 'Insights behind the goal', Problem: 'Insights that help', Approach: 'Basis insights', Action: 'Basis insights' },
-  insightFrom: { Goal: 'Goals it gives a reason for', Problem: 'Helps with', Approach: 'Approaches based on it', Action: 'Actions based on it' },
-  eventType: { conference: 'Conference', meetup: 'Meetup', study: 'Study group', webinar: 'Webinar' },
+  } satisfies Labels<Medium>,
+  taken: { live: 'Heard live', watched: 'Watched a recording', read: 'Read in full', skimmed: 'Slides or summary only' } satisfies Labels<Taken>,
+  collection: { event: 'Event', series: 'Series', book: 'Book' } satisfies Labels<CollectionKind>,
+  noteType: { research: 'Research', plan: 'Plan', record: 'Record' } satisfies Labels<NoteType>,
+  sourceRole: { strategy: 'Strategy' } satisfies Labels<SourceRole>,
+  actionStatus: { idea: 'Idea', doing: 'In progress', done: 'Done', dropped: 'Dropped' } satisfies Labels<ActionStatus>,
+  problemStatus: { open: 'Open', resolved: 'Resolved', archived: 'Archived' } satisfies Labels<ProblemStatus>,
+  // A goal takes the same status values as an action and only changes the display names (ADR-0029)
+  goalStatus: { idea: 'Idea', doing: 'In progress', done: 'Achieved', dropped: 'Dropped' } satisfies Labels<GoalStatus>,
+  goalKind: { improve: 'Improve', keep: 'Keep' } satisfies Labels<GoalKind>,
+  origin: { self: 'Mine', ai: 'AI suggestion' } satisfies Labels<Origin>,
+  author: { self: 'Me', external: 'Speaker or source', ai: 'AI suggestion' } satisfies Labels<Author>,
+  insightKind: { fact: 'Fact', impression: 'Impression' } satisfies Labels<InsightKind>,
+  actionKind: { study: 'Study', try: 'Try', change: 'Change' } satisfies Labels<ActionKind>,
+  linkKind: { pre: 'Prerequisite', ease: 'Makes it easier', same: 'Similar structure' } satisfies Labels<LinkKind>,
+  actionLinkKind: { pre: 'Needed first', alt: 'Either one' } satisfies Labels<ActionLinkKind>,
+  sourceLinkKind: { refer: 'Refers to', same: 'Same topic' } satisfies Labels<SourceLinkKind>,
+  // Insight links (ADR-0034). The meaning depends on the model at the other end. insightTo heads the target side, insightFrom heads the insight side
+  insightTo: { Goal: 'Insights behind the goal', Problem: 'Insights that help', Approach: 'Basis insights', Action: 'Basis insights' } satisfies Labels<InsightTo>,
+  insightFrom: { Goal: 'Goals it gives a reason for', Problem: 'Helps with', Approach: 'Approaches based on it', Action: 'Actions based on it' } satisfies Labels<InsightTo>,
+  // Event types (type in _index.md). Values not listed here are shown as they are
+  eventType: { conference: 'Conference', meetup: 'Meetup', study: 'Study group', webinar: 'Webinar' } as Record<string, string>,
+  // A value that is not in the value list
   other: 'Other',
+  // Groups for ordering sources (src/model/map.ts)
   sourceGroup: {
     firsthand: 'Sessions heard or read', slides: 'Sessions with slides only', talk: 'Talks', research: 'Research', plan: 'Plans', record: 'Records',
     article: 'Articles', video: 'Videos', podcast: 'Podcasts', book: 'Books', paper: 'Papers', doc: 'Internal docs', interview: 'Interviews', meeting: 'Meetings', other: 'Other',
-  },
+  } satisfies Labels<SourceGroup>,
 
+  // ---- Default section headings of the body (ADR-0013). Picked by the data folder's lang and changed with sections in chiken.yaml ----
   sections: {
-    goal: { state: 'Target state', unknown: 'Still unknown' },
-    approach: { why: 'Why it may work' },
-    problem: { now: 'Now', concern: 'Concerns', own: 'My view', why: 'Why it is a problem' },
-    action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps' },
+    goal: { state: 'Target state', unknown: 'Still unknown' } satisfies Labels<SectionKey<'goal'>>,
+    approach: { why: 'Why it may work' } satisfies Labels<SectionKey<'approach'>>,
+    problem: { now: 'Now', concern: 'Concerns', own: 'My view', why: 'Why it is a problem' } satisfies Labels<SectionKey<'problem'>>,
+    action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps' } satisfies Labels<SectionKey<'action'>>,
   },
 
+  // ---- Words that edits write into the body ----
   write: {
-    foldedFrom: (id) => ` (was ${id})`,
+    foldedFrom: (id: string) => ` (was ${id})`,
+    // The word chiken migrate adds to drop in the team rules when moving org out of chiken.yaml (format 0 → 1), as the old org audience did
+    selfDrop: 'myself',
   },
 
+  // ---- Scaffold (chiken init) ----
   init: {
     lead: 'A map that connects the insights I picked up, the problems I face, and the actions to take next.',
     context: 'My work',
@@ -55,41 +72,45 @@ export const en: Catalog = {
     areasText: 'Write the contexts (the organizations or projects that problems belong to) and the areas that sort problems in the frontmatter.',
   },
 
+  // ---- Writing ----
   fmt: {
-    sep: ' · ',
-    gap: ' — ',
-    comma: ', ',
-    paren: (s) => ` (${s})`,
-    withCount: (label, n) => `${label} (${n})`,
-    count: (n) => plural(n, 'item', 'items'),
-    countOf: (n, total) => `${n} of ${total}`,
-    day: (n) => `Day ${n}`,
-    dayTime: (n, time) => `Day ${n} ${time}`,
-    month: (ym) => {
+    sep: ' · ', // joins short words
+    gap: ' — ', // puts separate items on one line, such as a name and a speaker
+    comma: ', ', // joins IDs and problems
+    paren: (s: string) => ` (${s})`,
+    withCount: (label: string, n: number) => `${label} (${n})`,
+    count: (n: number) => plural(n, 'item', 'items'),
+    countOf: (n: number, total: number) => `${n} of ${total}`,
+    day: (n: number) => `Day ${n}`,
+    dayTime: (n: number, time: string) => `Day ${n} ${time}`,
+    month: (ym: string) => {
       const [y, mo] = ym.split('-').map(Number);
       return mo ? `${['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][mo - 1]} ${y}` : ym;
     },
-    range: (from, to) => `${from} – ${to}`,
-    including: (list) => ` (including ${list})`,
+    range: (from: string, to: string) => `${from} – ${to}`,
+    including: (list: string) => ` (including ${list})`,
   },
 
+  // ---- Names the export decides (node/export/payload.ts) ----
   side: {
     library: 'Library',
     problems: 'Problems',
-    problemsOf: (context) => `Problems in ${context}`,
+    problemsOf: (context: string) => `Problems in ${context}`,
   },
 
+  // ---- Screen: counts ----
   count: {
-    insights: (n) => plural(n, 'insight', 'insights'),
-    actions: (n) => plural(n, 'action', 'actions'),
-    links: (n) => plural(n, 'link', 'links'),
-    photos: (n) => plural(n, 'photo', 'photos'),
-    sources: (n) => plural(n, 'source', 'sources'),
-    docs: (n) => `${n} with details`,
+    insights: (n: number) => plural(n, 'insight', 'insights'),
+    actions: (n: number) => plural(n, 'action', 'actions'),
+    links: (n: number) => plural(n, 'link', 'links'),
+    photos: (n: number) => plural(n, 'photo', 'photos'),
+    sources: (n: number) => plural(n, 'source', 'sources'),
+    docs: (n: number) => `${n} with details`,
   },
-  noun: { goals: 'Goals', problems: 'Problems', approaches: 'Approaches', actions: 'Actions', insights: 'Insights', sources: 'Sources', sessions: 'Sessions' },
+  noun: nouns('en'),
   common: { close: 'Close', none: 'None.', noneYet: 'None yet.', noMatch: 'No matches.' },
 
+  // ---- Screen: top bar and pages ----
   nav: {
     scenes: 'Scenes',
     pages: 'Pages',
@@ -103,11 +124,11 @@ export const en: Catalog = {
     now: 'Now',
     nowTitle: 'What to do today: ready to start, in progress, done without a record',
     map: 'Map',
-    mapTitle: (name) => `${name}: problems and actions as a list, a board or a map`,
+    mapTitle: (name: string) => `${name}: problems and actions as a list, a board or a map`,
     library: 'Library',
-    libraryTitle: (name) => `${name}: sources taken in and the insights from them`,
-    toHome: (title) => `${title} (go home)`,
-    logoLabel: (title) => `chiken: ${title}. Go home`,
+    libraryTitle: (name: string) => `${name}: sources taken in and the insights from them`,
+    toHome: (title: string) => `${title} (go home)`,
+    logoLabel: (title: string) => `chiken: ${title}. Go home`,
     sourcesTitle: 'Talks, articles, videos, docs and notes taken in',
     insightsTitle: 'Every insight, filtered by words or author',
     goalsTitle: 'See the strategy, goals and problems linked in a row to decide the next state to aim for',
@@ -128,25 +149,27 @@ export const en: Catalog = {
   },
   theme: { label: 'Color theme', auto: 'Match the OS setting', light: 'Light', dark: 'Dark' },
 
+  // ---- Screen: filters and search ----
   filter: {
     label: 'Filter',
     title: 'Filter by origin or kind',
-    by: (what) => `Filter by ${what.toLowerCase()}`,
+    by: (what: string) => `Filter by ${what.toLowerCase()}`,
     problemOrigin: 'Problem origin',
     problemStatus: 'Problem status',
     actionStatus: 'Action status',
     actionKind: 'Action kind',
     doc: 'Details',
     reset: 'Show all again',
-    problemsWith: (label) => `problems (${label})`,
-    actionsWith: (label) => `actions (${label})`,
-    docActions: (label) => `actions (${label.toLowerCase()})`,
-    shown: (what) => `Showing ${what}. Click to hide (the last one stays)`,
-    hidden: (what) => `Hiding ${what}. Click to show`,
-    src: (name) => `Problems with insights from ${name}`,
+    // Tooltip of a toggle chip. what says what it shows, such as "problems I feel"
+    problemsWith: (label: string) => `problems (${label})`,
+    actionsWith: (label: string) => `actions (${label})`,
+    docActions: (label: string) => `actions (${label.toLowerCase()})`,
+    shown: (what: string) => `Showing ${what}. Click to hide (the last one stays)`,
+    hidden: (what: string) => `Hiding ${what}. Click to show`,
+    src: (name: string) => `Problems with insights from ${name}`,
     srcTitle: 'Showing only the problems with insights from this source',
     srcClear: 'Clear the source filter',
-    all: (what) => `${what}: all`,
+    all: (what: string) => `${what}: all`,
     medium: 'Medium',
     taken: 'How taken',
     author: 'Author',
@@ -156,13 +179,14 @@ export const en: Catalog = {
   fold: {
     fold: 'Collapse',
     open: 'Expand',
-    foldWhat: (what) => `Collapse ${what}`,
-    openWhat: (what) => `Expand ${what}`,
+    foldWhat: (what: string) => `Collapse ${what}`,
+    openWhat: (what: string) => `Expand ${what}`,
     openAll: 'Expand all',
     byArea: 'Collapse all areas',
     byProblem: 'Collapse all problems',
   },
 
+  // ---- Screen: map graph ----
   graph: {
     help: 'Legend and how to use',
     helpClose: 'Close the legend',
@@ -171,10 +195,10 @@ export const en: Catalog = {
     fit: 'Fit to width',
     group: 'Group by area (see each area at a glance)',
     ungroup: 'Remove the area frames (easier to follow links)',
-    focusClear: (focus) => `${focus} Click an empty spot or press Esc to clear.`,
+    focusClear: (focus: string) => `${focus} Click an empty spot or press Esc to clear.`,
     controls: 'Drag to move the map; scroll with two fingers or pinch to zoom. Double-click an area, a problem frame or a card to zoom to it.',
-    edge: (from, to, kind, reason) => `${from} → ${to} (${kind}): ${reason}`,
-    actionEdge: (from, to, kind, cross, reason) => `${from} → ${to} (${kind}${cross ? ', across problems' : ''}): ${reason}`,
+    edge: (from: string, to: string, kind: string, reason: string) => `${from} → ${to} (${kind}): ${reason}`,
+    actionEdge: (from: string, to: string, kind: string, cross: boolean, reason: string) => `${from} → ${to} (${kind}${cross ? ', across problems' : ''}): ${reason}`,
     loose: 'Problems not linked to others',
     problemsGrouped: 'Problems sit in area frames; within an area, earlier problems are further left. Links across areas cross the frames.',
     problemsFlat: 'Earlier problems are on the left and later ones on the right. Problems not linked to others are gathered below.',
@@ -187,6 +211,7 @@ export const en: Catalog = {
     actionsFocus: 'Click or point at an action to highlight the actions needed before it and those after it, including indirect ones.',
   },
 
+  // ---- Screen: detail panels ----
   panel: {
     open: 'Open the details panel',
     collapse: 'Collapse the details panel',
@@ -195,26 +220,27 @@ export const en: Catalog = {
     resizeTitle: 'Drag to resize',
     missing: 'The selected item was not found.',
   },
+  // ---- Screen: plan and now scenes (ADR-0031) ----
   plan: {
     milestone: 'Milestone',
     prev: 'Previous milestone',
     next: 'Next milestone',
     current: 'now',
-    range: (start, end) => `${start} – ${end}`,
+    range: (start: string, end: string) => `${start} – ${end}`,
     capacity: 'Capacity',
     allocated: 'Allocated to goals',
     remaining: 'Remaining',
     planned: 'Planned SP',
     done: 'Done SP',
     hours: 'Hours spent',
-    hoursOf: (h) => `${h} h`,
-    sp: (n) => `${n} SP`,
+    hoursOf: (h: number) => `${h} h`,
+    sp: (n: number) => `${n} SP`,
     noCapacity: 'No capacity set. Set one to see what is left after the allocations',
-    over: (n) => `Allocations exceed the capacity by ${n} SP`,
+    over: (n: number) => `Allocations exceed the capacity by ${n} SP`,
     budget: 'Budget',
     noBudget: 'no budget',
-    budgetOf: (sp, budget) => (budget === undefined ? `${sp} SP (no budget)` : `${sp} / ${budget} SP`),
-    inMilestone: (ms) => `Actions in ${ms}`,
+    budgetOf: (sp: number, budget?: number) => (budget === undefined ? `${sp} SP (no budget)` : `${sp} / ${budget} SP`),
+    inMilestone: (ms: string) => `Actions in ${ms}`,
     candidates: 'Not planned yet',
     candidatesNote: 'Ideas and actions in progress below this, without a milestone',
     outside: 'Outside goals',
@@ -223,21 +249,21 @@ export const en: Catalog = {
     noGoals: 'No goal has a budget or actions in this milestone.',
     noMilestones: 'No milestones.',
     none: 'None yet.',
-    alt: (ids) => `Either: ${ids}`,
+    alt: (ids: string) => `Either: ${ids}`,
     unsized: 'no SP',
     otherGoals: 'Goals with no budget or actions in this milestone',
   },
   now: {
     ready: 'Ready to start',
-    readyNote: (ms) => `Ideas in ${ms} with SP whose prerequisites are done`,
+    readyNote: (ms: string) => `Ideas in ${ms} with SP whose prerequisites are done`,
     blocked: 'Not ready yet',
-    blockedNote: (ms) => `Ideas in ${ms} without SP, or whose prerequisite actions or approaches are not done`,
+    blockedNote: (ms: string) => `Ideas in ${ms} without SP, or whose prerequisite actions or approaches are not done`,
     doing: 'In progress',
     doingNote: 'Actions in progress, whatever their milestone',
     unrecorded: 'Done without a record',
     unrecordedNote: 'Done actions with no note recording the result yet',
     noMilestone: 'No current milestone. They have all ended, or none is set yet.',
-    waiting: (ids) => `Needs first: ${ids}`,
+    waiting: (ids: string) => `Needs first: ${ids}`,
     none: 'None.',
   },
   goal: {
@@ -259,36 +285,36 @@ export const en: Catalog = {
     openBoard: 'Open on the map board',
     goals: 'Goals that bind it',
     approaches: 'Approaches',
-    foundSession: (name) => `Noticed in the session by ${name}.`,
-    foundSource: (name) => `Noticed in “${name}”.`,
+    foundSession: (name: string) => `Noticed in the session by ${name}.`,
+    foundSource: (name: string) => `Noticed in “${name}”.`,
     now: 'Now',
     concern: 'Concerns',
     own: 'My view',
     ups: 'Problems before this one',
     downs: 'Problems after this one',
     alsoNote: 'Mainly for other problems, also moving this one',
-    insightsTitle: (n) => `${plural(n, 'insight', 'insights')} that help`,
-    actionsTitle: (n) => plural(n, 'action', 'actions'),
-    upTitle: (n) => `${plural(n, 'problem', 'problems')} before this one (including indirect ones)`,
-    upLabel: (n) => `${plural(n, 'problem', 'problems')} before`,
-    downTitle: (n) => `${plural(n, 'problem', 'problems')} after this one (including indirect ones)`,
-    downLabel: (n) => `${plural(n, 'problem', 'problems')} after`,
-    strategyTitle: (n) => `${plural(n, 'strategy insight', 'strategy insights')} linked`,
+    insightsTitle: (n: number) => `${plural(n, 'insight', 'insights')} that help`,
+    actionsTitle: (n: number) => plural(n, 'action', 'actions'),
+    upTitle: (n: number) => `${plural(n, 'problem', 'problems')} before this one (including indirect ones)`,
+    upLabel: (n: number) => `${plural(n, 'problem', 'problems')} before`,
+    downTitle: (n: number) => `${plural(n, 'problem', 'problems')} after this one (including indirect ones)`,
+    downLabel: (n: number) => `${plural(n, 'problem', 'problems')} after`,
+    strategyTitle: (n: number) => `${plural(n, 'strategy insight', 'strategy insights')} linked`,
     weigh: 'What to weigh for priority',
     weighStrategy: 'Strategy insights',
     weighDown: 'Problems after it',
     weighUp: 'Problems before it',
     weighSp: 'SP left',
-    unsized: (n) => `${n} without SP`,
+    unsized: (n: number) => `${n} without SP`,
     review: 'Review',
     reviewDone: 'Reviewed',
-    reviewCount: (x, y) => `${x} / ${y} done`,
+    reviewCount: (x: number, y: number) => `${x} / ${y} done`,
     checkGoal: 'Bundle it under a goal',
     checkWhy: 'Write why it is a problem',
     checkGrounds: 'Pick grounds with a reason',
     checkAiOnly: 'Only AI has written reasons for its grounds. Rewrite one, or write it as is, to make it yours',
-    groundsOf: (x, y) => `${x} / ${y}`,
-    reviewAi: (n) => `${n} by AI`,
+    groundsOf: (x: number, y: number) => `${x} / ${y}`,
+    reviewAi: (n: number) => `${n} by AI`,
     checkState: { ok: 'Done', wait: 'Waiting for you', todo: 'Not yet' },
     reviewNote: 'Insights with a reason are read as grounds. Those without one are not yet checked',
     toGrounds: 'See the grounds',
@@ -316,12 +342,12 @@ export const en: Catalog = {
     openSource: 'Open this source',
     openOriginal: 'Open the original',
     verify: 'What can be verified',
-    verifyLine: (v) => `What can be verified: ${v}`,
-    reasonLine: (r) => `Why: ${r}`,
-    loose: (n) => `${plural(n, 'insight', 'insights')} without a reason`,
+    verifyLine: (v: string) => `What can be verified: ${v}`,
+    reasonLine: (r: string) => `Why: ${r}`,
+    loose: (n: number) => `${plural(n, 'insight', 'insights')} without a reason`,
     looseTitle: 'Linked to this problem without a reason. Not yet checked as grounds',
     aiReason: 'Reason written by AI. Rewrite it, or write it as is, to make it yours',
-    scopeLine: (s) => `Holds when: ${s}`,
+    scopeLine: (s: string) => `Holds when: ${s}`,
   },
   source: {
     refers: 'Sources this refers to',
@@ -331,9 +357,11 @@ export const en: Catalog = {
     original: 'Original page',
     slides: 'Slides',
     byProblem: 'Filter by problem',
+    // Before and after the bold problem name
     onlyFor: ['Showing only the insights that help with ', ''],
     showAll: 'Show all',
     noInsights: 'No insights picked up from this source.',
+    // Before and after the link to an action
     resultOf: ['Record of trying ', ''],
     tabs: 'Note and insights',
     note: 'Note',
@@ -344,19 +372,20 @@ export const en: Catalog = {
   },
   photo: {
     open: 'View the photo larger',
-    alt: (title, n) => `Venue photo ${n} of ${title}`,
+    alt: (title: string, n: number) => `Venue photo ${n} of ${title}`,
     prev: 'Previous photo',
     next: 'Next photo',
   },
 
+  // ---- Screen: library scene and collection cover ----
   sources: {
     search: 'Search titles, companies, speakers',
     searchLabel: 'Search sources by title, company or speaker',
-    outside: (word) => `Not in any ${word.toLowerCase()}`,
+    outside: (word: string) => `Not in any ${word.toLowerCase()}`,
     none: 'Nothing matches.',
-    open: (title) => `Open the details of ${title}`,
+    open: (title: string) => `Open the details of ${title}`,
     photosTitle: 'Venue photos. Open the session to see them in the details panel',
-    cellTitle: (area, n) => `${area}: ${plural(n, 'insight', 'insights')} from this session`,
+    cellTitle: (area: string, n: number) => `${area}: ${plural(n, 'insight', 'insights')} from this session`,
     slidesNote: 'Sessions not heard. Links to the published slides, and their points',
     hasSlides: 'Has slides',
     loose: 'Other sources',
@@ -368,22 +397,23 @@ export const en: Catalog = {
     searchLabel: 'Search insights by words (separate words with spaces to match all of them)',
     loose: 'Not linked to anything',
     none: 'No insights match.',
-    more: (n) => `Show the other ${n}`,
+    more: (n: number) => `Show the other ${n}`,
   },
   home: {
-    open: (scene) => `Open ${scene.toLowerCase()}`,
+    open: (scene: string) => `Open ${scene.toLowerCase()}`,
     related: 'Related problems',
-    relatedNote: (n) => `${plural(n, 'problem', 'problems')} that insights from here help with. Click to open them on the map, filtered to this scope`,
+    relatedNote: (n: number) => `${plural(n, 'problem', 'problems')} that insights from here help with. Click to open them on the map, filtered to this scope`,
     relatedAll: 'See all on the map',
     notes: 'Notes such as research',
     libraryLead: 'The sources taken in (event talks, articles, videos, docs, research) and the insights picked up from them.',
-    firsthand: (n) => ` (heard, watched or read myself: ${n})`,
+    firsthand: (n: number) => ` (heard, watched or read myself: ${n})`,
     recent: 'Recent sources',
-    origins: (n, self, ai) => `Of ${plural(n, 'problem', 'problems')}, ${self} ${self === 1 ? 'is' : 'are'} mine and ${ai} ${ai === 1 ? 'is an AI suggestion' : 'are AI suggestions'}.`,
+    origins: (n: number, self: number, ai: number) => `Of ${plural(n, 'problem', 'problems')}, ${self} ${self === 1 ? 'is' : 'are'} mine and ${ai} ${ai === 1 ? 'is an AI suggestion' : 'are AI suggestions'}.`,
     byArea: 'Problems by area',
     priority: 'Where to start (AI suggestion)',
     loose: 'Insights not linked to anything',
-    looseText: (n) => ` ${n === 1 ? 'insight supports' : 'insights support'} no goal, problem, approach or action yet. ${n === 1 ? 'It may be' : 'They may be'} the seed of a new problem, or a link not made yet.`,
+    // Follows the bold count
+    looseText: (n: number) => ` ${n === 1 ? 'insight supports' : 'insights support'} no goal, problem, approach or action yet. ${n === 1 ? 'It may be' : 'They may be'} the seed of a new problem, or a link not made yet.`,
     looseOpen: 'See them on the insights page',
     looseNone: 'None. Every insight taken in is linked to something.',
     weighTop: 'Problems with the most after them',
@@ -395,12 +425,13 @@ export const en: Catalog = {
     weighTopNote: 'Opens the problem list sorted by the problems after each, largest first',
   },
 
+  // ---- Screen: problem and action pages ----
   glist: {
     lead: 'Links run from the strategy to goals to problems. Press a strategy card to read it in full and to see, dashed, the problems it is linked to directly. A problem with a dashed border is bound to no goal',
     concepts: 'Strategy',
     expand: 'Press to read in full',
     collapse: 'Press to fold',
-    others: (n) => `${n} other ${n === 1 ? 'problem' : 'problems'}`,
+    others: (n: number) => `${n} other ${n === 1 ? 'problem' : 'problems'}`,
     unboundTitle: 'Bound to no goal',
     aimsEmpty: 'No strategy sources. Give a source such as an organization\'s policy the strategy role (role: strategy) to list it here.',
     noGoal: 'No goal yet',
@@ -418,8 +449,8 @@ export const en: Catalog = {
     strategyTitle: 'Number of insights from strategy sources linked to this problem',
     sp: 'SP',
     spTitle: 'SP of the actions not yet done. + is the number of actions without SP',
-    sortBy: (col) => `Sort by ${col}, largest first (press again to go back to areas)`,
-    sorted: (col) => `By ${col}, largest first, across areas`,
+    sortBy: (col: string) => `Sort by ${col}, largest first (press again to go back to areas)`,
+    sorted: (col: string) => `By ${col}, largest first, across areas`,
     grounds: 'Grounds',
     groundsTitle: 'Grounds with a reason / insights linked. Insights without a reason are not checked yet',
     unreasoned: 'Insights without a reason',
@@ -436,14 +467,16 @@ export const en: Catalog = {
     noProblem: 'Actions with no problem (directly under a keep goal)',
   },
 
+  // ---- Edit mode ----
   edit: {
     title: 'chiken (edit mode)',
     mode: 'Edit mode',
     busy: ' (writing)',
     rename: 'Rename (changes the heading and the file name; the ID stays)',
-    change: (what) => `Change the ${what.toLowerCase()}`,
-    problemOps: { open: 'Reopen', resolved: 'Mark as resolved', archived: 'Archive' },
-    now: (label) => `${label} (now)`,
+    change: (what: string) => `Change the ${what.toLowerCase()}`,
+    // A problem is closed and reopened by actions instead of picking a status (ADR-0039)
+    problemOps: { open: 'Reopen', resolved: 'Mark as resolved', archived: 'Archive' } satisfies Labels<ProblemStatus>,
+    now: (label: string) => `${label} (now)`,
     openFile: 'Open the file',
     linkTo: 'Link to',
     linkToPick: 'Pick what to link to',
@@ -465,15 +498,17 @@ export const en: Catalog = {
     tagged: 'Linked to',
     tag: 'Link to a problem',
     tagPlaceholder: '+ Problem',
-    untag: (id) => `Unlink from ${id}`,
+    untag: (id: string) => `Unlink from ${id}`,
     written: 'Written back',
-    rolledBack: (errors) => `Undone because the check failed: ${errors}`,
-    unreachable: (msg) => `Cannot reach the server: ${msg}`,
+    rolledBack: (errors: string) => `Undone because the check failed: ${errors}`,
+    unreachable: (msg: string) => `Cannot reach the server: ${msg}`,
     loading: 'Loading…',
-    loadFailed: (msg) => `Could not read the data (${msg}). Check that chiken serve is running, then reload.`,
+    loadFailed: (msg: string) => `Could not read the data (${msg}). Check that chiken serve is running, then reload.`,
+    // Reasons of insight links (ADR-0038)
     writeReason: 'Write a reason',
     fixReason: 'Fix the reason',
     reasonFor: 'Why this insight supports it',
+    // Linking by dragging a line on the goal page (ADR-0037)
     setGoal: 'Set a goal (drag a line)',
     bindProblems: 'Bind problems (drag a line)',
     reachHint: 'Release on a card, or click one. Esc cancels',
@@ -492,9 +527,10 @@ export const en: Catalog = {
     unbind: 'Unbind from this goal',
   },
 
+  // ---- Report (node/export/report.ts) ----
   report: {
-    supports: (ids) => ` (supports: ${ids})`,
-    because: (reason) => ` (why: ${reason})`,
+    supports: (ids: string) => ` (supports: ${ids})`,
+    because: (reason: string) => ` (why: ${reason})`,
     scope: 'Holds when',
     who: 'Company and speaker',
     firsthand: 'Heard or read',
@@ -511,7 +547,7 @@ export const en: Catalog = {
     ups: 'Problems before',
     downs: 'Problems after',
     actions: 'Actions',
-    mainIs: (id) => `, main problem ${id}`,
+    mainIs: (id: string) => `, main problem ${id}`,
     kind: 'Kind',
     problem: 'Main problem',
     also: 'Also moves',
@@ -525,16 +561,16 @@ export const en: Catalog = {
     boundProblems: 'Problems',
     approaches: 'Approaches',
     approach: 'Approach',
-    approachOf: (id) => `, approach ${id}`,
+    approachOf: (id: string) => `, approach ${id}`,
     sp: 'Estimate (SP)',
     hours: 'Hours spent',
     milestone: 'Milestone',
-    spSum: (sp) => `${sp} SP`,
+    spSum: (sp: number) => `${sp} SP`,
     weigh: 'What to weigh for priority',
     weighStrategy: 'Strategy insights',
     weighDown: 'Problems after it (including indirect)',
     weighUp: 'Problems before it (including indirect)',
-    weighSp: (sp, unsized) => `SP of actions not yet done: ${sp}${unsized ? ` (${unsized} without SP)` : ''}`,
+    weighSp: (sp: number, unsized: number) => `SP of actions not yet done: ${sp}${unsized ? ` (${unsized} without SP)` : ''}`,
     howToRead: 'How to read this report',
     howToReadLines: [
       'The insights from the sources taken in (event talks, articles and so on), linked to problems',
@@ -558,3 +594,5 @@ export const en: Catalog = {
     readmeExample: 'An example for AI: "Read report.md and explain the insights related to P03 and the actions we could try"',
   },
 };
+
+export type Catalog = typeof en;

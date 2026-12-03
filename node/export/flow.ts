@@ -1,6 +1,6 @@
-// マップの図の座標を ELK で決める（schema/flow.ts の形）。
-// 枠の中は layered（左から右）で並べ、ほかとつながらないものは行に詰める。枠は rectpacking で詰める。
-// 枠をまたぐつながりは ELK に渡さず、画面で曲線を引く（枠をまたぐ線を ELK に引かせると、枠の並びが崩れるため）。
+// Lays out the map diagrams with ELK (shape in schema/flow.ts).
+// Inside a frame, layered (left to right), with unlinked items packed in rows. Frames are packed with rectpacking.
+// Links across frames are not given to ELK; the screen draws them as curves (ELK routing them breaks the frame layout).
 
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { FLOW, type FlowFrame, type FlowLayout, type Flows } from '../../schema/flow';
@@ -21,7 +21,7 @@ const layered = (p: string, aspect = '2.2') => ({
   'elk.edgeRouting': 'ORTHOGONAL', 'elk.padding': p,
 });
 
-// 中に置くカードと、その中だけで閉じるつながり
+// Cards placed inside, and links closed within them
 function leaf(id: string, cards: string[], links: Link[], size: { w: number; h: number }, opts: Record<string, string>): ElkNode {
   const inside = new Set(cards);
   return {
@@ -31,7 +31,7 @@ function leaf(id: string, cards: string[], links: Link[], size: { w: number; h: 
   };
 }
 
-// ELK の結果を、全体の座標に直す。frameKinds は深さごとの枠の種類（枠でない深さは null）
+// Converts ELK output to global coordinates. frameKinds is the frame kind per depth (null for depths without frames)
 function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('area' | 'problem' | null)[]): FlowLayout {
   const frames: FlowFrame[] = [];
   const cards: FlowLayout['cards'] = {};
@@ -58,7 +58,7 @@ function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('are
 const elk = new ELK();
 const run = async (g: ElkNode) => (await elk.layout(g as never)) as unknown as ElkNode;
 
-// 課題: 枠なし。つながる課題は左から右へ層に並べ、ほかとつながらない課題（似た構造のつながりも持たない）は、その下に見出し（note の枠）を付けて行に詰める
+// Problems: no frames. Linked problems are layered left to right; unlinked problems (with no similar-structure links either) are packed in rows below under a heading (a note frame)
 async function problemsFlat(d: MapData, links: Link[]): Promise<FlowLayout> {
   const touched = new Set(d.problemLinks.flatMap((l) => [l.up, l.down]));
   const ids = d.problems.map((p) => p.id);
@@ -66,7 +66,7 @@ async function problemsFlat(d: MapData, links: Link[]): Promise<FlowLayout> {
   const lone = ids.filter((id) => !touched.has(id));
   if (!lone.length) return linked;
   const width = Math.max(linked.width, FLOW.rootPad * 2 + FLOW.problem.w);
-  // 横の間は、つながる課題の層の間と同じにする
+  // Horizontal spacing matches the spacing between layers of linked problems
   const gx = FLOW.group.layerGap;
   const perRow = Math.max(1, Math.floor((width - FLOW.rootPad * 2 + gx) / (FLOW.problem.w + gx)));
   const head = 32;
@@ -79,14 +79,14 @@ async function problemsFlat(d: MapData, links: Link[]): Promise<FlowLayout> {
 }
 
 export async function flowLayouts(d: MapData): Promise<Flows> {
-  // アプローチの下のアクションは、その課題の枠に入れる（ADR-0029）
+  // Actions under an approach go in that problem's frame (ADR-0029)
   const problemOf = (a: MapData['actions'][number]) => problemOfAction(d.approaches, a);
   const actionLinks: Link[] = d.actionLinks.map((l) => ({ from: l.from, to: l.to }));
   const problemLinks: Link[] = d.problemLinks.filter((l) => l.kind !== 'same').map((l) => ({ from: l.up, to: l.down }));
   const rootOpts = packed('1.6', FLOW.rootGap, pad(FLOW.rootPad, FLOW.rootPad));
   const areaOpts = packed('1.2', FLOW.area.gap, pad(FLOW.area.padTop, FLOW.area.pad));
 
-  // アクション: 領域 > 課題 > アクション
+  // Actions: area > problem > action
   const actionsGrouped = await run({
     id: 'root', layoutOptions: rootOpts,
     children: d.areas.map((area) => ({
@@ -95,9 +95,9 @@ export async function flowLayouts(d: MapData): Promise<Flows> {
         .map((p) => leaf(p.id, d.actions.filter((a) => problemOf(a) === p.id).map((a) => a.id), actionLinks, FLOW.action, layered(pad(FLOW.group.padTop, FLOW.group.pad)))),
     })).filter((a) => a.children.length),
   });
-  // アクション: 枠なし。つながるものは左から右へ、つながらないものは行に詰める
+  // Actions: no frames. Linked ones left to right, unlinked ones packed in rows
   const actionsFlat = await run(leaf('root', d.actions.map((a) => a.id), actionLinks, FLOW.action, layered(pad(FLOW.rootPad, FLOW.rootPad), '1.8')));
-  // 課題: 領域 > 課題
+  // Problems: area > problem
   const problemsGrouped = await run({
     id: 'root', layoutOptions: rootOpts,
     children: d.areas.map((area) => leaf(area.id, d.problems.filter((p) => p.area === area.id).map((p) => p.id), problemLinks, FLOW.problem, layered(pad(FLOW.area.padTop, FLOW.area.pad), '1.4')))

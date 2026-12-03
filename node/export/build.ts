@@ -1,10 +1,10 @@
-// データフォルダ（docs/data-layout.md）を読み、chiken.yaml の exports の HTML を書き出す。
+// Reads the data folder (docs/data-layout.md) and builds the HTML of the exports in chiken.yaml.
 //
-//   pnpm chiken --root <データフォルダ> build [<エクスポートの名前>]
+//   pnpm chiken --root <data folder> build [<export name>]
 //
-// データフォルダは Markdown だけで、地図（MapData）はここで組み立てる（node/root/read.ts）。書き出す前に点検（node/root/check.ts）を通す。
-// 会場の写真はまとまりごとに撮影時刻でセッションに割り当て、縮小画像と大きい画像を写真のフォルダの thumbs/ に書いて、HTML からの相対パスで読む。
-// release を持つエクスポートは、zip の中身（レポート・index.html・写真）を .cache/report-<名前>/ に書く（ADR-0010）。
+// The data folder is Markdown only; the map (MapData) is built here (node/root/read.ts). The check (node/root/check.ts) runs before building.
+// Venue photos are assigned to sessions by capture time per collection; thumbnails and large images go to thumbs/ in the photo folder and are loaded by paths relative to the HTML.
+// An export with release writes the zip contents (report, index.html, photos) to .cache/report-<name>/ (ADR-0010).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,12 +20,12 @@ import { preparePhotos } from './photos';
 import { buildApp } from './app';
 
 
-// ---- ビルド ----
+// ---- Build ----
 
 async function buildOne(payload: Payload, name: string, outFile: string, forbid: string[], log: (s: string) => void): Promise<string> {
   const html = await buildApp({ payload, title: payload.title });
-  // 止める語は、データとして入ったものだけで探す。画面のコードと style（どのエクスポートでも同じ、公開しているもの）と、埋め込んだ画像（base64）の中は探さない。
-  // 画面のコードには訳の表（「自分の見立て」など）が入るので、探すと、データに無い語でエクスポートが止まる
+  // Forbidden words are searched only in what came in as data, not in the screen code and style (the same in every export, and public) or embedded images (base64).
+  // The screen code contains the catalogs ("My view" and so on), so searching it would stop exports on words not in the data
   const appCode = /<script(?![^>]*id="chiken-data")[^>]*>[\s\S]*?<\/script>|<style[^>]*>[\s\S]*?<\/style>/g;
   assertClean(forbid, html.replace(appCode, '').replace(/data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]+/g, ''), `the HTML (${name})`);
   fs.writeFileSync(outFile, html);
@@ -35,11 +35,11 @@ async function buildOne(payload: Payload, name: string, outFile: string, forbid:
 
 export interface Built { name: string; out: string; bytes: number; report?: string }
 
-// chiken.yaml の exports を書き出す。only を渡したら、その名前のエクスポートだけ。log は進みを書く先（--json のときは標準エラー）
+// Builds the exports in chiken.yaml, or only the one named by only. log receives progress (stderr with --json)
 export async function buildExports(root: string, only?: string, log: (s: string) => void = console.log): Promise<Built[]> {
   if (!fs.existsSync(path.join(root, 'chiken.yaml'))) throw new Error(`no chiken.yaml; pass a chiken data folder: ${root}`);
   const v = readRoot(root);
-  // 点検でエラーのあるデータフォルダは書き出さない（隠すつもりのものが出たり、壊れた地図になったりする）
+  // A data folder with check errors is not built (what should be hidden could show, or the map could be broken)
   const errors = check(v).filter((f) => f.level === 'error');
   if (errors.length) throw new ChikenError('check_failed', `not building because the check found errors (see chiken check):\n${errors.slice(0, 10).map((f) => `  ${f.msg}`).join('\n')}${errors.length > 10 ? `\n  and ${errors.length - 10} more` : ''}`);
   const photoOf = await preparePhotos(v);
@@ -52,19 +52,19 @@ export async function buildExports(root: string, only?: string, log: (s: string)
     const out = path.resolve(root, e.out);
     const outDir = path.dirname(out);
     fs.mkdirSync(outDir, { recursive: true });
-    // 写真は HTML からの相対パスで読む
+    // Photos are loaded by paths relative to the HTML
     const { payload, map: m, used } = await makePayload(v, e, photoOf, (abs) => path.relative(outDir, abs), log);
-    // 写真のパスは除いて探す
+    // Search without the photo paths
     assertClean(forbid, JSON.stringify({ ...payload, map: { ...m, sessions: m.sessions.map((s) => ({ ...s, photos: [] })) } }), `the data (${e.name})`);
     const html = await buildOne(payload, e.name, out, forbid, log);
     const b: Built = { name: e.name, out: path.relative(root, out), bytes: html.length };
     built.push(b);
     if (e.release) {
-      // zip の中身: レポートと index.html と写真。写真は assets/ の下に写し、HTML の中のパスをそこへ向ける
+      // Zip contents: the report, index.html and photos. Photos are copied under assets/ and the paths in the HTML point there
       const dir = releaseDir(root, e.name);
-      fs.rmSync(dir, { recursive: true, force: true }); // 前の書き出しの写真やレポートを zip に残さない
+      fs.rmSync(dir, { recursive: true, force: true }); // Keep photos and reports of an earlier build out of the zip
       writeReport(dir, { ...m, flow: undefined, sessions: m.sessions.map(({ photos: _p, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])), payload.lang);
-      // data/schema.json は chiken のデータの定義（どのデータフォルダでも同じ文）なので、止める語を探さない
+      // data/schema.json is chiken's data definition (the same text for every data folder), so forbidden words are not searched in it
       const text = fs.readdirSync(dir, { recursive: true }).filter((f) => (String(f).endsWith('.md') || String(f).endsWith('.json')) && String(f) !== path.join('data', 'schema.json')).map((f) => fs.readFileSync(path.join(dir, String(f)), 'utf8')).join('\n');
       assertClean(forbid, text, `the report (${e.name})`);
       let site = html;

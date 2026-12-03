@@ -1,5 +1,5 @@
-// アクションのリストとボード。どちらも領域と主な課題ごとにまとめ、押すと詳細の欄に開き、並びはそのまま残る。
-// リストは 1 行ずつの表、ボードは課題ごとのカードを段組みで並べる。領域と課題は畳める。
+// The action list and board. Both group by area and main problem; pressing opens the detail panel and the order stays.
+// The list is a table of rows, the board lays out cards per problem in columns. Areas and problems can be folded.
 
 import { useEffect, useState } from 'react';
 import { Columns3, FileText, LayoutGrid } from 'lucide-react';
@@ -12,10 +12,10 @@ import { ACTION_STATUS, closed } from '../model/source';
 import { L } from '../model/i18n';
 import type { Action } from '../../schema/types';
 
-// 表の列。見出しの行と各行で同じ幅にそろえる。英語は見出しの語が長いので、詳細と知見の列を広げる
+// Table columns, the same widths in the header row and each row. English headings are long, so the details and insights columns are wider
 const cols = () => (L.lang === 'en' ? 'grid grid-cols-[40px_64px_minmax(0,1fr)_48px_56px] items-start gap-x-3' : 'grid grid-cols-[40px_64px_minmax(0,1fr)_32px_32px] items-start gap-x-3');
 
-// 領域 > 主な課題 > アクション の並び。絞り込みで空になった領域と課題は出さない
+// Order of area > main problem > action. Areas and problems left empty by filters are not shown
 function useGroups() {
   const { m, visible, keepAction: keep } = useStore();
   return m.d.areas.map((area, ci) => {
@@ -23,7 +23,7 @@ function useGroups() {
     return { area, ci, problems, actions: problems.flatMap((x) => x.actions) };
   }).filter((g) => g.problems.length);
 }
-// 課題を持たないアクション（維持の Goal の直下。ADR-0029）。領域の並びの後にまとめて出す
+// Actions without a problem (directly under a keep goal. ADR-0029). Shown together after the areas
 function useNoProblem() {
   const { m, keepAction: keep } = useStore();
   return m.d.actions.filter((a) => !m.problemOf(a) && keep(a));
@@ -32,7 +32,7 @@ function NoProblemHead({ list }: { list: Action[] }) {
   return <h2 className="flex items-center gap-2 text-[16px] font-bold">{L.actions.noProblem}<Counts list={list} /></h2>;
 }
 
-// 詳細の欄で別のアクションに移ったら、そのアクションが見えるところまで寄せる
+// When the detail panel moves to another action, scroll it into view
 function useReveal() {
   const { sel } = useStore();
   useEffect(() => {
@@ -53,7 +53,7 @@ function Bar({ all, extra, fold = true }: { all: Action[]; extra?: React.ReactNo
   );
 }
 
-// ボードの列の分け方。課題ごと（領域の段組み）か、状態ごと（候補・進行中・済み・やめた の列）か
+// How the board splits into columns. By problem (area columns) or by status (idea, in progress, done, dropped columns)
 type BoardBy = 'problem' | 'status';
 const BY_KEY = 'chiken.actionBoardBy';
 const readBy = (): BoardBy => { try { return localStorage.getItem(BY_KEY) === 'status' ? 'status' : 'problem'; } catch { return 'problem'; } };
@@ -118,7 +118,7 @@ export function ActionBoardView() {
   const { folded, toggleFold } = useStore();
   const groups = useGroups();
   const [by, setByRaw] = useState<BoardBy>(readBy);
-  const setBy = (v: BoardBy) => { setByRaw(v); try { localStorage.setItem(BY_KEY, v); } catch { /* 保存できなくても表示は切り替える */ } };
+  const setBy = (v: BoardBy) => { setByRaw(v); try { localStorage.setItem(BY_KEY, v); } catch { /* Switch the view even if it cannot be saved */ } };
   const loose = useNoProblem();
   useReveal();
   const all = [...groups.flatMap((g) => g.actions), ...loose];
@@ -163,7 +163,7 @@ export function ActionBoardView() {
   );
 }
 
-// 状態ごとの列。列の中は領域と課題の並び（useGroups の順）のまま。絞り込みで外した状態の列は出さない
+// Columns by status. Inside a column, the area and problem order (from useGroups) stays. Columns of statuses filtered out are not shown
 function StatusBoard({ all, bar }: { all: Action[]; bar: React.ReactNode }) {
   const { astatus } = useStore();
   const cols = ACTION_STATUS.filter((s) => astatus.has(s));

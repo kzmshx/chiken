@@ -1,13 +1,14 @@
-// 画面を撮る道具。例のデータフォルダ（か --root のデータフォルダ）を serve で開き、場面と詳細の欄を、ライトとダーク、幅 1000・1280・1600 で 1 回で撮る。
-// 撮った画像は 1 枚ずつ残し、色と幅の組ごとに 1 枚の一覧（sheet-<色>-<幅>.png）にまとめる。見るのは一覧で、気になったところだけ 1 枚を開く。
-// 時間では待たない。画面がデータを読んだ印（html の data-ready）と、書き戻し中の印（data-busy）がないことを待つ。
+// Takes screenshots of the screen. Opens the example data folder (or the data folder of --root) with serve, and shoots the scenes and the detail panel in light and dark, at widths 1000, 1280 and 1600, in one run.
+// Keeps each image, and puts them together into one contact sheet per color and width (sheet-<color>-<width>.png). Look at the sheets, and open single images only where needed.
+// Does not wait on time. Waits for the mark that the screen has read the data (data-ready on html) and for no mark of writing back (data-busy).
 //
-//   pnpm shots                                   例のデータの写しを、編集モードで撮る
-//   pnpm shots --root <データフォルダ> --view      見るだけの画面で撮る（データフォルダは書き換えない）
-//   pnpm shots --html <書き出した HTML>            書き出した 1 枚の HTML を撮る（ID は --root のデータフォルダから取る）
+//   pnpm shots                                   shoot a copy of the example data in edit mode
+//   pnpm shots --root <data folder> --view       shoot the view-only screen (does not write the data folder)
+//   pnpm shots --html <exported HTML>            shoot one exported HTML file (IDs come from the data folder of --root)
 //   pnpm shots --only plist:P01,alist:A001 --widths 1280 --schemes light
+//   pnpm shots --lang ja                         shoot the copy of the example data in another language (lang in its chiken.yaml)
 //
-// 画面のブラウザは、手元の Chrome を使う（なければ Playwright のブラウザ）。出力は --out（既定は .cache/shots）
+// Uses the local Chrome as the browser (the Playwright browser if there is none). Output goes to --out (default .cache/shots)
 
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
@@ -17,6 +18,8 @@ import { pathToFileURL } from 'node:url';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import sharp from 'sharp';
 import { CACHE, REPO } from '../node/lib/paths';
+import YAML from 'yaml';
+import { catalogOf, isLang, LANGS } from '../schema/i18n';
 
 const argv = process.argv.slice(2);
 const flag = (k: string) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : undefined; };
@@ -31,13 +34,33 @@ const port = Number(flag('port') ?? 5290);
 const html = flag('html');
 const base = html ? pathToFileURL(path.resolve(html)).href : `http://127.0.0.1:${port}/`;
 
-// データフォルダ。渡されなければ例のデータを写して使う（編集モードで書き換えても例は汚れない）
+// The data folder. Without one, a copy of the example data is used (so edit mode does not change the example)
 const temp = !flag('root');
 const root = !temp ? path.resolve(flag('root')!) : (() => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-shots-'));
   fs.cpSync(path.join(REPO, 'test', 'fixtures', 'root'), d, { recursive: true });
   return d;
 })();
+
+// The language of the screen. Only for the copy of the example data, so that a data folder passed with --root is never rewritten
+const lang = flag('lang');
+if (lang) {
+  if (!temp) {
+    console.error('shots: --lang works only on the copy of the example data. Set lang in chiken.yaml of the data folder instead');
+    process.exit(1);
+  }
+  if (!isLang(lang)) {
+    console.error(`shots: --lang takes one of ${LANGS.join(', ')}`);
+    process.exit(1);
+  }
+  // The body headings follow lang, so keep reading the headings the copy was written with (sections in chiken.yaml)
+  const y = path.join(root, 'chiken.yaml');
+  const doc = YAML.parseDocument(fs.readFileSync(y, 'utf8'));
+  const written = catalogOf(doc.get('lang'));
+  doc.set('lang', lang);
+  if (!doc.has('sections')) doc.set('sections', written.sections);
+  fs.writeFileSync(y, doc.toString());
+}
 
 const cli = (...a: string[]) => new Promise<string>((ok, ng) => {
   const p = spawn(process.execPath, ['--import', 'tsx', path.join(REPO, 'node', 'cli.ts'), '--root', root, ...a], { cwd: REPO });
@@ -51,7 +74,7 @@ const firstId = async (...a: string[]) => {
   return xs[0]?.id;
 };
 
-// 撮るもの。場面とページ、それから選んだ状態（詳細の欄）。ID はデータの最初のもの
+// What to shoot: the scenes and pages, then selected states (the detail panel). IDs are the first ones in the data
 async function targets(): Promise<[string, string][]> {
   const [g, p, a, ap, s] = await Promise.all([firstId('goal', 'ls'), firstId('problem', 'ls'), firstId('action', 'ls'), firstId('approach', 'ls'), firstId('source', 'ls')]);
   const pages: [string, string][] = ['home', 'goals', 'plan', 'now', 'plist', 'pboard', 'pmap', 'alist', 'aboard', 'amap', 'sources', 'insights'].map((m) => [m, m]);
@@ -71,7 +94,7 @@ async function startServer(): Promise<ChildProcess> {
   return p;
 }
 
-// 画面が落ち着くのを待つ: データを読んだ、書き戻していない、2 回描いた
+// Wait for the screen to settle: data read, not writing back, painted twice
 const settle = (page: Page) => page.waitForFunction(() => !!document.documentElement.dataset.ready && !document.documentElement.hasAttribute('data-busy'))
   .then(() => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))));
 
@@ -79,7 +102,7 @@ async function launch(): Promise<Browser> {
   try { return await chromium.launch({ channel: 'chrome' }); } catch { return chromium.launch(); }
 }
 
-// 一覧: 1 枚を幅 480 に縮め、4 列に並べ、上に名前を書く
+// Contact sheet: shrink each image to width 480, lay them out in 4 columns, with the name above
 async function sheet(files: [string, string][], file: string) {
   const W = 480, COLS = 4, LABEL = 28, GAP = 12;
   const tiles = await Promise.all(files.map(async ([name, f]) => {

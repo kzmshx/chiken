@@ -1,4 +1,4 @@
-// 詳細の欄・アクションの詳細・セッションの一覧で共通に使う表示。知見の一覧と、課題へのリンク。
+// Views shared by the detail panel, action details and the session list. Insight lists and links to problems.
 
 import { useState, type ReactNode } from 'react';
 import { CalendarRange, ChevronDown, ChevronRight, ExternalLink, Flag, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
@@ -12,7 +12,7 @@ import { useEdit } from '../edit';
 import type { InsightTo } from '../../schema/vocab';
 import { InsightReason, InsightTags, RemoveButton } from './EditControls';
 
-// 場面の中のページの切り替え（ADR-0031）。計画は Goal を立てるページとマイルストーン（ADR-0036）、地図は課題とアクション（表示を引き継ぐ）、ライブラリはインプットと知見。ページのツールバーの先頭に置く
+// The page switch inside a scene (ADR-0031). Plan has the goal page and milestones (ADR-0036), map has problems and actions (keeping the view), library has sources and insights. Placed at the start of the page toolbar
 export function PageSwitch() {
   const { p, m, mode, setMode } = useStore();
   const page = pageOf(mode);
@@ -25,7 +25,7 @@ export function PageSwitch() {
       ]} />
     );
   }
-  // 計画は Goal を立てるページとマイルストーンのページ（ADR-0036）
+  // Plan has the goal page and the milestone page (ADR-0036)
   if (sceneOf(mode) === 'plan') {
     return (
       <Segmented<Page> label={L.nav.pages} value={page} onChange={(v) => setMode(v as 'goals' | 'plan')} options={[
@@ -34,7 +34,7 @@ export function PageSwitch() {
       ]} />
     );
   }
-  // イベント 1 つに絞ったエクスポートでは、インプットのページをイベントの呼び方（セッション）にする
+  // In an export narrowed to one event, the source page uses the event word (sessions)
   const oneEvent = p.collections.length === 1 && p.collections[0].kind === 'event' && m.sources.every((s) => s.collection === p.collections[0].id);
   return (
     <Segmented<Page> label={L.nav.pages} value={page} onChange={(v) => setMode(v as 'sources' | 'insights')} options={[
@@ -59,7 +59,7 @@ export function PLink({ id, children }: { id: string; children?: ReactNode }) {
   );
 }
 
-// Goal とアプローチへのリンク。ID は領域の色を持たないので、地の色のバッジにする
+// Links to goals and approaches. Their IDs have no area color, so use a badge in the background color
 export function GLink({ id, children, className }: { id: string; children?: ReactNode; className?: string }) {
   const { m, select } = useStore();
   const g = m.goalById.get(id);
@@ -81,10 +81,10 @@ export function ApLink({ id, children }: { id: string; children?: ReactNode }) {
   );
 }
 
-// Goal・課題・アプローチ・アクションの詳細の、その項目を支える知見の節（ADR-0034）。見出しは行き先のモデルで決め、各カードに理由を添える。
-// 理由のある知見（手がかり、ADR-0038）を先に、本人の理由・AI の理由の順に平らに並べ、理由のない知見はその後にインプットの種類ごとに並べる。
-// 課題では、理由のない知見を「理由のない知見 N 件」として畳む。選んだ知見が畳んだ中にあれば開いておく。
-// 編集モードでは、つながりを外せ、理由を書ける
+// The section of insights supporting an item, in goal, problem, approach and action details (ADR-0034). The heading depends on the target model, and each card shows its reason.
+// Insights with a reason (grounds, ADR-0038) come first, flat, the user's reasons then AI's; insights without a reason follow, grouped by source kind.
+// On a problem, insights without a reason fold into "N insights without a reason". If the selected insight is among them, keep it open.
+// In edit mode, links can be removed and reasons written
 export function InsightsBehind({ target, to, focus }: { target: string; to: InsightTo; focus?: string }) {
   const { m } = useStore();
   const edit = useEdit();
@@ -111,9 +111,9 @@ export function InsightsBehind({ target, to, focus }: { target: string; to: Insi
   );
 }
 
-// target は、その項目を支える知見の一覧（Goal・課題・アプローチ・アクションの詳細）。各カードに、つながりの理由を添える（ADR-0034）
-// withTargets は、知見が支えるもの（結ぶ先）を各カードに出す。onRemove は編集モードで、一覧から外すボタンを付ける
-// inSource は、1 つのインプットの中の一覧（インプットの名前を各カードに繰り返さない）。keepOrder は、渡した順のまま 1 列に並べる
+// target is the list of insights supporting an item (goal, problem, approach, action details). Each card shows the reason of the link (ADR-0034)
+// withTargets shows what each insight supports (its link targets) on the card. onRemove, in edit mode, adds a button to remove it from the list
+// inSource is a list inside one source (no repeating the source name on each card). keepOrder keeps the given order in one column
 export function InsightList({ list, focus, flat, withTargets, inSource, target, onRemove, keepOrder, className }: { list: Insight[]; focus?: string; flat?: boolean; withTargets?: boolean; inSource?: boolean; target?: string; onRemove?: (id: string) => void; keepOrder?: boolean; className?: string }) {
   const { m } = useStore();
   if (!list.length) return <p className={cx('text-[14px] text-ink2', className)}>{L.insight.none}</p>;
@@ -137,8 +137,8 @@ export function InsightList({ list, focus, flat, withTargets, inSource, target, 
   );
 }
 
-// 知見のカード。主役は本文なので先頭に大きく置き、誰の言葉か・どこで拾ったか・種類は本文の下に小さく添える。
-// 理由・結ぶ先・前提・確かめられることは、本文より目立たない書き方にする
+// An insight card. The body is the main thing, so it comes first and large; whose words, where it was picked up and the kind go small below it.
+// The reason, link targets, scope and what can be verified are written less prominently than the body
 function InsightItem({ i, on, withTargets, inSource, target, link, onRemove }: { i: Insight; on?: boolean; withTargets?: boolean; inSource?: boolean; target?: string; link?: InsightLink; onRemove?: (id: string) => void }) {
   const { m, mode, setMode, select } = useStore();
   const s = m.sourceById.get(i.source);
@@ -176,7 +176,7 @@ function InsightItem({ i, on, withTargets, inSource, target, link, onRemove }: {
   );
 }
 
-// 知見が支えるもの（結ぶ先）。行き先のモデルごとに 1 行にし、見出しはモデルで決める（ADR-0034）。理由はポインターを重ねると出す
+// What an insight supports (link targets). One row per target model, with the heading from the model (ADR-0034). The reason shows on hover
 function InsightTargets({ i }: { i: Insight }) {
   const { m, select } = useStore();
   const rows = INSIGHT_TO.map((to) => [to, m.links.from(i.id, to)] as const).filter(([, ls]) => ls.length);

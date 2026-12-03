@@ -14,7 +14,7 @@
         "self",
         "ai"
       ],
-      "description": "自分（self）か AI の提案（ai）か"
+      "description": "The user (self) or an AI proposal (ai)"
     },
     "status": {
       "type": "string",
@@ -23,10 +23,10 @@
         "resolved",
         "archived"
       ],
-      "description": "向き合っている（open）・解消した（resolved）・アーカイブした（archived）"
+      "description": "Open (open), Resolved (resolved), Archived (archived)"
     },
     "goals": {
-      "description": "束ねる Goal と、それがその Goal の障壁である理由。最初が主の Goal",
+      "description": "The goals that bundle it, and why it stands in the way of each. The first is the main goal",
       "type": "array",
       "items": {
         "type": "object",
@@ -60,7 +60,7 @@
               "ease",
               "same"
             ],
-            "description": "前提になる（pre）・進めると楽になる（ease）・似た構造（same）"
+            "description": "A prerequisite (pre), makes it easier (ease) or similar structure (same)"
           },
           "reason": {
             "type": "string"
@@ -79,7 +79,7 @@
       "items": {
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9-]*$",
-        "description": "英小文字・数字・ハイフン",
+        "description": "Lowercase letters, digits and hyphens",
         "hint": "lowercase letters, digits and hyphens"
       }
     },
@@ -96,5 +96,5 @@
     "origin"
   ],
   "additionalProperties": false,
-  "title": "課題のノートの frontmatter"
+  "title": "frontmatter of a problem note"
 }
