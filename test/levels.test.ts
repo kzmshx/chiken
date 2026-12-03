@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildTree, currentMilestone, derivedStatus, ledgerOf, levelOf, localDate, nowOf } from '../src/domain/levels';
+import { buildTree, derivedStatus, milestoneOn, ledgerOf, levelOf, localDate, nowOf } from '../src/domain/levels';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { check } from '../src/store/markdown-folder/file-check';
 import { fixture, inproc } from './helpers';
@@ -39,9 +39,10 @@ test('the status of an approach comes from the actions under it, and the current
   assert.equal(s('done', 'dropped'), 'done');
   assert.equal(s('done', 'idea'), 'idea');
   const ms = [{ id: 'q1', start: '2027-01-01', end: '2027-03-31' }, { id: 'q2', start: '2027-04-01', end: '2027-06-30' }];
-  assert.equal(currentMilestone(ms, '2027-02-10')?.id, 'q1');
-  assert.equal(currentMilestone(ms, '2026-12-01')?.id, 'q1'); // before any starts, the next one to start
-  assert.equal(currentMilestone(ms, '2027-07-01'), undefined);
+  assert.deepEqual(milestoneOn(ms, '2027-02-10'), { milestone: ms[0], when: 'now' });
+  assert.deepEqual(milestoneOn(ms, '2026-12-01'), { milestone: ms[0], when: 'next' }); // before any starts, the next one to start, told apart from the current one
+  assert.deepEqual(milestoneOn(ms, '2027-03-31'), { milestone: ms[0], when: 'now' });
+  assert.equal(milestoneOn(ms, '2027-07-01'), undefined);
 });
 
 test('today is decided by local time (in UTC it would be the previous day between 0:00 and 9:00 in Japan)', () => {
@@ -60,7 +61,7 @@ test('now: separates what can start now, what waits for something needed first, 
   const ids = (xs: { id: string }[]) => xs.map((a) => a.id).sort();
   // The candidates for 2027Q1 are A003 (SP 1, under an approach) and A005 (SP 1, under a keep goal). A004 is in progress
   let n = nowOf(m, '2026-12-02');
-  assert.equal(n.milestone?.id, '2027Q1');
+  assert.deepEqual([n.milestone?.milestone.id, n.milestone?.when], ['2027Q1', 'next']);
   assert.deepEqual(ids(n.ready), ['A003', 'A005']);
   assert.deepEqual(ids(n.blocked), []);
   assert.deepEqual(ids(n.doing), ['A004']);
@@ -275,6 +276,14 @@ test('milestones: add, set and rm keep the formatting of chiken.yaml, milestones
   const q1 = ls.find((x: { id: string }) => x.id === '2027Q1');
   assert.deepEqual([q1.actions.length, q1.sp, q1.doneSp, q1.hours, q1.allocated, q1.capacity], [3, 4, 0, 3, 6, undefined]);
   assert.deepEqual(q1.goals.map((g: { id: string; sp: number; budget?: number }) => `${g.id} ${g.sp}/${g.budget ?? '-'}`), ['G01 3/6', 'G02 1/-']);
+  // The current milestone (today is in it) is marked * and current: true; when none is, the next to start is marked > and next: true, never current
+  const on = milestoneOn(ls, localDate());
+  for (const x of ls as { id: string; current: boolean; next?: boolean }[]) {
+    assert.equal(x.current, on?.when === 'now' && on.milestone.id === x.id, x.id);
+    assert.equal(x.next === true, on?.when === 'next' && on.milestone.id === x.id, x.id);
+  }
+  const lsText = await run('milestone', 'ls');
+  if (on) assert.match(lsText, new RegExp(`^${on.milestone.id}${on.when === 'now' ? '\\*' : '>'} `, 'm'));
   // With a capacity, what remains after allocation is shown. Done SP are shown separately
   await run('milestone', 'set', '2027Q1', 'capacity', '36');
   await run('action', 'set', 'A004', 'status', 'done');
