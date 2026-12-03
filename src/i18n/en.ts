@@ -378,6 +378,7 @@ export const en = {
     take: 'Takeaway',
     summary: 'Summary',
     photos: 'Venue photos',
+    pictures: 'Material',
     links: 'Linked sources',
   },
   photo: {

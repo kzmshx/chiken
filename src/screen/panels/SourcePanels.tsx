@@ -113,7 +113,8 @@ function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean
 // Source detail (sessions have the same form). A source with a body centers on the body (its note),
 // switched with "Note" and "Insights" tabs (ADR-0021). Coming from an insight opens the insights tab and highlights it.
 // A source without a body lists the summary (what it is about), takeaways and insights as sections (ADR-0020).
-// Impressions, venue photos and linked sources go after, as folded sections, in either case
+// Impressions, venue photos and linked sources go after, as folded sections, in either case.
+// The images of the material (slides, pages of a document. ADR-0054) go first, before the body, since they are the source itself
 export function InputPanel({ id }: { id: string }) {
   const { m, p, setMode, select, sel } = useStore();
   const focus = sel.k === 'session' || sel.k === 'source' ? sel.insight : undefined;
@@ -127,6 +128,7 @@ export function InputPanel({ id }: { id: string }) {
   const ins = m.insightsFrom(id);
   const [pf, setPf] = useState<string | null>(null);
   const [lb, setLb] = useState<number | null>(null);
+  const [lbp, setLbp] = useState<number | null>(null);
   const title = s?.title ?? src.title ?? src.label;
   const sub = s ? [s.name, s.who].filter(Boolean).join(L.fmt.gap) : src.title && src.label !== src.title ? src.label : '';
   const coll = p.collections.find((b) => b.id === src.collection);
@@ -135,6 +137,7 @@ export function InputPanel({ id }: { id: string }) {
   const sum = s?.sum ?? src.sum;
   const points = s?.points ?? src.points;
   const photos = s?.photos ?? [];
+  const pictures = src.pictures ?? [];
   const counts = m.order.map((r) => ({ r, n: ins.filter((i) => m.links.targets(i.id, 'Problem').includes(r.p.id)).length })).filter((x) => x.n > 0);
   const shown = pf ? ins.filter((i) => m.links.targets(i.id, 'Problem').includes(pf)) : ins;
   const action = src.action ? m.actionById.get(src.action) : undefined;
@@ -196,6 +199,17 @@ export function InputPanel({ id }: { id: string }) {
         </p>
       )}
 
+      {pictures.length > 0 && (
+        <Fold id="input-pictures" title={L.fmt.withCount(L.source.pictures, pictures.length)} extra={pictures.slice(0, 4).map((ph, k) => <img key={k} src={ph.t} alt="" className="h-7 w-10 rounded object-cover" />)}>
+          <div className="grid grid-cols-2 gap-2">
+            {pictures.map((ph, k) => (
+              <Tip key={k} text={L.photo.open}><button type="button" onClick={() => setLbp(k)} className="aspect-[16/10] cursor-zoom-in overflow-hidden rounded-lg border border-hair bg-sunken hover:border-axis">
+                <img src={ph.t} alt={L.photo.alt(title, k + 1)} loading="lazy" className="block size-full object-contain" />
+              </button></Tip>
+            ))}
+          </div>
+        </Fold>
+      )}
       {body ? (
         <>
           <div role="tablist" aria-label={L.source.tabs} className="mt-4 flex gap-5 border-b border-hair">
@@ -241,6 +255,7 @@ export function InputPanel({ id }: { id: string }) {
         </Fold>
       )}
       {m.sourceLinksOf(id).length > 0 && <Fold id="input-links" title={L.fmt.withCount(L.source.links, m.sourceLinksOf(id).length)} initial={false}><SourceLinks id={id} /></Fold>}
+      {lbp !== null && <Lightbox list={pictures} i={lbp} title={title} onClose={() => setLbp(null)} onStep={(d) => setLbp((lbp + d + pictures.length) % pictures.length)} />}
       {lb !== null && <Lightbox list={photos} i={lb} title={title} onClose={() => setLb(null)} onStep={(d) => setLb((lb + d + photos.length) % photos.length)} />}
     </>
   );

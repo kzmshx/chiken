@@ -169,6 +169,7 @@ export const Source = z.object({
   links: z.array(Slide).optional().meta({ title: 'Links' }),
   url: z.string().optional().meta({ title: 'URL' }),
   cover: z.string().optional().meta({ title: 'Cover', description: 'The picture of the source (the og:image of an article, the thumbnail of a video), taken in when ingesting (ADR-0050). The file when read, its thumbnail in an export' }),
+  images: z.array(z.string()).optional().meta({ title: 'Images', description: 'Pictures of the material itself (slides, pages of a document), in order, taken in when ingesting (ADR-0054). The files when read' }),
   body: z.string().optional().meta({ title: 'Body', description: 'The Markdown body of the note (without the title line and HTML comments)' }),
   action: ActionId.optional().meta({ title: 'Action of the result', description: 'Written in a note (record). The insights from trying it are shown as the result of the action', ref: 'Action' }),
   groups,

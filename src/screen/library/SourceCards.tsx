@@ -48,7 +48,7 @@ export function SourceCard({ x, onOpen }: { x: Source; onOpen?: (x: Source) => v
   const { p, m, sel, select } = useStore();
   const se = x.session ? m.sessions.get(x.session) : undefined;
   const g = m.groupOf(x);
-  const image = se?.photos?.[0]?.t ?? x.cover; // The first venue photo, else the picture of the source (ADR-0050)
+  const image = se?.photos?.[0]?.t ?? x.cover ?? x.pictures?.[0]?.t; // The first venue photo, else the picture of the source (ADR-0050), else the first image of its material (ADR-0054)
   const title = se ? (se.title ?? se.name) : (x.title ?? x.label);
   const sub = se ? [se.name, se.who].filter(Boolean).join(L.fmt.gap) : x.title && x.label !== x.title ? x.label : '';
   const sum = se ? (se.firsthand ? se.sum : undefined) : x.sum;

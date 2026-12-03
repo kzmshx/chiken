@@ -4,6 +4,7 @@ medium: note
 type: research
 title: Splitting cases at other companies
 at: 2026-01-10
+images: [sources/images/conf-r1-01.png, sources/images/conf-r1-02.png]
 insights:
   - {n: 1, text: Most companies split by screen., kind: fact, author: ai, to: [P01]}
 ---

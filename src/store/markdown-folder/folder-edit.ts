@@ -134,6 +134,18 @@ export class FolderEdit implements Edit {
     if (path.relative(path.join(this.root, LAYOUT.covers), file).startsWith('..') || !fs.existsSync(file)) return;
     this.tx.remove(file);
   }
+  // Images of the material go to sources/images/, named by the source ID and a number (01, 02, ...), in one folder so their thumbnails never share a name
+  putImage(id: string, n: number, data: Uint8Array, ext: string) {
+    const file = path.join(this.root, LAYOUT.images, `${id.replace('/', '-')}-${String(n).padStart(2, '0')}.${ext}`);
+    this.tx.writeBytes(file, data);
+    return this.rel(file).split(path.sep).join('/');
+  }
+  removeImage(rel: string) {
+    const file = path.resolve(this.root, rel);
+    // Only files under sources/images/ are removed; an image written by hand elsewhere is left
+    if (path.relative(path.join(this.root, LAYOUT.images), file).startsWith('..') || !fs.existsSync(file)) return;
+    this.tx.remove(file);
+  }
 
   // Milestones live in chiken.yaml. Edited as a YAML document, keeping comments and style
   private editConfig(fn: (doc: YAML.Document) => void) {

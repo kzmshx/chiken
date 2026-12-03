@@ -56,7 +56,7 @@ export async function buildExports(root: string, only?: string, log: (s: string)
     const urlOf = (abs: string) => path.relative(outDir, abs).split(path.sep).join('/');
     const { payload, map: m, used } = await makePayload(v, e, photoOf, urlOf, log);
     // Search without the photo paths
-    assertClean(forbid, JSON.stringify({ ...payload, map: { ...m, sessions: m.sessions.map((s) => ({ ...s, photos: [] })), sources: m.sources.map(({ cover: _c, ...s }) => s) } }), `the data (${e.name})`);
+    assertClean(forbid, JSON.stringify({ ...payload, map: { ...m, sessions: m.sessions.map((s) => ({ ...s, photos: [] })), sources: m.sources.map(({ cover: _c, pictures: _p, ...s }) => s) } }), `the data (${e.name})`);
     const html = await buildOne(payload, e.name, out, forbid, log);
     const b: Built = { name: e.name, out: path.relative(root, out), bytes: html.length };
     built.push(b);
@@ -65,7 +65,7 @@ export async function buildExports(root: string, only?: string, log: (s: string)
       const dir = releaseDir(root, e.name);
       fs.rmSync(dir, { recursive: true, force: true }); // Keep photos and reports of an earlier build out of the zip
       const { flow: _flow, ...kb } = m;
-      writeReport(dir, { ...kb, sessions: m.sessions.map(({ photos: _p, ...s }) => s), sources: m.sources.map(({ cover: _c, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])), payload.lang);
+      writeReport(dir, { ...kb, sessions: m.sessions.map(({ photos: _p, ...s }) => s), sources: m.sources.map(({ cover: _c, pictures: _p, ...s }) => s) }, payload.collections.flatMap((b) => (b.summary ? [b.summary] : [])), payload.lang);
       // data/schema.json is chiken's data definition (the same text for every data folder), so forbidden words are not searched in it
       const text = fs.readdirSync(dir, { recursive: true }).filter((f) => (String(f).endsWith('.md') || String(f).endsWith('.json')) && String(f) !== path.join('data', 'schema.json')).map((f) => fs.readFileSync(path.join(dir, String(f)), 'utf8')).join('\n');
       assertClean(forbid, text, `the report (${e.name})`);

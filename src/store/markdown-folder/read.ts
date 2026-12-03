@@ -57,6 +57,7 @@ export const LAYOUT = {
   questions: 'questions',
   sources: 'sources',
   covers: 'sources/covers', // The pictures of sources (ADR-0050). Thumbnails are written to thumbs/ inside when building
+  images: 'sources/images', // The images of the material of sources (ADR-0054). Thumbnails and large views are written to thumbs/ inside when building
   exports: 'exports',
 } as const;
 
@@ -392,6 +393,14 @@ export function readDataFolder(root: string): DataFolder {
       if (fs.existsSync(file)) src.cover = file;
       else issues.push({ level: 'warn', code: 'missing_cover', msg: `${rel(f)}: the cover ${String(fm.cover)} does not exist (chiken source cover ${sid} takes it again)` });
     }
+    // The images of the material (ADR-0054). A missing one is left out with a warning, like a cover
+    const imgs: string[] = [];
+    for (const x of arr(fm.images) ?? []) {
+      const file = path.resolve(root, x);
+      if (fs.existsSync(file)) imgs.push(file);
+      else issues.push({ level: 'warn', code: 'missing_image', msg: `${rel(f)}: the image ${x} does not exist (chiken source image ${sid} --remove ${x} drops it)` });
+    }
+    if (imgs.length) src.images = imgs;
     // Body text (without the title line and HTML comments). A body of only a URL (a just-ingested article) counts as no body (ADR-0021)
     const text = body.replace(/<!--[\s\S]*?-->/g, '').replace(/^#\s.*\n*/m, '').trim();
     if (text.split('\n').some((l) => l.trim() && !/^<?https?:\/\/\S+>?$/.test(l.trim()))) src.body = text;
