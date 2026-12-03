@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildTree, derivedStatus, milestoneOn, ledgerOf, levelOf, localDate, nowOf } from '../src/domain/levels';
+import { buildTree, derivedStatus, milestoneOn, suggestMilestone, ledgerOf, levelOf, localDate, nowOf } from '../src/domain/levels';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { check } from '../src/store/markdown-folder/file-check';
 import { fixture, inproc } from './helpers';
@@ -43,6 +43,13 @@ test('the status of an approach comes from the actions under it, and the current
   assert.deepEqual(milestoneOn(ms, '2026-12-01'), { milestone: ms[0], when: 'next' }); // before any starts, the next one to start, told apart from the current one
   assert.deepEqual(milestoneOn(ms, '2027-03-31'), { milestone: ms[0], when: 'now' });
   assert.equal(milestoneOn(ms, '2027-07-01'), undefined);
+  // What to fill in when adding one: the next quarter, the quarter of today when there are none, or only the day after the last one
+  assert.deepEqual(suggestMilestone([{ id: '2027Q1', start: '2027-01-01', end: '2027-03-31' }, { id: '2027Q2', start: '2027-04-01', end: '2027-06-30' }], '2027-02-10'), { id: '2027Q3', start: '2027-07-01', end: '2027-09-30' });
+  assert.deepEqual(suggestMilestone(ms, '2027-02-10'), { id: '', start: '2027-07-01', end: '' }); // IDs not in the form of a quarter
+  assert.deepEqual(suggestMilestone([{ id: '2027Q4', start: '2027-10-01', end: '2027-12-31' }], '2027-11-01'), { id: '2028Q1', start: '2028-01-01', end: '2028-03-31' });
+  assert.deepEqual(suggestMilestone([], '2026-12-03'), { id: '2026Q4', start: '2026-10-01', end: '2026-12-31' });
+  assert.deepEqual(suggestMilestone([{ id: 'sprint-1', start: '2027-01-01', end: '2027-01-14' }], '2027-01-05'), { id: '', start: '2027-01-15', end: '' });
+  assert.deepEqual(suggestMilestone([{ id: '2027Q1', start: '2027-01-01', end: '2027-02-28' }], '2027-01-05'), { id: '', start: '2027-03-01', end: '' });
 });
 
 test('today is decided by local time (in UTC it would be the previous day between 0:00 and 9:00 in Japan)', () => {

@@ -44,6 +44,27 @@ export function milestoneOn(ms: Milestone[], today: string): MilestoneOn | undef
   return next && { milestone: next, when: 'next' };
 }
 
+// What to fill in when adding a milestone (story S12). Milestones are added a quarter at a time: when the last one is a quarter with an ID
+// like 2027Q1 and the dates of that quarter, the next quarter. Without milestones, the quarter that contains today. Otherwise only the day after the last one ends
+const QUARTER = /^(\d{4})Q([1-4])$/;
+const quarter = (y: number, q: number) => {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return { id: `${y}Q${q}`, start: `${y}-${p(q * 3 - 2)}-01`, end: `${y}-${p(q * 3)}-${q === 1 || q === 4 ? '31' : '30'}` };
+};
+export function suggestMilestone(ms: Milestone[], today: string): { id: string; start: string; end: string } {
+  if (!ms.length) return quarter(Number(today.slice(0, 4)), Math.ceil(Number(today.slice(5, 7)) / 3));
+  const last = [...ms].sort((a, b) => a.end.localeCompare(b.end)).at(-1)!;
+  const m = QUARTER.exec(last.id);
+  if (m) {
+    const y = Number(m[1]), q = Number(m[2]);
+    const cur = quarter(y, q);
+    if (cur.start === last.start && cur.end === last.end) return q === 4 ? quarter(y + 1, 1) : quarter(y, q + 1);
+  }
+  const d = new Date(`${last.end}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return { id: '', start: d.toISOString().slice(0, 10), end: '' };
+}
+
 // The ledger of a milestone (ADR-0029). What is left of the capacity after the budgets of goals, and the SP, done SP and hours of the actions put in it.
 // A budget is a plan, not what reaching the goal needs, so SP over the budget of a goal is not an error. Actions outside goals (under problems not bundled into a goal) also use the capacity
 export interface Ledger {
