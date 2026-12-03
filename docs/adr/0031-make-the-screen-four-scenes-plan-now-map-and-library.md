@@ -37,7 +37,7 @@ The two sides were divided by the purpose of looking (presenting insights, expla
 - **The home is a summary** : in exports that start from problems, summaries of the four scenes are laid out on one page, and pressing one moves to that scene. In exports that start from sources (`start: sources`), the collection cover is shown as now
 - **Goals and approaches in the detail panel** : in every scene, pressing a goal, problem, approach or action opens it in the detail panel, where its main parent and children can be followed
 - **Plan is shown in exports handed to others too** : it is shown to share the plan. The books are computed from the data after `scope.ts` has removed what is left out. The budget of a removed goal is not counted in the allocations, but the number of hidden allocations is not shown (showing it would reveal that a goal was removed)
-- **URL** : `plan` and `now` are added to the view names. Current URLs such as `#plist:P01` still open
+- **URL** : `plan` and `now` are added to the view names. Current URLs such as `#plist:P01` still open. The milestone page writes the picked milestone after `@` (`#plan@2027Q1`, `#plan@2027Q1:A021`), so reloading, sharing the URL and going back keep it; without `@` it opens the current milestone (`src/screen/state/url.ts`)
 
 ## Options considered
 
