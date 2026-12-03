@@ -1,9 +1,7 @@
 // Parts shared inside the detail panel. Title, key point list, external link list
 
 import { type ReactNode } from 'react';
-import { ChevronRight, ExternalLink } from 'lucide-react';
-import { cx } from '../parts/ui';
-import { useFold } from '../state/state';
+import { ExternalLink } from 'lucide-react';
 
 export const TITLE = 'mb-3 mt-1 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]';
 export function Title({ children }: { children: ReactNode }) {
@@ -40,19 +38,3 @@ export function ExternalLinks({ links }: { links: { label: string; url: string; 
   );
 }
 
-// A section of the detail panel. A heading (16px bold with a line above) marks the boundary; pressing it folds the section.
-// The browser remembers open or closed, the same across items (sections already read can stay closed). extra shows right of the heading only when closed
-export function Section({ id, title, count, open: initial = true, extra, children }: { id: string; title: string; count?: number; open?: boolean; extra?: ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useFold(id, initial);
-  return (
-    <section className="mt-7 border-t border-hair pt-4">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="group flex w-full items-center gap-2 py-1 text-left">
-        <ChevronRight size={16} strokeWidth={2} aria-hidden className={cx('shrink-0 text-ink2 transition-transform group-hover:text-ink', open && 'rotate-90')} />
-        <h3 className="m-0 text-[16px] font-bold text-ink">{title}</h3>
-        {count != null && <span className="text-[12px] tabular-nums text-ink2">{count}</span>}
-        {extra && !open && <span className="ml-auto flex items-center gap-1">{extra}</span>}
-      </button>
-      {open && <div className="mt-2 pl-6 text-[15px] leading-[1.8]">{children}</div>}
-    </section>
-  );
-}
