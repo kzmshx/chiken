@@ -103,6 +103,7 @@ classDiagram
     Links? : list
     URL?
     Cover?
+    Images? : list
     Body?
     Groups? : list
   }

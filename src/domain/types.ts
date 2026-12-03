@@ -27,7 +27,7 @@ export type ApproachLink = z.infer<typeof S.ApproachLink>;
 export type Question = z.infer<typeof S.Question>;
 export type QuestionLink = z.infer<typeof S.QuestionLink>;
 export type ProblemLink = z.infer<typeof S.ProblemLink>;
-export type Source = z.infer<typeof S.Source>;
+export type Source = z.infer<typeof S.Source> & { pictures?: Photo[] }; // pictures: the images as thumbnails and large views in an export (ADR-0054)
 export type Insight = z.infer<typeof S.Insight>;
 export type InsightLink = z.infer<typeof S.InsightLink>;
 export type Action = z.infer<typeof S.Action>;
@@ -35,8 +35,9 @@ export type VocabEntry = z.infer<typeof S.VocabEntry>;
 export type Vocab = z.infer<typeof S.Vocab>;
 export type ActionLink = z.infer<typeof S.ActionLink>;
 export type SourceLink = z.infer<typeof S.SourceLink>;
-export type KnowledgeBase = Omit<z.infer<typeof S.KnowledgeBase>, 'sessions'> & {
+export type KnowledgeBase = Omit<z.infer<typeof S.KnowledgeBase>, 'sessions' | 'sources'> & {
   sessions: Session[];
+  sources: Source[];
 };
 
 // ---- Summary (items drawn from the sessions, per collection) ----

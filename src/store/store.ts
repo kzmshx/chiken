@@ -65,6 +65,9 @@ export interface Edit {
   // The picture of a source (ADR-0050). putCover keeps it where the store keeps pictures and returns the path to write in cover; removeCover removes the file cover points to
   putCover(id: string, data: Uint8Array, ext: string): string;
   removeCover(id: string): void;
+  // The images of the material of a source (ADR-0054). putImage keeps the n-th one and returns the path to write in images; removeImage removes the file at that path
+  putImage(id: string, n: number, data: Uint8Array, ext: string): string;
+  removeImage(rel: string): void;
   addMilestone(m: MilestoneFields): void;
   setMilestone(id: string, field: string, value: string | number | undefined): void;
   removeMilestone(id: string): void;

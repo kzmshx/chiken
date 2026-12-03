@@ -54,7 +54,7 @@ export async function takeCover(image: string | undefined, pageUrl: string | und
     const file = path.resolve(image);
     if (!fs.existsSync(file)) fail(`no such file: ${image}`);
     const ext = extOfName(file);
-    if (!ext) fail(`a cover is one of ${Object.values(COVER_TYPES).join(', ')}: ${image}`);
+    if (!ext) fail(`a picture is one of ${Object.values(COVER_TYPES).join(', ')}: ${image}`);
     const data = new Uint8Array(fs.readFileSync(file));
     if (data.length > MAX) fail(`the picture is larger than ${MAX / 1024 / 1024} MB: ${image}`);
     return { data, ext, from: file };

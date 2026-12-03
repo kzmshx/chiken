@@ -370,6 +370,7 @@ export const ja: Catalog = {
     take: '持ち帰ったこと',
     summary: '要約',
     photos: '会場の写真',
+    pictures: '資料の画像',
     links: 'つながるインプット',
   },
   photo: {

@@ -79,6 +79,7 @@ export function rmSource(e: Edit, s: Snapshot, id: string) {
   if (!s.sourceIds.has(id)) fail(`${id} is not a source`);
   const touched = retargetSource(e, s, id, null);
   e.removeCover(id);
+  for (const x of imagesOf(e, id)) e.removeImage(x);
   e.remove(id);
   return { id, touched };
 }
@@ -113,4 +114,33 @@ export function setCover(e: Edit, s: Snapshot, id: string, image: { data: Uint8A
   const file = e.putCover(id, image.data, image.ext);
   e.update(id, (f) => { if (f.cover === file) return false; f.cover = file; });
   return { id, cover: file, from: image.from };
+}
+
+// The images of the material of a source (ADR-0054): slides or pages kept in order, shown in the detail panel and, without a cover, on the card.
+// Like a cover, the image is taken by the caller; an edit only keeps it
+const imagesOf = (e: Edit, id: string): string[] => { const v = e.fields(id).images; return Array.isArray(v) ? v.map(String) : []; };
+
+export function addImages(e: Edit, s: Snapshot, id: string, images: { data: Uint8Array; ext: string; from: string }[]) {
+  if (!e.has(id)) notFound(`no such source: ${id}`, id);
+  if (!s.sourceIds.has(id)) fail(`${id} is not a source`);
+  for (const x of images) if (!Object.values(COVER_TYPES).includes(x.ext)) fail(`an image is one of ${Object.values(COVER_TYPES).join(', ')}: ${x.from}`);
+  const was = imagesOf(e, id);
+  // Numbers go on from the largest kept, so removing one in the middle does not reuse its name
+  let n = Math.max(0, ...was.map((x) => Number(/-(\d+)\.[a-z]+$/.exec(x)?.[1] ?? 0)));
+  const added = images.map((x) => e.putImage(id, ++n, x.data, x.ext));
+  e.update(id, (f) => { f.images = [...was, ...added]; });
+  return { id, added, from: images.map((x) => x.from), images: [...was, ...added] };
+}
+
+// which: the number in the list (1 for the first) or the path written in images
+export function rmImage(e: Edit, s: Snapshot, id: string, which: string) {
+  if (!e.has(id)) notFound(`no such source: ${id}`, id);
+  if (!s.sourceIds.has(id)) fail(`${id} is not a source`);
+  const was = imagesOf(e, id);
+  const i = /^\d+$/.test(which) ? Number(which) - 1 : was.indexOf(which);
+  if (i < 0 || i >= was.length) notFound(`${id} has no image ${which} (it has ${was.length})`, which);
+  e.removeImage(was[i]);
+  const rest = was.filter((_, k) => k !== i);
+  e.update(id, (f) => { f.images = rest.length ? rest : undefined; });
+  return { id, removed: was[i], images: rest };
 }

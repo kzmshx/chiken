@@ -100,6 +100,12 @@ export type Photo = { t: string; f: string };
 // The thumbnail of the picture of a source (ADR-0050), written to thumbs/ next to it. The cards show only the thumbnail
 export const coverThumb = (file: string) => resized(file, path.join(path.dirname(file), 'thumbs'), 560, 72, 't');
 
+// The thumbnail and large view of an image of the material of a source (ADR-0054), written to thumbs/ next to it. Slides need the large view to be read
+export const imagePhoto = async (file: string): Promise<Photo> => {
+  const thumbs = path.join(path.dirname(file), 'thumbs');
+  return { t: await resized(file, thumbs, 560, 72, 't'), f: await resized(file, thumbs, 1800, 78, 'f') };
+};
+
 // Photos are assigned to sessions by capture time per collection. Thumbnails and large views are written to thumbs/ in the photo folder
 export async function preparePhotos(v: DataFolder): Promise<Map<string, Photo[]>> {
   const photoOf = new Map<string, Photo[]>();

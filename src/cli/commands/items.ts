@@ -4,7 +4,7 @@ import { fieldHelp, isList, listFields, SETTABLE } from '../../store/markdown-fo
 import { operations } from '../../operations';
 import type { Edit, Snapshot } from '../../store/store';
 import { list, usage, type Args } from '../args';
-import { takeCover } from '../cover';
+import { takeCover, type CoverImage } from '../cover';
 import { notFound } from '../../runtime/errors';
 import { currentList, ofKind, originOf, overlapLines, relOf, writeCmd, type Cmd, type Kind } from '../command';
 import { buildTree, ledgerOf, localDate, milestoneOn, problemOfAction } from '../../domain/levels';
@@ -299,6 +299,32 @@ export const ITEMS: Record<string, Cmd> = {
       const x = c.execute(root, [{ key: 'source cover', op: { op: (e, s) => operations.setCover(e, s, id, image), human: () => '' } }], { dryRun: a.has('dry-run') });
       const r = x.results[0] as { cover: string; from: string } | undefined;
       c.report(root, x, r ? `${id}.cover = ${r.cover}  (from ${r.from})` : '', r ?? null);
+    },
+  },
+  'source image': {
+    usage: '<source> <file or URL>… [--dry-run] | <source> --remove <number or path> [--dry-run]',
+    about: 'Keep images of the material of a source (slides, pages of a document) in sources/images/, in order (ADR-0054). The detail panel shows them, and a card without a cover shows the first. --remove drops one by its number in the list (1 for the first) or its path. Run it when ingesting material that came as pictures',
+    flags: ['remove', 'dry-run'],
+    max: Infinity,
+    examples: ['chiken source image add-policy ~/Desktop/slide1.png ~/Desktop/slide2.png', 'chiken source image add-policy --remove 2'],
+    run: async (a, c) => {
+      const id = a.arg(0, 'source ID');
+      c.v().map.sources.find((x) => x.id === id) ?? notFound(`no such source: ${id}`, id);
+      const root = c.root();
+      if (a.has('remove')) {
+        const which = a.arg(1, 'the number or path of the image to remove');
+        if (a.args.length > 2) usage('--remove drops one image at a time');
+        const x = c.execute(root, [{ key: 'source image', op: { op: (e, s) => operations.rmImage(e, s, id, which), human: () => '' } }], { dryRun: a.has('dry-run') });
+        const r = x.results[0] as { removed: string; images: string[] } | undefined;
+        return c.report(root, x, r ? `${id}: removed ${r.removed} (${r.images.length} left)` : '', r ?? null);
+      }
+      const files = a.args.slice(1);
+      if (!files.length) usage('pass the images to keep: chiken source image <source> <file or URL>…');
+      const images: CoverImage[] = [];
+      for (const f of files) images.push(await takeCover(f, undefined));
+      const x = c.execute(root, [{ key: 'source image', op: { op: (e, s) => operations.addImages(e, s, id, images), human: () => '' } }], { dryRun: a.has('dry-run') });
+      const r = x.results[0] as { added: string[]; images: string[] } | undefined;
+      c.report(root, x, r ? `${id}.images += ${r.added.join(' ')}  (${r.images.length} in all)` : '', r ?? null);
     },
   },
 
