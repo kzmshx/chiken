@@ -23,7 +23,7 @@ export function FramedGraph({
   renderCard: (id: string, style: CSSProperties) => ReactNode;
   renderFrame: (f: FlowFrame) => ReactNode;
   help: ReactNode;
-  group?: { on: boolean; toggle: () => void };
+  group?: { on: boolean; toggle: () => void; label?: string };
   over?: boolean; // Whether cross-frame lines of the highlighted path go above the cards. Diagrams without frames keep them under
 }) {
   const { w: W, h: H } = layout.card;

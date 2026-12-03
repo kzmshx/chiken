@@ -1,6 +1,6 @@
 // The shape of the data the screen receives (Payload), built by the export (src/export/payload.ts) and the edit mode server.
 // The coordinates of the diagrams are decided by ELK at build time (src/export/flow.ts), and the screen only draws them.
-// There are three diagrams: actions grouped in area and problem frames, actions not grouped, and problems grouped in area frames.
+// The diagrams: actions grouped in area and problem frames, actions not grouped, problems grouped in area frames, problems grouped in goal frames (ADR-0051), and problems not grouped.
 
 import type { KnowledgeBase, Summary } from '../domain/types';
 import type { Lang } from '../domain/fixed-values';
@@ -15,8 +15,8 @@ export const FLOW = {
 } as const;
 
 export interface FlowFrame {
-  id: string; // The id of an area or problem
-  kind: 'area' | 'problem' | 'note'; // note is a range with a heading and no frame ("unlinked problems" in the ungrouped problem diagram)
+  id: string; // The id of an area, goal or problem. A goal frame with id '-' holds the problems bundled into no goal
+  kind: 'area' | 'goal' | 'problem' | 'note'; // note is a range with a heading and no frame ("unlinked problems" in the ungrouped problem diagram)
   x: number;
   y: number;
   w: number;
@@ -34,8 +34,10 @@ export interface FlowLayout {
 
 export interface Flows {
   actionsGrouped: FlowLayout;
+  actionsByGoal: FlowLayout;
   actionsFlat: FlowLayout;
   problemsGrouped: FlowLayout;
+  problemsByGoal: FlowLayout;
   problemsFlat: FlowLayout;
 }
 

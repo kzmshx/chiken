@@ -83,12 +83,10 @@ export function ProblemToolbar() {
     <PageToolbar>
       <PageSwitch />
       <Segmented label={L.view.label} value={view} onChange={(v) => setMode(mapMode(page, v))} options={views(page)} />
-      {(mode === 'plist' || mode === 'alist' || mode === 'aboard') && (
-        <Segmented<GroupBy> label={L.group.label} value={groupBy} onChange={setGroupBy} options={[
-          { v: 'goal', label: L.group.goal, title: L.group.goalTitle, icon: <Flag {...ICON} /> },
-          { v: 'area', label: L.group.area, title: L.group.areaTitle, icon: <Shapes {...ICON} /> },
-        ]} />
-      )}
+      <Segmented<GroupBy> label={L.group.label} value={groupBy} onChange={setGroupBy} options={[
+        { v: 'goal', label: L.group.goal, title: L.group.goalTitle, icon: <Flag {...ICON} /> },
+        { v: 'area', label: L.group.area, title: L.group.areaTitle, icon: <Shapes {...ICON} /> },
+      ]} />
       <FilterMenu />
       {filterName && (
         <Tip text={L.filter.srcTitle}><span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">

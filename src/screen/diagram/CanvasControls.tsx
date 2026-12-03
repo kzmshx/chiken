@@ -5,8 +5,8 @@ import { Group, Info, Maximize, Minus, Plus } from 'lucide-react';
 import { IconButton } from '../parts/ui';
 import { L } from '../data/i18n';
 
-// With group, also show the switch for grouping by area frames
-export function CanvasControls({ k, zoomBy, fit, help, group }: { k: number; zoomBy: (f: number) => void; fit: () => void; help: ReactNode; group?: { on: boolean; toggle: () => void } }) {
+// With group, also show the switch for grouping in frames (label says which frames; by area when not given)
+export function CanvasControls({ k, zoomBy, fit, help, group }: { k: number; zoomBy: (f: number) => void; fit: () => void; help: ReactNode; group?: { on: boolean; toggle: () => void; label?: string } }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -24,7 +24,7 @@ export function CanvasControls({ k, zoomBy, fit, help, group }: { k: number; zoo
         {group && (
           <>
             <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-hair" />
-            <IconButton label={group.on ? L.graph.ungroup : L.graph.group} pressed={group.on} onClick={group.toggle}><Group size={16} /></IconButton>
+            <IconButton label={group.on ? L.graph.ungroup : (group.label ?? L.graph.group)} pressed={group.on} onClick={group.toggle}><Group size={16} /></IconButton>
           </>
         )}
       </div>
