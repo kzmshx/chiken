@@ -1,6 +1,6 @@
 // The groups of the lists and boards of the map scene (ADR-0051): by goal (the default) or by area.
 // By goal, goals come in ID order and a problem is under its main goal only; problems bundled into no goal come last.
-// Shared by the problem list and the action list and board, each with its own fold keys
+// Shared by the problem list, the action list and board (each with its own fold keys), and the goal frames of the diagrams
 
 import type { ReactNode } from 'react';
 import { useStore } from '../state/state';
@@ -10,6 +10,17 @@ import type { Model, PRef } from '../data/map';
 
 // The main goal of a problem: the link marked main, else the first (ADR-0029)
 export const mainGoal = (m: Model, pid: string) => { const ls = m.goalLinksOf(pid); return (ls.find((l) => l.main) ?? ls[0])?.goal; };
+
+// The frame of a goal in a diagram, with the goal ID and name at the top ('-' is the frame of problems bundled into no goal)
+export function GoalFrame({ id, head = 44 }: { id: string; head?: number }) {
+  const { m } = useStore();
+  const g = m.goalById.get(id);
+  return (
+    <div className="size-full rounded-2xl border border-hair bg-sunken/40">
+      <div className="flex min-w-0 items-center gap-2 px-4 text-[14px] font-bold" style={{ height: head }}>{g ? <><IdPill code={g.id} /><span className="truncate">{g.name}</span></> : <span className="text-ink2">{L.group.noGoal}</span>}</div>
+    </div>
+  );
+}
 
 export interface ProblemGroup { key: string; label: string; head: ReactNode; note?: string; list: PRef[] }
 

@@ -13,11 +13,13 @@ import { FramedGraph, type GraphEdge } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
+import { GoalFrame } from './groups';
 import { Tip } from '../controls/controls';
 
 export function ActionDiagramView() {
-  const { m, sel, select, hover, setHover, keepAction, visible, grouped, setGrouped } = useStore();
-  const layout = grouped.actions ? m.d.flow?.actionsGrouped : m.d.flow?.actionsFlat;
+  const { m, sel, select, hover, setHover, keepAction, visible, grouped, setGrouped, groupBy } = useStore();
+  const byGoal = groupBy === 'goal' && !!m.d.flow?.actionsByGoal;
+  const layout = grouped.actions ? (byGoal ? m.d.flow?.actionsByGoal : m.d.flow?.actionsGrouped) : m.d.flow?.actionsFlat;
   const clear = useCallback(() => select({ k: 'root' }), [select]);
   if (!layout) return null;
   const keep = (a?: Action) => !!a && keepAction(a);
@@ -38,6 +40,7 @@ export function ActionDiagramView() {
   const areaCi = new Map(m.d.areas.map((a, i) => [a.id, i]));
 
   const renderFrame = (f: FlowFrame) => {
+    if (f.kind === 'goal') return <GoalFrame id={f.id} />;
     if (f.kind === 'area') {
       const a = m.d.areas.find((x) => x.id === f.id);
       return (
@@ -104,11 +107,11 @@ export function ActionDiagramView() {
       onClear={clear}
       renderCard={renderCard}
       renderFrame={renderFrame}
-      group={{ on: grouped.actions, toggle: () => setGrouped('actions', !grouped.actions) }}
+      group={{ on: grouped.actions, toggle: () => setGrouped('actions', !grouped.actions), label: byGoal ? L.graph.groupGoal : undefined }}
       help={(
         <GraphHelp
           lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.actionLinkKind.alt} dash="1 5" arrow={false} /></>}
-          text={grouped.actions ? L.graph.actionsGrouped : L.graph.actionsFlat}
+          text={grouped.actions ? (byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped) : L.graph.actionsFlat}
           focus={L.graph.actionsFocus}
         />
       )}

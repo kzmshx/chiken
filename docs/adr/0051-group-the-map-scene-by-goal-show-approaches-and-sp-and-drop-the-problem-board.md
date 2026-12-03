@@ -27,7 +27,7 @@ The map scene followed ADR-0008 instead: every view of problems and actions was 
 
 - The lists and boards of the map scene are grouped by {Goal} by default, and can be switched to by area. The choice is shared by the problem and action pages and remembered in the browser
     - By goal, goals come in ID order. A problem is listed under its main goal only (the main link, else the first; ADR-0029), and its other goals are marked after its name. Problems bundled into no goal come last under "no goal"
-    - The problem map gets goal frames as well as area frames; the ungrouped layout stays. Coordinates are still decided at export time
+    - The problem map and the action map get goal frames as well as area frames, following the same switch (the action map nests problem frames in goal frames); the ungrouped layouts stay. Coordinates are still decided at export time
 - The action list and board go group (goal or area) > problem > approach > action. An approach heading shows its name, its "why it may work" and the sum of SP under it; a problem heading shows the sum of SP under it. Each action shows its SP. Actions under the problem directly come after its approaches
 - The problem page has two views, list and map. The problem board is removed; its URLs (`#pboard`) open the list. The action page keeps list, board and map
 
@@ -41,4 +41,4 @@ The map scene followed ADR-0008 instead: every view of problems and actions was 
 ## Consequences
 
 - Moving between the problem and action pages keeps the same grouping. Moving from the action board to the problem page opens the problem list
-- The action map stays grouped by area and problem frames; whether it follows the goal grouping is decided after measuring the size of the export with goal frames
+- The export carries two more diagram layouts (problems and actions in goal frames). On a data folder of about 30 problems and 100 actions, the HTML grew by about 12 KB of 7.6 MB
