@@ -86,6 +86,7 @@ export const ja: Catalog = {
   },
   noun: nouns('ja'),
   common: { close: '閉じる', none: 'ない。', noneYet: 'まだない。', noMatch: '一致するものがない。' },
+  diagram: { none: 'なし', reasons: (n: number) => `理由（${n}）` },
 
   nav: {
     scenes: '場面',
@@ -250,14 +251,15 @@ export const ja: Catalog = {
   },
   problem: {
     openBoard: '地図のボードで開く',
+    links: 'つながり',
+    before: '前の課題',
+    after: '後の課題',
     approaches: 'アプローチ',
     foundSession: (name: string) => `${name} のセッションで気づいた課題。`,
     foundSource: (name: string) => `「${name}」で気づいた課題。`,
     now: '今の状態',
     concern: '気にしていること',
     own: '見立て',
-    ups: 'この課題の前にある課題',
-    downs: 'この課題の後に続く課題',
     alsoNote: 'ほかの課題が主で、この課題もあわせて進むもの',
     insightsTitle: (n: number) => `手がかりになる知見 ${n} 件`,
     actionsTitle: (n: number) => `アクション ${n} 件`,

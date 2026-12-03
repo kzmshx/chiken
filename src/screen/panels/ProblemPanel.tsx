@@ -1,35 +1,49 @@
 // Problem details. Bundling goals, priority inputs, review summary, now, own view, earlier and later problems, approaches, actions, and insights that help
 
 import { useState, type ReactNode } from 'react';
-import { ArrowRightFromLine, ArrowRightToLine, ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, Compass, Repeat2 } from 'lucide-react';
+import { ArrowRightFromLine, ChevronDown, ChevronRight, Circle, CircleCheck, CircleDot, Compass } from 'lucide-react';
 import { useStore } from '../state/state';
 import { type PRef } from '../data/map';
 import { L } from '../data/i18n';
 import type { ProblemLink } from '../../domain/types';
 import { useEdit } from '../edit/edit';
 import { ActionLine } from '../blocks/ActionRow';
-import { ApLink, Bullets, GLink, InsightsBehind, PLink } from '../blocks/blocks';
-import { EditableTitle, OpenFile, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../edit/EditControls';
+import { ApLink, Bullets, GLink, InsightsBehind } from '../blocks/blocks';
+import { EditableTitle, OpenFile, Pick, ProblemLinkAdder, ProblemStatusPick } from '../edit/EditControls';
 import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
+import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Tip } from '../controls/controls';
 
-function Links({ title, icon, list, other, adder }: { title: string; icon: ReactNode; list: ProblemLink[]; other: (e: ProblemLink) => string; adder?: ReactNode }) {
+// Earlier and later problems and those of the same shape, as a small diagram (LinkDiagram)
+function Links({ pid }: { pid: string }) {
+  const { m, select } = useStore();
   const edit = useEdit();
-  if (!list.length && !(edit && adder)) return null;
+  const r = m.problems.get(pid);
+  const ups = m.ups(pid);
+  const downs = m.downs(pid);
+  const sames = m.sames(pid);
+  if (!r || (!ups.length && !downs.length && !sames.length && !edit)) return null;
+  const node = (e: ProblemLink, other: string): DiagramNode[] => {
+    const o = m.problems.get(other);
+    return o ? [{
+      id: other, head: <CodePill code={other} ci={o.ci} />, name: o.p.name, kind: L.linkKind[e.kind], dashed: e.kind !== 'pre', reason: e.reason,
+      onRemove: edit ? () => void edit.run(['unlink', '--from', e.up, '--to', e.down]) : undefined,
+    }] : [];
+  };
   return (
-    <>
-      <SectionTitle><span className="inline-flex items-center gap-1.5">{icon}{title}</span></SectionTitle>
-      <ul className="m-0 grid list-none gap-3 p-0">
-        {list.map((e, i) => (
-          <li key={i}>
-            <span className="inline-flex max-w-full items-start"><PLink id={other(e)} /><RemoveButton label={L.edit.unlink} onClick={() => void edit?.run(['unlink', '--from', e.up, '--to', e.down])} /></span>
-            <div className="mt-1 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2 text-[14px] leading-[1.75] text-ink2"><Badge dashed={e.kind !== 'pre'}>{L.linkKind[e.kind]}</Badge><span>{e.reason}</span></div>
-          </li>
-        ))}
-      </ul>
-      {adder}
-    </>
+    <section aria-label={L.problem.links}>
+      <SectionTitle>{L.problem.links}</SectionTitle>
+      <LinkDiagram
+        center={{ head: <CodePill code={pid} ci={r.ci} />, name: r.p.name }}
+        left={ups.flatMap((e) => node(e, e.up))}
+        right={downs.flatMap((e) => node(e, e.down))}
+        below={sames.flatMap((e) => node(e, e.up === pid ? e.down : e.up))}
+        labels={{ left: L.problem.before, right: L.problem.after, below: L.linkKind.same }}
+        onOpen={(id) => select({ k: 'problem', id })}
+        adder={__EDIT__ ? <ProblemLinkAdder id={pid} /> : undefined}
+      />
+    </section>
   );
 }
 
@@ -184,9 +198,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       {pr.own?.length ? (<><BodyTitle>{L.problem.own}</BodyTitle><Bullets list={pr.own} /></>) : null}
       <Weigh pid={pr.id} />
       <Review pid={pr.id} />
-      <Links title={L.problem.ups} icon={<ArrowRightToLine size={14} />} list={m.ups(pr.id)} other={(e) => e.up} adder={__EDIT__ ? <ProblemLinkAdder id={pr.id} /> : undefined} />
-      <Links title={L.problem.downs} icon={<ArrowRightFromLine size={14} />} list={m.downs(pr.id)} other={(e) => e.down} />
-      <Links title={L.linkKind.same} icon={<Repeat2 size={14} />} list={m.sames(pr.id)} other={(e) => (e.up === pr.id ? e.down : e.up)} />
+      <Links pid={pr.id} />
       {aps.length > 0 && (
         <>
           <SectionTitle>{L.fmt.withCount(L.problem.approaches, aps.length)}</SectionTitle>
