@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import * as S from './model';
 import type { KnowledgeBase } from './types';
 import type { Headings } from './fixed-values';
-import { buildTree, ledgerOf } from './levels';
+import { buildTree, isQuestionId, ledgerOf, parentOfQuestion } from './levels';
 import { indexInsightLinks } from './insight-links';
 
 // code is a stable English name (a JSON contract. ADR-0017). msg is for people and may change
@@ -14,13 +14,13 @@ export interface Finding { level: 'error' | 'warn'; code: string; msg: string; i
 // Name of a map list → definition of its items
 const LISTS: Record<string, z.ZodObject> = {
   contexts: S.Context, areas: S.Area, milestones: S.Milestone, goals: S.Goal, goalLinks: S.GoalLink, approaches: S.Approach, approachLinks: S.ApproachLink, problems: S.Problem, problemLinks: S.ProblemLink, sessions: S.Session,
-  sources: S.Source, insights: S.Insight, actions: S.Action, actionLinks: S.ActionLink, sourceLinks: S.SourceLink,
+  sources: S.Source, insights: S.Insight, actions: S.Action, actionLinks: S.ActionLink, questions: S.Question, questionLinks: S.QuestionLink, sourceLinks: S.SourceLink,
 };
 
 // English name of the list items shown in error messages (the meta title is the display name for diagrams and tables, so it is not used)
 const NAMES: Record<string, string> = {
   contexts: 'context', areas: 'area', milestones: 'milestone', goals: 'goal', goalLinks: 'goal link', approaches: 'approach', approachLinks: 'approach link', problems: 'problem', problemLinks: 'problem link', sessions: 'session',
-  sources: 'source', insights: 'insight', actions: 'action', actionLinks: 'action link', sourceLinks: 'source link',
+  sources: 'source', insights: 'insight', actions: 'action', actionLinks: 'action link', questions: 'question', questionLinks: 'question link', sourceLinks: 'source link',
 };
 
 type Meta = { hint?: string };
@@ -55,7 +55,7 @@ export function schemaFindings(m: KnowledgeBase): string[] {
 }
 
 // The groups put on anything in the knowledge base (ADR-0011)
-export const groupsInUse = (m: KnowledgeBase) => new Set([...m.goals, ...m.approaches, ...m.problems, ...m.actions, ...m.sources, ...m.insights].flatMap((x) => x.groups ?? []));
+export const groupsInUse = (m: KnowledgeBase) => new Set([...m.goals, ...m.approaches, ...m.problems, ...m.actions, ...m.questions, ...m.sources, ...m.insights].flatMap((x) => x.groups ?? []));
 
 // Checks a knowledge base. sourceIds are the IDs of every source read (sessions and notes included), H the section headings of the data folder (for the messages)
 export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H: Headings): Finding[] {
@@ -70,6 +70,7 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   dup(m.approaches.map((x) => x.id), 'approach ID');
   dup(m.milestones.map((x) => x.id), 'milestone ID');
   dup(m.actions.map((a) => a.id), 'action ID');
+  dup(m.questions.map((q) => q.id), 'question ID');
   dup(m.insights.map((i) => i.id), 'insight number');
   dup([...sourceIds], 'source ID');
   const P = new Set(m.problems.map((p) => p.id));
@@ -136,6 +137,31 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     }
   }
   for (const l of m.actionLinks) { if (!A.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing action: ${l.from}`, l.to); }
+  // Questions (ADR-0053)
+  const Q = new Map(m.questions.map((q) => [q.id, q]));
+  for (const q of m.questions) {
+    const parents = [q.goal, q.problem, q.approach].filter((x) => x !== undefined);
+    if (parents.length !== 1) err('parent_count', `${q.id} must have exactly one of goal, problem and approach (has ${parents.length ? parents.join(', ') : 'none'})`, q.id);
+    if (q.goal !== undefined && !G.has(q.goal)) err('missing_ref', `${q.id}: goal points to a missing goal: ${q.goal}`, q.id);
+    if (q.problem !== undefined && !P.has(q.problem)) err('missing_ref', `${q.id}: problem points to a missing problem: ${q.problem}`, q.id);
+    if (q.approach !== undefined && !AP.has(q.approach)) err('missing_ref', `${q.id}: approach points to a missing approach: ${q.approach}`, q.id);
+    const opts = tree.optionsOf(q.id);
+    if (q.chosen?.length && q.status !== 'settled') err('chosen_unsettled', `${q.id} has chosen but is ${q.status} (chosen is written only on a settled question: chiken question set ${q.id} status settled)`, q.id);
+    for (const c of q.chosen ?? []) if (!opts.includes(c)) err('chosen_not_option', `${q.id}: chosen lists ${c}, which is not an option of it (write option: ${q.id} on ${c})`, q.id);
+    // An option outside the tree under the parent is allowed, like also, but told (a choice across problems is often a question one level up)
+    const parent = parentOfQuestion(q);
+    if (parent) for (const o of opts) {
+      let x: string | undefined = o;
+      for (let i = 0; x && x !== parent && i < 5; i++) x = tree.parentOf(x);
+      if (x !== parent) warn('option_outside', `${q.id}: its option ${o} is not under ${parent} (if the choice spans more, put the question higher)`, q.id);
+    }
+    if (q.status === 'open' && opts.length === 1) warn('one_option', `${q.id} has only one option (${opts[0]}); a choice needs two or more, a question of fact needs none`, q.id);
+  }
+  for (const x of [...m.approaches, ...m.actions]) if (x.option && !Q.has(x.option)) err('missing_ref', `${x.id}: option points to a missing question: ${x.option}`, x.id);
+  for (const l of m.questionLinks) {
+    const ok = isQuestionId(l.from) ? Q.has(l.from) : A.has(l.from);
+    if (!ok) err('missing_ref', `${l.to}: needs lists a missing action or question: ${l.from}`, l.to);
+  }
   // Report when the milestone capacity minus the goals' allocations goes negative. SP of a goal exceeding its allocation is only listed as a gap from the plan
   for (const x of m.milestones) {
     const l = ledgerOf(m, x.id, tree);
@@ -180,6 +206,7 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   cyc(m.problemLinks.filter((l) => l.kind !== 'same').map((l) => [l.up, l.down]), 'problem order');
   cyc(m.actionLinks.filter((l) => l.kind === 'pre').map((l) => [l.from, l.to]), 'action order');
   cyc(m.approachLinks.filter((l) => l.kind === 'pre').map((l) => [l.from, l.to]), 'approach order');
+  cyc(m.questionLinks.filter((l) => isQuestionId(l.from)).map((l) => [l.from, l.to]), 'question order');
   // Notices
   for (const p of m.problems) {
     // Also count actions under approaches, and approaches not split yet

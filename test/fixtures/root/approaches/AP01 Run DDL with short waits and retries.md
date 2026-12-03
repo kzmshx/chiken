@@ -2,6 +2,7 @@
 id: AP01
 origin: ai
 problem: P02
+option: Q02
 updated: 2026-01-10
 ---
 

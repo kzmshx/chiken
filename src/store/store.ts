@@ -7,7 +7,9 @@ import type { Headings, Lang } from '../domain/fixed-values';
 // The fields of an item as plain values (for a note, its frontmatter)
 export type Fields = Record<string, unknown>;
 export type LevelKind = 'goal' | 'problem' | 'approach' | 'action';
-export type FieldKind = LevelKind | 'source' | 'insight';
+// The kinds kept one note each with an ID and a name: the levels and the questions (ADR-0053)
+export type NoteKind = LevelKind | 'question';
+export type FieldKind = NoteKind | 'source' | 'insight';
 
 // What an edit sees: the knowledge base as it is now in the transaction, and what only the store knows about it
 export interface Snapshot {
@@ -50,7 +52,7 @@ export interface Edit {
   // Changes the fields (and the body with body). Nothing is written if fn returns false. Returns whether anything was written
   update(id: string, fn: (f: Fields) => boolean | void, opts?: { body?: (b: string) => string }): boolean;
   // Adds a goal, problem, approach or action named name. mustBeNew stops when one is already kept under that name
-  create(kind: LevelKind, id: string, name: string, fields: Fields, body: string, opts?: { mustBeNew?: boolean }): string;
+  create(kind: NoteKind, id: string, name: string, fields: Fields, body: string, opts?: { mustBeNew?: boolean }): string;
   createSource(place: SourcePlace, name: string, fields: Fields, body: string): string;
   // base is the core kind of the collection (event, series, book), which decides where it is kept
   createCollection(base: string | undefined, name: string, fields: Fields, body: string): string;

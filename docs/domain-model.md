@@ -28,7 +28,6 @@ classDiagram
     Status : idea / doing / done / dropped
     Name
     Target state?
-    Uncertainties?
     Groups? : list
   }
   class GoalLink["Goal link"] {
@@ -56,7 +55,19 @@ classDiagram
     Groups? : list
   }
   class ApproachLink["Approach link"] {
-    Kind : pre / alt
+    Kind : pre
+    Reason
+  }
+  class Question["Question"] {
+    Origin : self / ai
+    Status : open / settled / dropped
+    Name
+    Criteria?
+    Answer?
+    Groups? : list
+  }
+  class QuestionLink["Question link"] {
+    Kind : pre
     Reason
   }
   class Session["Session"] {
@@ -107,7 +118,7 @@ classDiagram
   }
   class InsightLink["Insight link"] {
     To
-    Model at the other end : Goal / Problem / Approach / Action
+    Model at the other end : Goal / Problem / Approach / Action / Question
     Reason?
     Reason author?
   }
@@ -125,7 +136,7 @@ classDiagram
     Details?
   }
   class ActionLink["Action link"] {
-    Kind : pre / alt
+    Kind : pre
     Reason
   }
   class SourceLink["Source link"] {
@@ -147,8 +158,15 @@ classDiagram
   ProblemLink "*" --> "1" Problem : Later problem
   Approach "*" --> "1" Problem : Main problem
   Approach "*" --> "*" Problem : Also moves
+  Approach "*" --> "0..1" Question : Option
   ApproachLink "*" --> "1" Approach : Earlier approach
   ApproachLink "*" --> "1" Approach : Later approach
+  Question "*" --> "0..1" Goal : Goal
+  Question "*" --> "0..1" Problem : Problem
+  Question "*" --> "0..1" Approach : Approach
+  Question "*" --> "*" Action : Chosen
+  QuestionLink "*" --> "1" Action : Needed first
+  QuestionLink "*" --> "1" Question : Question
   Source "*" --> "0..1" Session : Session
   Source "*" --> "0..1" Action : Action of the result
   Insight "*" --> "1" Source : Source
@@ -157,6 +175,7 @@ classDiagram
   Action "*" --> "0..1" Approach : Approach
   Action "*" --> "0..1" Goal : Goal
   Action "*" --> "*" Problem : Also moves
+  Action "*" --> "0..1" Question : Option
   Action "*" --> "0..1" Milestone : Milestone
   ActionLink "*" --> "1" Action : Earlier action
   ActionLink "*" --> "1" Action : Later action
@@ -175,17 +194,20 @@ classDiagram
 | Problem | Status | `open` / `resolved` / `archived` | Open (open) when not written |
 | Problem link | Kind | `pre` / `ease` / `same` | A prerequisite (pre), makes it easier (ease) or similar structure (same) |
 | Approach | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
-| Approach link | Kind | `pre` / `alt` | Needed first (pre) or either one (alt). alt has no direction |
+| Approach link | Kind | `pre` | Needed first (pre). Alternatives are the options of a question (ADR-0053) |
+| Question | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
+| Question | Status | `open` / `settled` / `dropped` | Open (open) when not written |
+| Question link | Kind | `pre` | Needed first (pre). Alternatives are the options of a question (ADR-0053) |
 | Source | Taken | `live` / `watched` / `read` / `skimmed` | Heard live (live), Watched a recording (watched), Read in full (read), Slides or summary only (skimmed) |
 | Source | Note type | `research` / `plan` / `record` | Research (research), Plan (plan), Record (record) |
 | Source | Role | `strategy` | Strategy (strategy) |
 | Insight | Kind | `fact` / `impression` | A fact (fact) or an impression (impression) |
 | Insight | Author | `self` / `external` / `ai` | The user (self), an outside speaker, document or article (external), or an AI proposal (ai) |
-| Insight link | Model at the other end | `Goal` / `Problem` / `Approach` / `Action` | Set when reading, from which model the ID at the other end belongs to. The screen and the report read this, not the form of the ID |
+| Insight link | Model at the other end | `Goal` / `Problem` / `Approach` / `Action` / `Question` | Set when reading, from which model the ID at the other end belongs to. The screen and the report read this, not the form of the ID |
 | Action | Kind | `study` / `try` / `change` | How deep it goes: study (makes material for a decision), try (a small move in one place) or change (changes how the team or production works) |
 | Action | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
 | Action | Status | `idea` / `doing` / `done` / `dropped` | Idea (idea) when not written |
-| Action link | Kind | `pre` / `alt` | Needed first (pre) or either one (alt). alt has no direction |
+| Action link | Kind | `pre` | Needed first (pre). Alternatives are the options of a question (ADR-0053) |
 | Source link | Kind | `refer` / `same` | Refers to (refer, has a direction) or the same topic (same, no direction) |
 | Value | Icon | `presentation` / `file-text` / `video` / `podcast` / `book` / `graduation-cap` / `files` / `notebook-pen` / `messages-square` / `users` / `mic` / `monitor-play` / `newspaper` / `scroll-text` / `calendar` / `library` / `layers` / `wrench` / `flask-conical` / `lightbulb` / `globe` / `mail` / `image` / `code` / `circle-help` | The icon of a value list entry (a Lucide name) |
 

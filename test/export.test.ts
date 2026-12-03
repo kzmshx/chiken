@@ -136,3 +136,23 @@ test('an export with rules drops Obsidian embeds from the note body, with the pa
   // Before, the wiki link rule left the size of each embed behind as text
   assert.doesNotMatch(org, /!400 !400/);
 });
+
+test('an export with rules and groups narrows questions like the levels: private questions and those whose parent is left out do not go in, and the rules apply to their names and bodies (ADR-0053)', async (t) => {
+  const { root, run } = inproc(fixture(t));
+  await run('question', 'add', '--name', 'Should me try the tool alone?', '--problem', 'P02', '--origin', 'self', '--criteria', 'What my own notes say');
+  await run('question', 'add', '--name', 'Which personal tool to keep?', '--problem', 'P02', '--origin', 'self');
+  await run('question', 'set', 'Q04', 'groups', 'private');
+  await run('question', 'add', '--name', 'Who owns the personal problem?', '--problem', 'P03', '--origin', 'self');
+  await run('build');
+  const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
+  const org = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');
+  for (const s of ['Which personal tool to keep?', 'Who owns the personal problem?', 'Should me try the tool alone?']) assert.match(self, new RegExp(esc(s)));
+  assert.match(org, /Should an attendee try the tool alone\?/);
+  assert.match(org, /How to run DDL on large tables\?/);
+  for (const s of ['Which personal tool to keep?', 'Who owns the personal problem?', 'What my own notes say']) assert.doesNotMatch(org, new RegExp(esc(s)));
+  // The report lists the questions under their parent with the options and what was chosen
+  const report = fs.readFileSync(path.join(root, '.chiken', 'release', 'conf-team', 'report.md'), 'utf8');
+  assert.match(report, /^- Q02 How to run DDL on large tables\? \(Settled\)\n  - Options: AP01 Run DDL with short waits and retries \(chosen\), A002 Try online schema changes \(not chosen\)$/m);
+  assert.match(report, /^  - Answer: Short waits and retries/m);
+  assert.doesNotMatch(report, /Which personal tool to keep\?/);
+});

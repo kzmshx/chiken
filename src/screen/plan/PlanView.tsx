@@ -195,12 +195,10 @@ function Grouped({ actions }: { actions: Action[] }) {
 function GroupHead({ id }: { id: string }) {
   const { m, sel } = useStore();
   if (m.approachById.has(id)) {
-    const alt = m.approachLinksOf(id).filter((l) => l.kind === 'alt').map((l) => (l.from === id ? l.to : l.from));
     const active = sel.k === 'approach' && sel.id === id;
     return (
       <span className={cx('flex flex-wrap items-baseline gap-2 rounded-lg px-2 py-0.5 text-[12px] text-ink2', active && 'bg-sunken text-ink shadow-[0_0_0_1px_var(--ink)]')}>
         <ApLink id={id} />
-        {alt.length > 0 && <Badge dashed>{L.plan.alt(alt.join(L.fmt.sep))}</Badge>}
       </span>
     );
   }

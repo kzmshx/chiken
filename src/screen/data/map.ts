@@ -96,8 +96,8 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
   for (const i of d.insights) (bySrc.get(i.source) ?? bySrc.set(i.source, []).get(i.source)!).push(i);
   const links = indexInsightLinks(d.insightLinks);
   const insightById = new Map(d.insights.map((i) => [i.id, i]));
-  // Shape action links like problem links (earlier -> later). Either one (alt) is treated as same
-  const aEdges: { up: string; down: string; kind: string }[] = d.actionLinks.map((l) => ({ up: l.from, down: l.to, kind: l.kind === 'alt' ? 'same' : 'pre' }));
+  // Shape action links like problem links (earlier -> later)
+  const aEdges: { up: string; down: string; kind: string }[] = d.actionLinks.map((l) => ({ up: l.from, down: l.to, kind: 'pre' }));
   const dir = d.problemLinks.filter((e) => e.kind !== 'same' && problems.has(e.up) && problems.has(e.down));
   // Frequent lookups are indexed at build time (so one draw does not scan everything as problems, actions and insights grow)
   const group = <T,>(xs: T[], keys: (x: T) => string[]) => {

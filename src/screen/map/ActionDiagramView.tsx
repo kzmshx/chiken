@@ -29,7 +29,6 @@ export function ActionDiagramView() {
     chain.add(focus);
     for (const id of m.actionAbove(focus)) chain.add(id);
     for (const id of m.actionBelow(focus)) chain.add(id);
-    for (const l of m.d.actionLinks) if (l.kind === 'alt' && (l.from === focus || l.to === focus)) { chain.add(l.from); chain.add(l.to); }
   }
   const edges: GraphEdge[] = m.d.actionLinks
     .filter((l) => keep(m.actionById.get(l.from)) && keep(m.actionById.get(l.to)))
@@ -103,7 +102,7 @@ export function ActionDiagramView() {
       bundle={{ on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
-          lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.actionLinkKind.alt} dash="1 5" arrow={false} /></>}
+          lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /></>}
           text={grouped.actions ? (byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped) : L.graph.actionsFlat}
           focus={L.graph.actionsFocus}
           note={lines === 'frames' ? (grouped.actions ? L.graph.bundled : L.graph.bundledFlat) : undefined}

@@ -33,28 +33,34 @@ export const LINKS: Record<string, Cmd> = {
       const g = m.goals.find((x) => x.id === id);
       if (g) {
         const problems = m.goalLinks.filter((l) => l.goal === id).map(({ problem, reason, main }) => ({ id: problem, reason, main }));
-        const data = { type: 'goal', ...g, problems, actions: t.actionsUnder(id).map((a) => a.id), sp: t.spOf(id), hours: t.hoursOf(id), file: relOf(v, id) };
+        const data = { type: 'goal', ...g, problems, actions: t.actionsUnder(id).map((a) => a.id), questions: t.questionsOf(id).map((q) => q.id), sp: t.spOf(id), hours: t.hoursOf(id), file: relOf(v, id) };
         const budget = Object.entries(g.budget ?? {}).map(([ms, n]) => `${ms} ${t.spOf(id, ms)}/${n}`).join('  ');
-        return c.out(`${g.id} ${g.name}\nkind ${g.kind}  status ${g.status}  origin ${g.origin}\nbudget (SP/budget) ${budget || '-'}\nproblems ${problems.map((x) => `${x.id}${x.main ? '' : '(also)'}`).join(' ') || '-'}\nactions ${data.actions.length}  SP ${data.sp}  hours ${data.hours}\n${data.file}`, data);
+        return c.out(`${g.id} ${g.name}\nkind ${g.kind}  status ${g.status}  origin ${g.origin}\nbudget (SP/budget) ${budget || '-'}\nproblems ${problems.map((x) => `${x.id}${x.main ? '' : '(also)'}`).join(' ') || '-'}\nactions ${data.actions.length}  SP ${data.sp}  hours ${data.hours}\nquestions ${data.questions.join(' ') || '-'}\n${data.file}`, data);
       }
       const p = m.problems.find((x) => x.id === id);
       if (p) {
         const pis = m.insights.filter((i) => L.targets(i.id).includes(id));
         const goals = m.goalLinks.filter((l) => l.problem === id).map(({ goal, reason, main }) => ({ id: goal, reason, main }));
-        const data = { type: 'problem', ...p, goals, before: m.problemLinks.filter((l) => l.down === id).map(link), after: m.problemLinks.filter((l) => l.up === id).map(link), approaches: m.approaches.filter((x) => x.problem === id || x.also?.includes(id)).map((x) => x.id), actions: m.actions.filter((x) => t.problemOf(x) === id || x.also?.includes(id)).map((x) => x.id), insights: pis.map((i) => i.id), ...insList(pis), file: relOf(v, id) };
-        return c.out([`${p.id} ${p.name}\narea ${p.area}  origin ${p.origin}  status ${p.status}\ngoals ${goals.map((x) => `${x.id}${x.main ? '' : '(also)'}`).join(' ') || '-'}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\napproaches ${data.approaches.join(' ') || '-'}\nactions ${data.actions.join(' ') || '-'}\ninsights ${data.insights.length}`, ...insLines(pis), data.file].join('\n'), data);
+        const data = { type: 'problem', ...p, goals, before: m.problemLinks.filter((l) => l.down === id).map(link), after: m.problemLinks.filter((l) => l.up === id).map(link), approaches: m.approaches.filter((x) => x.problem === id || x.also?.includes(id)).map((x) => x.id), actions: m.actions.filter((x) => t.problemOf(x) === id || x.also?.includes(id)).map((x) => x.id), questions: t.questionsOf(id).map((q) => q.id), insights: pis.map((i) => i.id), ...insList(pis), file: relOf(v, id) };
+        return c.out([`${p.id} ${p.name}\narea ${p.area}  origin ${p.origin}  status ${p.status}\ngoals ${goals.map((x) => `${x.id}${x.main ? '' : '(also)'}`).join(' ') || '-'}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\napproaches ${data.approaches.join(' ') || '-'}\nactions ${data.actions.join(' ') || '-'}\nquestions ${data.questions.join(' ') || '-'}\ninsights ${data.insights.length}`, ...insLines(pis), data.file].join('\n'), data);
       }
       const ap = m.approaches.find((x) => x.id === id);
       if (ap) {
-        const data = { type: 'approach', ...ap, insights: behind(id), status: t.approachStatus(id), actions: t.childrenOf(id), sp: t.spOf(id), hours: t.hoursOf(id), before: m.approachLinks.filter((l) => l.to === id), after: m.approachLinks.filter((l) => l.from === id), file: relOf(v, id) };
-        return c.out(`${ap.id} ${ap.name}\nproblem ${ap.problem}  also ${ap.also?.join(' ') || '-'}  status ${data.status} (from its actions)\nactions ${data.actions.join(' ') || '-'}  SP ${data.sp}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\n${behindLine(id)}\n${data.file}`, data);
+        const data = { type: 'approach', ...ap, insights: behind(id), status: t.approachStatus(id), actions: t.childrenOf(id), questions: t.questionsOf(id).map((q) => q.id), optionState: t.optionState(id), sp: t.spOf(id), hours: t.hoursOf(id), before: m.approachLinks.filter((l) => l.to === id), after: m.approachLinks.filter((l) => l.from === id), file: relOf(v, id) };
+        return c.out(`${ap.id} ${ap.name}\nproblem ${ap.problem}  also ${ap.also?.join(' ') || '-'}  status ${data.status} (from its actions)\nactions ${data.actions.join(' ') || '-'}  SP ${data.sp}\n${ap.option ? `option of ${ap.option} (${data.optionState ?? 'dropped'})\n` : ''}questions ${data.questions.join(' ') || '-'}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\n${behindLine(id)}\n${data.file}`, data);
       }
       const x = m.actions.find((y) => y.id === id);
       if (x) {
         const { doc: _d, ...rest } = x;
-        const data = { type: 'action', ...rest, insights: behind(id), before: m.actionLinks.filter((l) => l.to === id), after: m.actionLinks.filter((l) => l.from === id), results: m.sources.filter((s) => s.action === id).map((s) => s.id), detailed: !!x.doc, file: relOf(v, id) };
+        const data = { type: 'action', ...rest, optionState: t.optionState(id), insights: behind(id), before: m.actionLinks.filter((l) => l.to === id), after: m.actionLinks.filter((l) => l.from === id), results: m.sources.filter((s) => s.action === id).map((s) => s.id), detailed: !!x.doc, file: relOf(v, id) };
         const parent = x.approach ? `approach ${x.approach}` : x.goal ? `goal ${x.goal}` : `problem ${x.problem ?? '-'}`;
-        return c.out(`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  ${parent}  also ${x.also?.join(' ') || '-'}\nSP ${x.sp ?? '-'}  hours ${x.hours ?? '-'}  milestone ${x.milestone ?? '-'}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\n${behindLine(id)}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, data);
+        return c.out(`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  ${parent}  also ${x.also?.join(' ') || '-'}\nSP ${x.sp ?? '-'}  hours ${x.hours ?? '-'}  milestone ${x.milestone ?? '-'}\n${x.option ? `option of ${x.option} (${data.optionState ?? 'dropped'})\n` : ''}before ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\n${behindLine(id)}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, data);
+      }
+      const q = m.questions.find((y) => y.id === id);
+      if (q) {
+        const parent = q.approach ? `approach ${q.approach}` : q.goal ? `goal ${q.goal}` : `problem ${q.problem ?? '-'}`;
+        const data = { type: 'question', ...q, options: t.optionsOf(id).map((o) => ({ id: o, state: t.optionState(o) })), needs: m.questionLinks.filter((l) => l.to === id), insights: behind(id), file: relOf(v, id) };
+        return c.out(`${q.id} ${q.name}\nstatus ${q.status}  ${parent}  origin ${q.origin}\noptions ${data.options.map((o) => `${o.id}${o.state === 'chosen' ? '(chosen)' : o.state === 'notChosen' ? '(not chosen)' : ''}`).join(' ') || '-'}\nneeds ${data.needs.map((l) => l.from).join(' ') || '-'}\n${behindLine(id)}\n${data.file}`, data);
       }
       const i = m.insights.find((y) => y.id === id);
       if (i) {
@@ -72,14 +78,15 @@ export const LINKS: Record<string, Cmd> = {
   },
   search: {
     usage: '<words>',
-    about: 'Search the names and text of goals, problems, approaches, actions and insights',
+    about: 'Search the names and text of goals, problems, approaches, actions, questions and insights',
     max: Infinity,
     run: (a, c) => {
       const q = (a.rest(0) || usage('words to search for are required')).toLowerCase();
       const m = c.v().map;
       const hit = (t?: string) => !!t && t.toLowerCase().includes(q);
       const res = [
-        ...m.goals.filter((g) => hit(g.name) || hit(g.state) || hit(g.unknown)).map((g) => ({ type: 'goal', id: g.id, text: g.name })),
+        ...m.goals.filter((g) => hit(g.name) || hit(g.state)).map((g) => ({ type: 'goal', id: g.id, text: g.name })),
+        ...m.questions.filter((x) => hit(x.name) || hit(x.criteria) || hit(x.answer)).map((x) => ({ type: 'question', id: x.id, text: x.name })),
         ...m.approaches.filter((x) => hit(x.name) || hit(x.why)).map((x) => ({ type: 'approach', id: x.id, text: x.name })),
         ...m.problems.filter((p) => hit(p.name) || p.now.some(hit) || hit(p.why)).map((p) => ({ type: 'problem', id: p.id, text: p.name })),
         ...m.actions.filter((x) => hit(x.name) || hit(x.verify) || hit(x.why)).map((x) => ({ type: 'action', id: x.id, text: x.name })),
@@ -90,9 +97,9 @@ export const LINKS: Record<string, Cmd> = {
   },
   link: writeCmd({
     usage: '--from <earlier ID> --to <later ID> --kind … --reason … [--main]',
-    about: 'Link problems (pre|ease|same), approaches or actions (pre|alt) or sources (refer|same), from the earlier to the later one. For sources, --from is the one that refers. A goal binds a problem with --from <goal> --to <problem> --reason <why the problem stands in the way of the goal> (without --kind), written in goals of the problem; the first goal of a problem is its main goal, and --main makes this one the main goal. Problems, approaches, actions and goals need --reason',
+    about: 'Link problems (pre|ease|same), approaches or actions (pre) or sources (refer|same), from the earlier to the later one. For sources, --from is the one that refers. An action or question that has to be finished before a question can be decided links with --from <action or question> --to <question> (ADR-0053); alternatives are not links but the options of a question. A goal binds a problem with --from <goal> --to <problem> --reason <why the problem stands in the way of the goal> (without --kind), written in goals of the problem; the first goal of a problem is its main goal, and --main makes this one the main goal. Problems, approaches, actions, questions and goals need --reason',
     flags: ['from', 'to', 'kind', 'reason', 'main'],
-    examples: ['chiken link --from P01 --to P02 --kind ease --reason "Splitting the API makes table ownership easier to decide"', 'chiken link --from G01 --to P02 --reason "Locks during DDL make releases need a person watching"', 'chiken link --from conf/keynote --to expert-generalist --kind refer'],
+    examples: ['chiken link --from P01 --to P02 --kind ease --reason "Splitting the API makes table ownership easier to decide"', 'chiken link --from A003 --to Q01 --reason "The study sets the longest wait"', 'chiken link --from G01 --to P02 --reason "Locks during DDL make releases need a person watching"', 'chiken link --from conf/keynote --to expert-generalist --kind refer'],
     max: Infinity,
     write: (a) => {
       if (a.args.length) usage('pass link as --from <earlier> --to <later>');
@@ -115,21 +122,21 @@ export const LINKS: Record<string, Cmd> = {
     },
   }),
   tag: writeCmd({
-    usage: '<source>#<n> <goal|problem|approach|action…> [--reason … [--by ai]]',
-    about: 'Link an insight to what it supports (ADR-0034). The meaning follows the target: for a goal, a reason to aim for it; for a problem, a clue; for an approach, grounds for why it may work; for an action, its grounds. --reason says why this insight supports the targets (it replaces the reason already written; without it, a written reason is kept). --by ai marks a reason written by AI (ADR-0038); a reason given without it is yours, and replaces the mark',
+    usage: '<source>#<n> <goal|problem|approach|action|question…> [--reason … [--by ai]]',
+    about: 'Link an insight to what it supports (ADR-0034). The meaning follows the target: for a goal, a reason to aim for it; for a problem, a clue; for an approach, grounds for why it may work; for an action, its grounds; for a question, grounds for settling it. --reason says why this insight supports the targets (it replaces the reason already written; without it, a written reason is kept). --by ai marks a reason written by AI (ADR-0038); a reason given without it is yours, and replaces the mark',
     flags: ['reason', 'by'],
     max: Infinity,
     examples: ['chiken tag conf/talk1#2 P01 P03', 'chiken tag conf/talk1#2 G01 --reason "The talk shows the state the goal aims for"'],
     write: (a) => {
       const ref = a.arg(0, 'insight (<source>#<n>)');
-      const targets = a.args.length > 1 ? a.args.slice(1) : usage('targets (goals, problems, approaches or actions) are required');
+      const targets = a.args.length > 1 ? a.args.slice(1) : usage('targets (goals, problems, approaches, actions or questions) are required');
       const by = a.flag('by');
       if (by !== undefined && by !== 'ai') usage('--by takes ai (leave it out for your own reason)');
       return { op: (e, s) => operations.tag(e, s, ref, targets, [], a.flag('reason'), [], by === 'ai' ? 'ai' : undefined), human: (r) => `${r.id}: [${r.to.map((t) => t.id).join(',')}]` };
     },
   }),
   untag: writeCmd({
-    usage: '<source>#<n> <goal|problem|approach|action…>',
+    usage: '<source>#<n> <goal|problem|approach|action|question…>',
     about: 'Unlink an insight from what it supported',
     max: Infinity,
     write: (a) => {

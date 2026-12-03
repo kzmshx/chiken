@@ -24,7 +24,7 @@ export function issuesUrl(): string {
 }
 const repoOf = (url: string) => /github\.com\/([^/]+\/[^/]+?)\/issues/.exec(url)?.[1] ?? 'kzmshx/chiken';
 
-// Words that must not appear in a public issue: the data folder's forbidden words (forbid in rules), the names of contexts, goals, problems, approaches, actions and collections,
+// Words that must not appear in a public issue: the data folder's forbidden words (forbid in rules), the names of contexts, goals, problems, approaches, actions, questions and collections,
 // the data folder's title, and the paths of the data folder and the home folder. Outside a data folder, only the home path
 export function privateTerms(v: DataFolder | null): string[] {
   const terms = new Set<string>([os.homedir()]);
@@ -32,7 +32,7 @@ export function privateTerms(v: DataFolder | null): string[] {
     terms.add(v.root);
     for (const r of Object.values(v.config.rules ?? {})) for (const w of r.forbid ?? []) terms.add(w);
     const m = v.map;
-    for (const x of [...m.contexts, ...m.goals, ...m.problems, ...m.approaches, ...m.actions]) terms.add(x.name);
+    for (const x of [...m.contexts, ...m.goals, ...m.problems, ...m.approaches, ...m.actions, ...m.questions]) terms.add(x.name);
     for (const c of v.collections) terms.add(c.name);
     terms.add(v.config.title);
   }

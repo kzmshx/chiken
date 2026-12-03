@@ -103,12 +103,18 @@ export function narrow(v: DataFolder, e: ExportConf, rules: Rules | undefined, l
   const goalLinks = src.goalLinks.filter((l) => keep.has(l.problem) && goalCands.has(l.goal)).map((l) => ({ ...l, reason: fix(l.reason) }));
   const hadBelow = (id: string) => src.goalLinks.some((l) => l.goal === id) || src.actions.some((a) => a.goal === id);
   const goals = src.goals.filter((g) => goalCands.has(g.id) && (goalLinks.some((l) => l.goal === g.id) || actions.some((a) => a.goal === g.id) || !hadBelow(g.id)))
-    .map((g) => ({ ...g, name: fix(g.name), state: g.state && redactDoc(g.state), unknown: g.unknown && redactDoc(g.unknown) }));
+    .map((g) => ({ ...g, name: fix(g.name), state: g.state && redactDoc(g.state) }));
   // A problem whose main goal was removed takes the first remaining goal as main
   for (const pid of new Set(goalLinks.map((l) => l.problem))) goalLinks.filter((l) => l.problem === pid).forEach((l, i) => { l.main = i === 0; });
   // Insights: remove those whose targets were all removed. Insights never tagged to anything stay
   const gk = new Set(goals.map((g) => g.id));
-  const keptTarget = (id: string) => keep.has(id) || apk.has(id) || ak.has(id) || gk.has(id);
+  // Questions (ADR-0053): those whose parent remains and that groups do not exclude. Options and chosen ones out of scope are not pointed to
+  const questions = src.questions
+    .filter((q) => keepGroups(q.groups) && (q.goal !== undefined ? gk.has(q.goal) : q.problem !== undefined ? keep.has(q.problem) : q.approach !== undefined && apk.has(q.approach)))
+    .map((q) => ({ ...q, name: fix(q.name), criteria: q.criteria && redactDoc(q.criteria), answer: q.answer && redactDoc(q.answer), chosen: q.chosen?.filter((x) => ak.has(x) || apk.has(x)) }));
+  const qk = new Set(questions.map((q) => q.id));
+  for (const x of [...approaches, ...actions]) if (x.option && !qk.has(x.option)) delete x.option;
+  const keptTarget = (id: string) => keep.has(id) || apk.has(id) || ak.has(id) || gk.has(id) || qk.has(id);
   let dropped = 0;
   const insights = shownInsights
     .filter((i) => { const ts = L.targets(i.id); return !ts.length || ts.some(keptTarget); })
@@ -159,6 +165,8 @@ export function narrow(v: DataFolder, e: ExportConf, rules: Rules | undefined, l
     insightLinks,
     actions,
     actionLinks: src.actionLinks.filter((l) => ak.has(l.from) && ak.has(l.to)).map((l) => ({ ...l, reason: fix(l.reason) })),
+    questions,
+    questionLinks: src.questionLinks.filter((l) => qk.has(l.to) && (ak.has(l.from) || qk.has(l.from))).map((l) => ({ ...l, reason: fix(l.reason) })),
     // Source links only where both ends remain in scope. Reasons with drop words are removed
     sourceLinks: src.sourceLinks.filter((l) => shown.has(l.from) && shown.has(l.to)).map((l) => ({ ...l, reason: l.reason && !leaks(fix(l.reason)) ? fix(l.reason) : undefined })),
     vocab: { medium: src.vocab.medium.map((x) => ({ ...x, label: fix(x.label) })), collection: src.vocab.collection.map((x) => ({ ...x, label: fix(x.label) })) },

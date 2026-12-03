@@ -45,6 +45,9 @@ export const PROBLEM_STATUS = ['open', 'resolved', 'archived'] as const;
 export type ActionStatus = (typeof ACTION_STATUS)[number];
 export type GoalStatus = ActionStatus;
 export type ProblemStatus = (typeof PROBLEM_STATUS)[number];
+// The status of a question (ADR-0053): open (not decided yet), settled (decided or found out) or dropped (no longer asked). Without it, open
+export const QUESTION_STATUS = ['open', 'settled', 'dropped'] as const;
+export type QuestionStatus = (typeof QUESTION_STATUS)[number];
 // The kind of a goal (ADR-0029): improve (close the gap from now) or keep (hold a good state). An action with no problem between can sit only right under a keep goal
 export const GOAL_KIND = ['improve', 'keep'] as const;
 export type GoalKind = (typeof GOAL_KIND)[number];
@@ -62,10 +65,12 @@ export const INSIGHT_KIND = ['fact', 'impression'] as const;
 export const ACTION_KIND = ['study', 'try', 'change'] as const;
 // The kinds of links
 export const LINK_KIND = ['pre', 'ease', 'same'] as const;
-export const ACTION_LINK_KIND = ['pre', 'alt'] as const;
+// Only needed first (pre). Either one (alt) was folded into the options of a question in format 9 (ADR-0053)
+export const ACTION_LINK_KIND = ['pre'] as const;
 export const SOURCE_LINK_KIND = ['refer', 'same'] as const;
-// The target models of an insight link (ADR-0034). The meaning depends on the target: a reason behind a goal, a help for a problem, a basis for why an approach should work, a basis for an action
-export const INSIGHT_TO = ['Goal', 'Problem', 'Approach', 'Action'] as const;
+// The target models of an insight link (ADR-0034). The meaning depends on the target: a reason behind a goal, a help for a problem, a basis for why an approach should work, a basis for an action,
+// grounds for settling a question (ADR-0053)
+export const INSIGHT_TO = ['Goal', 'Problem', 'Approach', 'Action', 'Question'] as const;
 export type InsightTo = (typeof INSIGHT_TO)[number];
 
 // Scene: the top-level division of the screen, switched on the top bar (ADR-0031). Stories (src/domain/stories.ts) point to the current screen with these values too
@@ -93,10 +98,11 @@ export const collectionLabel = (c: { eventType: Record<string, string>; other: s
 
 // The section keys of a body (ADR-0013). The default headings come from DEFAULT_HEADINGS_EN and the catalog of the lang of the data folder, and sections in chiken.yaml can change them per kind and key (ADR-0027)
 export const SECTION_KEYS = {
-  goal: ['state', 'unknown'],
+  goal: ['state'],
   problem: ['now', 'concern', 'own', 'why'],
   approach: ['why'],
   action: ['verify', 'until', 'why', 'steps'],
+  question: ['criteria', 'answer'],
 } as const;
 export type SectionKey<K extends keyof typeof SECTION_KEYS> = (typeof SECTION_KEYS)[K][number];
 export type Headings = { [K in keyof typeof SECTION_KEYS]: Record<SectionKey<K>, string> };
@@ -119,6 +125,7 @@ export const VALUE_NAMES = {
   sourceRole: { strategy: 'Strategy' } satisfies Labels<SourceRole>,
   actionStatus: { idea: 'Idea', doing: 'In progress', done: 'Done', dropped: 'Dropped' } satisfies Labels<ActionStatus>,
   problemStatus: { open: 'Open', resolved: 'Resolved', archived: 'Archived' } satisfies Labels<ProblemStatus>,
+  questionStatus: { open: 'Open', settled: 'Settled', dropped: 'Dropped' } satisfies Labels<QuestionStatus>,
   // A goal takes the same status values as an action and only changes the display names (ADR-0029)
   goalStatus: { idea: 'Idea', doing: 'In progress', done: 'Achieved', dropped: 'Dropped' } satisfies Labels<GoalStatus>,
   goalKind: { improve: 'Improve', keep: 'Keep' } satisfies Labels<GoalKind>,
@@ -127,13 +134,14 @@ export const VALUE_NAMES = {
   insightKind: { fact: 'Fact', impression: 'Impression' } satisfies Labels<InsightKind>,
   actionKind: { study: 'Study', try: 'Try', change: 'Change' } satisfies Labels<ActionKind>,
   linkKind: { pre: 'Prerequisite', ease: 'Makes it easier', same: 'Similar structure' } satisfies Labels<LinkKind>,
-  actionLinkKind: { pre: 'Needed first', alt: 'Either one' } satisfies Labels<ActionLinkKind>,
+  actionLinkKind: { pre: 'Needed first' } satisfies Labels<ActionLinkKind>,
   sourceLinkKind: { refer: 'Refers to', same: 'Same topic' } satisfies Labels<SourceLinkKind>,
 };
 // The default English headings of the body sections (ADR-0013). The Japanese catalog translates them, and sections in chiken.yaml can change them
 export const DEFAULT_HEADINGS_EN = {
-  goal: { state: 'Target state', unknown: 'Uncertainties' } satisfies Labels<SectionKey<'goal'>>,
+  goal: { state: 'Target state' } satisfies Labels<SectionKey<'goal'>>,
   approach: { why: 'Why it may work' } satisfies Labels<SectionKey<'approach'>>,
   problem: { now: 'Now', concern: 'Concerns', own: 'My view', why: 'Why it is a problem' } satisfies Labels<SectionKey<'problem'>>,
   action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps' } satisfies Labels<SectionKey<'action'>>,
+  question: { criteria: 'Criteria', answer: 'Answer' } satisfies Labels<SectionKey<'question'>>,
 } satisfies Headings;

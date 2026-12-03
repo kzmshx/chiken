@@ -1,12 +1,15 @@
 // The tree of levels (ADR-0029). Reads goal → problem → approach → action as one tree followed through main parents.
 // The way to read the tree lives only here, so that the rules (src/domain/rules.ts), the report (src/export/report.ts) and the screen (src/) give the same answer.
 // SP and hours add up along the tree of main parents. "Also" (also, and the goals of a problem from the second on) does not add.
+// Questions (ADR-0053) hang on the tree but are not part of it: the options a settled question did not choose add no SP and are not offered to start.
 // This goes into the screen bundle, so it does not import zod
 
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Source } from './types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Question, QuestionLink, Source } from './types';
 import type { ActionStatus } from './fixed-values';
 
 export type Level = 'goal' | 'problem' | 'approach' | 'action';
+// A question is not a level of the tree, but its ID has a shape of its own too
+export const isQuestionId = (id: string) => /^Q[0-9]{2,}$/.test(id);
 // The level from the shape of an ID. Not decided by the first letter (the AP of an approach and the A of an action overlap)
 export function levelOf(id: string): Level | undefined {
   if (/^G[0-9]{2,}$/.test(id)) return 'goal';
@@ -21,6 +24,12 @@ export const parentOfAction = (a: Pick<Action, 'problem' | 'approach' | 'goal'>)
 // The problem an action works on, held directly or through its approach. An action right under a keep goal has none
 export const problemOfAction = (approaches: Pick<Approach, 'id' | 'problem'>[], a: Pick<Action, 'problem' | 'approach'>): string | undefined =>
   a.problem ?? (a.approach ? approaches.find((x) => x.id === a.approach)?.problem : undefined);
+// The parent of a question: whichever of approach, problem and goal is written (the check stops two or more)
+export const parentOfQuestion = (q: Pick<Question, 'goal' | 'problem' | 'approach'>): string | undefined => q.approach ?? q.problem ?? q.goal;
+
+// Where an option stands (ADR-0053). open: its question is not decided yet. chosen: the settled question chose it. notChosen: the settled question chose others.
+// An action under an approach that was not chosen is not chosen either. An option of a dropped question, and anything that is no option, has none
+export type OptionState = 'open' | 'chosen' | 'notChosen';
 
 // The status of an approach comes from the actions under it. None under it → idea. All dropped → dropped. Any doing → doing. Some done and none left as idea → done
 export function derivedStatus(children: Pick<Action, 'status'>[]): ActionStatus {
@@ -93,7 +102,8 @@ export interface Ledger {
 }
 export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: string, tree = buildTree(m)): Ledger {
   const ms = m.milestones.find((x) => x.id === msId);
-  const acts = m.actions.filter((a) => a.milestone === msId);
+  // An option not chosen uses none of the capacity, even if it was put in the milestone before the question was settled
+  const acts = m.actions.filter((a) => a.milestone === msId && tree.optionState(a.id) !== 'notChosen');
   const sum = (xs: Action[], f: (a: Action) => number | undefined) => xs.reduce((n, a) => n + (f(a) ?? 0), 0);
   const done = (xs: Action[]) => xs.filter((a) => a.status === 'done');
   const goals = m.goals.map((g) => {
@@ -112,19 +122,23 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
 
 // The now scene (ADR-0031): what can start now, what is in progress, and what is done but has no record of its result.
 // An action can start now when it is an idea, has SP, is in the current milestone, and the actions needed first (pre in needs) and the approaches needed first by its approach are done.
-// A dropped prerequisite is not done, so it does not let the action start (removing the link or setting another prerequisite is for a person to decide)
+// A dropped prerequisite is not done, so it does not let the action start (removing the link or setting another prerequisite is for a person to decide).
+// An option of a question not decided yet cannot start, and an option not chosen is not offered at all (ADR-0053)
 export interface NowInput extends TreeInput {
   milestones: Milestone[];
   actionLinks: ActionLink[];
   approachLinks: ApproachLink[];
+  questionLinks?: QuestionLink[];
   sources: Pick<Source, 'action'>[];
 }
 export interface Now {
   milestone?: MilestoneOn;
   ready: Action[];
-  blocked: Action[]; // Ideas in the current milestone whose prerequisites are not done, or that have no SP
+  blocked: Action[]; // Ideas in the current milestone whose prerequisites are not done, that have no SP, or whose question is not decided
   doing: Action[];
   unrecorded: Action[];
+  // Open questions that can be decided now: what is needed first is finished, and the question either had something needed first or has an option in the current milestone
+  settleable: Question[];
 }
 export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
   const on = milestoneOn(m.milestones, today, plannedIn(m));
@@ -132,15 +146,21 @@ export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
   const byId = new Map(m.actions.map((a) => [a.id, a]));
   const pre = (to: string) => m.actionLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => byId.get(l.from)).filter((a): a is Action => !!a);
   const apPre = (to: string) => m.approachLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => l.from);
-  const cleared = (a: Action) => pre(a.id).every((x) => x.status === 'done') && (!a.approach || apPre(a.approach).every((x) => tree.approachStatus(x) === 'done'));
+  const cleared = (a: Action) => pre(a.id).every((x) => x.status === 'done') && (!a.approach || apPre(a.approach).every((x) => tree.approachStatus(x) === 'done')) && tree.optionState(a.id) !== 'open';
   const recorded = new Set(m.sources.map((s) => s.action).filter((x): x is string => !!x));
-  const planned = ms ? m.actions.filter((a) => a.milestone === ms.id && a.status === 'idea') : [];
+  const planned = ms ? m.actions.filter((a) => a.milestone === ms.id && a.status === 'idea' && tree.optionState(a.id) !== 'notChosen') : [];
+  const questions = m.questions ?? [];
+  const qById = new Map(questions.map((q) => [q.id, q]));
+  const needs = (q: string) => (m.questionLinks ?? []).filter((l) => l.to === q);
+  const finished = (id: string) => (isQuestionId(id) ? qById.get(id)?.status === 'settled' : byId.get(id)?.status === 'done');
+  const inMilestone = (q: string) => !!ms && tree.optionsOf(q).some((o) => tree.actionsUnder(o).some((a) => a.milestone === ms.id));
   return {
     ...(on ? { milestone: on } : {}),
     ready: planned.filter((a) => a.sp !== undefined && cleared(a)),
     blocked: planned.filter((a) => a.sp === undefined || !cleared(a)),
     doing: m.actions.filter((a) => a.status === 'doing'),
     unrecorded: m.actions.filter((a) => a.status === 'done' && !recorded.has(a.id)),
+    settleable: questions.filter((q) => q.status === 'open' && needs(q.id).every((l) => finished(l.from)) && (needs(q.id).length > 0 || inMilestone(q.id))),
   };
 }
 
@@ -150,6 +170,7 @@ export interface TreeInput {
   problems: Problem[];
   approaches: Approach[];
   actions: Action[];
+  questions?: Question[];
 }
 
 export interface Tree {
@@ -160,10 +181,15 @@ export interface Tree {
   problemOf(a: Action): string | undefined;
   // The goal reached by following the tree
   goalOf(id: string): string | undefined;
-  // SP and hours added up along the tree of main parents. With milestone, only the actions in that milestone are added
+  // SP and hours added up along the tree of main parents. With milestone, only the actions in that milestone are added.
+  // SP leaves out the options not chosen (ADR-0053); hours keep them, since the hours were spent
   spOf(id: string, milestone?: string): number;
   hoursOf(id: string, milestone?: string): number;
   approachStatus(id: string): ActionStatus;
+  // Questions (ADR-0053)
+  optionState(id: string): OptionState | undefined;
+  optionsOf(question: string): string[]; // The approaches and actions that are options of the question
+  questionsOf(id: string): Question[]; // The questions whose parent is the goal, problem or approach
 }
 
 export function buildTree(m: TreeInput): Tree {
@@ -190,7 +216,25 @@ export function buildTree(m: TreeInput): Tree {
     }
     return out;
   };
-  const sum = (id: string, f: (a: Action) => number | undefined, ms?: string) => under(id).filter((a) => !ms || a.milestone === ms).reduce((n, a) => n + (f(a) ?? 0), 0);
+  const questions = m.questions ?? [];
+  const questionById = new Map(questions.map((q) => [q.id, q]));
+  const options = new Map<string, string[]>();
+  for (const x of [...m.approaches, ...m.actions]) if (x.option) (options.get(x.option) ?? options.set(x.option, []).get(x.option)!).push(x.id);
+  const optionOf = new Map([...m.approaches, ...m.actions].filter((x) => x.option).map((x) => [x.id, x.option!]));
+  const own = (id: string): OptionState | undefined => {
+    const q = questionById.get(optionOf.get(id) ?? '');
+    if (!q || q.status === 'dropped') return undefined;
+    if (q.status === 'open') return 'open';
+    return q.chosen?.includes(id) ? 'chosen' : 'notChosen';
+  };
+  // Not chosen above wins. Otherwise the action's own question, then the question of its approach
+  const optionState = (id: string): OptionState | undefined => {
+    const a = actionById.get(id);
+    const up = a?.approach ? own(a.approach) : undefined;
+    if (up === 'notChosen') return 'notChosen';
+    return own(id) ?? up;
+  };
+  const sum = (id: string, f: (a: Action) => number | undefined, ms?: string, all = true) => under(id).filter((a) => (!ms || a.milestone === ms) && (all || optionState(a.id) !== 'notChosen')).reduce((n, a) => n + (f(a) ?? 0), 0);
   return {
     parentOf: (id) => parent.get(id),
     childrenOf: (id) => children.get(id) ?? [],
@@ -201,8 +245,11 @@ export function buildTree(m: TreeInput): Tree {
       for (let i = 0; x && i < 5; i++) { if (levelOf(x) === 'goal') return x; x = parent.get(x); }
       return undefined;
     },
-    spOf: (id, ms) => sum(id, (a) => a.sp, ms),
+    spOf: (id, ms) => sum(id, (a) => a.sp, ms, false),
     hoursOf: (id, ms) => sum(id, (a) => a.hours, ms),
     approachStatus: (id) => derivedStatus((children.get(id) ?? []).map((c) => actionById.get(c)).filter((a): a is Action => !!a)),
+    optionState,
+    optionsOf: (q) => options.get(q) ?? [],
+    questionsOf: (id) => questions.filter((q) => parentOfQuestion(q) === id),
   };
 }

@@ -57,9 +57,11 @@ function generate(scale: number): string {
   const areas = ['arch', 'db', 'ops', 'web', 'team', 'cost'];
   const write = (rel: string, s: string) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); };
 
-  write('chiken.yaml', ['format: 8', 'name: bench', 'title: Synthetic data for the bench', 'lead: Fictional problems of Acme.', 'lang: en', 'milestones:', '  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}', 'exports:', '  - {name: all, title: bench, problems: all, out: exports/all.html}', ''].join('\n'));
+  write('chiken.yaml', ['format: 9', 'name: bench', 'title: Synthetic data for the bench', 'lead: Fictional problems of Acme.', 'lang: en', 'milestones:', '  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}', 'exports:', '  - {name: all, title: bench, problems: all, out: exports/all.html}', ''].join('\n'));
   write('areas.md', md(['contexts:', '  - {id: acme, name: Acme}', 'areas:', ...areas.map((a) => `  - {id: ${a}, name: Area ${a}, context: acme, sum: A fictional area.}`)], '# Areas'));
-  G.forEach((id, i) => write(`goals/${id} Goal ${i + 1}.md`, md([`id: ${id}`, 'kind: improve', 'origin: self', 'status: doing', 'budget: {2027Q1: 6}', 'updated: 2026-01-10'], `# Goal ${i + 1}\n\n## ${H.goal.state}\n\nAcme releases never stop.\n\n## ${H.goal.unknown}\n\nHow much can be automated.`)));
+  G.forEach((id, i) => write(`goals/${id} Goal ${i + 1}.md`, md([`id: ${id}`, 'kind: improve', 'origin: self', 'status: doing', 'budget: {2027Q1: 6}', 'updated: 2026-01-10'], `# Goal ${i + 1}\n\n## ${H.goal.state}\n\nAcme releases never stop.`)));
+  // One open question under each goal (ADR-0053)
+  G.forEach((id, i) => write(`questions/Q${String(i + 1).padStart(2, '0')} How much can be automated ${i + 1}.md`, md([`id: Q${String(i + 1).padStart(2, '0')}`, 'origin: self', `goal: ${id}`, 'updated: 2026-01-10'], `# How much of goal ${i + 1} can be automated?`)));
   // Problems: two in three are bundled into a goal, and half follow an earlier problem
   P.forEach((id, i) => {
     const fm = [`id: ${id}`, `area: ${pick(areas)}`, `origin: ${r() < 0.5 ? 'self' : 'ai'}`];

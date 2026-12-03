@@ -2,30 +2,32 @@
 // Operations edit through the promise of the store (src/store/store.ts) and know nothing of files
 
 import { localDate } from '../domain/levels';
-import type { Edit, Fields, LevelKind, Snapshot } from '../store/store';
+import type { Edit, Fields, LevelKind, NoteKind, Snapshot } from '../store/store';
 import { fail, notFound } from '../runtime/errors';
 
 export const today = () => localDate();
 
-export type ItemKind = 'goal' | 'problem' | 'approach' | 'action' | 'insight' | 'source';
+export type ItemKind = 'goal' | 'problem' | 'approach' | 'action' | 'question' | 'insight' | 'source';
 export const kindOf = (s: Pick<Snapshot, 'kb' | 'sourceIds'>, id: string): ItemKind | undefined => {
   const m = s.kb;
   if (m.goals.some((x) => x.id === id)) return 'goal';
   if (m.problems.some((x) => x.id === id)) return 'problem';
   if (m.approaches.some((x) => x.id === id)) return 'approach';
   if (m.actions.some((x) => x.id === id)) return 'action';
+  if (m.questions.some((x) => x.id === id)) return 'question';
   if (m.insights.some((x) => x.id === id)) return 'insight';
   return s.sourceIds.has(id) ? 'source' : undefined;
 };
-// Level items (goal, problem, approach, action). They have updated and can be renamed
+// Level items (goal, problem, approach, action) and questions (ADR-0053) are notes of their own. They have updated and can be renamed
 const LEVELS = ['goal', 'problem', 'approach', 'action'] as const;
 export const isLevel = (k: string | undefined): k is LevelKind => (LEVELS as readonly string[]).includes(k ?? '');
-export const levelList = (s: Snapshot, k: LevelKind) => ({ goal: s.kb.goals, problem: s.kb.problems, approach: s.kb.approaches, action: s.kb.actions })[k];
+export const isNote = (k: string | undefined): k is NoteKind => isLevel(k) || k === 'question';
+export const noteList = (s: Snapshot, k: NoteKind) => ({ goal: s.kb.goals, problem: s.kb.problems, approach: s.kb.approaches, action: s.kb.actions, question: s.kb.questions })[k];
 
-const PREFIX = { goal: 'G', problem: 'P', approach: 'AP', action: 'A' } as const;
-export function nextId(s: Snapshot, k: LevelKind): string {
+const PREFIX = { goal: 'G', problem: 'P', approach: 'AP', action: 'A', question: 'Q' } as const;
+export function nextId(s: Snapshot, k: NoteKind): string {
   const p = PREFIX[k];
-  const ids = levelList(s, k).map((x) => Number(x.id.slice(p.length))).filter(Number.isFinite);
+  const ids = noteList(s, k).map((x) => Number(x.id.slice(p.length))).filter(Number.isFinite);
   return `${p}${String(Math.max(0, ...ids) + 1).padStart(k === 'action' ? 3 : 2, '0')}`;
 }
 
@@ -33,7 +35,7 @@ export function nextId(s: Snapshot, k: LevelKind): string {
 export function touch(e: Edit, s: Snapshot, id: string, fn: (f: Fields) => void) {
   if (!e.has(id)) notFound(`not found: ${id}`);
   const k = kindOf(s, id);
-  e.update(id, (f) => { fn(f); if (isLevel(k)) f.updated = today(); });
+  e.update(id, (f) => { fn(f); if (isNote(k)) f.updated = today(); });
 }
 // Insights are listed in insights of their source. ref is "<source ID>#n"
 export function editInsight(e: Edit, ref: string, fn: (it: Fields, list: Fields[]) => void) {

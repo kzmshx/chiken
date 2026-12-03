@@ -9,7 +9,7 @@ import { COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, typ
 import { LANGS, catalogOf, isLang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './frontmatter';
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
 
 // Config types come from the file definitions (src/store/markdown-folder/layout.ts)
 export type DataFolderConfig = Config;
@@ -54,6 +54,7 @@ export const LAYOUT = {
   problems: 'problems',
   approaches: 'approaches',
   actions: 'actions',
+  questions: 'questions',
   sources: 'sources',
   covers: 'sources/covers', // The pictures of sources (ADR-0050). Thumbnails are written to thumbs/ inside when building
   exports: 'exports',
@@ -66,7 +67,7 @@ export interface Issue { level: 'error' | 'warn'; code: string; msg: string }
 const SENSITIVE = ['groups', 'include', 'exclude', 'rules'];
 // Fields commonly used by other note tools (Obsidian and others). chiken leaves them untouched and does not report them
 const PASSTHROUGH = ['tags', 'aliases', 'summary', 'date', 'created', 'cssclasses', 'publish'];
-const NOTE_KINDS = ['goal', 'problem', 'approach', 'action', 'collection', 'source'];
+const NOTE_KINDS = ['goal', 'problem', 'approach', 'action', 'question', 'collection', 'source'];
 // Whether a spelling is close to a visibility field (one character changed, missing or swapped)
 function nearSensitive(k: string): string | undefined {
   const d = (a: string, b: string) => {
@@ -141,7 +142,7 @@ export function resolveVocab(conf: DataFolderConfig['vocab'], issues: Issue[], l
 export const headingsOf = (config: Pick<DataFolderConfig, 'sections' | 'lang'>): Headings => {
   const d = catalogOf(config.lang).sections;
   const s = config.sections;
-  return { goal: { ...d.goal, ...s?.goal }, problem: { ...d.problem, ...s?.problem }, approach: { ...d.approach, ...s?.approach }, action: { ...d.action, ...s?.action } };
+  return { goal: { ...d.goal, ...s?.goal }, problem: { ...d.problem, ...s?.problem }, approach: { ...d.approach, ...s?.approach }, action: { ...d.action, ...s?.action }, question: { ...d.question, ...s?.question } };
 };
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map((x) => x[1]);
@@ -167,8 +168,9 @@ export function readDataFolder(root: string): DataFolder {
     unknownKeys(config.sections.problem, 'problemSections', `${LAYOUT.config} sections.problem`, issues);
     unknownKeys(config.sections.approach, 'approachSections', `${LAYOUT.config} sections.approach`, issues);
     unknownKeys(config.sections.action, 'actionSections', `${LAYOUT.config} sections.action`, issues);
+    unknownKeys(config.sections.question, 'questionSections', `${LAYOUT.config} sections.question`, issues);
   }
-  const { goal: HG, problem: HP, approach: HAp, action: HA } = headingsOf(config);
+  const { goal: HG, problem: HP, approach: HAp, action: HA, question: HQ } = headingsOf(config);
   // Content under headings chiken does not read never reaches the screen, so report it rather than drop it silently
   const unread = (f: string, body: string, read: string[], more = '') => {
     for (const h of headings(body)) if (!read.includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${read.join(', ')}${more})` });
@@ -195,9 +197,7 @@ export function readDataFolder(root: string): DataFolder {
     unknownKeys(fm, 'goal', rel(f), issues);
     const g: Goal = { id, kind: fm.kind as Goal['kind'], origin: fm.origin as Goal['origin'], status: (fm.status ?? 'idea') as Goal['status'], name: title(body) };
     const state = section(body, HG.state);
-    const unknown = section(body, HG.unknown);
     if (state) g.state = state;
-    if (unknown) g.unknown = unknown;
     if (fm.budget && typeof fm.budget === 'object' && !Array.isArray(fm.budget)) g.budget = Object.fromEntries(Object.entries(fm.budget as Record<string, unknown>).map(([k, n]) => [k, Number(n)]));
     const gg = arr(fm.groups);
     if (gg?.length) g.groups = gg;
@@ -243,6 +243,7 @@ export function readDataFolder(root: string): DataFolder {
     if (why) x.why = why;
     const also = arr(fm.also);
     if (also) x.also = also;
+    if (fm.option !== undefined) x.option = String(fm.option);
     const xg = arr(fm.groups);
     if (xg?.length) x.groups = xg;
     unread(f, body, Object.values(HAp), '; to change their words, use sections.approach in chiken.yaml');
@@ -266,6 +267,7 @@ export function readDataFolder(root: string): DataFolder {
     if (fm.sp !== undefined) a.sp = fm.sp as Action['sp'];
     if (fm.hours !== undefined) a.hours = fm.hours as number;
     if (fm.milestone !== undefined) a.milestone = String(fm.milestone);
+    if (fm.option !== undefined) a.option = String(fm.option);
     const also = arr(fm.also);
     if (also) a.also = also;
     const verify = section(body, HA.verify);
@@ -284,6 +286,31 @@ export function readDataFolder(root: string): DataFolder {
     for (const l of (fm.needs as { id: string; kind: ActionLink['kind']; reason: string }[] | undefined) ?? []) actionLinks.push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
   }
 
+  // Questions (ADR-0053)
+  const questions: Question[] = [];
+  const questionLinks: QuestionLink[] = [];
+  for (const f of mdFiles(path.join(root, LAYOUT.questions)).sort()) {
+    const { fm, body } = readMd(f);
+    const id = need(fm.id, f, 'id');
+    files.set(id, f);
+    unknownKeys(fm, 'question', rel(f), issues);
+    const q: Question = { id, origin: fm.origin as Question['origin'], status: (fm.status ?? 'open') as Question['status'], name: title(body) };
+    if (fm.goal !== undefined) q.goal = String(fm.goal);
+    if (fm.problem !== undefined) q.problem = String(fm.problem);
+    if (fm.approach !== undefined) q.approach = String(fm.approach);
+    const chosen = arr(fm.chosen);
+    if (chosen?.length) q.chosen = chosen;
+    const criteria = section(body, HQ.criteria);
+    const answer = section(body, HQ.answer);
+    if (criteria) q.criteria = criteria;
+    if (answer) q.answer = answer;
+    const qg = arr(fm.groups);
+    if (qg?.length) q.groups = qg;
+    unread(f, body, Object.values(HQ), '; to change their words, use sections.question in chiken.yaml');
+    questions.push(q);
+    for (const l of (fm.needs as { id: string; kind: QuestionLink['kind']; reason: string }[] | undefined) ?? []) questionLinks.push({ from: String(l.id), to: id, kind: l.kind, reason: l.reason });
+  }
+
   // Sources: collections (folders with _index.md) and the notes in them, plus notes of sources without a collection
   const collections: Collection[] = [];
   const sessions: Session[] = [];
@@ -293,7 +320,7 @@ export function readDataFolder(root: string): DataFolder {
   const insightLinks: InsightLink[] = [];
   const entityOf = new Map<string, InsightLink['toEntity']>([
     ...goals.map((x) => [x.id, 'Goal'] as const), ...problems.map((x) => [x.id, 'Problem'] as const),
-    ...approaches.map((x) => [x.id, 'Approach'] as const), ...actions.map((x) => [x.id, 'Action'] as const),
+    ...approaches.map((x) => [x.id, 'Approach'] as const), ...actions.map((x) => [x.id, 'Action'] as const), ...questions.map((x) => [x.id, 'Question'] as const),
   ]);
   const sourceLinks: SourceLink[] = [];
   const sourceOf = new Map<string, string>();
@@ -388,7 +415,7 @@ export function readDataFolder(root: string): DataFolder {
         const reason = typeof t === 'object' && t && (t as Fm).reason ? String((t as Fm).reason) : undefined;
         const by = reason && (t as Fm).by === 'ai' ? 'ai' as const : undefined;
         const toEntity = entityOf.get(to);
-        if (!toEntity) { issues.push({ level: 'error', code: 'missing_ref', msg: `${ins.id}: to points to a missing Goal, problem, approach or action: ${to}` }); continue; }
+        if (!toEntity) { issues.push({ level: 'error', code: 'missing_ref', msg: `${ins.id}: to points to a missing goal, problem, approach, action or question: ${to}` }); continue; }
         insightLinks.push({ insight: ins.id, to, toEntity, ...(reason ? { reason } : {}), ...(by ? { by } : {}) });
       }
       const ig = arr(i.groups);
@@ -425,7 +452,7 @@ export function readDataFolder(root: string): DataFolder {
     title: config.title,
     lead: config.lead,
     priorityNote: prio ? { text: arr(prio.text) ?? [] } : undefined,
-    contexts, areas, milestones, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, sourceLinks, vocab,
+    contexts, areas, milestones, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, sourceLinks, vocab,
   };
   return { root, config, collections, map, issues, sourceOf, files };
 }

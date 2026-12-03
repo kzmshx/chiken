@@ -18,8 +18,8 @@ export const en = {
   // ---- Display names of the value lists (ADR-0005, ADR-0015, ADR-0016). The English names live with the values (src/domain/fixed-values.ts). The same words on the screen, in the report and in every export ----
   ...VALUE_NAMES,
   // Insight links (ADR-0034). The meaning depends on the model at the other end. insightTo heads the target side, insightFrom heads the insight side
-  insightTo: { Goal: 'Grounds', Problem: 'Clues', Approach: 'Grounds', Action: 'Grounds' } satisfies Labels<InsightTo>,
-  insightFrom: { Goal: 'Goals it gives a reason for', Problem: 'Helps with', Approach: 'Approaches based on it', Action: 'Actions based on it' } satisfies Labels<InsightTo>,
+  insightTo: { Goal: 'Grounds', Problem: 'Clues', Approach: 'Grounds', Action: 'Grounds', Question: 'Grounds' } satisfies Labels<InsightTo>,
+  insightFrom: { Goal: 'Goals it gives a reason for', Problem: 'Helps with', Approach: 'Approaches based on it', Action: 'Actions based on it', Question: 'Questions it helps settle' } satisfies Labels<InsightTo>,
   // Event types (type in _index.md). Values not listed here are shown as they are
   eventType: { conference: 'Conference', meetup: 'Meetup', study: 'Study group', webinar: 'Webinar' } as Record<string, string>,
   // A value that is not in the value list
@@ -34,6 +34,8 @@ export const en = {
   sections: DEFAULT_HEADINGS_EN,
   // The default goal headings up to format 7, which chiken migrate rewrites to the current ones (ADR-0049)
   goalSectionsBefore8: { state: 'Target state', unknown: 'Still unknown' } as Record<'state' | 'unknown', string>,
+  // The default heading of the uncertainties of a goal in format 8, which chiken migrate turns into questions under the goal (ADR-0053)
+  goalUnknownBefore9: 'Uncertainties',
 
   // ---- Words that edits write into the body ----
   write: {
@@ -251,7 +253,6 @@ export const en = {
     noGoals: 'No goal has a budget or actions in this milestone.',
     noMilestones: 'No milestones.',
     none: 'None yet.',
-    alt: (ids: string) => `Either: ${ids}`,
     unsized: 'no SP',
     otherGoals: 'Goals with no budget or actions in this milestone',
   },
@@ -571,6 +572,11 @@ export const en = {
     approaches: 'Approaches',
     approach: 'Approach',
     approachOf: (id: string) => `, approach ${id}`,
+    questions: 'Questions',
+    options: 'Options',
+    chosen: 'chosen',
+    notChosen: 'not chosen',
+    waitsFor: 'Waits for',
     sp: 'Estimate (SP)',
     hours: 'Hours spent',
     milestone: 'Milestone',

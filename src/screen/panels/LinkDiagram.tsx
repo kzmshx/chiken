@@ -1,5 +1,5 @@
 // A small diagram of the items linked directly to the one in the detail panel. Shared by the problem and action details.
-// Earlier items on the left, this item in the middle, later items on the right, and items of the same shape (problems) or alternatives (actions) in a row below.
+// Earlier items on the left, this item in the middle, later items on the right, and items of the same shape (problems) in a row below.
 // Coordinates come from the drawn cards (three fixed columns, no layout engine). Press a card to open its detail; its reason shows when the card is
 // hovered or focused, and every reason is also listed in a folded list below the diagram, where links can be removed in edit mode
 
@@ -49,12 +49,12 @@ function Column({ side, nodes, onOpen }: { side: Side; nodes: DiagramNode[]; onO
   );
 }
 
-export function LinkDiagram({ center, left, right, below, labels, onOpen, adder }: {
+export function LinkDiagram({ center, left, right, below = [], labels, onOpen, adder }: {
   center: { head: ReactNode; name: string };
   left: DiagramNode[];
   right: DiagramNode[];
-  below: DiagramNode[];
-  labels: { left: string; right: string; below: string };
+  below?: DiagramNode[];
+  labels: { left: string; right: string; below?: string };
   onOpen: (id: string) => void;
   adder?: ReactNode;
 }) {

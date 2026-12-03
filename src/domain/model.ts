@@ -6,7 +6,7 @@
 // hint describes the expected form in the error messages of the CLI and check (on values with a fixed form)
 
 import { z } from 'zod';
-import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, AUTHOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
+import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
 import { TERMS } from './glossary';
 
 // Descriptions go into the docs and the JSON Schema, so the display names are the English names of the values
@@ -24,6 +24,7 @@ export const ActionId = z.string().regex(/^A[0-9]{3,}$/).meta({ description: 'A 
 export const GoalId = z.string().regex(/^G[0-9]{2,}$/).meta({ description: 'G and 2 or more digits', hint: 'G and 2 or more digits, e.g. G01' });
 // Told apart from the A and 3 digits of an action by its form
 export const ApproachId = z.string().regex(/^AP[0-9]{2,}$/).meta({ description: 'AP and 2 or more digits', hint: 'AP and 2 or more digits, e.g. AP01' });
+export const QuestionId = z.string().regex(/^Q[0-9]{2,}$/).meta({ description: 'Q and 2 or more digits', hint: 'Q and 2 or more digits, e.g. Q01' });
 // The ID of a milestone (a quarter, for example). Listed in milestones of chiken.yaml
 export const MilestoneId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/).meta({ description: 'Letters, digits and hyphens (2027Q1, for example)', hint: 'letters, digits and hyphens, e.g. 2027Q1' });
 // The ID of a session is the ID of its source (collection/short name)
@@ -40,12 +41,13 @@ export const LinkKind = z.enum(LINK_KIND).meta({ description: 'A prerequisite (p
 export const ActionKind = z.enum(ACTION_KIND).meta({ description: 'How deep it goes: study (makes material for a decision), try (a small move in one place) or change (changes how the team or production works)' });
 export const Author = z.enum(AUTHOR).meta({ description: 'The user (self), an outside speaker, document or article (external), or an AI proposal (ai)' });
 export const InsightKind = z.enum(INSIGHT_KIND).meta({ description: 'A fact (fact) or an impression (impression)' });
-export const InsightTo = z.enum(INSIGHT_TO).meta({ description: 'Goal, Problem, Approach or Action' });
+export const InsightTo = z.enum(INSIGHT_TO).meta({ description: 'Goal, Problem, Approach, Action or Question' });
 export const SourceLinkKind = z.enum(SOURCE_LINK_KIND).meta({ description: 'Refers to (refer, has a direction) or the same topic (same, no direction)' });
-export const ActionLinkKind = z.enum(ACTION_LINK_KIND).meta({ description: 'Needed first (pre) or either one (alt). alt has no direction' });
+export const ActionLinkKind = z.enum(ACTION_LINK_KIND).meta({ description: 'Needed first (pre). Alternatives are the options of a question (ADR-0053)' });
 // Medium and collection kind have core values (held by chiken), and vocab in chiken.yaml can add more (ADR-0016)
 export const ActionStatus = z.enum(ACTION_STATUS).meta({ description: described(VALUE_NAMES.actionStatus) });
 export const ProblemStatus = z.enum(PROBLEM_STATUS).meta({ description: described(VALUE_NAMES.problemStatus) });
+export const QuestionStatus = z.enum(QUESTION_STATUS).meta({ description: described(VALUE_NAMES.questionStatus) });
 export const GoalStatus = z.enum(GOAL_STATUS).meta({ description: described(VALUE_NAMES.goalStatus) });
 export const GoalKind = z.enum(GOAL_KIND).meta({ description: 'Improve (improve, closes the gap with now) or keep (keep, holds a good state)' });
 // The estimate (ADR-0029). 1 SP is about 4 hours, 2 SP about 8 hours and 3 SP about 16 hours
@@ -97,7 +99,6 @@ export const Goal = z.object({
   status: GoalStatus.meta({ title: V.status.en, description: 'Idea (idea) when not written' }),
   name: z.string().meta({ title: 'Name' }),
   state: z.string().optional().meta({ title: H.goal.state }),
-  unknown: z.string().optional().meta({ title: H.goal.unknown }),
   budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: V.budget.en, description: 'The SP planned for this goal in each milestone, taken from the capacity of the milestone. Not an estimate of what reaching the goal needs. Without it, nothing is allocated', ref: 'Milestone' }),
   groups,
 }).meta({ title: T.goal.en, description: T.goal.means });
@@ -193,6 +194,7 @@ export const Approach = z.object({
   why: z.string().optional().meta({ title: H.approach.why }),
   problem: ProblemId.meta({ title: 'Main problem', ref: 'Problem' }),
   also: z.array(ProblemId).optional().meta({ title: 'Also moves', ref: 'Problem' }),
+  option: QuestionId.optional().meta({ title: TERMS.links.option.en, description: 'The question this approach is an option of (ADR-0053)', ref: 'Question' }),
   groups,
 }).meta({ title: T.approach.en, description: T.approach.means });
 
@@ -201,7 +203,30 @@ export const ApproachLink = z.object({
   to: ApproachId.meta({ title: 'Later approach', ref: 'Approach' }),
   kind: ActionLinkKind.meta({ title: 'Kind' }),
   reason: z.string().meta({ title: 'Reason' }),
-}).meta({ title: `${T.approach.en} link`, description: 'The same shape as an action link. Alternative ways are written as either one (alt)' });
+}).meta({ title: `${T.approach.en} link`, description: 'The same shape as an action link. Alternative ways are the options of a question (ADR-0053)' });
+
+// A question (ADR-0053): what has to be decided or found out to go on. A choice (which way to take) or a fact (what is true).
+// Not part of the tree of SP: it holds no SP and adds none to the levels above
+export const Question = z.object({
+  id: QuestionId,
+  origin: Origin.meta({ title: V.origin.en }),
+  status: QuestionStatus.meta({ title: V.status.en, description: 'Open (open) when not written' }),
+  name: z.string().meta({ title: 'Name', description: 'The question as a sentence' }),
+  goal: GoalId.optional().meta({ title: T.goal.en, description: 'The parent. Exactly one of a goal, a problem or an approach', ref: 'Goal' }),
+  problem: ProblemId.optional().meta({ title: T.problem.en, description: 'The parent', ref: 'Problem' }),
+  approach: ApproachId.optional().meta({ title: T.approach.en, description: 'The parent', ref: 'Approach' }),
+  chosen: z.array(z.union([ApproachId, ActionId])).optional().meta({ title: TERMS.links.chosen.en, description: 'The options chosen, written only on a settled question that was a choice. One or more', ref: 'Action' }),
+  criteria: z.string().optional().meta({ title: H.question.criteria }),
+  answer: z.string().optional().meta({ title: H.question.answer }),
+  groups,
+}).meta({ title: T.question.en, description: T.question.means });
+
+export const QuestionLink = z.object({
+  from: z.union([ActionId, QuestionId]).meta({ title: 'Needed first', description: 'An action or a question to finish before deciding', ref: 'Action' }),
+  to: QuestionId.meta({ title: T.question.en, ref: 'Question' }),
+  kind: ActionLinkKind.meta({ title: 'Kind' }),
+  reason: z.string().meta({ title: 'Reason' }),
+}).meta({ title: `${T.question.en} link`, description: 'What has to be finished before a question can be decided. Written in needs of the question' });
 
 export const Action = z.object({
   id: ActionId,
@@ -214,6 +239,7 @@ export const Action = z.object({
   approach: ApproachId.optional().meta({ title: T.approach.en, description: 'The main parent', ref: 'Approach' }),
   goal: GoalId.optional().meta({ title: T.goal.en, description: 'The main parent. Keep goals only', ref: 'Goal' }),
   also: z.array(ProblemId).optional().meta({ title: 'Also moves', ref: 'Problem' }),
+  option: QuestionId.optional().meta({ title: TERMS.links.option.en, description: 'The question this action is an option of (ADR-0053)', ref: 'Question' }),
   sp: Sp.optional().meta({ title: 'SP estimate' }),
   hours: Hours.optional().meta({ title: 'Hours spent' }),
   milestone: MilestoneId.optional().meta({ title: T.milestone.en, ref: 'Milestone' }),
@@ -225,7 +251,7 @@ export const Action = z.object({
 
 export const InsightLink = z.object({
   insight: InsightId.meta({ title: T.insight.en, ref: 'Insight' }),
-  to: z.string().meta({ title: 'To', description: 'The ID of a goal, problem, approach or action' }),
+  to: z.string().meta({ title: 'To', description: 'The ID of a goal, problem, approach, action or question' }),
   toEntity: InsightTo.meta({ title: 'Model at the other end', description: 'Set when reading, from which model the ID at the other end belongs to. The screen and the report read this, not the form of the ID' }),
   reason: z.string().optional().meta({ title: 'Reason', description: 'Why this insight supports the other end' }),
   by: z.literal('ai').optional().meta({ title: TERMS.links.reasonBy.en, description: 'ai for a reason written by AI. Goes away when the user rewrites it (ADR-0038)' }),
@@ -280,9 +306,11 @@ export const KnowledgeBase = z.object({
   insightLinks: z.array(InsightLink),
   actions: z.array(Action),
   actionLinks: z.array(ActionLink),
+  questions: z.array(Question),
+  questionLinks: z.array(QuestionLink),
   sourceLinks: z.array(SourceLink),
   vocab: Vocab,
 }).meta({ title: T.knowledgeBase.en, description: T.knowledgeBase.means });
 
 // What goes into the diagram and tables (in this order)
-export const ENTITIES = { Context, Area, Milestone, Goal, GoalLink, Problem, ProblemLink, Approach, ApproachLink, Session, Slide, Source, Insight, InsightLink, Action, ActionLink, SourceLink, VocabEntry } as const;
+export const ENTITIES = { Context, Area, Milestone, Goal, GoalLink, Problem, ProblemLink, Approach, ApproachLink, Question, QuestionLink, Session, Slide, Source, Insight, InsightLink, Action, ActionLink, SourceLink, VocabEntry } as const;

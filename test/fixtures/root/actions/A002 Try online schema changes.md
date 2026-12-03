@@ -3,6 +3,7 @@ id: A002
 kind: study
 origin: ai
 problem: P02
+option: Q02
 needs:
   - {id: A001, kind: pre, reason: Decide first how to build the test environment}
 updated: 2026-01-10

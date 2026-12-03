@@ -44,7 +44,6 @@ export function GoalPanel({ g }: { g: Goal }) {
       </div>
       <EditableTitle id={g.id} name={g.name} className={TITLE} />
       {g.state && (<><BodyTitle>{L.sections.goal.state}</BodyTitle><Markdown src={g.state} compact /></>)}
-      {g.unknown && (<><BodyTitle>{L.sections.goal.unknown}</BodyTitle><Markdown src={g.unknown} compact /></>)}
       {(main.length > 0 || also.length > 0) && (
         <>
           <Fold id="goal-problems" title={L.fmt.withCount(L.noun.problems, links.length)}>
@@ -134,11 +133,11 @@ export function ApproachPanel({ x }: { x: Approach }) {
           <ul className="m-0 grid list-none gap-2 p-0">
             {links.map((l, i) => {
               const other = l.from === x.id ? l.to : l.from;
-              const label = l.kind === 'alt' ? L.actionLinkKind.alt : l.from === x.id ? L.action.linkAfter : L.action.linkBefore;
+              const label = l.from === x.id ? L.action.linkAfter : L.action.linkBefore;
               return (
                 <li key={i} className="rounded-xl border border-hair px-4 py-3">
                   <button type="button" onClick={() => select({ k: 'approach', id: other })} className="text-left hover:underline hover:decoration-axis hover:underline-offset-4">
-                    <Badge dashed={l.kind === 'alt'}>{label}</Badge> <span className="font-semibold">{m.approachById.get(other)?.name ?? other}</span>
+                    <Badge>{label}</Badge> <span className="font-semibold">{m.approachById.get(other)?.name ?? other}</span>
                   </button>
                   <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{l.reason}</p>
                 </li>

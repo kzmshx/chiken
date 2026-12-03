@@ -13,7 +13,7 @@ Actions are sized only when the user decides what to start, under the goal they 
 List the actions under the goal with `chiken action ls --goal <goal> --json` (and `chiken show <action>` for their bodies). For each action, propose one of these and show the table to the user. Do not change anything yet.
 
 - **keep**: it fits one PBI. Propose the SP: 1 (about 4 hours), 2 (about 8 hours) or 3 (about 16 hours)
-- **split**: it is larger than 3 SP. Propose the approach (the shared hypothesis, usually the action's own name and "why") and the PBIs, each with a name, what to verify, when it is done, and its SP (write them as in `chiken agents write`, Actions). Open questions become 1 to 2 SP "study" actions
+- **split**: it is larger than 3 SP. Propose the approach (the shared hypothesis, usually the action's own name and "why") and the PBIs, each with a name, what to verify, when it is done, and its SP (write them as in `chiken agents write`, Actions). Open questions become 1 to 2 SP "study" actions, and if the PBIs are alternatives, propose a question with them as options instead of doing them all
 - **fold**: it is smaller than 1 SP and its result is not evidence for anything else. Propose the action whose steps it goes into
 - **goal**: it is as large as a direction of work, not a way. Propose leaving it out of this goal's PBIs and discussing it as a goal of its own
 

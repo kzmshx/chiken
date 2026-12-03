@@ -10,12 +10,14 @@ import { editFm, editFmDoc, keyOf, newMd, parseMd, yamlText } from './frontmatte
 import type { Tx } from './transaction';
 import { langOf } from '../../i18n';
 import { fail, notFound } from '../../runtime/errors';
-import type { AreaFields, Edit, FieldRules, Fields, LevelKind, MilestoneFields, Snapshot, SourcePlace } from '../store';
+import type { AreaFields, Edit, FieldRules, Fields, MilestoneFields, NoteKind, Snapshot, SourcePlace } from '../store';
 
-// Characters not allowed in file names become U+30FB (katakana middle dot)
-export const safeName = (name: string) => name.replace(/[\\/:*?"<>|#^[\]]/g, '\u30fb').trim();
+// Characters not allowed in file names become U+30FB (katakana middle dot). The name is cut at 60 characters so the file name stays within the limits
+// of file systems (255 bytes; a Japanese character takes 3). The name itself lives in the title line of the body, not in the file name
+const NAME_MAX = 60;
+export const safeName = (name: string) => [...name.replace(/[\\/:*?"<>|#^[\]]/g, '\u30fb').trim()].slice(0, NAME_MAX).join('').trim();
 
-const FOLDER: Record<LevelKind, string> = { goal: LAYOUT.goals, problem: LAYOUT.problems, approach: LAYOUT.approaches, action: LAYOUT.actions };
+const FOLDER: Record<NoteKind, string> = { goal: LAYOUT.goals, problem: LAYOUT.problems, approach: LAYOUT.approaches, action: LAYOUT.actions, question: LAYOUT.questions };
 // The folder of a collection under sources/, by its core kind
 const COLLECTION_FOLDER: Record<string, string> = { event: 'events', series: 'series', book: 'books' };
 
@@ -57,7 +59,7 @@ export class FolderEdit implements Edit {
   section(id: string, heading: string) { return section(this.body(id), heading); }
   update(id: string, fn: (f: Fields) => boolean | void, opts: { body?: (b: string) => string } = {}) { return editFm(this.tx, this.fileOf(id), fn, opts); }
 
-  create(kind: LevelKind, id: string, name: string, fields: Fields, body: string, opts: { mustBeNew?: boolean } = {}) {
+  create(kind: NoteKind, id: string, name: string, fields: Fields, body: string, opts: { mustBeNew?: boolean } = {}) {
     const file = path.join(this.root, FOLDER[kind], `${id} ${safeName(name)}.md`);
     if (opts.mustBeNew && fs.existsSync(file)) fail(`file already exists: ${file}`, 'exists');
     this.tx.writeRaw(file, newMd(fields, body));
