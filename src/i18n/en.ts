@@ -123,7 +123,7 @@ export const en = {
     diagram: 'Diagram',
     problemsList: 'One row per problem, by goal or area, to compare what weighs on priority',
     problemsDiagram: 'Lines show which problems come before which',
-    actionsList: 'One row per action, by area and problem',
+    actionsList: 'One row per action, by goal or area, problem and approach, with SP',
     actionsBoard: 'Action cards, grouped by problem',
     actionsDiagram: 'Lines show which actions are needed before which, across problems too',
   },
@@ -443,11 +443,13 @@ export const en = {
     empty: 'No actions match these filters. Reset the filters above to see them.',
     boardBy: 'Board columns',
     byProblem: 'By problem',
-    byProblemTitle: 'Group by area and main problem',
+    byProblemTitle: 'Group by goal or area, main problem and approach',
     byStatus: 'By status',
     byStatusTitle: 'One column each for Idea, In progress, Done and Dropped',
     kind: 'Kind',
     noProblem: 'Actions with no problem (directly under a keep goal)',
+    spSum: (sp: number | null, done: number, unsized: number) => [sp === null ? '' : `${sp} SP${done ? ` (${done} done)` : ''}`, unsized ? `${unsized} without SP` : ''].filter(Boolean).join(' · '),
+    spSumTitle: 'The sum of SP of the actions shown, the SP of those done, and the number of actions without SP',
   },
 
   // ---- Edit mode ----

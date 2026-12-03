@@ -3,14 +3,15 @@
 // By goal, a problem is under its main goal only, and its other goals are marked after its name; problems bundled into no goal come last (stories S03, S09).
 // Pressing a column heading sorts by that input, most first, in one table across the groups. Pressing again goes back to the groups. The grounds column sorts by most insights without a reason.
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { useStore, type PSort } from '../state/state';
 import { ViewBar } from './ViewBar';
-import { AiMark, CodePill, cx, Dot, FoldHead, IdPill, StatusBadge } from '../parts/ui';
+import { AiMark, CodePill, cx, FoldHead, IdPill, StatusBadge } from '../parts/ui';
+import { mainGoal, useProblemGroups } from './groups';
 import { closed } from '../data/source';
 import { L } from '../data/i18n';
-import type { Model, PRef } from '../data/map';
+import type { PRef } from '../data/map';
 import { Tip } from '../controls/controls';
 
 // When the table is narrow (the detail panel open on a small screen), only SP and grounds stay next to the name, so the name is not cut into a sliver.
@@ -18,37 +19,13 @@ import { Tip } from '../controls/controls';
 const cols = () => cx('grid grid-cols-[48px_minmax(0,1fr)_64px_64px] items-start gap-x-3', L.lang === 'en' ? '@[640px]:grid-cols-[48px_minmax(0,1fr)_64px_56px_56px_64px_64px]' : '@[640px]:grid-cols-[48px_minmax(0,1fr)_40px_56px_56px_64px_64px]');
 const WIDE = (s: PSort) => s === 'strategy' || s === 'downstream' || s === 'upstream';
 
-// The main goal of a problem: the link marked main, else the first (ADR-0029)
-const mainGoal = (m: Model, pid: string) => { const ls = m.goalLinksOf(pid); return (ls.find((l) => l.main) ?? ls[0])?.goal; };
-
-interface Group { key: string; label: string; head: ReactNode; note?: string; list: PRef[] }
-
-function useGroups(): Group[] {
-  const { m, visible, groupBy } = useStore();
-  const rows = m.order.filter((r) => visible(r.p.id));
-  if (groupBy === 'area') {
-    return m.d.areas.map((area, ci): Group => ({
-      key: `ba:${area.id}`, label: area.name, head: <><Dot ci={ci} className="size-3 rounded-[4px]" />{area.name}</>,
-      list: rows.filter((r) => r.area.id === area.id),
-    })).filter((g) => g.list.length);
-  }
-  const goals = [...m.d.goals].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
-  const known = new Set(goals.map((g) => g.id));
-  const byGoal = goals.map((g): Group => ({
-    key: `bg:${g.id}`, label: `${g.id} ${g.name}`, head: <><IdPill code={g.id} />{g.name}</>,
-    list: rows.filter((r) => mainGoal(m, r.p.id) === g.id),
-  }));
-  const none: Group = { key: 'bg:-', label: L.group.noGoal, head: <>{L.group.noGoal}</>, note: L.group.noGoalNote, list: rows.filter((r) => { const g = mainGoal(m, r.p.id); return !g || !known.has(g); }) };
-  return [...byGoal, none].filter((g) => g.list.length);
-}
-
 export function ProblemListView() {
   const { m, sel, folded, toggleFold, setFolded, psort, setPSort, groupBy } = useStore();
   const focus = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : null;
   useEffect(() => {
     if (focus) document.getElementById(`pl-${focus}`)?.scrollIntoView({ block: 'nearest' });
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
-  const groups = useGroups();
+  const groups = useProblemGroups({ goal: 'bg:', area: 'ba:' });
   const total = groups.reduce((n, g) => n + g.list.length, 0);
   const key = (r: PRef) => {
     if (psort === 'unreasoned') return m.review(r.p.id).loose.length;
