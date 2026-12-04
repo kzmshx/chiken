@@ -6,7 +6,7 @@ import path from 'node:path';
 import YAML from 'yaml';
 import { KEYS, type Config, type ExportConf, type Rules } from './layout';
 import { COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headings, type Icon } from '../../domain/fixed-values';
-import { LANGS, catalogOf, isLang } from '../../i18n';
+import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { parseMd, type Fm } from './frontmatter';
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
@@ -139,12 +139,14 @@ export function resolveVocab(conf: DataFolderConfig['vocab'], issues: Issue[], l
   if (conf) unknownKeys(conf, 'vocab', `${LAYOUT.config} vocab`, issues);
   return { medium: one('medium', c.medium, MEDIUM_ICON), collection: one('collection', c.collection, COLLECTION_ICON) };
 }
-// Words of the body headings. Unset ones default to the data folder's lang (ADR-0028)
-export const headingsOf = (config: Pick<DataFolderConfig, 'sections' | 'lang'>): Headings => {
-  const d = catalogOf(config.lang).sections;
+// Words of the body headings. Unset ones default to the language the data folder is written in (ADR-0028, ADR-0056)
+export const headingsOf = (config: Pick<DataFolderConfig, 'sections' | 'writtenIn'>): Headings => {
+  const d = catalogOf(config.writtenIn).sections;
   const s = config.sections;
   return { goal: { ...d.goal, ...s?.goal }, problem: { ...d.problem, ...s?.problem }, approach: { ...d.approach, ...s?.approach }, action: { ...d.action, ...s?.action }, question: { ...d.question, ...s?.question } };
 };
+// The language of the screen and the report (ADR-0056): the export's lang, else the data folder's lang, else the language it is written in
+export const screenLangOf = (config: Pick<DataFolderConfig, 'lang' | 'writtenIn'>, e?: Pick<ExportConf, 'lang'>): Lang => langOf(e?.lang ?? config.lang ?? config.writtenIn);
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map((x) => x[1]);
 
@@ -159,10 +161,11 @@ export function readDataFolder(root: string): DataFolder {
   for (const [n, r] of Object.entries(config.rules ?? {})) unknownKeys(r, 'rules', `${LAYOUT.config} rules ${n}`, issues);
   // Language (ADR-0028). An unknown value is read as the default (ja), but it is a typo, so it is an error
   const badLang = (v: unknown, where: string) => { if (v !== undefined && !isLang(v)) issues.push({ level: 'error', code: 'invalid_value', msg: `${where}: lang has a wrong value: ${String(v)} (${LANGS.join(' / ')})` }); };
+  badLang(config.writtenIn, `${LAYOUT.config} writtenIn`);
   badLang(config.lang, LAYOUT.config);
   for (const e of config.exports ?? []) badLang(e.lang, `${LAYOUT.config} exports ${e.name}`);
   const files = new Map<string, string>();
-  const vocab = resolveVocab(config.vocab, issues, config.lang);
+  const vocab = resolveVocab(config.vocab, issues, config.writtenIn);
   if (config.sections) {
     unknownKeys(config.sections, 'sections', `${LAYOUT.config} sections`, issues);
     unknownKeys(config.sections.goal, 'goalSections', `${LAYOUT.config} sections.goal`, issues);

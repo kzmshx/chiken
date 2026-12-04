@@ -69,15 +69,15 @@ export const FOLDER: Record<string, Cmd> = {
     }),
   }),
   init: {
-    usage: '[<folder>] [--title …] [--lang ja|en]',
-    about: 'Place the data folder scaffold (chiken.yaml, areas.md, empty folders, and AGENTS.md and CLAUDE.md for AI tools). --lang is the language the data folder is written in (default ja). In an existing data folder, place only what is missing; when AGENTS.md or CLAUDE.md is there without a pointer to chiken agents, add one at the end',
-    flags: ['title', 'lang'],
+    usage: '[<folder>] [--title …] [--written-in ja|en]',
+    about: 'Place the data folder scaffold (chiken.yaml, areas.md, empty folders, and AGENTS.md and CLAUDE.md for AI tools). --written-in is the language the data folder is written in (default ja); the screen follows it unless lang is set in chiken.yaml. In an existing data folder, place only what is missing; when AGENTS.md or CLAUDE.md is there without a pointer to chiken agents, add one at the end',
+    flags: ['title', 'written-in'],
     max: 1,
     run: (a, c) => {
       const dir = path.resolve(a.args[0] ?? '.');
-      const lang = a.flag('lang') ?? 'ja';
-      if (!isLang(lang)) return usage(`--lang must be one of: ${LANGS.join(', ')}`);
-      const r = initRoot(dir, a.flag('title'), lang);
+      const writtenIn = a.flag('written-in') ?? 'ja';
+      if (!isLang(writtenIn)) return usage(`--written-in must be one of: ${LANGS.join(', ')}`);
+      const r = initRoot(dir, a.flag('title'), writtenIn);
       const lines = [...r.made.map((f) => `  placed: ${f}`), ...r.appended.map((f) => `  appended the pointer to chiken: ${f}`)];
       const data = { dir, created: r.created, files: r.made, appended: r.appended };
       if (!r.created) return c.out(lines.length ? `existing data folder: ${dir}\n${lines.join('\n')}` : `existing data folder: ${dir}\nthe scaffold is complete; nothing to place`, data);

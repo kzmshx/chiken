@@ -10,7 +10,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 
 ## For everything
 
-- Write in the language of the data folder (`lang` in `chiken.yaml`; `ja` when not set). In Japanese, use the plain form (the da / de-aru style), not the polite form (desu / masu)
+- Write in the language of the data folder (`writtenIn` in `chiken.yaml`; `ja` when not set. `lang` is only the language of the screen). In Japanese, use the plain form (the da / de-aru style), not the polite form (desu / masu)
 - One item says one thing. If you find two, make two items
 - Keep ticket numbers, internal abbreviations and IDs out of names. Put them in the body or the insight text, where they can be explained
 - Say what you know as it is. Do not add evaluation words (important, simple, powerful) that a reader cannot check

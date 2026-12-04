@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import { unzipSync } from 'fflate';
 import { catalogOf, langOf } from '../src/i18n';
 import { ja } from '../src/i18n/ja';
+import { en } from '../src/i18n/en';
+import { screenLangOf } from '../src/store/markdown-folder/read';
 import { fixture, inproc } from './helpers';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -87,7 +89,7 @@ test('release makes the zip to hand out with its contents under <name>-site/, an
 test('an export with lang: ja in an English data folder writes the screen data and the report in Japanese; the other exports stay English', async (t) => {
   const { root, cli } = inproc(fixture(t));
   const yml = path.join(root, 'chiken.yaml');
-  // The fixture is English (lang: en), so this export switches to Japanese and the others stay English. The Japanese words come from the catalog
+  // The fixture is English (writtenIn: en, no lang), so this export switches to Japanese and the others stay English. The Japanese words come from the catalog
   fs.appendFileSync(yml, '  - name: conf-ja\n    title: Example Conf\n    sources: [conf]\n    problems: all\n    lang: ja\n    out: exports/conf-ja.html\n    release: {name: conf-ja, title: Example Conf, version: 2026.01.10}\n');
   const b = await cli('build');
   assert.ok(b.ok, b.out);
@@ -116,6 +118,35 @@ test('an export with lang: ja in an English data folder writes the screen data a
   // An unknown language fails the check
   fs.writeFileSync(yml, fs.readFileSync(yml, 'utf8').replace('    lang: ja\n', '    lang: fr\n'));
   assert.match((await cli('check')).out, /lang has a wrong value: fr/);
+});
+
+test('lang in chiken.yaml changes the screen and the report but not the headings read from the notes; an export lang comes first (ADR-0056)', async (t) => {
+  const { root, cli, json } = inproc(fixture(t));
+  const yml = path.join(root, 'chiken.yaml');
+  const payloadOf = (name: string) => JSON.parse(/<script id="chiken-data" type="application\/json">([\s\S]*?)<\/script>/.exec(fs.readFileSync(path.join(root, 'exports', `${name}.html`), 'utf8'))![1]);
+  // The notes are written in English (writtenIn: en); the screen is Japanese
+  fs.writeFileSync(yml, fs.readFileSync(yml, 'utf8').replace(/^writtenIn: en$/m, 'writtenIn: en\nlang: ja'));
+  fs.appendFileSync(yml, '  - name: conf-en\n    title: Example Conf\n    sources: [conf]\n    problems: all\n    lang: en\n    out: exports/conf-en.html\n');
+  const check = await cli('check');
+  assert.match(check.out, /^0 errors/m);
+  assert.doesNotMatch(check.out, /does not read the heading/);
+  assert.deepEqual((await json('show', 'P01')).now.length > 0, true);
+  assert.ok((await cli('build')).ok);
+  assert.equal(payloadOf('all-self').lang, 'ja');
+  assert.equal(payloadOf('all-self').front.library, ja.nav.library);
+  assert.match(fs.readFileSync(path.join(root, '.chiken', 'release', 'conf-team', 'report.md'), 'utf8'), new RegExp(`^## ${esc(ja.report.howToRead)}$`, 'm'));
+  assert.equal(payloadOf('conf-en').lang, 'en');
+  // What chiken writes into notes stays in the language of the data
+  const p = await json('problem', 'add', '--name', 'Slow builds', '--area', 'arch', '--now', 'a', '--why', 'b', '--origin', 'self');
+  assert.match(fs.readFileSync(path.join(root, p.file), 'utf8'), new RegExp(`## ${esc(en.sections.problem.now)}\n`));
+  // The order: the export, then lang, then writtenIn, then Japanese
+  assert.equal(screenLangOf({ writtenIn: 'en' }), 'en');
+  assert.equal(screenLangOf({ writtenIn: 'en', lang: 'ja' }), 'ja');
+  assert.equal(screenLangOf({ writtenIn: 'ja', lang: 'ja' }, { lang: 'en' }), 'en');
+  assert.equal(screenLangOf({}), 'ja');
+  // An unknown language of the data fails the check
+  fs.writeFileSync(yml, fs.readFileSync(yml, 'utf8').replace(/^writtenIn: en$/m, 'writtenIn: fr'));
+  assert.match((await cli('check')).out, /writtenIn: lang has a wrong value: fr/);
 });
 
 test('a data folder without lang is Japanese (the default language, ADR-0041)', () => {

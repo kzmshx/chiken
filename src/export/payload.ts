@@ -3,8 +3,8 @@
 
 import type { LaidOutKnowledgeBase, Payload } from '../screen/payload';
 import { collectionLabel } from '../domain/fixed-values';
-import { catalogOf, langOf } from '../i18n';
-import { resolveVocab, type ExportConf, type DataFolder } from '../store/markdown-folder/read';
+import { catalogOf } from '../i18n';
+import { resolveVocab, screenLangOf, type ExportConf, type DataFolder } from '../store/markdown-folder/read';
 import { flowLayouts } from './flow';
 import { narrow, toSummary } from './scope';
 import { coverThumb, imagePhoto, type Photo } from './photos';
@@ -13,8 +13,8 @@ import { coverThumb, imagePhoto, type Photo } from './photos';
 export async function makePayload(v: DataFolder, e: ExportConf, photoOf: Map<string, Photo[]>, photoUrl: (abs: string) => string, log: (s: string) => void = console.log): Promise<{ payload: Payload; map: LaidOutKnowledgeBase; used: Set<string> }> {
   // An export pointing to a missing rule set is an error in the check, and the build stops there
   const rules = e.rules ? v.config.rules?.[e.rules] : undefined;
-  // Screen language (ADR-0028): the export's lang, else the data folder's. Display names of core values are looked up again in it, then rules apply (errors were reported on reading)
-  const lang = langOf(e.lang ?? v.config.lang);
+  // Screen language (ADR-0056). Display names of core values are looked up again in it, then rules apply (errors were reported on reading)
+  const lang = screenLangOf(v.config, e);
   const c = catalogOf(lang);
   const m: LaidOutKnowledgeBase = narrow({ ...v, map: { ...v.map, vocab: resolveVocab(v.config.vocab, [], lang) } }, e, rules, log);
   const photosUsed = new Set<string>();

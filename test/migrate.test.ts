@@ -36,7 +36,8 @@ test('migrate moves old formats (no version, share, org, audience, day/time/date
   assert.equal((await cli('build')).ok, false); // no build while the format is old
   await run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
-  assert.match(after, /^format: 9/);
+  assert.match(after, /^format: 10/);
+  assert.doesNotMatch(after, /^(lang|writtenIn):/m); // no lang before, so nothing to rename
   assert.match(fs.readFileSync(prio, 'utf8'), /text: \[Start with P01\]/);
   assert.doesNotMatch(fs.readFileSync(prio, 'utf8'), /^(up|down):/m);
   assert.match(after, new RegExp(esc(`sections:\n  problem:\n    now: ${ja.sections.problem.now}\n  action:\n    verify: ${ja.sections.action.verify}\n    why: ${ja.sections.action.why}`)));
@@ -72,10 +73,11 @@ test('migrate moves old formats (no version, share, org, audience, day/time/date
   assert.match(html, /"at":"2026-01-08T15:00\+09:00"/);
 });
 
-// The root fixture moved back to the shape before questions: no questions/ and no option fields (format 8 had neither)
+// The root fixture moved back to the shape before questions: no questions/ and no option fields (format 8 had neither),
+// and the language of the data in lang (before format 10)
 const beforeQuestions = (d: string, format: number, extra = '') => {
   const cfg = path.join(d, 'chiken.yaml');
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 9/m, `format: ${format}`) + extra);
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 10/m, `format: ${format}`).replace(/^writtenIn: en$/m, 'lang: en') + extra);
   fs.rmSync(path.join(d, 'questions'), { recursive: true });
   for (const dir of ['approaches', 'actions']) for (const f of fs.readdirSync(path.join(d, dir))) {
     const p = path.join(d, dir, f);
@@ -104,7 +106,7 @@ test('migration from format 7 renames the old default goal headings of the lang 
     const { d, cfg, g, old, now, unknown } = setup('en');
     const { run } = inproc(d);
     const out = await run('migrate');
-    assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 9/m);
+    assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 10\nwrittenIn: en$/m);
     const body = fs.readFileSync(g, 'utf8');
     assert.match(body, new RegExp(`^## ${esc(now.state)}$`, 'm'));
     assert.doesNotMatch(body, /^## (Uncertainties|Still unknown)/m);
@@ -173,4 +175,22 @@ test('migration from format 8 to 9 turns groups of either-one links into questio
   const check = JSON.parse((await cli('--json', 'check')).out) as { data: { errors: number }; check: { findings: { code: string; message: string }[] } };
   assert.equal(check.data.errors, 0, JSON.stringify(check.check.findings));
   assert.ok(check.check.findings.some((w) => w.code === 'option_outside' && /Q04: its option A001 is not under P02/.test(w.message)));
+});
+
+test('migration from format 9 to 10 renames lang to writtenIn in place, so the data is read and shown in the same language (ADR-0056)', async (t) => {
+  const d = fixture(t);
+  const cfg = path.join(d, 'chiken.yaml');
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 10/m, 'format: 9').replace(/^writtenIn: en$/m, 'lang: en # the language of the notes'));
+  const { run, json } = inproc(d);
+  assert.match(await run('migrate', '--dry-run'), /renamed lang: en to writtenIn/);
+  await run('migrate');
+  assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 10\nwrittenIn: en # the language of the notes\nname:/);
+  assert.equal((await json('check')).errors, 0);
+  // Without lang only the format changes
+  const e = fixture(t);
+  const ecfg = path.join(e, 'chiken.yaml');
+  fs.writeFileSync(ecfg, fs.readFileSync(ecfg, 'utf8').replace(/^format: 10/m, 'format: 9').replace(/^writtenIn: en\n/m, ''));
+  const before = fs.readFileSync(ecfg, 'utf8');
+  await inproc(e).run('migrate');
+  assert.equal(fs.readFileSync(ecfg, 'utf8'), before.replace('format: 9', 'format: 10'));
 });
