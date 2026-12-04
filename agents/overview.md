@@ -25,6 +25,7 @@ If this guide and data-layout.md disagree, follow data-layout.md.
 - Read results with `--json`. Every command returns `{version, ok, data, error: {code, message}, check}`. Decide by `ok` and `error.code` (`not_found`, `rolled_back` and so on), not by the text of `message`
 - A command that changes data returns in `check.findings` only the warnings that the change added
 - If the data folder's format is old, `chiken check` stops. Show the user `chiken migrate --dry-run` first, then run `chiken migrate`
+- If `chiken check` warns `schema_outdated`, the first line of `chiken.yaml` points editors at the schema of an older chiken. `chiken migrate` rewrites only that line when the format is current
 
 ## Levels
 

@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { REPO } from '../runtime/paths';
+import { PACKAGE, REPO } from '../runtime/paths';
 import type { CheckResult, Finding } from '../store/markdown-folder/file-check';
 import { ChikenError, EXIT, type ErrorCode } from '../runtime/errors';
 import { LAYOUT, readDataFolder } from '../store/markdown-folder/read';
@@ -183,7 +183,7 @@ export async function main(argv: string[]) {
   const o = new Out(flags.has('json'));
   try {
     if (flags.has('version')) {
-      const pkg = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')) as { version: string };
+      const pkg = PACKAGE;
       // When running from a clone, also print the commit and whether there are local changes (so the version used can be recorded)
       const c = cloneCommit();
       return o.out(c ? `${pkg.version} (clone ${c.commit}${c.dirty ? ', with local changes' : ''})` : pkg.version, { version: pkg.version, ...(c ?? {}) });

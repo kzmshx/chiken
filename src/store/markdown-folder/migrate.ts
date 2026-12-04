@@ -12,6 +12,8 @@ import type { Tx } from './transaction';
 import { editFm, editFmDoc, keyOf, newMd, parseMd, yamlText } from './frontmatter';
 import { safeName } from './folder-edit';
 import { localDate } from '../../domain/levels';
+import { withSchemaLine } from './schema-line';
+import { PACKAGE } from '../../runtime/paths';
 
 
 export interface MigrateOptions { offset?: string } // UTC offset added to times (+09:00). Defaults to the local clock's offset
@@ -483,5 +485,10 @@ export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: n
   const changes: string[] = [];
   let v = from;
   for (const s of STEPS) if (s.from === v) { changes.push(`# ${s.from} → ${s.to}: ${s.title}`, ...s.run(tx, root, o)); v = s.to; }
+  // Point editors at the schema of this chiken, also when the format is current (ADR-0058)
+  const cfgFile = path.join(root, LAYOUT.config);
+  const cur = tx.read(cfgFile);
+  const next = withSchemaLine(cur);
+  if (next !== cur) { tx.writeRaw(cfgFile, next); changes.push(`${LAYOUT.config}: point editors at the schema of chiken ${PACKAGE.version} (first line)`); }
   return { from, to: v, changes };
 }

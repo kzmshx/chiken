@@ -1,6 +1,6 @@
 # Data folder layout
 
-The rules of the data folder that chiken reads and writes. For the meaning of words see [glossary.md](glossary.md), for the source of the types see [src/domain/model.ts](../src/domain/model.ts) and [src/store/markdown-folder/layout.ts](../src/store/markdown-folder/layout.ts) (JSON Schema in [schema/json/](../schema/json)), and for the reasons see [ADR-0002](adr/0002-keep-the-data-in-a-markdown-folder-with-a-fixed-structure.md), [ADR-0005](adr/0005-hold-a-source-by-medium-collection-and-taken.md) and [ADR-0016](adr/0016-use-one-date-and-time-and-let-users-add-to-the-value-lists.md). This page sets where files go and how to write them.
+The rules of the data folder that chiken reads and writes. For the meaning of words see [glossary.md](glossary.md), for the source of the types see [src/domain/model.ts](../src/domain/model.ts) and [src/store/markdown-folder/layout.ts](../src/store/markdown-folder/layout.ts) (JSON Schema in `dist/json-schema/` of the npm package), and for the reasons see [ADR-0002](adr/0002-keep-the-data-in-a-markdown-folder-with-a-fixed-structure.md), [ADR-0005](adr/0005-hold-a-source-by-medium-collection-and-taken.md) and [ADR-0016](adr/0016-use-one-date-and-time-and-let-users-add-to-the-value-lists.md). This page sets where files go and how to write them.
 
 A data folder is a Markdown folder with a fixed structure. It can live anywhere and be edited with any editor. chiken reads the data folder, builds the knowledge base, and writes HTML and zip files. An example is in [examples/acme](../examples/acme) (the smallest example, used by the tests, is in [test/fixtures/root](../test/fixtures/root)).
 
@@ -312,6 +312,7 @@ insights:
 ## Settings (chiken.yaml)
 
 ```yaml
+# yaml-language-server: $schema=https://cdn.jsdelivr.net/npm/@kzmshx/chiken@<version>/dist/json-schema/chiken.yaml.schema.json
 format: 10                       # the version of the data folder format (ADR-0019). Written by chiken migrate
 writtenIn: en                    # the language the data folder is written in (ja / en. Optional, default ja. ADR-0056). Sets the default body headings and the language of the text chiken writes into notes
 lang: en                         # the language of the screen and the report (ja / en. Optional, default writtenIn. ADR-0056). An export can set its own. Does not change how body headings are read
@@ -365,11 +366,14 @@ exports:
     release: {name: example-conf, title: …, version: 2026.01.10}   # to make a zip (with the report and photos)
 ```
 
+The first line points editors at the JSON Schema of the chiken that last wrote the folder ([ADR-0058](adr/0058-point-editors-at-the-schema-from-the-first-line-of-chiken-yaml.md)). Editors with the YAML language server, such as the YAML extension of VS Code, then complete and check `chiken.yaml` with no setting. `chiken init` writes it, and `chiken migrate` rewrites it to its own version, also when the format is current. To turn it off, write `$schema=none` in the line; chiken leaves a line that points elsewhere as it is. Those editors do not apply a schema to the frontmatter of Markdown notes, so the notes are checked by `chiken check` and their fields are changed with the CLI or in edit mode.
+
 ## Ways to edit
 
 | Who | What | How |
 | :- | :- | :- |
 | A person | Text (the state of problems, details of actions, bodies of sources) | Directly in the usual editor |
+| A person | Settings (`chiken.yaml`) | In the usual editor, with completion and warnings from the schema its first line points at |
 | A person | Links and kinds | Edit mode (`chiken serve`) |
 | AI | Listing, searching, adding, linking, checking | CLI (`chiken …`) |
 
@@ -444,7 +448,7 @@ exports:
 | `untag <source>#<n> <goal\|problem\|approach\|action\|question…>` | Unlink an insight from what it supported |
 | `feedback --title … (--body … \| --body-file <file>) [--kind bug\|request\|docs] [--submit]` | Draft feedback on chiken itself (a bug, a request or a docs problem) as an issue on its public repository (ADR-0030). Without --submit it only prints the draft and the words from your data folder or machine that it contains. With --submit, a draft with such words is refused; otherwise it is filed with gh if gh is installed and logged in, or a prefilled issue URL is printed to open in a browser. Describe the problem with made-up examples (Acme, the example data folder), never with the contents of your data folder, and submit only after the user has read the draft. The version, the data folder format, Node and the OS are added to the body. Works outside a data folder too |
 | `check` | Check the data folder (IDs, references, values, cycles). Exits with 3 when there are errors |
-| `migrate [--offset +09:00]` | Move the data folder to the format of this chiken. --offset is the UTC offset for times; it defaults to the local clock |
+| `migrate [--offset +09:00]` | Move the data folder to the format of this chiken, and point the first line of chiken.yaml at the schema of this chiken. --offset is the UTC offset for times; it defaults to the local clock |
 | `init [<folder>] [--title …] [--written-in ja\|en]` | Place the data folder scaffold (chiken.yaml, areas.md, empty folders, and AGENTS.md and CLAUDE.md for AI tools). --written-in is the language the data folder is written in (default ja); the screen follows it unless lang is set in chiken.yaml. In an existing data folder, place only what is missing; when AGENTS.md or CLAUDE.md is there without a pointer to chiken agents, add one at the end |
 | `build [<export name>]` | Write the HTML of the exports in chiken.yaml |
 | `release [<export name>]` | Make the zip of an export with release, next to its HTML (run build first) |
@@ -516,6 +520,7 @@ Warnings (only reported):
 - Medium and collection kinds not in the value list (shown on the screen as "Other", with the value as it is)
 - The day of a session is not in `dates` of the collection
 - Sources with `action` that are not record notes
+- The first line of `chiken.yaml` points at the schema of an older chiken (`schema_outdated`. `chiken migrate` rewrites it)
 - `##` headings that chiken does not read in the bodies of problems and of actions without details (because their contents are not shown on the screen)
 
 ### Questions (questions/)
@@ -547,7 +552,7 @@ updated: 2026-01-12
 
 ## Format version
 
-`format` of `chiken.yaml` is the version of the data folder format (9 now. Without it, it is taken as 0).
+`format` of `chiken.yaml` is the version of the data folder format (10 now. Without it, it is taken as 0).
 
 - After installing a version of chiken that changes the format, look at the files and lines that change with `chiken migrate --dry-run`, then move with `chiken migrate`. Migrations run one version at a time in order, take backups like other writes, and roll back if the check finds more errors
 - An old version is an error in the check and is not exported until moved. A data folder of a newer version than chiken is not read and stops (upgrade chiken)

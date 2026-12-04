@@ -61,11 +61,11 @@ export const FOLDER: Record<string, Cmd> = {
   check: { usage: '', about: 'Check the data folder (IDs, references, values, cycles). Exits with 3 when there are errors', run: (_a, c) => c.printCheck(runCheck(c.root())) },
   migrate: writeCmd({
     usage: '[--offset +09:00]',
-    about: 'Move the data folder to the format of this chiken. --offset is the UTC offset for times; it defaults to the local clock',
+    about: 'Move the data folder to the format of this chiken, and point the first line of chiken.yaml at the schema of this chiken. --offset is the UTC offset for times; it defaults to the local clock',
     flags: ['offset'],
     write: (a) => ({
       op: (e) => { const tx = txOf(e); return migrate(tx, tx.root, { offset: a.flag('offset') }); },
-      human: (r) => (r.from === r.to ? `the format is current (${r.to}); nothing to move` : [`format ${r.from} → ${r.to}`, ...r.changes].join('\n')),
+      human: (r) => (r.from === r.to ? (r.changes.length ? [`the format is current (${r.to})`, ...r.changes] : [`the format is current (${r.to}); nothing to move`]) : [`format ${r.from} → ${r.to}`, ...r.changes]).join('\n'),
     }),
   }),
   init: {
