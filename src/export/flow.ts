@@ -32,7 +32,7 @@ function leaf(id: string, cards: string[], links: Link[], size: { w: number; h: 
 }
 
 // Converts ELK output to global coordinates. frameKinds is the frame kind per depth (null for depths without frames)
-function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('area' | 'goal' | 'problem' | null)[]): FlowLayout {
+function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('area' | 'goal' | 'problem' | 'approach' | null)[]): FlowLayout {
   const frames: FlowFrame[] = [];
   const cards: FlowLayout['cards'] = {};
   const routes: FlowLayout['routes'] = {};
@@ -89,30 +89,45 @@ export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
   const known = new Set(goalIds);
   const mainOf = (pid: string) => { const ls = d.goalLinks.filter((l) => l.problem === pid); const g = (ls.find((l) => l.main) ?? ls[0])?.goal; return g && known.has(g) ? g : '-'; };
 
-  // Actions: area > problem > action
+  // The frame of a problem in the nested map (ADR-0062): the frames of its approaches with their actions, then the actions directly under it, layered left to right.
+  // Links between actions of one approach, or between actions directly under the problem, are routed by ELK. Links that leave an approach order the frames
+  // (one link per pair of frames) and are drawn by the screen as curves
+  const problemFrame = (pid: string): ElkNode => {
+    const acts = d.actions.filter((a) => problemOf(a) === pid);
+    const aps = d.approaches.filter((x) => x.problem === pid && acts.some((a) => a.approach === x.id));
+    const holder = new Map(acts.map((a) => [a.id, aps.some((x) => x.id === a.approach) ? a.approach! : a.id]));
+    const direct = acts.filter((a) => holder.get(a.id) === a.id).map((a) => a.id);
+    const node = leaf(pid, direct, actionLinks, FLOW.action, layered(pad(FLOW.group.padTop, FLOW.group.pad)));
+    node.children!.unshift(...aps.map((x) => leaf(x.id, acts.filter((a) => a.approach === x.id).map((a) => a.id), actionLinks, FLOW.action, layered(pad(FLOW.approach.padTop, FLOW.approach.pad), '1.6'))));
+    const order = new Set<string>();
+    for (const l of actionLinks) {
+      const [f, t] = [holder.get(l.from), holder.get(l.to)];
+      if (f && t && f !== t && (aps.some((x) => x.id === f) || aps.some((x) => x.id === t))) order.add(`${f}>${t}`);
+    }
+    node.edges!.push(...[...order].map((k, i) => { const [f, t] = k.split('>'); return { id: `${pid}-o${i}`, sources: [f], targets: [t] }; }));
+    return node;
+  };
+  const withActions = (p: KnowledgeBase['problems'][number]) => d.actions.some((a) => problemOf(a) === p.id);
+  // Actions: area > problem > approach > action
   const actionsGrouped = await run({
     id: 'root', layoutOptions: rootOpts,
     children: d.areas.map((area) => ({
       id: area.id, layoutOptions: areaOpts,
-      children: d.problems.filter((p) => p.area === area.id && d.actions.some((a) => problemOf(a) === p.id))
-        .map((p) => leaf(p.id, d.actions.filter((a) => problemOf(a) === p.id).map((a) => a.id), actionLinks, FLOW.action, layered(pad(FLOW.group.padTop, FLOW.group.pad)))),
+      children: d.problems.filter((p) => p.area === area.id && withActions(p)).map((p) => problemFrame(p.id)),
     })).filter((a) => a.children.length),
   });
-  // Actions: no frames. Linked ones left to right, unlinked ones packed in rows
-  const actionsFlat = await run(leaf('root', d.actions.map((a) => a.id), actionLinks, FLOW.action, layered(pad(FLOW.rootPad, FLOW.rootPad), '1.8')));
   // Problems: area > problem
   const problemsGrouped = await run({
     id: 'root', layoutOptions: rootOpts,
     children: d.areas.map((area) => leaf(area.id, d.problems.filter((p) => p.area === area.id).map((p) => p.id), problemLinks, FLOW.problem, layered(pad(FLOW.area.padTop, FLOW.area.pad), '1.4')))
       .filter((a) => a.children?.length),
   });
-  // Actions: goal > problem > action (ADR-0051), with problems in the frame of their main goal as below
+  // Actions: goal > problem > approach > action (ADR-0051, ADR-0062), with problems in the frame of their main goal as below
   const actionsByGoal = await run({
     id: 'root', layoutOptions: rootOpts,
     children: [...goalIds, '-'].map((gid) => ({
       id: gid, layoutOptions: areaOpts,
-      children: d.problems.filter((p) => mainOf(p.id) === gid && d.actions.some((a) => problemOf(a) === p.id))
-        .map((p) => leaf(p.id, d.actions.filter((a) => problemOf(a) === p.id).map((a) => a.id), actionLinks, FLOW.action, layered(pad(FLOW.group.padTop, FLOW.group.pad)))),
+      children: d.problems.filter((p) => mainOf(p.id) === gid && withActions(p)).map((p) => problemFrame(p.id)),
     })).filter((g) => g.children.length),
   });
   // Problems: goal > problem (ADR-0051). A problem is in the frame of its main goal only; problems bundled into no goal are in the last frame ('-')
@@ -122,9 +137,8 @@ export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
       .filter((g) => g.children?.length),
   });
   return {
-    actionsGrouped: flatten(actionsGrouped, FLOW.action, ['area', 'problem']),
-    actionsByGoal: flatten(actionsByGoal, FLOW.action, ['goal', 'problem']),
-    actionsFlat: flatten(actionsFlat, FLOW.action, []),
+    actionsGrouped: flatten(actionsGrouped, FLOW.action, ['area', 'problem', 'approach']),
+    actionsByGoal: flatten(actionsByGoal, FLOW.action, ['goal', 'problem', 'approach']),
     problemsGrouped: flatten(problemsGrouped, FLOW.problem, ['area']),
     problemsByGoal: flatten(problemsByGoal, FLOW.problem, ['goal']),
     problemsFlat: await problemsFlat(d, problemLinks),

@@ -64,13 +64,13 @@ export function useFold(id: string, initial = true): [boolean, (open: boolean) =
   return [open, setOpen];
 }
 
-// Whether the map diagram is grouped by area frames. Grouped gives an overview per area; ungrouped makes links between items easier to follow
-export type Grouped = { problems: boolean; actions: boolean };
+// Whether the problem diagram is grouped in frames. Grouped gives an overview per goal or area; ungrouped makes links between problems easier to follow.
+// The action diagram is always grouped, as a nested map (ADR-0062)
+export type Grouped = { problems: boolean };
 function readGrouped(): Grouped {
   try {
-    const v = JSON.parse(localStorage.getItem(G_KEY) ?? '{}');
-    return { problems: v.problems === true, actions: v.actions !== false };
-  } catch { return { problems: false, actions: true }; }
+    return { problems: JSON.parse(localStorage.getItem(G_KEY) ?? '{}').problems === true };
+  } catch { return { problems: false }; }
 }
 
 // What the lists and boards of the map scene are grouped by (ADR-0051). By goal is the default: deciding priority and reviewing problems are done within a goal (stories S03, S09)

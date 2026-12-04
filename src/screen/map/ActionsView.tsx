@@ -111,7 +111,7 @@ function ApproachHead({ x, list }: { x: Approach; list: Action[] }) {
 }
 
 // The sum of SP of the actions shown, with done SP and the number without SP. Options a settled question did not choose add none (ADR-0053)
-function SpSum({ list }: { list: Action[] }) {
+export function SpSum({ list }: { list: Action[] }) {
   const { m } = useStore();
   const sized = list.filter((a) => a.sp !== undefined && !notChosen(m, a.id));
   if (!list.length) return null;

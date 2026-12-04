@@ -1,5 +1,5 @@
-// The action map. "By area" puts problem frames inside area frames, with actions inside them.
-// "Ungrouped" removes the frames, laying linked actions left to right and packing unlinked ones into rows.
+// The action map, a nested map (ADR-0062): goal or area frames hold problem frames, which hold approach frames with their actions and then the actions directly under the problem.
+// It follows the grouping of the map scene (by goal or by area, ADR-0051). The frames are how it is read, so it has no ungrouped layout.
 // Coordinates are decided at build time (map.flow). Actions filtered out are only dimmed, not moved.
 // Pressing or hovering an action highlights what it needs first and what follows it, including indirect ones.
 
@@ -7,20 +7,21 @@ import { useCallback, type CSSProperties } from 'react';
 import { FileText } from 'lucide-react';
 import { useStore } from '../state/state';
 import { col } from '../data/color';
-import type { FlowFrame } from '../payload';
-import { AiMark, Badge, CodePill, cx } from '../parts/ui';
+import { FLOW, type FlowFrame } from '../payload';
+import { AiMark, Badge, CodePill, cx, IdPill } from '../parts/ui';
 import { notChosen } from '../blocks/QuestionBlocks';
 import { FramedGraph, type GraphEdge } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
 import { AreaFrame, GoalFrame, frameName } from './groups';
+import { SpSum } from './ActionsView';
 import { Tip } from '../controls/controls';
 
 export function ActionDiagramView() {
-  const { m, sel, select, hover, setHover, keepAction, visible, grouped, setGrouped, groupBy, lines, setLines } = useStore();
+  const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines } = useStore();
   const byGoal = groupBy === 'goal' && !!m.d.flow?.actionsByGoal;
-  const layout = grouped.actions ? (byGoal ? m.d.flow?.actionsByGoal : m.d.flow?.actionsGrouped) : m.d.flow?.actionsFlat;
+  const layout = byGoal ? m.d.flow?.actionsByGoal : m.d.flow?.actionsGrouped;
   const clear = useCallback(() => select({ k: 'root' }), [select]);
   if (!layout) return null;
   const keep = (a?: Action) => !!a && keepAction(a);
@@ -41,6 +42,7 @@ export function ActionDiagramView() {
   const renderFrame = (f: FlowFrame) => {
     if (f.kind === 'goal') return <GoalFrame id={f.id} w={f.w} />;
     if (f.kind === 'area') return <AreaFrame id={f.id} w={f.w} />;
+    if (f.kind === 'approach') return <ApproachFrame id={f.id} keep={keep} />;
     const r = m.problems.get(f.id);
     if (!r) return null;
     return (
@@ -55,8 +57,6 @@ export function ActionDiagramView() {
   const renderCard = (id: string, style: CSSProperties) => {
     const a = m.actionById.get(id);
     if (!a) return null;
-    const pid = m.problemOf(a);
-    const r = pid ? m.problems.get(pid) : undefined;
     const shown = keep(a);
     const active = sel.k === 'action' && sel.id === id;
     const dim = !shown || (!!focus && !chain.has(id));
@@ -83,7 +83,6 @@ export function ActionDiagramView() {
           <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
           {a.origin === 'ai' && <AiMark />}
           {a.doc && <Tip text={L.doc.yes}><span aria-label={L.doc.yes} className="text-ink2"><FileText size={14} strokeWidth={2} /></span></Tip>}
-          {!grouped.actions && r && <Tip text={`${r.p.id} ${r.p.name}`}><span className="ml-auto"><CodePill code={r.p.id} ci={r.ci} /></span></Tip>}
         </span>
         <Tip text={a.name} full><span className="line-clamp-3 text-[14px] leading-[1.5] [word-break:auto-phrase]">{a.name}</span></Tip>
       </button>
@@ -100,16 +99,30 @@ export function ActionDiagramView() {
       onClear={clear}
       renderCard={renderCard}
       renderFrame={renderFrame}
-      group={{ on: grouped.actions, toggle: () => setGrouped('actions', !grouped.actions), label: byGoal ? L.graph.groupGoal : undefined }}
       bundle={{ on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
           lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /></>}
-          text={grouped.actions ? (byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped) : L.graph.actionsFlat}
+          text={byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped}
           focus={L.graph.actionsFocus}
-          note={lines === 'frames' ? (grouped.actions ? L.graph.bundled : L.graph.bundledFlat) : undefined}
+          note={lines === 'frames' ? L.graph.bundled : undefined}
         />
       )}
     />
+  );
+}
+
+// The frame of an approach inside a problem frame: its ID and name (opens the approach) and the sum of SP of the actions in it, as the heading of the action list
+function ApproachFrame({ id, keep }: { id: string; keep: (a?: Action) => boolean }) {
+  const { m, select } = useStore();
+  const x = m.approachById.get(id);
+  if (!x) return null;
+  const list = m.d.actions.filter((a) => a.approach === id);
+  return (
+    <div className={cx('size-full rounded-lg border bg-surface/60', x.origin === 'ai' ? 'border-dashed border-ai' : 'border-axis/60', !list.some((a) => keep(a)) && 'opacity-40')}>
+      <Tip text={`${x.id} ${x.name}`}><button type="button" onClick={() => select({ k: 'approach', id })} className="flex w-full min-w-0 items-center gap-2 px-2.5 text-left text-[12px] font-semibold text-ink2 hover:text-ink" style={{ height: FLOW.approach.padTop }}>
+        <IdPill code={x.id} /><span className="min-w-0 truncate">{x.name}</span><span className="ml-auto flex"><SpSum list={list} /></span>
+      </button></Tip>
+    </div>
   );
 }

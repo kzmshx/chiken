@@ -1,6 +1,6 @@
 // The shape of the data the screen receives (Payload), built by the export (src/export/payload.ts) and the edit mode server.
 // The coordinates of the diagrams are decided by ELK at build time (src/export/flow.ts), and the screen only draws them.
-// The diagrams: actions grouped in area and problem frames, actions not grouped, problems grouped in area frames, problems grouped in goal frames (ADR-0051), and problems not grouped.
+// The diagrams: the nested map of actions (goal or area > problem > approach > action, ADR-0062), problems grouped in area frames, problems grouped in goal frames (ADR-0051), and problems not grouped.
 
 import type { KnowledgeBase, Summary } from '../domain/types';
 import type { Lang } from '../domain/fixed-values';
@@ -10,13 +10,14 @@ export const FLOW = {
   problem: { w: 224, h: 148 },
   area: { padTop: 60, pad: 16, gap: 16 }, // The outermost frames (areas, goals). padTop holds their title, the headline of the diagram
   group: { padTop: 40, pad: 12, gap: 12, layerGap: 40 }, // Problem frames (in the action diagram) and the layers inside area frames
+  approach: { padTop: 36, pad: 10 }, // Approach frames inside problem frames (ADR-0062). padTop holds the name and the sum of SP
   rootGap: 72, // Between the outermost frames, wide enough to tell them apart from the gaps inside a frame
   rootPad: 24,
 } as const;
 
 export interface FlowFrame {
-  id: string; // The id of an area, goal or problem. A goal frame with id '-' holds the problems bundled into no goal
-  kind: 'area' | 'goal' | 'problem' | 'note'; // note is a range with a heading and no frame ("unlinked problems" in the ungrouped problem diagram)
+  id: string; // The id of an area, goal, problem or approach. A goal frame with id '-' holds the problems bundled into no goal
+  kind: 'area' | 'goal' | 'problem' | 'approach' | 'note'; // note is a range with a heading and no frame ("unlinked problems" in the ungrouped problem diagram)
   x: number;
   y: number;
   w: number;
@@ -33,9 +34,8 @@ export interface FlowLayout {
 }
 
 export interface Flows {
-  actionsGrouped: FlowLayout;
-  actionsByGoal: FlowLayout;
-  actionsFlat: FlowLayout;
+  actionsGrouped: FlowLayout; // The nested map by area
+  actionsByGoal: FlowLayout; // The nested map by goal
   problemsGrouped: FlowLayout;
   problemsByGoal: FlowLayout;
   problemsFlat: FlowLayout;
