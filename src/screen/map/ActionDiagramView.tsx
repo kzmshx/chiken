@@ -1,5 +1,7 @@
 // The action map, a nested map (ADR-0062): goal or area frames hold problem frames, which hold approach frames with their actions and then the actions directly under the problem.
 // It follows the grouping of the map scene (by goal or by area, ADR-0051). The frames are how it is read, so it has no ungrouped layout.
+// What shows changes with zoom: far, problem titles, actions as blocks of their status and the order between problems; middle, approach titles, actions as one line,
+// the order between problems and the path of a pressed action; near, action cards and the order between actions. Labels keep a readable size (--zk).
 // Coordinates are decided at build time (map.flow). Actions filtered out are only dimmed, not moved.
 // Pressing or hovering an action highlights what it needs first and what follows it, including indirect ones.
 
@@ -32,6 +34,12 @@ export function ActionDiagramView() {
     for (const id of m.actionAbove(focus)) chain.add(id);
     for (const id of m.actionBelow(focus)) chain.add(id);
   }
+  // The order between problems, drawn between problem frames when zoomed out. A pressed problem lights its path
+  const pfocus = sel.k === 'problem' ? sel.id : null;
+  const pchain = new Set<string>(pfocus ? [pfocus, ...m.above(pfocus), ...m.below(pfocus)] : []);
+  const frameEdges: GraphEdge[] = m.d.problemLinks
+    .filter((e) => e.kind !== 'same' && visible(e.up) && visible(e.down))
+    .map((e) => ({ from: e.up, to: e.down, kind: e.kind, title: L.graph.edge(e.up, e.down, L.linkKind[e.kind], e.reason) }));
   const edges: GraphEdge[] = m.d.actionLinks
     .filter((l) => keep(m.actionById.get(l.from)) && keep(m.actionById.get(l.to)))
     .map((l) => {
@@ -45,11 +53,18 @@ export function ActionDiagramView() {
     if (f.kind === 'approach') return <ApproachFrame id={f.id} keep={keep} />;
     const r = m.problems.get(f.id);
     if (!r) return null;
+    // Dimming goes on the parts, not on the frame: opacity on the frame would keep the far label under the cards
+    const dim = !visible(f.id) || (!!pfocus && !pchain.has(f.id));
     return (
-      <div className={cx('fl-prob size-full rounded-xl border', r.p.origin === 'ai' && 'border-dashed', !visible(f.id) && 'opacity-40')} style={{ '--c': col(r.ci) } as CSSProperties}>
-        <Tip text={`${r.p.id} ${r.p.name}`}><button type="button" onClick={() => select({ k: 'problem', id: f.id })} className="flex h-[40px] w-full min-w-0 items-center gap-2 px-3 text-left text-[12px] font-semibold text-ink2 hover:text-ink">
+      <div className="relative size-full" style={{ '--c': col(r.ci) } as CSSProperties}>
+        <div className={cx('fl-prob absolute inset-0 rounded-xl border', r.p.origin === 'ai' && 'border-dashed', dim && 'opacity-40', pfocus === f.id && 'shadow-[0_0_0_3px_var(--ink)]')} />
+        <Tip text={`${r.p.id} ${r.p.name}`}><button data-show="mid near" type="button" onClick={() => select({ k: 'problem', id: f.id })} className={cx('relative flex h-[40px] w-full min-w-0 items-center gap-2 px-3 text-left font-semibold text-ink2 hover:text-ink', dim && 'opacity-40')} style={{ fontSize: 'calc(12px * clamp(1, var(--zk, 1), 2.6))' }}>
           <CodePill code={r.p.id} ci={r.ci} /><span className="truncate">{r.p.name}</span>
         </button></Tip>
+        {/* Seen from far, the name of the problem goes over its actions, at a size that reads at that zoom */}
+        <button data-show="far" type="button" onClick={() => select({ k: 'problem', id: f.id })} className={cx('absolute inset-0 z-[4] grid place-items-center p-[4%]', dim && 'opacity-50')}>
+          <span className="line-clamp-3 rounded-lg bg-surface/90 px-[0.4em] py-[0.15em] text-center font-bold leading-tight text-ink shadow-sm" style={{ fontSize: `min(calc(13px * var(--zk, 1)), ${Math.round(Math.min(f.h / 3.8, f.w / 7))}px)` }}>{r.p.id} {r.p.name}</span>
+        </button>
       </div>
     );
   };
@@ -71,20 +86,27 @@ export function ActionDiagramView() {
         tabIndex={shown ? 0 : -1}
         style={style}
         className={cx(
-          'grid grid-rows-[auto_1fr] content-start gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
+          'relative grid grid-rows-[auto_1fr] content-start gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
           a.origin === 'ai' ? 'border-dashed' : 'border-solid',
           active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : focus && chain.has(id) ? 'border-ink' : a.origin === 'ai' ? 'border-ai hover:border-ink' : 'border-axis/70 hover:border-ink',
           dim && !active && (shown ? 'opacity-35' : 'opacity-15'),
           !dim && !active && notChosen(m, id) && 'opacity-60',
         )}
       >
-        <span className="flex min-w-0 items-center gap-1.5">
+        {/* Far: a block in the tone of its status. Middle: the same mark, the ID and SP on one line, at a size that reads at that zoom */}
+        <span data-show="far" className={cx('st-block absolute inset-0', `st-${a.status}`)} />
+        <span data-show="mid" className="absolute inset-0 flex min-w-0 items-center gap-[0.4em] overflow-hidden whitespace-nowrap rounded-xl bg-surface px-[0.6em] font-semibold" style={{ fontSize: 'calc(14px * min(var(--zk, 1), 2.6))' }}>
+          <Tip text={L.actionStatus[a.status]}><span aria-label={L.actionStatus[a.status]} className={cx('st-block size-[0.8em] shrink-0 rounded-[0.2em]', `st-${a.status}`)} /></Tip>
+          <span className="tabular-nums">{a.id}</span>
+          {a.sp !== undefined && <span className="font-normal tabular-nums text-ink2">{L.plan.sp(a.sp)}</span>}
+        </span>
+        <span data-show="near" className="flex min-w-0 items-center gap-1.5">
           <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
           <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
           {a.origin === 'ai' && <AiMark />}
           {a.doc && <Tip text={L.doc.yes}><span aria-label={L.doc.yes} className="text-ink2"><FileText size={14} strokeWidth={2} /></span></Tip>}
         </span>
-        <Tip text={a.name} full><span className="line-clamp-3 text-[14px] leading-[1.5] [word-break:auto-phrase]">{a.name}</span></Tip>
+        <Tip text={a.name} full><span data-show="near" className="line-clamp-3 text-[14px] leading-[1.5] [word-break:auto-phrase]">{a.name}</span></Tip>
       </button>
     );
   };
@@ -99,11 +121,12 @@ export function ActionDiagramView() {
       onClear={clear}
       renderCard={renderCard}
       renderFrame={renderFrame}
+      levels={{ frameEdges, focus: pfocus, chain: pchain }}
       bundle={{ on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
-          lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /></>}
-          text={byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped}
+          lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.graph.problemOrder} thick /></>}
+          text={`${byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped} ${L.graph.zoomLevels}`}
           focus={L.graph.actionsFocus}
           note={lines === 'frames' ? L.graph.bundled : undefined}
         />
@@ -120,7 +143,7 @@ function ApproachFrame({ id, keep }: { id: string; keep: (a?: Action) => boolean
   const list = m.d.actions.filter((a) => a.approach === id);
   return (
     <div className={cx('size-full rounded-lg border bg-surface/60', x.origin === 'ai' ? 'border-dashed border-ai' : 'border-axis/60', !list.some((a) => keep(a)) && 'opacity-40')}>
-      <Tip text={`${x.id} ${x.name}`}><button type="button" onClick={() => select({ k: 'approach', id })} className="flex w-full min-w-0 items-center gap-2 px-2.5 text-left text-[12px] font-semibold text-ink2 hover:text-ink" style={{ height: FLOW.approach.padTop }}>
+      <Tip text={`${x.id} ${x.name}`}><button data-show="mid near" type="button" onClick={() => select({ k: 'approach', id })} className="flex w-full min-w-0 items-center gap-2 px-2.5 text-left font-semibold text-ink2 hover:text-ink" style={{ height: FLOW.approach.padTop, fontSize: 'calc(12px * clamp(1, var(--zk, 1), 2.4))' }}>
         <IdPill code={x.id} /><span className="min-w-0 truncate">{x.name}</span><span className="ml-auto flex"><SpSum list={list} /></span>
       </button></Tip>
     </div>

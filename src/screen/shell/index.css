@@ -91,6 +91,20 @@ p, li, h1, h2, h3, dd { text-wrap: pretty; }
 .tp .tp-halo { stroke: var(--page); stroke-opacity: .9; stroke-width: 7; }
 .tp .tp-hit { stroke: transparent; stroke-width: 14; cursor: help; }
 .tp.dim { opacity: .12; }
+/* Zoom levels of the nested map (ADR-0062): parts marked data-show show only at the levels named. --zk is the inverse of the zoom */
+.lvs[data-level="far"] [data-show]:not([data-show~="far"]),
+.lvs[data-level="mid"] [data-show]:not([data-show~="mid"]),
+.lvs[data-level="near"] [data-show]:not([data-show~="near"]) { display: none !important; }
+/* Titles grow as the nested map is zoomed out, so they keep to one line there */
+.lvs .ft-name { -webkit-line-clamp: 1; }
+.tp-frame .tp-line { stroke-width: calc(2px * var(--zk, 1)); stroke-opacity: .5; }
+.tp-frame.hl .tp-line { stroke-opacity: .95; }
+.tp-frame .tp-hit { stroke-width: calc(14px * var(--zk, 1)); }
+/* An action seen from far: a block in the tone of its status, with a mark that is not color alone (filled, half, outline, dashed) */
+.st-block { border-radius: 12px; border: calc(2px * var(--zk, 1)) solid var(--axis); background: var(--surface); }
+.st-block.st-doing { background: color-mix(in srgb, var(--ink) 40%, var(--surface)); border-color: var(--ink); }
+.st-block.st-done { background: var(--ink); border-color: var(--ink); }
+.st-block.st-dropped { background: transparent; border-style: dashed; opacity: .55; }
 
 /* The frames of a framed diagram. A light area color as the background */
 .fl-area { background: color-mix(in srgb, var(--c) 7%, var(--page)); border-color: color-mix(in srgb, var(--c) 28%, var(--hair)); }
