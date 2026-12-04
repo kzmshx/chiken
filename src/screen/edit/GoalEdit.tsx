@@ -10,6 +10,7 @@ import { L } from '../data/i18n';
 import { cx, IdPill } from '../parts/ui';
 import { Select } from './EditControls';
 import { Tip } from '../controls/controls';
+import { Buttons, FIELD, keys } from './Drafts';
 
 // Markers of the new goal and new problem drops and the draft cards (used in data-node and data-drop)
 export const NEW_GOAL = '__new-goal';
@@ -125,25 +126,6 @@ export function NewDrop({ kind }: { kind: Reach }) {
     </div>
   );
 }
-
-const FIELD = 'min-w-0 rounded-lg border border-hair bg-surface px-2 py-1.5 text-[13px] leading-[1.5] text-ink placeholder:text-ink2 hover:border-axis focus:border-ink focus:outline-none';
-const BTN = 'inline-flex h-7 items-center rounded-lg px-2.5 text-[12px] disabled:opacity-50';
-
-function Buttons({ ok, disabled, onCancel }: { ok: string; disabled: boolean; onCancel: () => void }) {
-  return (
-    <div className="flex justify-end gap-2">
-      <button type="button" onClick={onCancel} className={cx(BTN, 'border border-hair text-ink2 hover:text-ink')}>{L.edit.cancel}</button>
-      <button type="submit" disabled={disabled} className={cx(BTN, 'bg-ink font-semibold text-surface')}>{ok}</button>
-    </div>
-  );
-}
-
-// Esc cancels. Enter (without Shift) sends
-const keys = (onCancel: () => void) => (ev: React.KeyboardEvent<HTMLElement>) => {
-  if (ev.key === 'Escape') { ev.preventDefault(); onCancel(); }
-  const t = ev.target;
-  if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing && t instanceof HTMLTextAreaElement) { ev.preventDefault(); t.form?.requestSubmit(); }
-};
 
 // The reason field shown next to the target card. If already linked, it holds the current reason and is used to rewrite it. Goals and problems require a reason
 export function ReasonForm({ picked, onClose }: { picked: Picked; onClose: () => void }) {

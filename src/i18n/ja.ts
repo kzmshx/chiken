@@ -566,6 +566,13 @@ export const ja: Catalog = {
     create: '立てる',
     bind: '結ぶ',
     unbind: 'この目標から外す',
+    addChild: { approach: 'アプローチ', action: 'アクション', question: '論点' },
+    newChild: { approach: '新しいアプローチ', action: '新しいアクション', question: '新しい論点' },
+    childName: { approach: 'アプローチの名前（必須）', action: 'アクションの名前（必須）', question: '決めること・確かめること（必須）' },
+    why: '効きそうな理由（任意）',
+    criteria: '決める基準（任意）',
+    sp: 'SP',
+    spNone: 'SP なし',
   },
 
   report: {

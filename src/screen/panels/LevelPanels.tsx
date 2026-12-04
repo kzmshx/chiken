@@ -12,6 +12,7 @@ import { OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
 import { AlsoAdder, ColorPick, EditableText, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
+import { ChildAdder } from '../edit/Drafts';
 import { Badge, BodyTitle, IdPill, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
 import { Tip } from '../controls/controls';
@@ -90,10 +91,12 @@ export function GoalPanel({ g }: { g: Goal }) {
           </Fold>
         </>
       )}
-      {direct.length > 0 && (
+      {/* Actions directly under a goal are allowed only under a keep goal (ADR-0029), so only a keep goal offers to add one */}
+      {(direct.length > 0 || (edit && g.kind === 'keep')) && (
         <>
           <Fold id="goal-actions" title={L.fmt.withCount(L.noun.actions, direct.length)}>
-          <div className="-mx-2 grid gap-0.5">{direct.map((a) => <ActionLine key={a.id} a={a} />)}</div>
+          {direct.length > 0 && <div className="-mx-2 grid gap-0.5">{direct.map((a) => <ActionLine key={a.id} a={a} />)}</div>}
+          {g.kind === 'keep' && <ChildAdder parent={g.id} kinds={['action']} />}
           </Fold>
         </>
       )}
@@ -131,6 +134,7 @@ export function ApproachPanel({ x }: { x: Approach }) {
       <QuestionsUnder parent={x.id} fold="approach-questions" />
       <Fold id="approach-actions" title={L.fmt.withCount(L.noun.actions, children.length)}>
       {children.length ? <div className="-mx-2 grid gap-0.5">{children.map((a) => <ActionLine key={a.id} a={a} />)}</div> : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
+      <ChildAdder parent={x.id} kinds={['action']} />
       </Fold>
       {links.length > 0 && (
         <>

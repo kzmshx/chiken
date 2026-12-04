@@ -11,6 +11,8 @@ import { L } from '../data/i18n';
 import { AiMark, cx, IdPill, StatusBadge } from '../parts/ui';
 import { Tip } from '../controls/controls';
 import { Fold } from './blocks';
+import { useEdit } from '../edit/edit';
+import { ChildAdder } from '../edit/Drafts';
 
 // One row of a question. The ID, status and name, with what was chosen or how many options are open below
 export function QuestionLine({ q, note, end }: { q: Question; note?: ReactNode; end?: ReactNode }) {
@@ -38,11 +40,13 @@ export function QuestionLine({ q, note, end }: { q: Question; note?: ReactNode; 
 // The questions whose parent is this goal, problem or approach. Nothing when there are none
 export function QuestionsUnder({ parent, fold }: { parent: string; fold: string }) {
   const { m } = useStore();
+  const edit = useEdit();
   const list = m.tree.questionsOf(parent);
-  if (!list.length) return null;
+  if (!list.length && !edit) return null;
   return (
     <Fold id={fold} title={L.fmt.withCount(L.noun.questions, list.length)}>
-      <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">{list.map((q) => <QuestionLine key={q.id} q={q} />)}</ul>
+      {list.length > 0 && <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">{list.map((q) => <QuestionLine key={q.id} q={q} />)}</ul>}
+      <ChildAdder parent={parent} kinds={['question']} />
     </Fold>
   );
 }
