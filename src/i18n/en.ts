@@ -205,7 +205,7 @@ export const en = {
     actionEdge: (from: string, to: string, kind: string, cross: boolean, reason: string) => `${from} → ${to} (${kind}${cross ? ', across problems' : ''}): ${reason}`,
     loose: 'Problems not linked to others',
     problemsGrouped: 'Problems sit in area frames; within an area, earlier problems are further left. Links across areas cross the frames.',
-    actionsByGoal: 'Actions sit in the frame of their main problem, inside the frame of its main goal; within a problem, actions needed first are further left. Lines across frames link actions under other problems.',
+    actionsByGoal: 'Goal frames hold the frames of their problems, and a problem frame holds the frames of its approaches with their actions, then the actions directly under it. Actions needed first are further left. Lines across frames link actions in other frames.',
     problemsByGoal: 'Problems sit in the frame of their main goal; within a goal, earlier problems are further left. Problems bundled into no goal are in the last frame. Links across goals cross the frames.',
     groupGoal: 'Group in goal frames (switch to areas with Group by above)',
     bundle: 'Bundle the links between frames (one line per pair of frames, with the count)',
@@ -220,8 +220,7 @@ export const en = {
     problemFrames: 'Solid frames are my problems; dashed frames are problems AI suggested',
     actionNeeds: 'Needed first (do the arrow’s start first)',
     actionCross: 'Needed first, across problems',
-    actionsGrouped: 'Actions sit in problem frames inside area frames. Links within a problem run left to right; links across problems cross the frames.',
-    actionsFlat: 'No frames: linked actions run left to right, and the rest are packed below. The ID at the top right is the main problem.',
+    actionsGrouped: 'Area frames hold the frames of their problems, and a problem frame holds the frames of its approaches with their actions, then the actions directly under it. Actions needed first are further left. Lines across frames link actions in other frames.',
     actionsFocus: 'Click or point at an action to highlight the actions needed before it and those after it, including indirect ones.',
   },
 
