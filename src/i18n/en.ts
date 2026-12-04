@@ -166,6 +166,11 @@ export const en = {
     taken: 'How taken',
     author: 'Author',
     clear: 'Clear',
+    milestone: 'Milestone',
+    noMilestone: 'No milestone',
+    // How the milestone filter narrows each page
+    milestoneProblems: 'Problems moved by the actions in it (their main problem and the ones they also move)',
+    milestoneActions: 'Actions put in it',
   },
   doc: { yes: 'With details', no: 'No details', title: 'Has details with steps or diagrams', has: 'Has details', short: 'Details' },
   fold: {

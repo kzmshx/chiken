@@ -82,6 +82,8 @@ function readLines(): Lines {
 }
 
 export type DocState = 'yes' | 'no';
+// The milestone filter of the map scene: '' is all, NO_MILESTONE keeps what no milestone has, any other value is a milestone ID
+export const NO_MILESTONE = '_none';
 // Sort of the problem list (a priority input column. ADR-0035). null is the order by area
 export type PSort = 'strategy' | 'downstream' | 'upstream' | 'sp' | 'unreasoned';
 
@@ -106,6 +108,8 @@ interface Store {
   toggleDoc: (d: DocState) => void;
   pstatus: Set<string>; // Problem status filter
   togglePStatus: (s: string) => void;
+  mapMilestone: string; // The milestone filter of the map scene. Apart from milestone, which is what the plan scene shows
+  setMapMilestone: (id: string) => void;
   astatus: Set<string>; // Action status filter
   toggleAStatus: (s: string) => void;
   resetFilters: () => void;
@@ -120,12 +124,12 @@ interface Store {
   setFolded: (prefix: string, keys: string[]) => void; // Replaces only the folds starting with prefix by keys
   psort: PSort | null;
   setPSort: (s: PSort | null) => void;
-  visible: (pid: string) => boolean;
+  visible: (pid: string) => boolean; // Applies the problem filters. On the problem page also the milestone filter; on the action page the actions are narrowed instead
   srcFilter: string | null; // The collection or source ID when filtering by source
   setSrcFilter: (id: string | null) => void;
   looseOnly: boolean; // On the insight page, show only insights linked to nothing
   setLooseOnly: (on: boolean) => void;
-  keepAction: (a: Action) => boolean; // Applies the filters (kind, whether it has details, problem origin)
+  keepAction: (a: Action) => boolean; // Applies the filters (kind, status, whether it has details, milestone, and the problem filters)
   panel: boolean;
   setPanel: (open: boolean) => void;
   panelWidth: number;
@@ -191,6 +195,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const [docs, setDocs] = useState<Set<DocState>>(() => new Set<DocState>(['yes', 'no']));
   const [pstatus, setPStatus] = useState<Set<string>>(() => new Set(PSTATUS_SHOWN));
   const [astatus, setAStatus] = useState<Set<string>>(() => new Set(ACTION_STATUS));
+  const [mapMilestone, setMapMilestone] = useState('');
   const [grouped, setGroupedRaw] = useState(readGrouped);
   const setGrouped = useCallback((view: keyof Grouped, on: boolean) => {
     setGroupedRaw((cur) => {
@@ -254,20 +259,31 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     const ids = new Set(m.sources.filter((s) => s.id === srcFilter || s.collection === srcFilter).map((s) => s.id));
     return new Set(m.d.insights.filter((i) => ids.has(i.source)).flatMap((i) => m.links.targets(i.id, 'Problem')));
   }, [m, srcFilter]);
-  const visible = useCallback((pid: string) => {
+  const problemKept = useCallback((pid: string) => {
     const r = m.problems.get(pid);
     return !!r && origins.has(r.p.origin) && pstatus.has(r.p.status) && (!fromSrc || fromSrc.has(pid));
   }, [m, origins, pstatus, fromSrc]);
+  const inMilestone = useCallback((a: Action) => !mapMilestone || (mapMilestone === NO_MILESTONE ? !a.milestone : a.milestone === mapMilestone), [mapMilestone]);
+  // The problems moved by the actions kept by the milestone filter: their main problem (also through an approach) and the ones they or their approach also move.
+  // With NO_MILESTONE, the problems that no action put in a milestone moves
+  const moved = useMemo(() => {
+    if (!mapMilestone) return null;
+    const by = (keep: (a: Action) => boolean) => new Set(m.d.actions.filter(keep).flatMap((a) => [m.problemOf(a), ...(a.also ?? []), ...((a.approach && m.approachById.get(a.approach)?.also) || [])].filter((x): x is string => !!x)));
+    if (mapMilestone !== NO_MILESTONE) return { ids: by(inMilestone), inside: true };
+    return { ids: by((a) => !!a.milestone), inside: false };
+  }, [m, mapMilestone, inMilestone]);
+  const problemsPage = pageOf(mode) === 'problems';
+  const visible = useCallback((pid: string) => problemKept(pid) && (!problemsPage || !moved || moved.ids.has(pid) === moved.inside), [problemKept, problemsPage, moved]);
 
   // Actions without a problem (directly under a keep goal. ADR-0029) are not hidden by the problem filters
-  const keepAction = useCallback((a: Action) => { const pid = m.problemOf(a); return kinds.has(a.kind) && astatus.has(a.status) && docs.has(a.doc ? 'yes' : 'no') && (pid === undefined || visible(pid)); }, [m, kinds, astatus, docs, visible]);
+  const keepAction = useCallback((a: Action) => { const pid = m.problemOf(a); return kinds.has(a.kind) && astatus.has(a.status) && docs.has(a.doc ? 'yes' : 'no') && inMilestone(a) && (pid === undefined || problemKept(pid)); }, [m, kinds, astatus, docs, inMilestone, problemKept]);
 
   // If the selected problem is hidden by a filter change, clear the selection. Not when the data changes (such as archiving a problem in edit mode):
   // keep the detail panel open so it can be undone right there (ADR-0039)
   useEffect(() => {
     const pid = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : null;
     if (pid && !visible(pid)) setSel({ k: 'root' });
-  }, [origins, pstatus, srcFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [origins, pstatus, srcFilter, mapMilestone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const h = hashOf(mode, milestone, sel);
@@ -298,7 +314,8 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     docs, toggleDoc: (d) => setDocs((s) => toggle(s, d)),
     pstatus, togglePStatus: (x) => setPStatus((s) => toggle(s, x)),
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
-    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); },
+    mapMilestone, setMapMilestone,
+    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); setMapMilestone(''); },
     grouped, setGrouped, groupBy, setGroupBy, lines, setLines, folded, toggleFold, setFolded, psort, setPSort,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
   };

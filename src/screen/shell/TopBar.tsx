@@ -5,10 +5,10 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { CalendarRange, Flag, House, Library, List, ListFilter, Map as MapIcon, Network, Play, Shapes, Sparkles, SquareKanban, X } from 'lucide-react';
-import { mapMode, pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type DocState, type GroupBy, type Mode, type Scene, type View } from '../state/state';
+import { mapMode, NO_MILESTONE, pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type DocState, type GroupBy, type Mode, type Scene, type View } from '../state/state';
 import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../data/source';
 import { L } from '../data/i18n';
-import { cx, ICON, PageToolbar, Segmented, ToggleChip } from '../parts/ui';
+import { cx, FilterSelect, ICON, PageToolbar, Segmented, ToggleChip } from '../parts/ui';
 import { PageSwitch } from '../blocks/blocks';
 import { ThemeSwitch } from './ThemeSwitch';
 import { EditBadge } from '../edit/EditControls';
@@ -98,11 +98,13 @@ export function ProblemToolbar() {
   );
 }
 
-// The filter fields. Problem origin on every page; action kind and whether it has details only on the action page
+// The filter fields. Problem origin and status and the milestone on every page; action status, kind and whether it has details only on the action page.
+// The milestone narrows the problems on the problem page and the actions on the action page
 function FilterMenu() {
-  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, resetFilters } = useStore();
+  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, mapMilestone, setMapMilestone, resetFilters } = useStore();
   const actions = pageOf(mode) === 'actions';
-  const hidden = (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (ACTION_STATUS.length - astatus.size) : 0);
+  const milestones = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
+  const hidden = (mapMilestone ? 1 : 0) + (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (ACTION_STATUS.length - astatus.size) : 0);
   const visibleActions = m.d.actions;
   return (
     <PopoverButton
@@ -122,6 +124,12 @@ function FilterMenu() {
               <ToggleChip key={s} label={L.problemStatus[s]} what={L.filter.problemsWith(L.problemStatus[s])} on={pstatus.has(s)} count={m.order.filter((r) => r.p.status === s).length} onClick={() => togglePStatus(s)} />
             ))}
           </Group>
+          {milestones.length > 0 && (
+            <Group label={L.filter.milestone}>
+              <FilterSelect label={L.filter.milestone} all={L.filter.all(L.filter.milestone)} value={mapMilestone} onChange={setMapMilestone} options={[...milestones.map((x): [string, string] => [x.id, x.id]), [NO_MILESTONE, L.filter.noMilestone]]} />
+              <span className="basis-full text-[12px] text-ink2">{actions ? L.filter.milestoneActions : L.filter.milestoneProblems}</span>
+            </Group>
+          )}
           {actions && (
             <>
               <Group label={L.filter.actionStatus}>
