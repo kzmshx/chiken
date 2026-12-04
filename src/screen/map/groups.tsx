@@ -2,7 +2,7 @@
 // By goal, goals come in ID order and a problem is under its main goal only; problems bundled into no goal come last.
 // Shared by the problem list, the action list and board (each with its own fold keys), and the goal frames of the diagrams
 
-import type { CSSProperties, ReactNode } from 'react';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
 import { useStore } from '../state/state';
 import { cx, Dot } from '../parts/ui';
 import { GoalPill } from '../blocks/blocks';
@@ -11,6 +11,8 @@ import { goalColorIndex } from '../../domain/fixed-values';
 import { FLOW, type FlowFrame, type FlowLayout } from '../payload';
 import { L } from '../data/i18n';
 import type { Model, PRef } from '../data/map';
+import { focusLayout, NO_GOAL } from '../state/focus';
+import { Tip } from '../controls/controls';
 
 // The main goal of a problem: the link marked main, else the first (ADR-0029)
 export const mainGoal = (m: Model, pid: string) => { const ls = m.goalLinksOf(pid); return (ls.find((l) => l.main) ?? ls[0])?.goal; };
@@ -50,14 +52,35 @@ export function cardsIn(layout: FlowLayout, f: FlowFrame): string[] {
 
 // The frame of a goal in a diagram, with the goal ID and name at the top ('-' is the frame of problems bundled into no goal)
 export function GoalFrame({ id, note, w }: { id: string; note?: string; w: number }) {
-  const { m } = useStore();
+  const { m, mapGoal, setMapGoal } = useStore();
   const g = m.goalById.get(id);
-  // A goal frame takes the color of the goal (ADR-0055); the frame of problems bundled into no goal stays plain
+  const title = g ? <FrameTitle mark={<GoalPill g={g} className="px-2 text-[16px]" />} name={g.name} note={note} w={w} /> : <FrameTitle name={L.group.noGoal} note={note} w={w} muted />;
+  // A goal frame takes the color of the goal (ADR-0055); the frame of problems bundled into no goal stays plain.
+  // Pressing the title focuses the map scene on the goal (ADR-0063)
   return (
     <div className={cx('size-full rounded-2xl border', g ? 'fl-area' : 'border-hair bg-sunken/40')} style={g ? ({ '--c': col(goalColorIndex(g)) } as CSSProperties) : undefined}>
-      {g ? <FrameTitle mark={<GoalPill g={g} className="px-2 text-[16px]" />} name={g.name} note={note} w={w} /> : <FrameTitle name={L.group.noGoal} note={note} w={w} muted />}
+      {mapGoal === id ? title : (
+        <Tip text={L.focus.enter(g ? g.id : L.group.noGoal)}><button type="button" onClick={() => setMapGoal(id)} className="block w-full min-w-0 rounded-t-2xl text-left hover:bg-ink/5">{title}</button></Tip>
+      )}
     </div>
   );
+}
+
+// The layout a diagram draws: the whole, or the frame of the focused goal alone (ADR-0063). empty when the focused goal has no frame (nothing bundled into it yet)
+export function useFocusedLayout(base: FlowLayout | undefined): { layout: FlowLayout | undefined; empty: boolean } {
+  const { mapGoal } = useStore();
+  return useMemo(() => {
+    if (!base || !mapGoal) return { layout: base, empty: false };
+    const f = focusLayout(base, mapGoal);
+    return f ? { layout: f, empty: false } : { layout: undefined, empty: true };
+  }, [base, mapGoal]);
+}
+
+// What a diagram shows in place of the map when the focused goal has nothing in it
+export function FocusEmpty() {
+  const { m, mapGoal } = useStore();
+  const name = mapGoal === NO_GOAL ? L.group.noGoal : (m.goalById.get(mapGoal ?? '')?.id ?? '');
+  return <div className="grid h-full place-items-center text-[14px] text-ink2">{L.focus.empty(name)}</div>;
 }
 
 // The frame of an area in a diagram, in the color of the area, with its name at the top

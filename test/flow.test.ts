@@ -7,6 +7,7 @@ import { REPO } from './helpers';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { flowLayouts } from '../src/export/flow';
 import { problemOfAction } from '../src/domain/levels';
+import { focusLayout } from '../src/screen/state/focus';
 
 type FlowLayout = Awaited<ReturnType<typeof flowLayouts>>['actionsByGoal'];
 type FlowFrame = FlowLayout['frames'][number];
@@ -41,4 +42,25 @@ test('the nested map puts every action in the frame of its approach or its probl
     for (const p of d.problems) { const f = frame('problem', p.id); assert.ok(f && f.w > 0 && f.h > 0, `${name}: frame of ${p.id}`); }
     for (const f of layout.frames.filter((x) => x.kind === 'problem')) assert.ok(layout.frames.some((o) => o.kind === outer && inside(f, o)), `${name}: ${f.id} inside a ${outer} frame`);
   }
+});
+
+test('focusing on a goal keeps the frame of that goal alone, with what is inside it, moved to the top left and the same size (ADR-0063)', async () => {
+  const d = readDataFolder(path.join(REPO, 'test', 'fixtures', 'root')).map;
+  const flows = await flowLayouts(d);
+  for (const layout of [flows.actionsByGoal, flows.problemsByGoal] as FlowLayout[]) {
+    const g = layout.frames.find((f) => f.kind === 'goal')!;
+    const f = focusLayout(layout, g.id)!;
+    assert.ok(f, `focus on ${g.id}`);
+    const goal = f.frames.find((x) => x.kind === 'goal')!;
+    assert.deepEqual(f.frames.filter((x) => x.kind === 'goal').map((x) => x.id), [g.id], 'no other goal frame');
+    assert.equal(goal.w, g.w);
+    assert.equal(goal.h, g.h);
+    assert.ok(goal.x >= 0 && goal.y >= 0 && goal.x + goal.w <= f.width && goal.y + goal.h <= f.height, 'the goal frame fits in the focused layout');
+    const { w, h } = layout.card;
+    const kept = Object.keys(layout.cards).filter((id) => { const c = layout.cards[id]; return c.x >= g.x && c.y >= g.y && c.x + w <= g.x + g.w && c.y + h <= g.y + g.h; });
+    assert.deepEqual(Object.keys(f.cards).sort(), kept.sort(), 'the cards inside the goal frame and no others');
+    for (const id of kept) assert.equal(f.cards[id].x - goal.x, layout.cards[id].x - g.x, `${id} keeps its place in the frame`);
+    for (const k of Object.keys(f.routes)) { const [a, b] = k.split('>'); assert.ok(a in f.cards && b in f.cards, `route ${k} stays inside`); }
+  }
+  assert.equal(focusLayout(flows.actionsByGoal, 'G-none'), null);
 });

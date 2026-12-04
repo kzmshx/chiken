@@ -128,6 +128,18 @@ export const ja: Catalog = {
     actionsBoard: 'アクションのカードを課題ごとにまとめて並べる',
     actionsDiagram: 'どのアクションがどのアクションの前に要るかを線で結ぶ。課題をまたぐものも出す',
   },
+  // 地図の場面を 1 つの目標に寄せる（ADR-0063）
+  focus: {
+    label: '目標',
+    note: '1 つの目標の課題とアクションだけを、それだけで並べて描く。領域ごとに切り替えると外れる',
+    enter: (name: string) => `${name} だけを見る`,
+    open: '地図で見る',
+    openTitle: 'この目標の課題とアクションだけを地図で見る',
+    chip: (name: string) => `${name} だけ`,
+    chipTitle: '地図は 1 つの目標だけを出している。× ですべての目標に戻す',
+    clear: 'すべての目標を出す',
+    empty: (name: string) => `${name} に束ねたものはまだない`,
+  },
   group: {
     label: 'まとまり',
     goal: '目標ごと',

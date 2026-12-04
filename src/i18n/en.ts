@@ -129,6 +129,18 @@ export const en = {
     actionsBoard: 'Action cards, grouped by problem',
     actionsDiagram: 'Lines show which actions are needed before which, across problems too',
   },
+  // Focusing the map scene on one goal (ADR-0063)
+  focus: {
+    label: 'Goal',
+    note: 'Draws the problems and actions of one goal alone, laid out on their own. Grouping by area lets go of it',
+    enter: (name: string) => `Show ${name} alone`,
+    open: 'Show on the map',
+    openTitle: 'Show the problems and actions of this goal alone on the map',
+    chip: (name: string) => `Only ${name}`,
+    chipTitle: 'The map shows one goal alone. Press × to show every goal',
+    clear: 'Show every goal',
+    empty: (name: string) => `Nothing is bundled into ${name} yet`,
+  },
   group: {
     label: 'Group by',
     goal: 'Goal',
