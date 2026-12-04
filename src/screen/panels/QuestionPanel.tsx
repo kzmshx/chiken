@@ -9,9 +9,9 @@ import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, Fold, GLink, InsightsBehind, ProblemLine } from '../blocks/blocks';
 import { nameOf, QuestionLine } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
-import { EditableTitle, OpenFile, Pick } from '../edit/EditControls';
+import { EditableTitle, GroupsPick, OpenFile, OriginPick, Pick } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
-import { AiMark, Badge, BodyTitle, cx, IdPill, StatusBadge } from '../parts/ui';
+import { Badge, BodyTitle, cx, IdPill, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
 
 export function QuestionPanel({ q }: { q: Question }) {
@@ -34,8 +34,8 @@ export function QuestionPanel({ q }: { q: Question }) {
         <Pick label={L.edit.status} value={q.status} options={Object.entries(L.questionStatus) as [Question['status'], string][]} onChange={(v) => void edit?.run(['question', 'set', q.id, 'status', v])}>
           <StatusBadge status={q.status} question />
         </Pick>
-        {q.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[q.origin]}</Badge>}
-        {q.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
+        <OriginPick id={q.id} kind="question" origin={q.origin} />
+        <GroupsPick id={q.id} kind="question" groups={q.groups} />
         <OpenFile id={q.id} />
       </div>
       <EditableTitle id={q.id} name={q.name} className={TITLE} />

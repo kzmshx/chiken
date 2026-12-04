@@ -5,12 +5,14 @@ import { ExternalLink } from 'lucide-react';
 import { useStore } from '../state/state';
 import { Fold, InsightList, PLink } from '../blocks/blocks';
 import { Lightbox } from '../blocks/Lightbox';
-import { AiMark, CodePill, cx, IdPill, SectionTitle } from '../parts/ui';
+import { AiMark, Badge, CodePill, cx, IdPill, SectionTitle } from '../parts/ui';
 import { VocabTag } from '../blocks/VocabIcon';
-import { InsightTags } from '../edit/EditControls';
+import { GroupsPick, InsightTags, Pick, RolePick } from '../edit/EditControls';
+import { useEdit } from '../edit/edit';
 import { dayOf, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
 import type { Insight } from '../../domain/types';
+import type { Author, InsightKind, Taken } from '../../domain/fixed-values';
 import { PointList, Title } from './parts';
 import { Markdown } from './Markdown';
 import type { Model } from '../data/map';
@@ -86,14 +88,22 @@ export function CellPanel({ src, pid }: { src: string; pid: string }) {
 // What can be verified opens only on press. hide avoids repeating the problem number when filtering by that problem
 function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean }) {
   const { m, select } = useStore();
+  const edit = useEdit();
   const [open, setOpen] = useState(false);
   const by = i.author === 'self' ? L.author.self : i.who ?? '';
   return (
     <li id={`in-${i.id}`} className={cx('border-b border-hair py-3.5 last:border-b-0', on && '-mx-3 rounded-lg border-transparent bg-sunken px-3')}>
       <p className="m-0 text-[15px] leading-[1.8]">{i.text}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
-        <span>{L.insightKind[i.kind]}{by ? `${L.fmt.sep}${by}` : ''}</span>
+        <span>
+          <Pick<InsightKind> label={L.edit.kind} value={i.kind} options={Object.entries(L.insightKind) as [InsightKind, string][]} onChange={(v) => void edit?.run(['insight', 'set', i.id, 'kind', v])}>{L.insightKind[i.kind]}</Pick>
+          {(edit || by) && L.fmt.sep}
+          {edit ? (
+            <Pick<Author> label={L.edit.author} value={i.author} options={Object.entries(L.author) as [Author, string][]} onChange={(v) => void edit.run(['insight', 'set', i.id, 'author', v])}>{by || L.author[i.author]}</Pick>
+          ) : by}
+        </span>
         {i.author === 'ai' && <AiMark />}
+        <GroupsPick id={i.id} kind="insight" groups={i.groups} />
         {m.links.from(i.id).filter((l) => l.to !== hide).map((l) => {
           const r = m.problems.get(l.to);
           if (r) return <Tip key={l.to} text={`${L.insightFrom.Problem}: ${r.p.name}`}><button type="button" onClick={() => select({ k: 'problem', id: l.to, insight: i.id })}><CodePill code={l.to} ci={r.ci} /></button></Tip>;
@@ -117,6 +127,7 @@ function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean
 // The images of the material (slides, pages of a document. ADR-0054) go first, before the body, since they are the source itself
 export function InputPanel({ id }: { id: string }) {
   const { m, p, setMode, select, sel } = useStore();
+  const edit = useEdit();
   const focus = sel.k === 'session' || sel.k === 'source' ? sel.insight : undefined;
   const [tab, setTab] = useState<'doc' | 'ins'>(focus ? 'ins' : 'doc');
   useEffect(() => {
@@ -181,7 +192,13 @@ export function InputPanel({ id }: { id: string }) {
           {coll && <span>{coll.name}</span>}
           {['research', 'plan', 'record'].includes(group) ? <span>{L.sourceGroup[group]}</span> : <VocabTag e={mediumOf(m.d.vocab, src.medium)} />}
           {s ? <span className="tabular-nums">{L.fmt.dayTime(s.day, s.time)}</span> : dayOf(src) && <span className="tabular-nums">{dayOf(src)}</span>}
-          {src.taken && <span>{L.taken[src.taken]}</span>}
+          {(src.taken || edit) && (
+            <Pick<Taken> label={L.edit.taken} value={src.taken ?? ('' as Taken)} options={Object.entries(L.taken) as [Taken, string][]} onChange={(v) => void edit?.run(['source', 'set', src.id, 'taken', v])}>
+              {src.taken ? <span>{L.taken[src.taken]}</span> : <Badge dashed>{L.edit.taken}</Badge>}
+            </Pick>
+          )}
+          <RolePick id={src.id} role={src.role} />
+          <GroupsPick id={src.id} kind="source" groups={src.groups} />
         </div>
         {links.length > 0 && (
           <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1.5">

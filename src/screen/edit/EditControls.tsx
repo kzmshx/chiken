@@ -6,10 +6,10 @@ import { ChevronDown, ExternalLink, Pencil, Plus, X } from 'lucide-react';
 import { useEdit } from './edit';
 import { useStore } from '../state/state';
 import { L } from '../data/i18n';
-import { AiMark, cx, REASON_LINE, ReasonLine } from '../parts/ui';
+import { AiMark, Badge, cx, REASON_LINE, ReasonLine } from '../parts/ui';
 import { Choice, SearchPick, Tip } from '../controls/controls';
 import { levelOf } from '../../domain/levels';
-import { COLOR, PROBLEM_STATUS, type Color, type ProblemStatus } from '../../domain/fixed-values';
+import { COLOR, PROBLEM_STATUS, SOURCE_ROLE, type Color, type Origin, type ProblemStatus, type SourceRole } from '../../domain/fixed-values';
 
 const SELECT = 'inline-flex h-7 items-center gap-1 rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis';
 const INPUT = 'h-7 min-w-0 flex-1 rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink placeholder:text-ink2';
@@ -191,6 +191,46 @@ export function ColorPick({ id, kind, color, fallback, children }: { id: string;
   const e = useEdit();
   const options: [string, string][] = [[NO_COLOR, L.edit.colorDefault(fallback)], ...COLOR.map((c): [string, string] => [c, L.color[c]])];
   return <Pick label={L.edit.color} value={color ?? NO_COLOR} options={options} onChange={(v) => void e?.run([kind, 'set', id, 'color', v === NO_COLOR ? '' : v])}>{children}</Pick>;
+}
+
+// Who made a goal, problem, approach, action or question (ADR-0057). The view is the AI mark or the badge of the user
+export function OriginPick({ id, kind, origin }: { id: string; kind: 'goal' | 'problem' | 'approach' | 'action' | 'question'; origin: Origin }) {
+  const e = useEdit();
+  return (
+    <Pick<Origin> label={L.edit.origin} value={origin} options={Object.entries(L.origin) as [Origin, string][]} onChange={(v) => void e?.run([kind, 'set', id, 'origin', v])}>
+      {origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[origin]}</Badge>}
+    </Pick>
+  );
+}
+
+// The groups of an item (ADR-0011, ADR-0057), as dashed badges. In edit mode, pressing them puts on or takes off one of the names used in the data
+// (private is always offered); with none, a dashed entry stands in. New names are given with the CLI
+export function GroupsPick({ id, kind, groups }: { id: string; kind: 'goal' | 'problem' | 'approach' | 'action' | 'question' | 'source' | 'insight'; groups?: string[] }) {
+  const e = useEdit();
+  const { m } = useStore();
+  const on = groups ?? [];
+  const view = on.map((g) => <Badge key={g} dashed>{g}</Badge>);
+  if (!e) return on.length ? <>{view}</> : null;
+  const names = [...new Set(['private', ...m.groupNames, ...on])];
+  const toggle = (g: string) => void e.run([kind, 'set', id, 'groups', (on.includes(g) ? on.filter((x) => x !== g) : [...on, g]).join(',')]);
+  return (
+    <Pick<string> label={L.edit.groups} value="" options={names.map((g): [string, string] => [g, on.includes(g) ? L.edit.groupOff(g) : L.edit.groupOn(g)])} onChange={toggle}>
+      <span className="inline-flex items-center gap-1">{on.length ? view : <Badge dashed>{L.edit.noGroups}</Badge>}</span>
+    </Pick>
+  );
+}
+
+// The role of a source (ADR-0035, ADR-0057). Shown only in edit mode when it has none, as the entry to give one
+const NO_ROLE = '-';
+export function RolePick({ id, role }: { id: string; role?: SourceRole }) {
+  const e = useEdit();
+  if (!e && !role) return null;
+  const options: [string, string][] = [[NO_ROLE, L.edit.roleNone], ...SOURCE_ROLE.map((r): [string, string] => [r, L.edit.roleOf(L.sourceRole[r])])];
+  return (
+    <Pick<string> label={L.edit.role} value={role ?? NO_ROLE} options={options} onChange={(v) => void e?.run(['source', 'set', id, 'role', v === NO_ROLE ? '' : v])}>
+      {role ? <Badge>{L.edit.roleOf(L.sourceRole[role])}</Badge> : <Badge dashed>{L.edit.roleNone}</Badge>}
+    </Pick>
+  );
 }
 
 // The status of a problem (ADR-0039). A problem is faced from the moment it is made, so instead of a selection, show a close action and a reopen action
