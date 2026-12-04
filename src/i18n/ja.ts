@@ -163,6 +163,10 @@ export const ja: Catalog = {
     taken: '受け取り方',
     author: '書き手',
     clear: '消す',
+    milestone: 'マイルストーン',
+    noMilestone: 'マイルストーンなし',
+    milestoneProblems: 'そこに入れたアクションが動かす課題（主な課題と、あわせて進む課題）',
+    milestoneActions: 'そこに入れたアクション',
   },
   doc: { yes: '詳細あり', no: '詳細なし', title: '手順や構成図を書いた詳細がある', has: '詳細の有無', short: '詳細' },
   fold: {
