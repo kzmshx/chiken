@@ -97,8 +97,9 @@ export function AreaFrame({ id, note, w }: { id: string; note?: string; w: numbe
 export interface ProblemGroup { key: string; label: string; head: ReactNode; note?: string; list: PRef[] }
 
 // fold is the prefix of the fold keys of this view: `${fold.goal}<goal id>` (`${fold.goal}-` for no goal) or `${fold.area}<area id>`
+// Focused on a goal (ADR-0063), only its group, then the problems bound to it whose main goal is another, under their own heading (as in the goal panel)
 export function useProblemGroups(fold: { goal: string; area: string }, keep: (r: PRef) => boolean = () => true): ProblemGroup[] {
-  const { m, visible, groupBy } = useStore();
+  const { m, visible, groupBy, mapGoal } = useStore();
   const rows = m.order.filter((r) => visible(r.p.id) && keep(r));
   if (groupBy === 'area') {
     return m.d.areas.map((area, ci): ProblemGroup => ({
@@ -116,5 +117,13 @@ export function useProblemGroups(fold: { goal: string; area: string }, keep: (r:
     key: `${fold.goal}-`, label: L.group.noGoal, head: <>{L.group.noGoal}</>, note: L.group.noGoalNote,
     list: rows.filter((r) => { const g = mainGoal(m, r.p.id); return !g || !known.has(g); }),
   };
+  if (mapGoal) {
+    const g = m.goalById.get(mapGoal);
+    const also: ProblemGroup | undefined = g && {
+      key: `${fold.goal}also:${g.id}`, label: L.goal.alsoNote, head: <span className="text-ink2">{L.goal.alsoNote}</span>,
+      list: rows.filter((r) => m.goalLinksOf(r.p.id).some((l) => l.goal === g.id) && mainGoal(m, r.p.id) !== g.id),
+    };
+    return [...[...byGoal, none].filter((x) => x.key === `${fold.goal}${mapGoal}`), ...(also ? [also] : [])].filter((x) => x.list.length);
+  }
   return [...byGoal, none].filter((g) => g.list.length);
 }
