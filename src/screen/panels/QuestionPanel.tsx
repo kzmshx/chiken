@@ -13,6 +13,7 @@ import { EditableTitle, GroupsPick, OpenFile, OptionAdder, OriginPick, ParentPic
 import { levelOf } from '../../domain/levels';
 import { useEdit } from '../edit/edit';
 import { Badge, BodyTitle, cx, IdPill, StatusBadge } from '../parts/ui';
+import { ItemMenu } from '../edit/ItemMenu';
 import { TITLE } from './parts';
 
 export function QuestionPanel({ q }: { q: Question }) {
@@ -38,6 +39,7 @@ export function QuestionPanel({ q }: { q: Question }) {
         <OriginPick id={q.id} kind="question" origin={q.origin} />
         <GroupsPick id={q.id} kind="question" groups={q.groups} />
         <OpenFile id={q.id} />
+        <ItemMenu id={q.id} />
       </div>
       <EditableTitle id={q.id} name={q.name} className={TITLE} />
       <div className="mb-3 flex items-start gap-1 rounded-xl bg-sunken px-4 py-2.5">

@@ -14,6 +14,7 @@ import { AlsoAdder, ColorPick, EditableText, EditableTitle, GroupsPick, OpenFile
 import { useEdit } from '../edit/edit';
 import { ChildAdder } from '../edit/Drafts';
 import { Badge, BodyTitle, IdPill, StatusBadge } from '../parts/ui';
+import { ItemMenu } from '../edit/ItemMenu';
 import { TITLE } from './parts';
 import { Tip } from '../controls/controls';
 
@@ -40,6 +41,7 @@ export function GoalPanel({ g }: { g: Goal }) {
         <OriginPick id={g.id} kind="goal" origin={g.origin} />
         <GroupsPick id={g.id} kind="goal" groups={g.groups} />
         <OpenFile id={g.id} />
+        <ItemMenu id={g.id} />
       </div>
       <EditableTitle id={g.id} name={g.name} className={TITLE} />
       {g.state && (<><BodyTitle>{L.sections.goal.state}</BodyTitle><Markdown src={g.state} compact /></>)}
@@ -121,6 +123,7 @@ export function ApproachPanel({ x }: { x: Approach }) {
         <OriginPick id={x.id} kind="approach" origin={x.origin} />
         <GroupsPick id={x.id} kind="approach" groups={x.groups} />
         <OpenFile id={x.id} />
+        <ItemMenu id={x.id} />
       </div>
       <EditableTitle id={x.id} name={x.name} className={TITLE} />
       {x.why && (<><BodyTitle>{L.sections.approach.why}</BodyTitle><Markdown src={x.why} compact /></>)}
