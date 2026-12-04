@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.28.0](https://github.com/kzmshx/chiken/compare/v0.27.1...v0.28.0) (2026-12-04)
+
+
+### Features
+
+* **cli:** print every item and link at once with dump, so AI tools read the map instead of the screen ([#188](https://github.com/kzmshx/chiken/issues/188)) ([9870101](https://github.com/kzmshx/chiken/commit/9870101cf3866fa06321bb4dcd503128af1bf5a4))
+* **map:** lay out each milestone again and draw only what the milestone filter keeps ([#189](https://github.com/kzmshx/chiken/issues/189)) ([0c58bd2](https://github.com/kzmshx/chiken/commit/0c58bd2c8f066d541750e5269b8dd9f6abe1f9f2))
+* **map:** widen the goal focus to the goals it links to ([#185](https://github.com/kzmshx/chiken/issues/185)) ([b85f8f7](https://github.com/kzmshx/chiken/commit/b85f8f7ca0fda00f45c00fff9dd10e3eb0ab7498))
+* **store:** stop a write that drops links other items hold, and let rm move insight links with --into ([#187](https://github.com/kzmshx/chiken/issues/187)) ([2dbcb0d](https://github.com/kzmshx/chiken/commit/2dbcb0d7e69559d7e1c58406384dca62f225167b))
+
 ## [0.27.1](https://github.com/kzmshx/chiken/compare/v0.27.0...v0.27.1) (2026-12-04)
 
 
