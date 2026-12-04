@@ -2,7 +2,8 @@
 // Goal: kind, status, target state, bundled problems and reasons, the questions under it, budget and SP per milestone, and actions directly under a keep goal.
 // Approach: the question it is an option of, main problem, why it may work, the questions under it, the status decided by the actions under it, those actions, links to other approaches, and basis insights
 
-import { useStore } from '../state/state';
+import { Map as MapIcon } from 'lucide-react';
+import { sceneOf, useStore } from '../state/state';
 import type { Approach, Goal } from '../../domain/types';
 import { ledgerOf } from '../../domain/levels';
 import { L } from '../data/i18n';
@@ -20,7 +21,8 @@ import { Tip } from '../controls/controls';
 
 
 export function GoalPanel({ g }: { g: Goal }) {
-  const { m } = useStore();
+  const { m, mode, setMode, mapGoal, setMapGoal } = useStore();
+  const onMap = sceneOf(mode) === 'map';
   const edit = useEdit();
   const links = m.goalLinksTo(g.id);
   const main = links.filter((l) => l.main);
@@ -42,6 +44,12 @@ export function GoalPanel({ g }: { g: Goal }) {
         <GroupsPick id={g.id} kind="goal" groups={g.groups} />
         <OpenFile id={g.id} />
         <ItemMenu id={g.id} />
+        {/* Focuses the map scene on this goal (ADR-0063). From another scene, it opens the action map */}
+        {!(onMap && mapGoal === g.id) && (
+          <Tip text={L.focus.openTitle}><button type="button" onClick={() => { setMapGoal(g.id); if (!onMap) setMode('adiagram'); }} className="ml-auto inline-flex h-6 items-center gap-1 rounded-md border border-hair px-2 text-[12px] text-ink2 hover:border-axis hover:text-ink">
+            <MapIcon size={12} aria-hidden />{L.focus.open}
+          </button></Tip>
+        )}
       </div>
       <EditableTitle id={g.id} name={g.name} className={TITLE} />
       {g.state && (<><BodyTitle>{L.sections.goal.state}</BodyTitle><Markdown src={g.state} compact /></>)}

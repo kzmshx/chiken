@@ -10,15 +10,18 @@ import { L } from '../data/i18n';
 import { type FlowFrame } from '../payload';
 import { ProblemCard } from './ProblemCard';
 import { cx } from '../parts/ui';
-import { AreaFrame, GoalFrame, cardsIn, frameName } from './groups';
+import { AreaFrame, FocusEmpty, GoalFrame, cardsIn, frameName, useFocusedLayout } from './groups';
 import { FramedGraph, type GraphEdge } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 
 export function ProblemDiagramView() {
-  const { m, sel, select, hover, visible, grouped, setGrouped, groupBy, lines, setLines } = useStore();
+  const { m, sel, select, hover, visible, grouped, setGrouped, groupBy, lines, setLines, mapGoal } = useStore();
   const byGoal = groupBy === 'goal' && !!m.d.flow?.problemsByGoal;
-  const layout = grouped.problems ? (byGoal ? m.d.flow?.problemsByGoal : m.d.flow?.problemsGrouped) : m.d.flow?.problemsFlat;
+  // Focused on a goal, the frame of that goal alone (ADR-0063), always grouped
+  const framed = grouped.problems || !!mapGoal;
+  const { layout, empty } = useFocusedLayout(framed ? (byGoal ? m.d.flow?.problemsByGoal : m.d.flow?.problemsGrouped) : m.d.flow?.problemsFlat);
   const clear = useCallback(() => select({ k: 'root' }), [select]);
+  if (empty) return <FocusEmpty />;
   if (!layout) return null;
 
   const focus = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : hover && m.problems.has(hover) ? hover : null;
@@ -55,17 +58,17 @@ export function ProblemDiagramView() {
       chain={chain}
       reveal={sel.k === 'problem' || sel.k === 'cell' ? focus : null}
       onClear={clear}
-      group={{ on: grouped.problems, toggle: () => setGrouped('problems', !grouped.problems), label: byGoal ? L.graph.groupGoal : undefined }}
-      over={grouped.problems}
-      bundle={{ on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
+      group={mapGoal ? undefined : { on: grouped.problems, toggle: () => setGrouped('problems', !grouped.problems), label: byGoal ? L.graph.groupGoal : undefined }}
+      over={framed}
+      bundle={mapGoal ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       renderFrame={renderFrame}
       renderCard={renderCard}
       help={(
         <GraphHelp
           lines={<Legend />}
-          text={grouped.problems ? (byGoal ? L.graph.problemsByGoal : L.graph.problemsGrouped) : L.graph.problemsFlat}
+          text={framed ? (byGoal ? L.graph.problemsByGoal : L.graph.problemsGrouped) : L.graph.problemsFlat}
           focus={L.graph.problemsFocus}
-          note={lines === 'frames' ? (grouped.problems ? L.graph.bundled : L.graph.bundledFlat) : undefined}
+          note={lines === 'frames' && !mapGoal ? (grouped.problems ? L.graph.bundled : L.graph.bundledFlat) : undefined}
         />
       )}
     />

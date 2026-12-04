@@ -14,6 +14,7 @@ import { PageSwitch } from '../blocks/blocks';
 import { ThemeSwitch } from './ThemeSwitch';
 import { EditBadge } from '../edit/EditControls';
 import { Logo } from '../parts/Logo';
+import { NO_GOAL } from '../state/focus';
 import { PopoverButton, Tip } from '../controls/controls';
 
 type Opt<T> = { v: T; label: string; title: string; icon: React.ReactNode };
@@ -76,7 +77,7 @@ export function TopBar() {
 
 // The toolbar of the map scene. The page (problems, actions) and view switches, the filters, and the chip for filtering by source
 export function ProblemToolbar() {
-  const { p, m, mode, setMode, srcFilter, setSrcFilter, groupBy, setGroupBy } = useStore();
+  const { p, m, mode, setMode, srcFilter, setSrcFilter, groupBy, setGroupBy, mapGoal, setMapGoal } = useStore();
   const page = pageOf(mode) as 'problems' | 'actions';
   const view = viewOf(mode)!;
   const filterName = srcFilter ? (p.collections.find((b) => b.id === srcFilter)?.name ?? m.sourceById.get(srcFilter)?.title ?? m.sourceById.get(srcFilter)?.label ?? srcFilter) : null;
@@ -89,6 +90,12 @@ export function ProblemToolbar() {
         { v: 'area', label: L.group.area, title: L.group.areaTitle, icon: <Shapes {...ICON} /> },
       ]} />
       <FilterMenu />
+      {mapGoal && (
+        <Tip text={L.focus.chipTitle}><span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">
+          <Flag size={12} aria-hidden className="shrink-0" /><span className="truncate">{L.focus.chip(mapGoal === NO_GOAL ? L.group.noGoal : mapGoal)}</span>
+          <button type="button" aria-label={L.focus.clear} onClick={() => setMapGoal(null)} className="grid size-5 shrink-0 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink"><X size={12} /></button>
+        </span></Tip>
+      )}
       {filterName && (
         <Tip text={L.filter.srcTitle}><span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">
           <span className="truncate">{L.filter.src(filterName)}</span>
@@ -153,8 +160,9 @@ export function FilterColumn() {
 // The filter fields. Problem origin and status and the milestone on every page; action status, kind and whether it has details only on the action page.
 // The milestone narrows the problems on the problem page and the actions on the action page. The same fields show in the popover and in the column
 function FilterFields({ head }: { head: React.ReactNode }) {
-  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, mapMilestone, setMapMilestone, resetFilters } = useStore();
+  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, mapMilestone, setMapMilestone, mapGoal, setMapGoal, resetFilters } = useStore();
   const actions = pageOf(mode) === 'actions';
+  const goals = [...m.d.goals].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
   const milestones = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
   const hidden = useHidden();
   const visibleActions = m.d.actions;
@@ -164,6 +172,12 @@ function FilterFields({ head }: { head: React.ReactNode }) {
         <span className="text-[14px] font-semibold text-ink">{L.filter.label}</span>
         {head}
       </div>
+      {goals.length > 0 && (
+        <Group label={L.focus.label}>
+          <FilterSelect label={L.focus.label} all={L.filter.all(L.focus.label)} value={mapGoal ?? ''} onChange={(v) => setMapGoal(v || null)} options={[...goals.map((g): [string, string] => [g.id, `${g.id} ${g.name}`]), [NO_GOAL, L.group.noGoal]]} />
+          <span className="basis-full text-[12px] text-ink2">{L.focus.note}</span>
+        </Group>
+      )}
       <Group label={L.filter.problemOrigin}>
         {ORIGIN.map((o) => (
           <ToggleChip key={o} icon={o === 'ai' ? <Sparkles size={12} strokeWidth={2} className="text-ink2" /> : undefined} label={L.origin[o]} what={L.filter.problemsWith(L.origin[o])} on={origins.has(o)} count={m.order.filter((r) => r.p.origin === o).length} onClick={() => toggleOrigin(o)} />

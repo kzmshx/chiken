@@ -17,15 +17,17 @@ import { FramedGraph, type AlsoLine, type GraphEdge } from '../diagram/FramedGra
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
-import { AreaFrame, GoalFrame, frameName } from './groups';
+import { AreaFrame, FocusEmpty, GoalFrame, frameName, useFocusedLayout } from './groups';
 import { SpSum } from './ActionsView';
 import { Tip } from '../controls/controls';
 
 export function ActionDiagramView() {
-  const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines } = useStore();
+  const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines, mapGoal } = useStore();
   const byGoal = groupBy === 'goal' && !!m.d.flow?.actionsByGoal;
-  const layout = byGoal ? m.d.flow?.actionsByGoal : m.d.flow?.actionsGrouped;
+  // Focused on a goal, the frame of that goal alone (ADR-0063)
+  const { layout, empty } = useFocusedLayout(byGoal ? m.d.flow?.actionsByGoal : m.d.flow?.actionsGrouped);
   const clear = useCallback(() => select({ k: 'root' }), [select]);
+  if (empty) return <FocusEmpty />;
   if (!layout) return null;
   const keep = (a?: Action) => !!a && keepAction(a);
   const focus = sel.k === 'action' ? sel.id : hover && m.actionById.has(hover) ? hover : null;
@@ -132,13 +134,13 @@ export function ActionDiagramView() {
       renderCard={renderCard}
       renderFrame={renderFrame}
       levels={{ frameEdges, focus: pfocus, chain: pchain, also }}
-      bundle={{ on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
+      bundle={mapGoal ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
           lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.graph.problemOrder} thick /><Line label={L.graph.also} dash="8 4" /></>}
           text={`${byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped} ${L.graph.zoomLevels}`}
           focus={`${L.graph.actionsFocus} ${L.graph.alsoFocus}`}
-          note={lines === 'frames' ? L.graph.bundled : undefined}
+          note={lines === 'frames' && !mapGoal ? L.graph.bundled : undefined}
         />
       )}
     />
