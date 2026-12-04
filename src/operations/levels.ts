@@ -28,17 +28,17 @@ export function newProblem(e: Edit, s: Snapshot, a: { name: string; area: string
 }
 
 // One main parent (problem, approach or goal). Directly under an approach or a keep goal, no "why it may work" section is written (the approach holds it, or none is needed)
-export function newAction(e: Edit, s: Snapshot, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; sp?: string; milestone?: string; verify?: string; until?: string; why?: string; origin?: string }) {
+export function newAction(e: Edit, s: Snapshot, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; sp?: string; milestone?: string; tickets?: string[]; verify?: string; until?: string; why?: string; origin?: string }) {
   const parents = [a.problem, a.approach, a.goal].filter(Boolean);
   if (parents.length !== 1) fail(`give exactly one of --problem, --approach and --goal (got ${parents.length})`);
   const R = e.fieldRules;
   const sp = R.value('action', 'sp', a.sp);
-  const bad = R.error('action', 'sp', sp) ?? R.error('action', 'milestone', a.milestone);
+  const bad = R.error('action', 'sp', sp) ?? R.error('action', 'milestone', a.milestone) ?? R.error('action', 'tickets', a.tickets);
   if (bad) fail(bad);
   const id = nextId(s, 'action');
   const H = s.headings.action;
   const why = a.problem || a.why ? `\n## ${H.why}\n\n${a.why ?? ''}\n` : '';
-  const file = e.create('action', id, a.name, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, sp, milestone: a.milestone, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`);
+  const file = e.create('action', id, a.name, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, sp, milestone: a.milestone, tickets: a.tickets?.length ? a.tickets : undefined, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`);
   return { id, file };
 }
 

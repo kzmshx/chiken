@@ -94,12 +94,12 @@ test('migration from format 6 to 7 only rewrites format', async (t) => {
   const d = fixture(t);
   const cfg = path.join(d, 'chiken.yaml');
   // Before format 10 the language of the data was lang (ADR-0056)
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 11/m, 'format: 6').replace(/^writtenIn: en$/m, 'lang: en'));
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 12/m, 'format: 6').replace(/^writtenIn: en$/m, 'lang: en'));
   const { cli, run } = inproc(d);
   const snapshot = () => Object.fromEntries(fs.readdirSync(d, { recursive: true }).map(String).filter((f) => f.endsWith('.md') && !f.startsWith('exports')).map((f) => [f, fs.readFileSync(path.join(d, f), 'utf8')]));
   const before = snapshot();
   await run('migrate'); // on to the current format; the goals already use the current headings and hold no uncertainties or either-one links, so 7 to 10 rewrites no notes either
-  assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 11\nwrittenIn: en$/m);
+  assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 12\nwrittenIn: en$/m);
   assert.deepEqual(snapshot(), before);
   assert.match((await cli('check')).out, /^0 errors/m);
 });

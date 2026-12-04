@@ -11,9 +11,9 @@ import { dump, dumpLines } from '../../domain/dump';
 export const LINKS: Record<string, Cmd> = {
   show: {
     usage: '<ID> [--insights]',
-    about: 'Show one item and its links in both directions. --insights also prints the start of each insight of a problem or source (the first 60 characters; in JSON, insightList holds the full text)',
+    about: 'Show one item and its links in both directions. Given the key of a ticket of another tool (such as INF-5768), shows the actions that hold it (ADR-0069). --insights also prints the start of each insight of a problem or source (the first 60 characters; in JSON, insightList holds the full text)',
     flags: ['insights'],
-    examples: ['chiken show P01 --insights'],
+    examples: ['chiken show P01 --insights', 'chiken show INF-5768'],
     max: 1,
     run: (a, c) => {
       const id = a.arg(0, 'ID');
@@ -55,7 +55,7 @@ export const LINKS: Record<string, Cmd> = {
         const { doc: _d, ...rest } = x;
         const data = { type: 'action', ...rest, optionState: t.optionState(id), insights: behind(id), before: m.actionLinks.filter((l) => l.to === id), after: m.actionLinks.filter((l) => l.from === id), results: m.sources.filter((s) => s.action === id).map((s) => s.id), detailed: !!x.doc, file: relOf(v, id) };
         const parent = x.approach ? `approach ${x.approach}` : x.goal ? `goal ${x.goal}` : `problem ${x.problem ?? '-'}`;
-        return c.out(`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  ${parent}  also ${x.also?.join(' ') || '-'}\nSP ${x.sp ?? '-'}  hours ${x.hours ?? '-'}  milestone ${x.milestone ?? '-'}\n${x.option ? `option of ${x.option} (${data.optionState ?? 'dropped'})\n` : ''}before ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\n${behindLine(id)}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, data);
+        return c.out(`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  ${parent}  also ${x.also?.join(' ') || '-'}\nSP ${x.sp ?? '-'}  hours ${x.hours ?? '-'}  milestone ${x.milestone ?? '-'}  tickets ${x.tickets?.join(' ') || '-'}\n${x.option ? `option of ${x.option} (${data.optionState ?? 'dropped'})\n` : ''}before ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\n${behindLine(id)}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, data);
       }
       const q = m.questions.find((y) => y.id === id);
       if (q) {
@@ -72,6 +72,12 @@ export const LINKS: Record<string, Cmd> = {
       if (s) {
         const ins = m.insights.filter((y) => y.source === id);
         return c.out([`${id}  ${relOf(v, id)}\n${[s.medium, s.at, s.session ? 'session' : null].filter(Boolean).join('  ')}\ninsights ${ins.length}`, ...insLines(ins)].join('\n'), { type: 'source', ...s, file: relOf(v, id), insights: ins });
+      }
+      // A ticket of another tool (ADR-0069): the actions that hold it, the way in from that tool to the map
+      const held = m.actions.filter((y) => y.tickets?.includes(id));
+      if (held.length) {
+        const actions = held.map((y) => ({ id: y.id, name: y.name, status: y.status, ...(y.sp !== undefined ? { sp: y.sp } : {}), ...(y.milestone ? { milestone: y.milestone } : {}), file: relOf(v, y.id) }));
+        return c.out([`${id}  ticket held by ${held.length === 1 ? 'action' : 'actions'}`, ...actions.map((y) => `  ${y.id}  ${y.status}  SP ${y.sp ?? '-'}  milestone ${y.milestone ?? '-'}  ${y.name}`)].join('\n'), { type: 'ticket', id, actions });
       }
       const inCollection = !id.includes('/') ? [...v.sourceOf.keys()].filter((k) => k.endsWith(`/${id}`)) : [];
       throw new ChikenError('not_found', `not found: ${id}${inCollection.length ? ` (a source inside a collection is ${inCollection.join(', ')})` : ''}`, id);

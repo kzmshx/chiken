@@ -14,6 +14,8 @@ import { dayOf } from '../data/source';
 import { L } from '../data/i18n';
 import { ActionLinkAdder, AlsoAdder, EditableText, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
+import { ExternalLink } from 'lucide-react';
+import { Tip } from '../controls/controls';
 
 export function actionMarkdown(a: Action): string {
   if (a.doc) return a.doc;
@@ -50,6 +52,15 @@ function PlanPicks({ a }: { a: Action }) {
       <EditableText value={a.hours === undefined ? undefined : String(a.hours)} label={L.plan.hours} onSave={(v) => edit ? edit.run(['action', 'set', a.id, 'hours', v]) : Promise.resolve(false)}>{a.hours !== undefined && L.plan.hoursOf(a.hours)}</EditableText>
     </span>
   );
+}
+
+// A ticket of another tool (ADR-0069): a link when tickets in chiken.yaml has a URL for the prefix of its key, otherwise the key as text
+function Ticket({ id }: { id: string }) {
+  const { m } = useStore();
+  const url = m.d.ticketUrls?.[id.split('-')[0]];
+  const look = 'inline-flex h-6 items-center gap-1 rounded-md border border-hair px-2 text-[12px] tabular-nums text-ink2';
+  if (!url) return <span className={look}>{id}</span>;
+  return <Tip text={L.action.ticketOpen(id)}><a href={url.replaceAll('{id}', encodeURIComponent(id))} target="_blank" rel="noreferrer" className={`${look} hover:border-axis hover:text-ink`}><ExternalLink size={12} aria-hidden />{id}</a></Tip>;
 }
 
 // The body, one fold per ## section. Open or closed is remembered per heading, so "Steps" stays closed across actions once closed
@@ -115,6 +126,15 @@ export function ActionPanel({ a }: { a: Action }) {
             <dd className="m-0 grid gap-1">
               {(a.also ?? []).map((id) => <span key={id} className="inline-flex max-w-full items-start"><PLink id={id} /><RemoveButton label={L.edit.removeAlso} onClick={() => void edit?.run(['action', 'set', a.id, 'also', id, '--remove'])} /></span>)}
               {__EDIT__ && <span><AlsoAdder id={a.id} /></span>}
+            </dd>
+          </>
+        ) : null}
+        {a.tickets?.length || edit ? (
+          <>
+            <dt className="text-[12px] font-semibold text-ink2">{L.action.tickets}</dt>
+            <dd className="m-0 flex flex-wrap items-center gap-1.5">
+              {(a.tickets ?? []).map((k) => <span key={k} className="inline-flex items-center"><Ticket id={k} /><RemoveButton label={L.edit.removeTicket} onClick={() => void edit?.run(['action', 'set', a.id, 'tickets', k, '--remove'])} /></span>)}
+              <EditableText label={L.edit.addTicket} onSave={(v) => (edit && v.trim() ? edit.run(['action', 'set', a.id, 'tickets', v.trim(), '--add']) : Promise.resolve(false))} />
             </dd>
           </>
         ) : null}

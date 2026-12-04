@@ -175,13 +175,13 @@ export const ITEMS: Record<string, Cmd> = {
   'approach rm': rmCmd('approach'),
 
   'action add': writeCmd({
-    usage: '--name … (--problem <problem> | --approach <approach> | --goal <keep goal>) --kind study|try|change --origin self|ai [--sp 1|2|3] [--milestone <milestone>] [--grounds <insight>,…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
-    about: 'Add an action: a unit you can start, one PBI of 1 to 3 SP (ADR-0029). Its main parent is one of a problem, an approach, or a keep goal (for work with no problem). Assigns an ID and writes the "verify" (what to find out), "until" (when it is done) and, under a problem, "why" (why it may work) sections of the body',
-    flags: ['name', 'problem', 'approach', 'goal', 'kind', 'origin', 'also', 'grounds', 'sp', 'milestone', 'verify', 'until', 'why'],
+    usage: '--name … (--problem <problem> | --approach <approach> | --goal <keep goal>) --kind study|try|change --origin self|ai [--sp 1|2|3] [--milestone <milestone>] [--tickets <ticket>,…] [--grounds <insight>,…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
+    about: 'Add an action: a unit you can start, one PBI of 1 to 3 SP (ADR-0029). Its main parent is one of a problem, an approach, or a keep goal (for work with no problem). Assigns an ID and writes the "verify" (what to find out), "until" (when it is done) and, under a problem, "why" (why it may work) sections of the body. --tickets holds the keys of the tickets in another tool (such as Backlog) it stands for (ADR-0069)',
+    flags: ['name', 'problem', 'approach', 'goal', 'kind', 'origin', 'also', 'grounds', 'sp', 'milestone', 'tickets', 'verify', 'until', 'why'],
     examples: ['chiken action add --name "Move one screen to the API" --problem P01 --kind try --sp 2 --grounds conf/talk1#1 --origin ai --why "We can start small"', 'chiken action add --name "Renew the license" --goal G02 --kind change --sp 1 --milestone 2027Q1 --origin self'],
     write: (a) => {
       if ([a.flag('problem'), a.flag('approach'), a.flag('goal')].filter(Boolean).length !== 1) usage('give exactly one of --problem, --approach and --goal');
-      const x = { name: a.need('name', 'name'), problem: a.flag('problem'), approach: a.flag('approach'), goal: a.flag('goal'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), sp: a.flag('sp'), milestone: a.flag('milestone'), verify: a.flag('verify'), until: a.flag('until'), why: a.flag('why'), origin: originOf(a) };
+      const x = { name: a.need('name', 'name'), problem: a.flag('problem'), approach: a.flag('approach'), goal: a.flag('goal'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), sp: a.flag('sp'), milestone: a.flag('milestone'), tickets: list(a.flag('tickets')), verify: a.flag('verify'), until: a.flag('until'), why: a.flag('why'), origin: originOf(a) };
       return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newAction(e, s, x)), human: made };
     },
   }),
@@ -196,7 +196,7 @@ export const ITEMS: Record<string, Cmd> = {
       c.out(['# ID  parent  kind  status  SP  milestone  detailed  name', ...xs.map((x) => `${x.id}  ${(x.approach ?? x.problem ?? x.goal ?? '-').padEnd(5)} ${x.kind.padEnd(6)} ${x.status.padEnd(8)} ${x.sp ?? '-'}  ${(x.milestone ?? '-').padEnd(7)} ${x.doc ? 'yes ' : '    '}${x.name}`)].join('\n'), xs.map(({ id, problem, approach, goal, kind, origin, status, name, also, sp, hours, milestone, doc }) => ({ id, problem: problemOfAction(m.approaches, { problem, approach }), approach, goal, kind, origin, status, name, also, sp, hours, milestone, detailed: !!doc })));
     },
   },
-  'action set': setCmd('action', ['chiken action set A012 status doing', 'chiken action set A012 sp 2', 'chiken action set A012 approach AP01']),
+  'action set': setCmd('action', ['chiken action set A012 status doing', 'chiken action set A012 sp 2', 'chiken action set A012 approach AP01', 'chiken action set A012 tickets INF-5768 --add']),
   'action rename': renameCmd('action'),
   'action promote': writeCmd({
     usage: '<action> [--name <new name of the action>]',

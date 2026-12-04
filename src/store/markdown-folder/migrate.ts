@@ -560,6 +560,18 @@ const STEPS: Step[] = [
       return done;
     },
   },
+  {
+    from: 11,
+    to: 12,
+    title: 'let actions hold the tickets of another tool they stand for (ADR-0069): tickets in the frontmatter of actions and in chiken.yaml. Nothing to move; only the format goes up, so that an older chiken does not drop them unseen',
+    run(tx, root) {
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 12);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      return [`${LAYOUT.config}: wrote format: 12`];
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

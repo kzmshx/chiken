@@ -61,7 +61,8 @@ A data folder holds up to five levels: goal → problem → approach → action 
 ## Common commands
 
 - Check: `chiken check`
-- To grasp the whole map, do not open the screen (`chiken serve`, an exported HTML) or read the files one by one: read `chiken dump --json` (every goal, problem, approach, action and question with their fields, and every link; `--insights` adds sources and insights, `--text` the texts of the body). Open single items with `chiken show` only to look closer
+- To grasp the whole map, do not open the screen (`chiken serve`, an exported HTML) or read the files one by one: read `chiken dump --json` (every goal, problem, approach, action and question with their fields, and every link; `--insights` adds sources and insights, `--text` the texts of the body). Open single items with `chiken show` only to look closer. The JSON is `{version, ok, data}`; `data.items` holds one array per kind (`goals`, `problems`, `approaches`, `actions`, `questions`), and `data.links` holds every link once as `{type, from, to, kind, reason}` (an action's needs are links of type `action` whose `to` is the action), with `data.milestones` and `data.areas` beside them
+- When an action stands for a ticket in another tool (a Backlog PBI such as `INF-5768`), write its key in `tickets` (`chiken action set <action> tickets INF-5768 --add`). chiken keeps only the key: read the status from that tool. To go from a ticket to the map, `chiken show INF-5768` lists the actions that hold it, and `chiken check` warns when two actions hold the same ticket (`ticket_shared`)
 - List problems: `chiken problem ls --json`. Show one: `chiken show <ID> --json`. Show the insights linked to it: `chiken show <ID> --insights`
 - Export to HTML: `chiken build`. Open it in the browser: `chiken serve` (edit from the screen; add `--view` to only look)
 - Change an action's status: `chiken action set <action> status doing` (`idea`, `doing`, `done`, `dropped`)

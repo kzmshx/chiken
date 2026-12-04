@@ -106,6 +106,10 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     if (tree.childrenOf(x.id).length === 1) warn('approach_one_action', `${x.id} has only one action (an approach groups 2 or more actions; with one, put the action under the problem)`, x.id);
   }
   for (const l of m.approachLinks) { if (!AP.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing approach: ${l.from}`, l.to); }
+  // The same ticket of another tool held by two actions (ADR-0069): the same work may be kept in two places
+  const holders = new Map<string, string[]>();
+  for (const a of m.actions) for (const k of new Set(a.tickets ?? [])) holders.set(k, [...(holders.get(k) ?? []), a.id]);
+  for (const [k, ids] of holders) if (ids.length > 1) warn('ticket_shared', `${k} is held by ${ids.join(', ')} (the same work in two places? fold one into the other, or take the ticket off one with chiken action set <action> tickets ${k} --remove)`, ids[0]);
   for (const a of m.actions) {
     // The main parent is exactly one of problem, approach or goal
     const parents = [a.problem, a.approach, a.goal].filter((x) => x !== undefined);

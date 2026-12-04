@@ -186,6 +186,8 @@ export function readDataFolder(root: string): DataFolder {
   // Milestones (ADR-0029). The check validates the shape against the data definition
   if (Array.isArray(config.milestones)) for (const x of config.milestones) unknownKeys(x, 'milestone', `${LAYOUT.config} milestones ${x.id}`, issues);
   const milestones: Milestone[] = (Array.isArray(config.milestones) ? config.milestones : []).map((x) => ({ id: String(x.id), start: String(x.start), end: String(x.end), ...(x.capacity !== undefined && x.capacity !== null ? { capacity: x.capacity as number } : {}) }));
+  // The URLs of tickets in another tool, per prefix of the ID (ADR-0069)
+  const ticketUrls: Record<string, string> = config.tickets && typeof config.tickets === 'object' && !Array.isArray(config.tickets) ? Object.fromEntries(Object.entries(config.tickets as Record<string, unknown>).map(([k, v]) => [k, String(v)])) : {};
 
   const areasFm = readMd(path.join(root, LAYOUT.areas)).fm;
   // Contexts (the organizations or projects problems belong to). Each area belongs to a context. Without contexts, there is taken to be one
@@ -280,6 +282,8 @@ export function readDataFolder(root: string): DataFolder {
     if (fm.sp !== undefined) a.sp = fm.sp as Action['sp'];
     if (fm.hours !== undefined) a.hours = fm.hours as number;
     if (fm.milestone !== undefined) a.milestone = String(fm.milestone);
+    const tickets = arr(fm.tickets);
+    if (tickets?.length) a.tickets = tickets;
     if (fm.option !== undefined) a.option = String(fm.option);
     const also = arr(fm.also);
     if (also) a.also = also;
@@ -477,7 +481,7 @@ export function readDataFolder(root: string): DataFolder {
     title: config.title,
     lead: config.lead,
     priorityNote: prio ? { text: arr(prio.text) ?? [] } : undefined,
-    contexts, areas, milestones, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, sourceLinks, vocab,
+    contexts, areas, milestones, ticketUrls, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, sourceLinks, vocab,
   };
   return { root, config, collections, map, issues, sourceOf, files, textsFor };
 }
