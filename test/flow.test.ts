@@ -37,6 +37,8 @@ test('the nested map puts every action in the frame of its approach or its probl
       // An action directly under the problem is not inside any approach frame
       if (!a.approach) assert.ok(!layout.frames.some((f) => f.kind === 'approach' && inside({ ...p, w, h }, f)), `${name}: ${a.id} outside approach frames`);
     }
+    // Every problem has a frame, also one without actions, so the order between problems and the lines of "also" reach it
+    for (const p of d.problems) { const f = frame('problem', p.id); assert.ok(f && f.w > 0 && f.h > 0, `${name}: frame of ${p.id}`); }
     for (const f of layout.frames.filter((x) => x.kind === 'problem')) assert.ok(layout.frames.some((o) => o.kind === outer && inside(f, o)), `${name}: ${f.id} inside a ${outer} frame`);
   }
 });

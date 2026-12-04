@@ -100,6 +100,10 @@ p, li, h1, h2, h3, dd { text-wrap: pretty; }
 .tp-frame .tp-line { stroke-width: calc(2px * var(--zk, 1)); stroke-opacity: .5; }
 .tp-frame.hl .tp-line { stroke-opacity: .95; }
 .tp-frame .tp-hit { stroke-width: calc(14px * var(--zk, 1)); }
+/* Lines of "also": long dashes, drawn only for what is pressed or pointed at, so they stand out */
+.tp-also .tp-line { stroke-opacity: .9; stroke-width: max(2px, calc(2px * var(--zk, 1))); stroke-dasharray: max(10px, calc(10px * var(--zk, 1))) max(6px, calc(6px * var(--zk, 1))); }
+.tp-also .tp-halo { stroke-width: max(6px, calc(6px * var(--zk, 1))); }
+.tp-also .tp-hit { stroke-width: max(14px, calc(14px * var(--zk, 1))); }
 /* An action seen from far: a block in the tone of its status, with a mark that is not color alone (filled, half, outline, dashed) */
 .st-block { border-radius: 12px; border: calc(2px * var(--zk, 1)) solid var(--axis); background: var(--surface); }
 .st-block.st-doing { background: color-mix(in srgb, var(--ink) 40%, var(--surface)); border-color: var(--ink); }

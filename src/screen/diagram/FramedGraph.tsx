@@ -4,6 +4,7 @@
 // Bundled (story S13), each link is hidden but the highlighted path, and one line per pair of outermost frames (areas, goals) carries the count of links between them.
 // With levels (the nested map, ADR-0062), what shows changes with zoom: far, the links between frames (levels.frameEdges) and no links between cards;
 // middle, the links between frames and the highlighted path; near, the links between cards. Parts marked data-show="far mid near" show only at those levels.
+// Lines of "also" (levels.also) are dashed and go above the cards, for what is pressed or pointed at only; drawn always, they would hide the shape of the main tree.
 // Also handles the controls inside the diagram (drag, zoom, pressing empty space or Esc to clear the selection).
 
 import { useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
@@ -14,6 +15,8 @@ import { levelOf, usePanZoom } from './usePanZoom';
 import { CanvasControls } from './CanvasControls';
 
 export type GraphEdge = { from: string; to: string; kind: 'pre' | 'ease' | 'same'; title: string };
+// A line of "also" between two boxes of the diagram, named `card:<id>` or `<frame kind>:<id>`
+export type AlsoLine = { from: string; to: string; title: string };
 
 export function FramedGraph({
   layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, group, bundle, over = true, levels,
@@ -30,7 +33,7 @@ export function FramedGraph({
   group?: { on: boolean; toggle: () => void; label?: string };
   bundle?: { on: boolean; toggle: () => void; nameOf: (f: FlowFrame) => string }; // Whether links are bundled between the outermost frames, and the frame names for the line titles
   over?: boolean; // Whether cross-frame lines of the highlighted path go above the cards. Diagrams without frames keep them under
-  levels?: { frameEdges: GraphEdge[]; focus: string | null; chain: Set<string> }; // Content that changes with zoom, with the links between frames and their highlighted path
+  levels?: { frameEdges: GraphEdge[]; focus: string | null; chain: Set<string>; also?: AlsoLine[] }; // Content that changes with zoom, with the links between frames, their highlighted path and the lines of "also" to draw
 }) {
   const { w: W, h: H } = layout.card;
   const { box, stage, transform, zoom, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width);
@@ -91,6 +94,7 @@ export function FramedGraph({
             <div key={id} data-zoom={`${p.x},${p.y},${W},${H}`} className="absolute z-[2]" style={{ left: p.x, top: p.y, width: W, height: H }}>{renderCard(id, { width: '100%', height: '100%' })}</div>
           ))}
           {over && layer(outer.filter(lit), 'over', levels ? 'mid near' : undefined)}
+          {levels?.also && levels.also.length > 0 && <AlsoLines layout={layout} lines={levels.also} />}
         </div>
         <CanvasControls
           k={view.k} zoomBy={zoomBy} fit={fit} help={help} group={group}
@@ -206,6 +210,53 @@ function FrameEdges({ layout, edges, focus, chain }: { layout: FlowLayout; edges
           </g>
         );
       })}
+    </svg>
+  );
+}
+
+// Lines of "also": a slightly bent dashed curve from the border of one box to the border of the other, with an arrow, above the cards.
+// Widths follow the inverse of the zoom (--zk), so they read the same at every zoom. Boxes that overlap (one inside the other) get no line
+function AlsoLines({ layout, lines }: { layout: FlowLayout; lines: AlsoLine[] }) {
+  const { w: W, h: H } = layout.card;
+  const box = (key: string) => {
+    const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+    if (kind === 'card') { const c = layout.cards[id]; return c && { x: c.x, y: c.y, w: W, h: H }; }
+    return layout.frames.find((f) => f.kind === kind && f.id === id);
+  };
+  const edgeOf = (b: { x: number; y: number; w: number; h: number }, tx: number, ty: number) => {
+    const cx0 = b.x + b.w / 2;
+    const cy0 = b.y + b.h / 2;
+    const dx = tx - cx0;
+    const dy = ty - cy0;
+    const t = Math.min(dx ? b.w / 2 / Math.abs(dx) : Infinity, dy ? b.h / 2 / Math.abs(dy) : Infinity);
+    return { x: cx0 + dx * t, y: cy0 + dy * t };
+  };
+  const paths = lines.flatMap((l) => {
+    const a = box(l.from);
+    const b = box(l.to);
+    if (!a || !b) return [];
+    if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) return [];
+    const p = edgeOf(a, b.x + b.w / 2, b.y + b.h / 2);
+    const q = edgeOf(b, a.x + a.w / 2, a.y + a.h / 2);
+    // Bent to one side by an eighth of its length, so it is not taken for a bundled line or a line between frames
+    const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
+    const c = { x: (p.x + q.x) / 2 + ((q.y - p.y) / len) * len / 8, y: (p.y + q.y) / 2 - ((q.x - p.x) / len) * len / 8 };
+    return [{ key: `${l.from}>${l.to}`, d: `M${p.x},${p.y} Q${c.x},${c.y} ${q.x},${q.y}`, title: l.title }];
+  });
+  return (
+    <svg className="pointer-events-none absolute left-0 top-0 z-[5]" width={layout.width} height={layout.height} aria-hidden="true">
+      <defs>
+        <marker id="fg-arrow-also" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4.5" markerHeight="4.5" markerUnits="strokeWidth" orient="auto-start-reverse">
+          <path d="M0,1L10,5L0,9z" fill="var(--ink)" />
+        </marker>
+      </defs>
+      {paths.map((x) => (
+        <g key={x.key} className="tp tp-also">
+          <path d={x.d} className="tp-halo" />
+          <path d={x.d} className="tp-line" markerEnd="url(#fg-arrow-also)" />
+          <path d={x.d} className="tp-hit pointer-events-auto"><title>{x.title}</title></path>
+        </g>
+      ))}
     </svg>
   );
 }
