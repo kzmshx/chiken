@@ -28,7 +28,8 @@ Adds to [ADR-0051](0051-group-the-map-scene-by-goal-show-approaches-and-sp-and-d
 - Focus groups by goal. Grouping by area lets go of it, since area frames are not split by goal. The switches for ungrouped problems and for bundling links between frames are hidden while focused, as there is one frame
 - Focusing selects the goal, so its detail panel shows the problems bound to it from other goals
 - The focused goal goes into the URL after `@` on the map scene (`#adiagram@G01`, `@-` for no goal). It changes what the view is, not what is dimmed, and a link can open the map of one goal. The milestone filter and the other filters still only dim, inside the focused goal
-- Links to items in other goals and narrowing lists and boards to the goal come with this decision; laying out again what a milestone keeps is left open
+- Links to items in other goals end at the side of the goal frame, left for links coming in and right for links going out, with a mark holding the ID of the other item. Pressing the mark selects that item. On the nested map they follow the zoom like the links they stand for: the order between problems from far, the order between actions from middle, and lines of "also" when pressed
+- Narrowing lists and boards to the goal comes with this decision; laying out again what a milestone keeps is left open
 
 ## Options considered
 
@@ -40,4 +41,4 @@ Adds to [ADR-0051](0051-group-the-map-scene-by-goal-show-approaches-and-sp-and-d
 ## Consequences
 
 - One goal can be seen with its problems, approaches and actions on a map of its own, and shared as a link
-- Links to items outside the focused goal are not drawn by the diagrams until they get marks at the frame edge
+- What a goal needs from other goals, and what it gives them, shows at the sides of its frame without leaving the focus

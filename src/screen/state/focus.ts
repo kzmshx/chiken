@@ -7,12 +7,15 @@ import { FLOW, type FlowLayout } from '../payload';
 // The frame of no goal on the diagrams grouped by goal
 export const NO_GOAL = '-';
 
-// The layout of one goal frame alone: the frames, cards and routes inside it, moved so the frame sits at the top left with the usual margin. null if the goal has no frame
+// The margin left and right of the focused frame holds the marks of links to items in other goals (ADR-0063)
+export const FOCUS_SIDE = 140;
+
+// The layout of one goal frame alone: the frames, cards and routes inside it, moved so the frame sits at the top left, with room at the sides for the marks of links leaving it. null if the goal has no frame
 export function focusLayout(layout: FlowLayout, goal: string): FlowLayout | null {
   const g = layout.frames.find((f) => f.kind === 'goal' && f.id === goal);
   if (!g) return null;
   const pad = FLOW.rootPad;
-  const dx = g.x - pad;
+  const dx = g.x - FOCUS_SIDE;
   const dy = g.y - pad;
   const { w: W, h: H } = layout.card;
   const inside = (x: number, y: number, w: number, h: number) => x >= g.x && y >= g.y && x + w <= g.x + g.w && y + h <= g.y + g.h;
@@ -21,5 +24,5 @@ export function focusLayout(layout: FlowLayout, goal: string): FlowLayout | null
   const routes = Object.fromEntries(Object.entries(layout.routes)
     .filter(([k]) => { const [a, b] = k.split('>'); return a in cards && b in cards; })
     .map(([k, pts]) => [k, pts.map((q) => ({ x: q.x - dx, y: q.y - dy }))]));
-  return { ...layout, width: g.w + pad * 2, height: g.h + pad * 2, frames, cards, routes };
+  return { ...layout, width: g.w + FOCUS_SIDE * 2, height: g.h + pad * 2, frames, cards, routes };
 }

@@ -13,7 +13,7 @@ import { col } from '../data/color';
 import { FLOW, type FlowFrame } from '../payload';
 import { AiMark, Badge, CodePill, cx, IdPill } from '../parts/ui';
 import { notChosen } from '../blocks/QuestionBlocks';
-import { FramedGraph, type AlsoLine, type GraphEdge } from '../diagram/FramedGraph';
+import { FramedGraph, type AlsoLine, type GraphEdge, type OutsideLink } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
@@ -59,6 +59,26 @@ export function ActionDiagramView() {
       const cross = m.problemOf(m.actionById.get(l.from)!) !== m.problemOf(m.actionById.get(l.to)!);
       return { from: l.from, to: l.to, kind: l.kind, title: L.graph.actionEdge(l.from, l.to, L.actionLinkKind[l.kind], cross, l.reason) };
     });
+
+  // Focused on a goal (ADR-0063), links whose other end is in another goal end at the side of the frame, with the ID of the other item.
+  // The order between problems shows from far, the order between actions from middle, like the links they stand for
+  const outside: OutsideLink[] = [];
+  if (mapGoal) {
+    const inFrame = (kind: string, id: string) => layout.frames.some((f) => f.kind === kind && f.id === id);
+    for (const e of frameEdges) {
+      const [a, b] = [inFrame('problem', e.from), inFrame('problem', e.to)];
+      if (a !== b) outside.push({ inside: `problem:${a ? e.from : e.to}`, other: a ? e.to : e.from, dir: a ? 'out' : 'in', kind: e.kind, title: e.title, show: 'far mid', dim: !!pfocus && !(pchain.has(e.from) && pchain.has(e.to)) });
+    }
+    for (const e of edges) {
+      const [a, b] = [!!layout.cards[e.from], !!layout.cards[e.to]];
+      if (a !== b) outside.push({ inside: `card:${a ? e.from : e.to}`, other: a ? e.to : e.from, dir: a ? 'out' : 'in', kind: e.kind, title: e.title, show: 'mid near', dim: !!focus && !(chain.has(e.from) && chain.has(e.to)) });
+    }
+    for (const l of also) {
+      const [kind, id] = [l.to.slice(0, l.to.indexOf(':')), l.to.slice(l.to.indexOf(':') + 1)];
+      if (!inFrame(kind, id)) outside.push({ inside: l.from, other: id, dir: 'out', kind: 'also', title: l.title });
+    }
+  }
+  const pick = (id: string) => select(m.actionById.has(id) ? { k: 'action', id } : m.problems.has(id) ? { k: 'problem', id } : m.goalById.has(id) ? { k: 'goal', id } : { k: 'root' });
 
   const renderFrame = (f: FlowFrame) => {
     if (f.kind === 'goal') return <GoalFrame id={f.id} w={f.w} />;
@@ -134,6 +154,7 @@ export function ActionDiagramView() {
       renderCard={renderCard}
       renderFrame={renderFrame}
       levels={{ frameEdges, focus: pfocus, chain: pchain, also }}
+      outside={mapGoal ? { links: outside, pick } : undefined}
       bundle={mapGoal ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
