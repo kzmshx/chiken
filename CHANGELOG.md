@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.25.0](https://github.com/kzmshx/chiken/compare/v0.24.0...v0.25.0) (2026-12-04)
+
+
+### Features
+
+* **screen:** add approaches, actions and questions from the panel of the item they go under (ADR-0059) ([#170](https://github.com/kzmshx/chiken/issues/170)) ([c8d22bc](https://github.com/kzmshx/chiken/commit/c8d22bcfeeda8ba18ce5c3f6899d6c5faff0439f))
+* **screen:** remove items, fold an action into another and turn an action into an approach from the panel, after a step that says what changes (ADR-0059) ([#172](https://github.com/kzmshx/chiken/issues/172)) ([7af2da3](https://github.com/kzmshx/chiken/commit/7af2da3d3d35f8bb0d259495836c33171ab3c932))
+* **store:** keep the texts for whom an export is for next to the texts they stand in for, and rename rules to checks, moved by migrate to format 11 (ADR-0060) ([#173](https://github.com/kzmshx/chiken/issues/173)) ([9da73b2](https://github.com/kzmshx/chiken/commit/9da73b23a7aaae889fa0a5663b6d7744c0041fba))
+
 ## [0.24.0](https://github.com/kzmshx/chiken/compare/v0.23.0...v0.24.0) (2026-12-04)
 
 
