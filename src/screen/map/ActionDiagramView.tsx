@@ -1,6 +1,6 @@
 // The action map (ADR-0062): goal or area frames hold problem frames, which hold approach frames with their actions and then the actions directly under the problem.
 // It follows the grouping of the map scene (by goal or by area, ADR-0051). The frames are how it is read, so it has no ungrouped layout.
-// Coordinates are decided at build time (map.flow). Actions filtered out are only dimmed, not moved.
+// Coordinates are decided at build time (map.flow). With a milestone filter it draws the layout of that milestone, with what the filter keeps alone (ADR-0068); other filters only dim.
 // Pressing or hovering an action highlights what it needs first and what follows it, including indirect ones.
 // Pressing or hovering an action, an approach or a problem draws its lines of "also": to the problems an action or approach also moves, and to the other goals of a problem.
 
@@ -15,7 +15,7 @@ import { FramedGraph, type AlsoLine, type GraphEdge, type OutsideLink } from '..
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
-import { AreaFrame, FocusEmpty, GoalFrame, frameGoalOf, frameName, mainGoal, useFocusedLayout } from './groups';
+import { AreaFrame, FocusEmpty, GoalFrame, MilestoneEmpty, frameGoalOf, frameName, mainGoal, useFlowSet, useFocusedLayout } from './groups';
 import { NO_GOAL } from '../state/focus';
 import { SpSum } from './ActionsView';
 import { Tip } from '../controls/controls';
@@ -23,12 +23,14 @@ import { Tip } from '../controls/controls';
 export function ActionDiagramView() {
   const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines, mapGoals, addMapGoal } = useStore();
   const focused = mapGoals.length > 0;
-  const byGoal = groupBy === 'goal' && !!m.d.flow?.actionsByGoal;
+  const { flow, milestone } = useFlowSet();
+  const byGoal = groupBy === 'goal' && !!flow?.actionsByGoal;
   // Focused on goals, the frames of those goals alone (ADR-0063, ADR-0065)
-  const { layout, empty } = useFocusedLayout(byGoal ? m.d.flow?.actionsByGoal : m.d.flow?.actionsGrouped);
+  const { layout, empty } = useFocusedLayout(byGoal ? flow?.actionsByGoal : flow?.actionsGrouped);
   const clear = useCallback(() => select({ k: 'root' }), [select]);
   if (empty) return <FocusEmpty />;
   if (!layout) return null;
+  if (milestone && !Object.keys(layout.cards).length) return <MilestoneEmpty milestone={milestone} />;
   const keep = (a?: Action) => !!a && keepAction(a);
   const focus = sel.k === 'action' ? sel.id : hover && m.actionById.has(hover) ? hover : null;
   const chain = new Set<string>();
@@ -144,7 +146,7 @@ export function ActionDiagramView() {
           lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.graph.also} dash="8 4" /></>}
           text={byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped}
           focus={`${L.graph.actionsFocus} ${L.graph.alsoFocus}`}
-          note={lines === 'frames' && !focused ? L.graph.bundled : undefined}
+          note={[lines === 'frames' && !focused ? L.graph.bundled : '', milestone ? L.graph.milestoneLaidOut : ''].filter(Boolean).join(' ') || undefined}
         />
       )}
     />

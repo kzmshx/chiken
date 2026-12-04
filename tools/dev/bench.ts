@@ -12,6 +12,7 @@ import path from 'node:path';
 import { format } from 'node:util';
 import { main } from '../../src/cli/main';
 import { makePayload } from '../../src/export/payload';
+import { flowLayouts } from '../../src/export/flow';
 import { runCheck } from '../../src/store/markdown-folder/file-check';
 import { readDataFolder, type ExportConf } from '../../src/store/markdown-folder/read';
 import { en } from '../../src/i18n/en';
@@ -57,7 +58,7 @@ function generate(scale: number): string {
   const areas = ['arch', 'db', 'ops', 'web', 'team', 'cost'];
   const write = (rel: string, s: string) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); };
 
-  write('chiken.yaml', ['format: 9', 'name: bench', 'title: Synthetic data for the bench', 'lead: Fictional problems of Acme.', 'lang: en', 'milestones:', '  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}', 'exports:', '  - {name: all, title: bench, problems: all, out: exports/all.html}', ''].join('\n'));
+  write('chiken.yaml', ['format: 11', 'writtenIn: en', 'name: bench', 'title: Synthetic data for the bench', 'lead: Fictional problems of Acme.', 'lang: en', 'milestones:', '  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}', 'exports:', '  - {name: all, title: bench, problems: all, out: exports/all.html}', ''].join('\n'));
   write('areas.md', md(['contexts:', '  - {id: acme, name: Acme}', 'areas:', ...areas.map((a) => `  - {id: ${a}, name: Area ${a}, context: acme, sum: A fictional area.}`)], '# Areas'));
   G.forEach((id, i) => write(`goals/${id} Goal ${i + 1}.md`, md([`id: ${id}`, 'kind: improve', 'origin: self', 'status: doing', 'budget: {2027Q1: 6}', 'updated: 2026-01-10'], `# Goal ${i + 1}\n\n## ${H.goal.state}\n\nAcme releases never stop.`)));
   // One open question under each goal (ADR-0053)
@@ -143,6 +144,10 @@ async function bench(scale: number) {
       read: await measure(() => readDataFolder(root)),
       check: await measure(() => runCheck(root)),
       payload: await measure(async () => { await makePayload(v, editConf(v.config.title), new Map(), (x) => x, () => {}); }),
+      // The coordinates of the diagrams (ELK), part of the data for the screen
+      layout: await measure(async () => { await flowLayouts(v.map); }),
+      // The write alone, through the CLI (read, change, check, write), without reloading the screen
+      write: await measure(async () => { sp = sp === 1 ? 2 : 1; await cli(root, 'action', 'set', target, 'sp', String(sp)); }),
       // One operation: a write through the same command table and transaction as the CLI, then reloading the screen (read and assemble)
       edit: await measure(async () => { sp = sp === 1 ? 2 : 1; await cli(root, 'action', 'set', target, 'sp', String(sp)); await screen(root); }),
     };
@@ -160,7 +165,7 @@ if (asJson) console.log(JSON.stringify({ runs, results }, null, 2));
 else {
   const ms = (x: { first: number; median: number }) => `${x.median} ms (first ${x.first})`;
   console.log(`Median of ${runs} runs, and the first run`);
-  console.log('| Scale | Notes | Size (KB) | Read | Check | Data for the screen | One operation |');
-  console.log('| -: | -: | -: | -: | -: | -: | -: |');
-  for (const r of results) console.log(`| ${r.scale} | ${r.notes} | ${r.kb} | ${ms(r.read)} | ${ms(r.check)} | ${ms(r.payload)} | ${ms(r.edit)} |`);
+  console.log('| Scale | Notes | Size (KB) | Read | Check | Data for the screen | of which coordinates | Write | One operation |');
+  console.log('| -: | -: | -: | -: | -: | -: | -: | -: | -: |');
+  for (const r of results) console.log(`| ${r.scale} | ${r.notes} | ${r.kb} | ${ms(r.read)} | ${ms(r.check)} | ${ms(r.payload)} | ${ms(r.layout)} | ${ms(r.write)} | ${ms(r.edit)} |`);
 }

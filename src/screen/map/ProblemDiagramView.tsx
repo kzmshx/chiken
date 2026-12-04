@@ -2,7 +2,7 @@
 // Grouped, problems sit inside goal frames or area frames, following the grouping of the map scene (ADR-0051).
 // A problem is in the frame of its main goal; problems bundled into no goal are in the last frame.
 // "Ungrouped" removes the frames and lays problems in layers, with unlinked problems gathered below. Both use coordinates decided at build time (src/export/flow.ts).
-// Both are drawn by FramedGraph. Problems filtered out are only dimmed, not moved.
+// Both are drawn by FramedGraph. With a milestone filter they draw the layout of that milestone, with the problems it keeps alone (ADR-0068); other filters only dim.
 
 import { useCallback, type CSSProperties } from 'react';
 import { useStore } from '../state/state';
@@ -10,20 +10,22 @@ import { L } from '../data/i18n';
 import { type FlowFrame } from '../payload';
 import { ProblemCard } from './ProblemCard';
 import { cx } from '../parts/ui';
-import { AreaFrame, FocusEmpty, GoalFrame, cardsIn, frameGoalOf, frameName, useFocusedLayout } from './groups';
+import { AreaFrame, FocusEmpty, GoalFrame, MilestoneEmpty, cardsIn, frameGoalOf, frameName, useFlowSet, useFocusedLayout } from './groups';
 import { FramedGraph, type GraphEdge, type OutsideLink } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 
 export function ProblemDiagramView() {
   const { m, sel, select, hover, visible, grouped, setGrouped, groupBy, lines, setLines, mapGoals, addMapGoal } = useStore();
   const focused = mapGoals.length > 0;
-  const byGoal = groupBy === 'goal' && !!m.d.flow?.problemsByGoal;
+  const { flow, milestone } = useFlowSet();
+  const byGoal = groupBy === 'goal' && !!flow?.problemsByGoal;
   // Focused on goals, the frames of those goals alone (ADR-0063, ADR-0065), always grouped
   const framed = grouped.problems || focused;
-  const { layout, empty } = useFocusedLayout(framed ? (byGoal ? m.d.flow?.problemsByGoal : m.d.flow?.problemsGrouped) : m.d.flow?.problemsFlat);
+  const { layout, empty } = useFocusedLayout(framed ? (byGoal ? flow?.problemsByGoal : flow?.problemsGrouped) : flow?.problemsFlat);
   const clear = useCallback(() => select({ k: 'root' }), [select]);
   if (empty) return <FocusEmpty />;
   if (!layout) return null;
+  if (milestone && !Object.keys(layout.cards).length) return <MilestoneEmpty milestone={milestone} />;
 
   const focus = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : hover && m.problems.has(hover) ? hover : null;
   // Follow what comes before and after the selected problem, including indirect ones. Highlighting only direct links would look broken mid-path
@@ -78,7 +80,7 @@ export function ProblemDiagramView() {
           lines={<Legend />}
           text={framed ? (byGoal ? L.graph.problemsByGoal : L.graph.problemsGrouped) : L.graph.problemsFlat}
           focus={L.graph.problemsFocus}
-          note={lines === 'frames' && !focused ? (grouped.problems ? L.graph.bundled : L.graph.bundledFlat) : undefined}
+          note={[lines === 'frames' && !focused ? (grouped.problems ? L.graph.bundled : L.graph.bundledFlat) : '', milestone ? L.graph.milestoneLaidOut : ''].filter(Boolean).join(' ') || undefined}
         />
       )}
     />

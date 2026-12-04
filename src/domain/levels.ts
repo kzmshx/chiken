@@ -24,6 +24,12 @@ export const parentOfAction = (a: Pick<Action, 'problem' | 'approach' | 'goal'>)
 // The problem an action works on, held directly or through its approach. An action right under a keep goal has none
 export const problemOfAction = (approaches: Pick<Approach, 'id' | 'problem'>[], a: Pick<Action, 'problem' | 'approach'>): string | undefined =>
   a.problem ?? (a.approach ? approaches.find((x) => x.id === a.approach)?.problem : undefined);
+// The problems that actions move: the main problem of each (also through its approach) and the problems it or its approach also moves.
+// The milestone filter of the map keeps these problems, and the export lays out each milestone with them (ADR-0068)
+export function problemsMovedBy(approaches: Pick<Approach, 'id' | 'problem' | 'also'>[], actions: Pick<Action, 'problem' | 'approach' | 'also'>[]): Set<string> {
+  const ap = new Map(approaches.map((x) => [x.id, x]));
+  return new Set(actions.flatMap((a) => [problemOfAction(approaches, a), ...(a.also ?? []), ...((a.approach && ap.get(a.approach)?.also) || [])].filter((x): x is string => !!x)));
+}
 // The parent of a question: whichever of approach, problem and goal is written (the check stops two or more)
 export const parentOfQuestion = (q: Pick<Question, 'goal' | 'problem' | 'approach'>): string | undefined => q.approach ?? q.problem ?? q.goal;
 

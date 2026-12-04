@@ -8,7 +8,7 @@ import { cx, Dot } from '../parts/ui';
 import { GoalPill } from '../blocks/blocks';
 import { col } from '../data/color';
 import { goalColorIndex } from '../../domain/fixed-values';
-import { FLOW, type FlowFrame, type FlowLayout } from '../payload';
+import { FLOW, NO_MILESTONE, type FlowFrame, type FlowLayout, type FlowSet } from '../payload';
 import { L } from '../data/i18n';
 import type { Model, PRef } from '../data/map';
 import { focusLayout, NO_GOAL } from '../state/focus';
@@ -80,6 +80,19 @@ export function GoalFrame({ id, note, w }: { id: string; note?: string; w: numbe
       )}
     </div>
   );
+}
+
+// The diagrams a page draws: the whole map, or with a milestone filter, the diagrams laid out again with what it keeps (ADR-0068).
+// An export made before 0.28.0 has no layouts per milestone, and dims what the filter leaves out as before
+export function useFlowSet(): { flow: FlowSet | undefined; milestone: string | null } {
+  const { m, mapMilestone } = useStore();
+  const own = mapMilestone ? m.d.flow?.byMilestone?.[mapMilestone] : undefined;
+  return { flow: own ?? m.d.flow, milestone: own ? mapMilestone : null };
+}
+
+// What a diagram shows in place of the map when the milestone filter keeps nothing on it
+export function MilestoneEmpty({ milestone }: { milestone: string }) {
+  return <div className="grid h-full place-items-center text-[14px] text-ink2">{L.graph.milestoneEmpty(milestone === NO_MILESTONE ? L.filter.noMilestone : milestone)}</div>;
 }
 
 // The layout a diagram draws: the whole, or the frames of the focused goals alone (ADR-0063, ADR-0065). empty when none of them has a frame (nothing bundled into them yet)
