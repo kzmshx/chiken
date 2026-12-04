@@ -183,8 +183,8 @@ export const en = {
     milestone: 'Milestone',
     noMilestone: 'No milestone',
     // How the milestone filter narrows each page
-    milestoneProblems: 'Problems moved by the actions in it (their main problem and the ones they also move)',
-    milestoneActions: 'Actions put in it',
+    milestoneProblems: 'Problems moved by the actions in it (their main problem and the ones they also move). The map draws them alone, laid out again',
+    milestoneActions: 'Actions put in it. The map draws them alone, laid out again',
     pin: 'Keep open at the side',
     pinTitle: 'Keep the filters open in a column at the left, to change them while looking at the map',
     unpin: 'Back to a popup',
@@ -239,6 +239,8 @@ export const en = {
     alsoMoves: (from: string, to: string) => `${from} also moves ${to}`,
     alsoGoal: (problem: string, goal: string) => `${problem} is also bound to ${goal}`,
     actionsGrouped: 'Area frames hold the frames of their problems, and a problem frame holds the frames of its approaches with their actions, then the actions directly under it. Actions needed first are further left. Lines across frames link actions in other frames.',
+    milestoneLaidOut: 'Only what the milestone filter keeps is drawn, laid out again; the other filters dim.',
+    milestoneEmpty: (ms: string) => `Nothing in ${ms} to draw here`,
     actionsFocus: 'Click or point at an action to highlight the actions needed before it and those after it, including indirect ones.',
   },
 

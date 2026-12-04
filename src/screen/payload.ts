@@ -33,12 +33,18 @@ export interface FlowLayout {
   routes: Record<string, { x: number; y: number }[]>; // Polylines of links inside the same frame (`from>to`), routed by ELK around the cards
 }
 
-export interface Flows {
+export interface FlowSet {
   actionsGrouped: FlowLayout; // The nested map by area
   actionsByGoal: FlowLayout; // The nested map by goal
   problemsGrouped: FlowLayout;
   problemsByGoal: FlowLayout;
   problemsFlat: FlowLayout;
+}
+// The milestone filter of the map scene: '' is all, NO_MILESTONE keeps what no milestone has, any other value is a milestone ID
+export const NO_MILESTONE = '_none';
+// The diagrams of the whole map, and of each milestone and of what no milestone has (NO_MILESTONE) laid out again with only what the milestone filter keeps (ADR-0068)
+export interface Flows extends FlowSet {
+  byMilestone?: Record<string, FlowSet>;
 }
 
 // The entry of the screen and its names (ADR-0031): what the home shows, and the names of the library and the map

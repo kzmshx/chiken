@@ -84,3 +84,28 @@ test('focusing on several goals puts their frames in a row in the given order, a
     }
   }
 });
+
+test('each milestone, and what no milestone has, is laid out again with only what the milestone filter keeps (ADR-0068)', async () => {
+  const d = readDataFolder(path.join(REPO, 'test', 'fixtures', 'root')).map;
+  const flows = await flowLayouts(d);
+  assert.deepEqual(Object.keys(flows.byMilestone ?? {}), ['2027Q1', '2027Q2', '_none']);
+  const cards = (l: FlowLayout) => Object.keys(l.cards).sort();
+  const q1 = flows.byMilestone!['2027Q1'];
+  // The actions of the milestone alone, each in the frame of its approach or problem; the keep action has no problem and no frame
+  for (const l of [q1.actionsByGoal, q1.actionsGrouped]) {
+    assert.deepEqual(cards(l), ['A003', 'A004']);
+    const ap = l.frames.find((f) => f.kind === 'approach' && f.id === 'AP01')!;
+    for (const id of ['A003', 'A004']) assert.ok(inside({ ...l.cards[id], ...l.card }, ap), `${id} inside AP01`);
+    assert.deepEqual(l.frames.filter((f) => f.kind === 'problem').map((f) => f.id), ['P02']);
+  }
+  // The problems the actions of the milestone move
+  for (const l of [q1.problemsByGoal, q1.problemsGrouped, q1.problemsFlat]) assert.deepEqual(cards(l), ['P02']);
+  // A milestone with no actions has nothing in it
+  assert.deepEqual(cards(flows.byMilestone!['2027Q2'].actionsByGoal), []);
+  // No milestone: the actions without one, and the problems no action in a milestone moves
+  const none = flows.byMilestone!._none;
+  assert.deepEqual(cards(none.actionsByGoal), ['A001', 'A002']);
+  assert.deepEqual(cards(none.problemsByGoal), ['P01', 'P03']);
+  // The whole map stays as it was
+  assert.deepEqual(cards(flows.actionsByGoal), ['A001', 'A002', 'A003', 'A004']);
+});

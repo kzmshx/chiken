@@ -8,7 +8,7 @@ import { ACTION_STATUS, PROBLEM_STATUS } from '../data/source';
 
 // Default of the problem status filter. Archived problems were decided not to be followed, so they are hidden by default (ADR-0039)
 export const PSTATUS_SHOWN = PROBLEM_STATUS.filter((s) => s !== 'archived');
-import { localDate } from '../../domain/levels';
+import { localDate, problemsMovedBy } from '../../domain/levels';
 import type { Action, ActionKind, Origin } from '../../domain/types';
 import type { Payload } from '../payload';
 import type { Scene } from '../../domain/fixed-values';
@@ -96,8 +96,8 @@ function readDockOpen(): boolean {
 }
 
 export type DocState = 'yes' | 'no';
-// The milestone filter of the map scene: '' is all, NO_MILESTONE keeps what no milestone has, any other value is a milestone ID
-export const NO_MILESTONE = '_none';
+import { NO_MILESTONE } from '../payload';
+export { NO_MILESTONE };
 // Sort of the problem list (a priority input column. ADR-0035). null is the order by area
 export type PSort = 'strategy' | 'downstream' | 'upstream' | 'sp' | 'unreasoned';
 
@@ -331,7 +331,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   // With NO_MILESTONE, the problems that no action put in a milestone moves
   const moved = useMemo(() => {
     if (!mapMilestone) return null;
-    const by = (keep: (a: Action) => boolean) => new Set(m.d.actions.filter(keep).flatMap((a) => [m.problemOf(a), ...(a.also ?? []), ...((a.approach && m.approachById.get(a.approach)?.also) || [])].filter((x): x is string => !!x)));
+    const by = (keep: (a: Action) => boolean) => problemsMovedBy(m.d.approaches, m.d.actions.filter(keep));
     if (mapMilestone !== NO_MILESTONE) return { ids: by(inMilestone), inside: true };
     return { ids: by((a) => !!a.milestone), inside: false };
   }, [m, mapMilestone, inMilestone]);

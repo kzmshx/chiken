@@ -3,9 +3,9 @@
 // Links across frames are not given to ELK; the screen draws them as curves (ELK routing them breaks the frame layout).
 
 import ELK from 'elkjs/lib/elk.bundled.js';
-import { FLOW, type FlowFrame, type FlowLayout, type Flows } from '../screen/payload';
+import { FLOW, NO_MILESTONE, type FlowFrame, type FlowLayout, type Flows, type FlowSet } from '../screen/payload';
 import type { KnowledgeBase } from '../domain/types';
-import { problemOfAction } from '../domain/levels';
+import { problemOfAction, problemsMovedBy } from '../domain/levels';
 
 type Pt = { x: number; y: number };
 type ElkEdge = { id: string; sources: string[]; targets: string[]; sections?: { startPoint: Pt; endPoint: Pt; bendPoints?: Pt[] }[] };
@@ -78,11 +78,35 @@ async function problemsFlat(d: KnowledgeBase, links: Link[]): Promise<FlowLayout
   return { ...linked, width, height: top + h + FLOW.rootPad, cards, frames: [...linked.frames, { id: 'alone', kind: 'note', x: FLOW.rootPad, y: top - head, w: width - FLOW.rootPad * 2, h: head + h }] };
 }
 
+// The diagrams of the whole map, then of each milestone and of what no milestone has, laid out again with only what the milestone filter of the screen keeps (ADR-0068):
+// the action diagrams with the actions in it, the problem diagrams with the problems they move (for NO_MILESTONE, the problems no action in a milestone moves).
+// Laying out a milestone takes time in proportion to the actions in it
 export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
+  const whole = await layoutsOf(d, d);
+  if (!d.milestones.length) return whole;
+  const byMilestone: Record<string, FlowSet> = {};
+  for (const key of [...d.milestones.map((x) => x.id), NO_MILESTONE]) {
+    const inIt = (a: KnowledgeBase['actions'][number]) => (key === NO_MILESTONE ? !a.milestone : a.milestone === key);
+    const moved = problemsMovedBy(d.approaches, d.actions.filter((a) => (key === NO_MILESTONE ? !!a.milestone : inIt(a))));
+    const keep = (pid: string) => moved.has(pid) === (key !== NO_MILESTONE);
+    const actions = d.actions.filter(inIt);
+    const ids = new Set(actions.map((a) => a.id));
+    const problems = d.problems.filter((p) => keep(p.id));
+    byMilestone[key] = await layoutsOf(
+      { ...d, actions, actionLinks: d.actionLinks.filter((l) => ids.has(l.from) && ids.has(l.to)) },
+      { ...d, problems, problemLinks: d.problemLinks.filter((l) => keep(l.up) && keep(l.down)) },
+    );
+  }
+  return { ...whole, byMilestone };
+}
+
+// The five diagrams: the action diagrams from da, the problem diagrams from dp (the same knowledge base unless a milestone narrows them apart)
+async function layoutsOf(da: KnowledgeBase, dp: KnowledgeBase): Promise<FlowSet> {
+  const d = da;
   // Actions under an approach go in that problem's frame (ADR-0029)
   const problemOf = (a: KnowledgeBase['actions'][number]) => problemOfAction(d.approaches, a);
   const actionLinks: Link[] = d.actionLinks.map((l) => ({ from: l.from, to: l.to }));
-  const problemLinks: Link[] = d.problemLinks.filter((l) => l.kind !== 'same').map((l) => ({ from: l.up, to: l.down }));
+  const problemLinks: Link[] = dp.problemLinks.filter((l) => l.kind !== 'same').map((l) => ({ from: l.up, to: l.down }));
   const rootOpts = packed('1.6', FLOW.rootGap, pad(FLOW.rootPad, FLOW.rootPad));
   const areaOpts = packed('1.2', FLOW.area.gap, pad(FLOW.area.padTop, FLOW.area.pad));
   const goalIds = [...d.goals].map((g) => g.id).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -119,7 +143,7 @@ export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
   // Problems: area > problem
   const problemsGrouped = await run({
     id: 'root', layoutOptions: rootOpts,
-    children: d.areas.map((area) => leaf(area.id, d.problems.filter((p) => p.area === area.id).map((p) => p.id), problemLinks, FLOW.problem, layered(pad(FLOW.area.padTop, FLOW.area.pad), '1.4')))
+    children: d.areas.map((area) => leaf(area.id, dp.problems.filter((p) => p.area === area.id).map((p) => p.id), problemLinks, FLOW.problem, layered(pad(FLOW.area.padTop, FLOW.area.pad), '1.4')))
       .filter((a) => a.children?.length),
   });
   // Actions: goal > problem > approach > action (ADR-0051, ADR-0062), with problems in the frame of their main goal as below
@@ -133,7 +157,7 @@ export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
   // Problems: goal > problem (ADR-0051). A problem is in the frame of its main goal only; problems bundled into no goal are in the last frame ('-')
   const problemsByGoal = await run({
     id: 'root', layoutOptions: rootOpts,
-    children: [...goalIds, '-'].map((gid) => leaf(gid, d.problems.filter((p) => mainOf(p.id) === gid).map((p) => p.id), problemLinks, FLOW.problem, layered(pad(FLOW.area.padTop, FLOW.area.pad), '1.4')))
+    children: [...goalIds, '-'].map((gid) => leaf(gid, dp.problems.filter((p) => mainOf(p.id) === gid).map((p) => p.id), problemLinks, FLOW.problem, layered(pad(FLOW.area.padTop, FLOW.area.pad), '1.4')))
       .filter((g) => g.children?.length),
   });
   return {
@@ -141,6 +165,6 @@ export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
     actionsByGoal: flatten(actionsByGoal, FLOW.action, ['goal', 'problem', 'approach']),
     problemsGrouped: flatten(problemsGrouped, FLOW.problem, ['area']),
     problemsByGoal: flatten(problemsByGoal, FLOW.problem, ['goal']),
-    problemsFlat: await problemsFlat(d, problemLinks),
+    problemsFlat: await problemsFlat(dp, problemLinks),
   };
 }
