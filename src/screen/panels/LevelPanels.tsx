@@ -10,7 +10,7 @@ import { ActionLine } from '../blocks/ActionRow';
 import { Fold, GoalPill, InsightsBehind, ProblemLine } from '../blocks/blocks';
 import { OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
-import { AlsoAdder, ColorPick, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
+import { AlsoAdder, ColorPick, EditableText, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
 import { Badge, BodyTitle, IdPill, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
@@ -24,8 +24,8 @@ export function GoalPanel({ g }: { g: Goal }) {
   const main = links.filter((l) => l.main);
   const also = links.filter((l) => !l.main);
   const direct = m.d.actions.filter((a) => a.goal === g.id);
-  // List only milestones with a budget or with actions in them
-  const rows = m.d.milestones.map((ms) => ({ ms, row: ledgerOf(m.d, ms.id, m.tree).goals.find((x) => x.id === g.id) })).filter((x) => x.row);
+  // List only milestones with a budget or with actions in them. Edit mode lists every milestone, so a budget can be given to one with neither
+  const rows = m.d.milestones.map((ms) => ({ ms, row: ledgerOf(m.d, ms.id, m.tree).goals.find((x) => x.id === g.id) })).filter((x) => x.row || edit);
   return (
     <>
       <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
@@ -77,10 +77,12 @@ export function GoalPanel({ g }: { g: Goal }) {
               {rows.map(({ ms, row }) => (
                 <tr key={ms.id} className="border-t border-hair">
                   <td className="py-1.5 pr-3">{ms.id}</td>
-                  <td className="py-1.5 pr-3 text-right">{row!.budget ?? '-'}</td>
-                  <td className="py-1.5 pr-3 text-right">{row!.sp}</td>
-                  <td className="py-1.5 pr-3 text-right">{row!.doneSp}</td>
-                  <td className="py-1.5 text-right">{row!.hours}</td>
+                  <td className="py-1.5 pr-3 text-right">
+                    <EditableText value={row?.budget === undefined ? undefined : String(row.budget)} label={`${L.plan.budget} ${ms.id}`} entry={<span className="inline-flex h-6 items-center rounded-md border border-dashed border-axis px-2 text-ink2">-</span>} onSave={(v) => edit ? edit.run(['goal', 'set', g.id, 'budget', Object.entries({ ...g.budget, [ms.id]: v }).map(([k, n]) => `${k}:${n}`).join(',')]) : Promise.resolve(false)}>{row?.budget ?? '-'}</EditableText>
+                  </td>
+                  <td className="py-1.5 pr-3 text-right">{row?.sp ?? 0}</td>
+                  <td className="py-1.5 pr-3 text-right">{row?.doneSp ?? 0}</td>
+                  <td className="py-1.5 text-right">{row?.hours ?? 0}</td>
                 </tr>
               ))}
             </tbody>

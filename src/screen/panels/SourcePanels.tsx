@@ -7,7 +7,7 @@ import { Fold, InsightList, PLink } from '../blocks/blocks';
 import { Lightbox } from '../blocks/Lightbox';
 import { AiMark, Badge, CodePill, cx, IdPill, SectionTitle } from '../parts/ui';
 import { VocabTag } from '../blocks/VocabIcon';
-import { GroupsPick, InsightTags, Pick, RolePick } from '../edit/EditControls';
+import { EditableText, GroupsPick, InsightTags, Pick, RolePick } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
 import { dayOf, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
@@ -93,7 +93,7 @@ function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean
   const by = i.author === 'self' ? L.author.self : i.who ?? '';
   return (
     <li id={`in-${i.id}`} className={cx('border-b border-hair py-3.5 last:border-b-0', on && '-mx-3 rounded-lg border-transparent bg-sunken px-3')}>
-      <p className="m-0 text-[15px] leading-[1.8]">{i.text}</p>
+      <EditableText value={i.text} label={L.edit.insightText} block onSave={(v) => edit ? edit.run(['insight', 'set', i.id, 'text', v]) : Promise.resolve(false)}><p className="m-0 text-[15px] leading-[1.8]">{i.text}</p></EditableText>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-5 text-ink2">
         <span>
           <Pick<InsightKind> label={L.edit.kind} value={i.kind} options={Object.entries(L.insightKind) as [InsightKind, string][]} onChange={(v) => void edit?.run(['insight', 'set', i.id, 'kind', v])}>{L.insightKind[i.kind]}</Pick>
@@ -114,7 +114,11 @@ function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean
         })}
         {i.verify && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto underline decoration-axis underline-offset-4 hover:text-ink">{open ? L.common.close : L.insight.verify}</button>}
       </div>
-      {open && i.verify && <p className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">{i.verify}</p>}
+      {(open || (edit && !i.verify)) && (
+        <div className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">
+          <EditableText value={i.verify} label={L.insight.verify} block onSave={(v) => edit ? edit.run(['insight', 'set', i.id, 'verify', v]) : Promise.resolve(false)}><p className="m-0">{i.verify}</p></EditableText>
+        </div>
+      )}
       {__EDIT__ && <InsightTags id={i.id} targets={m.links.targets(i.id)} />}
     </li>
   );
@@ -153,6 +157,9 @@ export function InputPanel({ id }: { id: string }) {
   const shown = pf ? ins.filter((i) => m.links.targets(i.id, 'Problem').includes(pf)) : ins;
   const action = src.action ? m.actionById.get(src.action) : undefined;
   const body = src.body ? bodyMarkdown(src.body, m) : undefined;
+  // The company is the name of a session, or the label of a source when it differs from the title (read.ts)
+  const org = s ? s.name : src.title && src.label !== src.title ? src.label : undefined;
+  const setSrc = (field: string, v: string) => edit ? edit.run(['source', 'set', src.id, field, v]) : Promise.resolve(false);
   // Links to sources in the body switch the details without reloading the page
   const openLink = (e: React.MouseEvent) => {
     const a = (e.target as HTMLElement).closest('a');
@@ -208,8 +215,18 @@ export function InputPanel({ id }: { id: string }) {
           </div>
         )}
       </div>
-      <h2 className="mb-1 mt-2 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]">{title}</h2>
-      {sub && <p className="text-[12px] text-ink2">{sub}</p>}
+      <h2 className="mb-1 mt-2 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]">
+        <EditableText value={title} label={L.edit.sourceTitle} block onSave={(v) => setSrc('title', v)}>{title}</EditableText>
+      </h2>
+      {sub && !edit && <p className="text-[12px] text-ink2">{sub}</p>}
+      {/* In edit mode the line under the title is the company, the speaker of a session and the URL, each rewritten in place */}
+      {edit && (
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink2">
+          <EditableText value={org} label={L.edit.org} onSave={(v) => setSrc('org', v)}>{org}</EditableText>
+          {s && <EditableText value={s.who} label={L.edit.who} onSave={(v) => setSrc('who', v)}>{s.who}</EditableText>}
+          <EditableText value={src.url} label={L.edit.url} onSave={(v) => setSrc('url', v)}><span className="break-all">{src.url}</span></EditableText>
+        </p>
+      )}
       {action && (
         <p className="mt-2 text-[12px] text-ink2">
           {L.source.resultOf[0]}<button type="button" onClick={() => { setMode('aboard'); select({ k: 'action', id: action.id }); }} className="underline decoration-axis underline-offset-4 hover:text-ink">{action.id} {action.name}</button>{L.source.resultOf[1]}
@@ -241,7 +258,7 @@ export function InputPanel({ id }: { id: string }) {
               {s?.take && (
                 <div className="mt-5 rounded-lg bg-sunken px-4 py-3">
                   <div className="text-[12px] font-semibold text-ink2">{L.source.take}</div>
-                  <p className="m-0 mt-1 text-[15px] leading-[1.8]">{s.take}</p>
+                  <EditableText value={s.take} label={L.source.take} block onSave={(v) => setSrc('take', v)}><p className="m-0 mt-1 text-[15px] leading-[1.8]">{s.take}</p></EditableText>
                 </div>
               )}
               <div className="md-main mt-5" onClick={openLink}><Markdown src={body} compact /></div>
@@ -250,13 +267,13 @@ export function InputPanel({ id }: { id: string }) {
         </>
       ) : (
         <>
-          {(sum || points?.length) ? (
+          {(sum || points?.length || edit) ? (
             <Fold id="input-summary" tier="body" title={L.source.summary}><div className="text-[15px] leading-[1.8]">
-              {sum && <p className="m-0">{sum}</p>}
+              {(sum || edit) && <EditableText value={sum} label={L.source.summary} block onSave={(v) => setSrc('sum', v)}><p className="m-0">{sum}</p></EditableText>}
               {points?.length ? <div className={cx(sum && 'mt-2')}><PointList list={points} /></div> : null}
             </div></Fold>
           ) : null}
-          {s?.take && <Fold id="input-take" tier="body" title={L.source.take}><p className="m-0 text-[15px] leading-[1.8]">{s.take}</p></Fold>}
+          {(s?.take || edit) && <Fold id="input-take" tier="body" title={L.source.take}><EditableText value={s?.take} label={L.source.take} block onSave={(v) => setSrc('take', v)}><p className="m-0 text-[15px] leading-[1.8]">{s?.take}</p></EditableText></Fold>}
           <Fold id="input-insights" title={L.fmt.withCount(L.noun.insights, pf ? shown.length : ins.length)}><div className="text-[15px] leading-[1.8]">{insightsBody}</div></Fold>
         </>
       )}

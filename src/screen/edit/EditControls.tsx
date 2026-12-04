@@ -222,6 +222,22 @@ export function EditableTitle({ id, name, className }: { id: string; name: strin
   );
 }
 
+// A short text field of the view (ADR-0057). In edit mode pressing it rewrites it in place, as names are; with no value, a dashed entry stands in.
+// Writes run as the CLI's set. An empty text does not write (clearing goes through the CLI). Outside edit mode, only the view
+export function EditableText({ value, label, onSave, children, block, className, entry }: { value?: string; label: string; onSave: (next: string) => Promise<boolean>; children?: ReactNode; block?: boolean; className?: string; entry?: ReactNode }) {
+  const e = useEdit();
+  const [open, setOpen] = useState(false);
+  if (!e) return <>{children}</>;
+  if (open) return <InlineText value={value ?? ''} label={label} onClose={() => setOpen(false)} onSave={onSave} className={cx(block ? 'w-full' : 'inline-flex min-w-[8em]', className)} />;
+  return (
+    <Tip text={L.edit.change(label)}>
+      <button type="button" onClick={() => setOpen(true)} className={cx('rounded-md text-left [font:inherit] hover:bg-sunken focus-visible:bg-sunken', block ? 'block w-full' : 'inline', className)}>
+        {value ? children : entry ?? <span className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-axis px-2 text-[12px] text-ink2"><Plus size={12} />{label}</span>}
+      </button>
+    </Tip>
+  );
+}
+
 // Makes a badge or value of the view the entry to a selection. Pressing it opens the options at that spot. Outside edit mode, only the view.
 // Looks the same as the view, only darkening the background on hover. A caret is added only where the view has no value and the entry would be invisible (next to a link, etc.)
 export function Pick<T extends string>({ label, value, options, onChange, children, caret }: { label: string; value: T; options: [T, string, boolean?][]; onChange: (v: T) => void; children: ReactNode; caret?: boolean }) {
