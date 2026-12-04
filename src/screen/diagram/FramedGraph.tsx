@@ -5,7 +5,7 @@
 // Lines of "also" (also) are dashed and go above the cards, for what is pressed or pointed at only; drawn always, they would hide the shape of the main tree.
 // Also handles the controls inside the diagram (drag, zoom, pressing empty space or Esc to clear the selection).
 
-import { useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { FLOW, type FlowFrame, type FlowLayout } from '../payload';
 import { cx } from '../parts/ui';
 import { L } from '../data/i18n';
@@ -16,7 +16,7 @@ import { Tip } from '../controls/controls';
 export type GraphEdge = { from: string; to: string; kind: 'pre' | 'ease' | 'same'; title: string };
 // A line of "also" between two boxes of the diagram, named `card:<id>` or `<frame kind>:<id>`
 export type AlsoLine = { from: string; to: string; title: string };
-// A link between a box inside the focused goal and an item outside it (ADR-0063): drawn to the side of the goal frame, ending in a mark with the ID of the other item.
+// A link between a box inside a focused goal and an item in a goal not shown (ADR-0063, ADR-0065): drawn to the side of the goal frame holding the box, ending in a mark with the ID of the other item.
 // in comes from the other item, out goes to it
 export type OutsideLink = { inside: string; other: string; dir: 'in' | 'out'; kind: GraphEdge['kind'] | 'also'; title: string; dim?: boolean };
 
@@ -36,14 +36,18 @@ export function FramedGraph({
   bundle?: { on: boolean; toggle: () => void; nameOf: (f: FlowFrame) => string }; // Whether links are bundled between the outermost frames, and the frame names for the line titles
   over?: boolean; // Whether cross-frame lines of the highlighted path go above the cards. Diagrams without frames keep them under
   also?: AlsoLine[]; // Lines of "also" to draw, for what is pressed or pointed at
-  outside?: { links: OutsideLink[]; pick: (id: string) => void }; // Links leaving the focused goal, and what pressing the mark of the other item does
+  outside?: { links: OutsideLink[]; pick: (id: string) => void; tip?: (id: string) => string }; // Links leaving the focused goals, what pressing the mark of the other item does, and what the mark says on hover
 }) {
   const { w: W, h: H } = layout.card;
   const { box, stage, transform, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width);
   const clear = useCallback(() => onClear(), [onClear]);
   useEsc(!!revealId, clear);
-  useEffect(() => { if (revealId) reveal(layout.cards[revealId], W, H); }, [revealId, layout]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { fit(); }, [layout]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A new layout fits first, then reveals the selected item (when a goal was just added for it, at the zoom before the fit)
+  const fitted = useRef<FlowLayout | null>(null);
+  useEffect(() => {
+    if (fitted.current !== layout) { fitted.current = layout; fit(); }
+    if (revealId) reveal(layout.cards[revealId], W, H);
+  }, [revealId, layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edgeKey = edges.map((e) => `${e.from}>${e.to}`).join(',');
   const { inner, outer, ports } = useMemo(() => {
@@ -92,7 +96,7 @@ export function FramedGraph({
           ))}
           {over && layer(outer.filter(lit), 'over')}
           {also && also.length > 0 && <AlsoLines layout={layout} lines={also} />}
-          {outside && outside.links.length > 0 && <OutsideLinks layout={layout} links={outside.links} pick={outside.pick} />}
+          {outside && outside.links.length > 0 && <OutsideLinks layout={layout} links={outside.links} pick={outside.pick} tip={outside.tip} />}
         </div>
         <CanvasControls
           k={view.k} zoomBy={zoomBy} fit={fit} help={help} group={group}
@@ -190,21 +194,22 @@ function boxOf(layout: FlowLayout, key: string): { x: number; y: number; w: numb
   return layout.frames.find((f) => f.kind === kind && f.id === id);
 }
 
-// Links leaving the focused goal (ADR-0063). A curve from the box to the left side of the goal frame (in) or to its right side (out), where a mark with the ID of the other item sits.
+// Links leaving the focused goals (ADR-0063, ADR-0065). A curve from the box to the left side of the goal frame holding it (in) or to its right side (out), where a mark with the ID of the other item sits.
 // Marks for one box on one side are spread up and down. The curves go under the cards like other links between frames; the marks go above them, and pressing one selects the other item
-function OutsideLinks({ layout, links, pick }: { layout: FlowLayout; links: OutsideLink[]; pick: (id: string) => void }) {
-  const g = layout.frames.find((f) => f.kind === 'goal');
-  if (!g) return null;
+function OutsideLinks({ layout, links, pick, tip }: { layout: FlowLayout; links: OutsideLink[]; pick: (id: string) => void; tip?: (id: string) => string }) {
+  const goals = layout.frames.filter((f) => f.kind === 'goal');
+  const goalOf = (b: { x: number; y: number }) => goals.find((f) => b.x >= f.x && b.x <= f.x + f.w && b.y >= f.y && b.y <= f.y + f.h);
   const groups = new Map<string, OutsideLink[]>();
   for (const l of links) { const k = `${l.inside}|${l.dir}`; groups.set(k, [...(groups.get(k) ?? []), l]); }
   const placed = [...groups.values()].flatMap((list) => list.flatMap((l, i) => {
     const b = boxOf(layout, l.inside);
-    if (!b) return [];
+    const g = b && goalOf(b);
+    if (!b || !g) return [];
     const cy = b.y + b.h / 2;
     const y = cy + (i - (list.length - 1) / 2) * 26;
     const [p, q] = l.dir === 'in' ? [{ x: g.x - 6, y }, { x: b.x, y: cy }] : [{ x: b.x + b.w, y: cy }, { x: g.x + g.w + 6, y }];
     const k = Math.max(40, Math.abs(q.x - p.x) / 2);
-    return [{ l, y, d: `M${p.x},${p.y} C${p.x + k},${p.y} ${q.x - k},${q.y} ${q.x},${q.y}` }];
+    return [{ l, g, y, d: `M${p.x},${p.y} C${p.x + k},${p.y} ${q.x - k},${q.y} ${q.x},${q.y}` }];
   }));
   const arrow = (l: OutsideLink) => l.kind !== 'same';
   return (
@@ -221,9 +226,9 @@ function OutsideLinks({ layout, links, pick }: { layout: FlowLayout; links: Outs
           </g>
         ))}
       </svg>
-      {placed.map(({ l, y }) => (
+      {placed.map(({ l, g, y }) => (
         <div key={`m|${l.inside}|${l.dir}|${l.other}|${l.kind}`} className={cx('absolute z-[3] flex -translate-y-1/2', l.dir === 'in' ? '-translate-x-full justify-end' : 'justify-start', l.dim && 'opacity-30')} style={{ left: l.dir === 'in' ? g.x - 8 : g.x + g.w + 8, top: y }}>
-          <Tip text={l.title}><button type="button" onClick={() => pick(l.other)} className={cx('whitespace-nowrap rounded-md border bg-surface px-[0.4em] py-[0.1em] text-[12px] font-semibold tabular-nums text-ink2 hover:border-ink hover:text-ink', l.kind === 'also' ? 'border-dashed border-ink' : 'border-axis')}>
+          <Tip text={tip ? `${l.title}\n${tip(l.other)}` : l.title}><button type="button" onClick={() => pick(l.other)} className={cx('whitespace-nowrap rounded-md border bg-surface px-[0.4em] py-[0.1em] text-[12px] font-semibold tabular-nums text-ink2 hover:border-ink hover:text-ink', l.kind === 'also' ? 'border-dashed border-ink' : 'border-axis')}>
             {l.dir === 'in' ? `${l.other} →` : `→ ${l.other}`}
           </button></Tip>
         </div>

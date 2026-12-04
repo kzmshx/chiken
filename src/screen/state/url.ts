@@ -1,5 +1,5 @@
 // The # part of the URL (ADR-0031): #<view>, #<view>:<selected id>, and #<view>@<scope> and #<view>@<scope>:<selected id>.
-// The scope is what the view is narrowed to: the milestone on the milestone page, the goal focused on the map scene (ADR-0063).
+// The scope is what the view is narrowed to: the milestone on the milestone page, the goals focused on the map scene, joined by commas (ADR-0063, ADR-0065).
 // The scope and the selection change apart, so each has its own place. Each part is encoded on its own, so an ID may hold any character.
 // Kept apart from the store as plain functions of a string, so it can be tested without a browser
 
@@ -23,5 +23,5 @@ export function readHash(hash: string): HashParts {
 }
 
 export function writeHash({ view, scope, id }: HashParts): string {
-  return `#${view}${scope ? `@${encodeURIComponent(scope)}` : ''}${id ? `:${encodeURIComponent(id)}` : ''}`;
+  return `#${view}${scope ? `@${scope.split(',').map(encodeURIComponent).join(',')}` : ''}${id ? `:${encodeURIComponent(id)}` : ''}`;
 }

@@ -13,6 +13,8 @@ stories:
 
 # Focus the map scene on one goal and draw that goal alone
 
+Widened to several goals side by side by [ADR-0065](0065-widen-the-goal-focus-to-the-goals-it-links-to.md).
+
 Adds to [ADR-0051](0051-group-the-map-scene-by-goal-show-approaches-and-sp-and-drop-the-problem-board.md) and [ADR-0062](0062-grow-the-action-diagram-into-a-nested-map-that-changes-with-zoom.md), where filters only dim and never move what they leave out.
 
 ## Context and problem

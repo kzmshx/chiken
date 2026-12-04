@@ -31,7 +31,18 @@ export function usePanZoom(width: number) {
     const k = Math.min(1, Math.max(MIN, (el.clientWidth - 16) / width));
     setView({ k, x: Math.max(0, (el.clientWidth - width * k) / 2), y: 0 }, true);
   }, [width, setView]);
-  useLayoutEffect(() => { fit(); }, [fit]);
+  // The diagram fits again when its width changes (frames added to or taken off a focus, ADR-0065). The zoom before that is kept for a moment,
+  // so revealing the selected item right after (the item whose goal was just added) shows it at the zoom it was read at, not at the fitted one
+  const mounted = useRef(false);
+  const fitFrom = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const k0 = cur.current.k;
+    fit();
+    if (!mounted.current) { mounted.current = true; return; }
+    fitFrom.current = k0 > cur.current.k ? k0 : null;
+    const t = window.setTimeout(() => { fitFrom.current = null; }, 0);
+    return () => window.clearTimeout(t);
+  }, [fit]);
 
   // Zoom keeps the point under the pointer in place
   const zoomAt = (k2: number, cx0: number, cy0: number) => {
@@ -91,10 +102,13 @@ export function usePanZoom(width: number) {
     },
   };
 
-  // If the selected item is not visible, center it
+  // If the selected item is not visible, center it. Right after the diagram fitted to a new width, center it at the zoom before
   const reveal = (p: { x: number; y: number } | null | undefined, w: number, h: number) => {
     const el = box.current;
     if (!p || !el) return;
+    const k = fitFrom.current;
+    fitFrom.current = null;
+    if (k) { setView({ k, x: el.clientWidth / 2 - (p.x + w / 2) * k, y: el.clientHeight / 2 - (p.y + h / 2) * k }, true); return; }
     setView((v) => {
       const sx = v.x + p.x * v.k;
       const sy = v.y + p.y * v.k;

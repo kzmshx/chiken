@@ -34,6 +34,12 @@ test('url: the goal focused on the map scene is read as the scope, and no goal i
   assert.equal(writeHash({ view: 'alist', scope: 'G01', id: null }), '#alist@G01');
 });
 
+test('url: several focused goals are joined by commas, each encoded on its own (ADR-0065)', () => {
+  assert.equal(writeHash({ view: 'adiagram', scope: 'G01,G03,-', id: 'A021' }), '#adiagram@G01,G03,-:A021');
+  assert.deepEqual(readHash('#adiagram@G01,G03,-:A021'), { view: 'adiagram', scope: 'G01,G03,-', id: 'A021' });
+  assert.equal(writeHash({ view: 'adiagram', scope: 'G 1,G03', id: null }), '#adiagram@G%201,G03');
+});
+
 test('url: a broken escape does not throw', () => {
   assert.deepEqual(readHash('#plan@%E0%A4%A:A1'), { view: 'plan', scope: null, id: 'A1' });
 });

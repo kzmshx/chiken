@@ -13,9 +13,21 @@ import { L } from '../data/i18n';
 import type { Model, PRef } from '../data/map';
 import { focusLayout, NO_GOAL } from '../state/focus';
 import { Tip } from '../controls/controls';
+import { X } from 'lucide-react';
 
 // The main goal of a problem: the link marked main, else the first (ADR-0029)
 export const mainGoal = (m: Model, pid: string) => { const ls = m.goalLinksOf(pid); return (ls.find((l) => l.main) ?? ls[0])?.goal; };
+
+// The goal frame an item is drawn in on the diagrams grouped by goal: a goal itself, the main goal of a problem or of the problem of an action, NO_GOAL for a problem bundled into no known goal.
+// undefined for an action without a problem, which has no goal frame
+export const frameGoalOf = (m: Model, id: string): string | undefined => {
+  if (m.goalById.has(id)) return id;
+  const a = m.actionById.get(id);
+  const pid = a ? m.problemOf(a) : m.problems.has(id) ? id : undefined;
+  if (!pid) return undefined;
+  const g = mainGoal(m, pid);
+  return g && m.goalById.has(g) ? g : NO_GOAL;
+};
 
 // The title of an outermost frame of a diagram (an area or a goal). It is the headline of the diagram, so it is larger than the names on the cards.
 // note is a smaller line with the counts in the frame. In a wide frame it follows the name, which wraps to two lines before it is cut.
@@ -51,34 +63,39 @@ export function cardsIn(layout: FlowLayout, f: FlowFrame): string[] {
 
 // The frame of a goal in a diagram, with the goal ID and name at the top ('-' is the frame of problems bundled into no goal)
 export function GoalFrame({ id, note, w }: { id: string; note?: string; w: number }) {
-  const { m, mapGoal, setMapGoal } = useStore();
+  const { m, mapGoals, setMapGoal, dropMapGoal } = useStore();
   const g = m.goalById.get(id);
   const title = g ? <FrameTitle mark={<GoalPill g={g} className="px-2 text-[16px]" />} name={g.name} note={note} w={w} /> : <FrameTitle name={L.group.noGoal} note={note} w={w} muted />;
   // A goal frame takes the color of the goal (ADR-0055); the frame of problems bundled into no goal stays plain.
-  // Pressing the title focuses the map scene on the goal (ADR-0063)
+  // Pressing the title focuses the map scene on the goal (ADR-0063). With several goals focused, × takes this one off (ADR-0065)
+  const shown = mapGoals.includes(id);
+  const drop = shown && mapGoals.length > 1;
   return (
-    <div className={cx('size-full rounded-2xl border', g ? 'fl-area' : 'border-hair bg-sunken/40')} style={g ? ({ '--c': col(goalColorIndex(g)) } as CSSProperties) : undefined}>
-      {mapGoal === id ? title : (
+    <div className={cx('relative size-full rounded-2xl border', g ? 'fl-area' : 'border-hair bg-sunken/40')} style={g ? ({ '--c': col(goalColorIndex(g)) } as CSSProperties) : undefined}>
+      {drop && (
+        <Tip text={L.focus.drop(g ? g.id : L.group.noGoal)}><button type="button" aria-label={L.focus.drop(g ? g.id : L.group.noGoal)} onClick={() => dropMapGoal(id)} className="absolute right-3 top-3 z-[1] grid size-8 place-items-center rounded-lg text-ink2 hover:bg-ink/5 hover:text-ink"><X size={18} /></button></Tip>
+      )}
+      {shown ? <div className={drop ? 'pr-11' : undefined}>{title}</div> : (
         <Tip text={L.focus.enter(g ? g.id : L.group.noGoal)}><button type="button" onClick={() => setMapGoal(id)} className="block w-full min-w-0 rounded-t-2xl text-left hover:bg-ink/5">{title}</button></Tip>
       )}
     </div>
   );
 }
 
-// The layout a diagram draws: the whole, or the frame of the focused goal alone (ADR-0063). empty when the focused goal has no frame (nothing bundled into it yet)
+// The layout a diagram draws: the whole, or the frames of the focused goals alone (ADR-0063, ADR-0065). empty when none of them has a frame (nothing bundled into them yet)
 export function useFocusedLayout(base: FlowLayout | undefined): { layout: FlowLayout | undefined; empty: boolean } {
-  const { mapGoal } = useStore();
+  const { mapGoals } = useStore();
   return useMemo(() => {
-    if (!base || !mapGoal) return { layout: base, empty: false };
-    const f = focusLayout(base, mapGoal);
+    if (!base || !mapGoals.length) return { layout: base, empty: false };
+    const f = focusLayout(base, mapGoals);
     return f ? { layout: f, empty: false } : { layout: undefined, empty: true };
-  }, [base, mapGoal]);
+  }, [base, mapGoals]);
 }
 
 // What a diagram shows in place of the map when the focused goal has nothing in it
 export function FocusEmpty() {
-  const { m, mapGoal } = useStore();
-  const name = mapGoal === NO_GOAL ? L.group.noGoal : (m.goalById.get(mapGoal ?? '')?.id ?? '');
+  const { mapGoals } = useStore();
+  const name = mapGoals.map((g) => (g === NO_GOAL ? L.group.noGoal : g)).join(', ');
   return <div className="grid h-full place-items-center text-[14px] text-ink2">{L.focus.empty(name)}</div>;
 }
 
@@ -96,9 +113,10 @@ export function AreaFrame({ id, note, w }: { id: string; note?: string; w: numbe
 export interface ProblemGroup { key: string; label: string; head: ReactNode; note?: string; list: PRef[] }
 
 // fold is the prefix of the fold keys of this view: `${fold.goal}<goal id>` (`${fold.goal}-` for no goal) or `${fold.area}<area id>`
-// Focused on a goal (ADR-0063), only its group, then the problems bound to it whose main goal is another, under their own heading (as in the goal panel)
+// Focused on goals (ADR-0063, ADR-0065), only their groups in the order they were added, then the problems bound to one of them whose main goal is not focused,
+// under their own heading (as in the goal panel)
 export function useProblemGroups(fold: { goal: string; area: string }, keep: (r: PRef) => boolean = () => true): ProblemGroup[] {
-  const { m, visible, groupBy, mapGoal } = useStore();
+  const { m, visible, groupBy, mapGoals } = useStore();
   const rows = m.order.filter((r) => visible(r.p.id) && keep(r));
   if (groupBy === 'area') {
     return m.d.areas.map((area, ci): ProblemGroup => ({
@@ -116,13 +134,14 @@ export function useProblemGroups(fold: { goal: string; area: string }, keep: (r:
     key: `${fold.goal}-`, label: L.group.noGoal, head: <>{L.group.noGoal}</>, note: L.group.noGoalNote,
     list: rows.filter((r) => { const g = mainGoal(m, r.p.id); return !g || !known.has(g); }),
   };
-  if (mapGoal) {
-    const g = m.goalById.get(mapGoal);
-    const also: ProblemGroup | undefined = g && {
-      key: `${fold.goal}also:${g.id}`, label: L.goal.alsoNote, head: <span className="text-ink2">{L.goal.alsoNote}</span>,
-      list: rows.filter((r) => m.goalLinksOf(r.p.id).some((l) => l.goal === g.id) && mainGoal(m, r.p.id) !== g.id),
+  if (mapGoals.length) {
+    const all = [...byGoal, none];
+    const shown = new Set(mapGoals);
+    const also: ProblemGroup = {
+      key: `${fold.goal}also:${mapGoals.join(',')}`, label: L.goal.alsoNote, head: <span className="text-ink2">{L.goal.alsoNote}</span>,
+      list: rows.filter((r) => m.goalLinksOf(r.p.id).some((l) => shown.has(l.goal)) && !shown.has(mainGoal(m, r.p.id) ?? NO_GOAL)),
     };
-    return [...[...byGoal, none].filter((x) => x.key === `${fold.goal}${mapGoal}`), ...(also ? [also] : [])].filter((x) => x.list.length);
+    return [...mapGoals.map((g) => all.find((x) => x.key === `${fold.goal}${g}`)).filter((x): x is ProblemGroup => !!x), also].filter((x) => x.list.length);
   }
   return [...byGoal, none].filter((g) => g.list.length);
 }

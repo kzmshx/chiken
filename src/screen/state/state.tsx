@@ -123,8 +123,10 @@ interface Store {
   pstatus: Set<string>; // Problem status filter
   togglePStatus: (s: string) => void;
   mapMilestone: string; // The milestone filter of the map scene. Apart from milestone, which is what the plan scene shows
-  mapGoal: string | null; // The goal the map scene is focused on (NO_GOAL for problems bundled into no goal), or null for all (ADR-0063). Kept in the URL
-  setMapGoal: (id: string | null) => void; // Focusing groups by goal; grouping by area lets go of the focus
+  mapGoals: string[]; // The goals the map scene is focused on, in the order they were added (NO_GOAL for problems bundled into no goal), or none for all (ADR-0063, ADR-0065). Kept in the URL
+  setMapGoal: (id: string | null) => void; // Focuses on this goal alone, or on none. Focusing groups by goal; grouping by area lets go of the focus
+  addMapGoal: (id: string) => void; // Adds a goal to the right of those focused on (ADR-0065)
+  dropMapGoal: (id: string) => void; // Takes one goal out of those focused on
   setMapMilestone: (id: string) => void;
   astatus: Set<string>; // Action status filter
   toggleAStatus: (s: string) => void;
@@ -168,11 +170,11 @@ export function useStore(): Store {
 // URL # forms (url.ts): #<view>, #<view>:<goal, problem, approach, action, question or session id>, #<view>:<source id>/<problem id>, #plan@<milestone> for the picked milestone,
 // and #<map view>@<goal> for the goal the map scene is focused on (ADR-0063). The milestone is read only on the milestone page; an unknown one opens the current milestone there (PlanView).
 // The goal is read only on the map scene; an unknown one is dropped by the store
-function parseHash(): { mode: Mode | null; milestone: string | null; goal: string | null; id: string | null } {
+function parseHash(): { mode: Mode | null; milestone: string | null; goals: string[]; id: string | null } {
   const h = readHash(location.hash);
   const view = h.view === 'pboard' ? 'plist' : h.view; // The problem board was removed (ADR-0051); its URLs open the list
   const mode = MODES.includes(view as Mode) ? (view as Mode) : null;
-  return { mode, milestone: mode === 'plan' ? h.scope : null, goal: mode && sceneOf(mode) === 'map' ? h.scope : null, id: h.id };
+  return { mode, milestone: mode === 'plan' ? h.scope : null, goals: mode && sceneOf(mode) === 'map' && h.scope ? h.scope.split(',') : [], id: h.id };
 }
 
 function selOf(m: Model, id: string | null): Sel {
@@ -189,9 +191,9 @@ function selOf(m: Model, id: string | null): Sel {
   return { k: 'root' };
 }
 
-function hashOf(mode: Mode, milestone: string | null, goal: string | null, sel: Sel): string {
+function hashOf(mode: Mode, milestone: string | null, goals: string[], sel: Sel): string {
   const id = sel.k === 'goal' || sel.k === 'approach' || sel.k === 'question' || sel.k === 'problem' || sel.k === 'action' || sel.k === 'session' || sel.k === 'source' ? sel.id : sel.k === 'cell' ? `${sel.src}/${sel.p}` : null;
-  return writeHash({ view: mode, scope: mode === 'plan' ? milestone : sceneOf(mode) === 'map' ? goal : null, id });
+  return writeHash({ view: mode, scope: mode === 'plan' ? milestone : sceneOf(mode) === 'map' ? goals.join(',') || null : null, id });
 }
 
 function toggle<T>(set: Set<T>, v: T): Set<T> {
@@ -219,7 +221,8 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const [astatus, setAStatus] = useState<Set<string>>(() => new Set(ACTION_STATUS));
   const [mapMilestone, setMapMilestone] = useState('');
   const goalOk = useCallback((id: string | null) => (id && (id === NO_GOAL || m.goalById.has(id)) ? id : null), [m]);
-  const [mapGoal, setMapGoalRaw] = useState<string | null>(() => goalOk(init.goal));
+  const goalsOk = useCallback((ids: string[]) => [...new Set(ids.filter((id) => goalOk(id)))], [goalOk]);
+  const [mapGoals, setMapGoalsRaw] = useState<string[]>(() => goalsOk(init.goals));
   const [grouped, setGroupedRaw] = useState(readGrouped);
   const setGrouped = useCallback((view: keyof Grouped, on: boolean) => {
     setGroupedRaw((cur) => {
@@ -231,7 +234,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const [groupBy, setGroupByRaw] = useState(readGroupBy);
   const setGroupBy = useCallback((by: GroupBy) => {
     setGroupByRaw(by);
-    if (by === 'area') setMapGoalRaw(null);
+    if (by === 'area') setMapGoalsRaw([]);
     try { localStorage.setItem(BY_KEY, by); } catch { /* Switch even if it cannot be remembered */ }
   }, []);
   const [lines, setLinesRaw] = useState(readLines);
@@ -297,11 +300,19 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   // Focusing on a goal groups by goal and selects the goal, so its detail panel shows what is bound to it from other goals too
   const setMapGoal = useCallback((id: string | null) => {
     const g = goalOk(id);
-    setMapGoalRaw(g);
+    setMapGoalsRaw(g ? [g] : []);
     if (!g) return;
     setGroupByRaw('goal');
     if (m.goalById.has(g)) select({ k: 'goal', id: g });
   }, [goalOk, m, select]);
+  // Adding a goal keeps the selection: it is added when a mark of an item in that goal is pressed, and the item is selected
+  const addMapGoal = useCallback((id: string) => {
+    const g = goalOk(id);
+    if (!g) return;
+    setMapGoalsRaw((cur) => (cur.includes(g) ? cur : [...cur, g]));
+    setGroupByRaw('goal');
+  }, [goalOk]);
+  const dropMapGoal = useCallback((id: string) => setMapGoalsRaw((cur) => cur.filter((g) => g !== id)), []);
 
   // Filter by source (when coming from "Related problems" on a collection cover). With a collection or source ID, show only problems with insights from it
   const [srcFilter, setSrcFilter] = useState<string | null>(null);
@@ -338,12 +349,12 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   }, [origins, pstatus, srcFilter, mapMilestone]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const h = hashOf(mode, milestone, mapGoal, sel);
+    const h = hashOf(mode, milestone, mapGoals, sel);
     if (h === location.hash) { quiet.current = false; return; }
     if (quiet.current) history.replaceState(null, '', h);
     else history.pushState(null, '', h);
     quiet.current = false;
-  }, [mode, milestone, mapGoal, sel]);
+  }, [mode, milestone, mapGoals, sel]);
 
   // Browser back/forward restores the view, the milestone and the selection
   useEffect(() => {
@@ -352,13 +363,13 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
       quiet.current = true;
       setModeRaw(h.mode ?? 'home');
       setMilestone(h.milestone);
-      if (h.mode && sceneOf(h.mode) === 'map') setMapGoalRaw(goalOk(h.goal));
+      if (h.mode && sceneOf(h.mode) === 'map') setMapGoalsRaw(goalsOk(h.goals));
       setSel(selOf(m, h.id));
       if (h.id) setPanel(true);
     };
     window.addEventListener('popstate', pop);
     return () => window.removeEventListener('popstate', pop);
-  }, [m, goalOk]);
+  }, [m, goalsOk]);
 
   const value: Store = {
     p, m, scene, mode, today, milestone, setMilestone, setMode, sel, select, hover, setHover,
@@ -367,9 +378,9 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     docs, toggleDoc: (d) => setDocs((s) => toggle(s, d)),
     pstatus, togglePStatus: (x) => setPStatus((s) => toggle(s, x)),
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
-    mapMilestone, setMapMilestone, mapGoal, setMapGoal,
+    mapMilestone, setMapMilestone, mapGoals, setMapGoal, addMapGoal, dropMapGoal,
     resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); setMapMilestone(''); },
-    grouped, setGrouped, groupBy: mapGoal ? 'goal' : groupBy, setGroupBy, lines, setLines, filterDock, setFilterDock, filterOpen, setFilterOpen, filterRoom, folded, toggleFold, setFolded, psort, setPSort,
+    grouped, setGrouped, groupBy: mapGoals.length ? 'goal' : groupBy, setGroupBy, lines, setLines, filterDock, setFilterDock, filterOpen, setFilterOpen, filterRoom, folded, toggleFold, setFolded, psort, setPSort,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
