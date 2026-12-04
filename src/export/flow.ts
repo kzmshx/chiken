@@ -92,10 +92,8 @@ export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
   // The frame of a problem in the nested map (ADR-0062): the frames of its approaches with their actions, then the actions directly under it, layered left to right.
   // Links between actions of one approach, or between actions directly under the problem, are routed by ELK. Links that leave an approach order the frames
   // (one link per pair of frames) and are drawn by the screen as curves
-  // A problem without actions still has its frame, empty, so the order between problems and the lines of "also" reach it
   const problemFrame = (pid: string): ElkNode => {
     const acts = d.actions.filter((a) => problemOf(a) === pid);
-    if (!acts.length) return { id: pid, width: FLOW.action.w + FLOW.group.pad * 2, height: FLOW.group.padTop + FLOW.action.h / 2, children: [], layoutOptions: { 'elk.nodeSize.constraints': 'MINIMUM_SIZE', 'elk.nodeSize.minimum': `(${FLOW.action.w + FLOW.group.pad * 2},${FLOW.group.padTop + FLOW.action.h / 2})` } };
     const aps = d.approaches.filter((x) => x.problem === pid && acts.some((a) => a.approach === x.id));
     const holder = new Map(acts.map((a) => [a.id, aps.some((x) => x.id === a.approach) ? a.approach! : a.id]));
     const direct = acts.filter((a) => holder.get(a.id) === a.id).map((a) => a.id);
@@ -109,12 +107,13 @@ export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
     node.edges!.push(...[...order].map((k, i) => { const [f, t] = k.split('>'); return { id: `${pid}-o${i}`, sources: [f], targets: [t] }; }));
     return node;
   };
+  const withActions = (p: KnowledgeBase['problems'][number]) => d.actions.some((a) => problemOf(a) === p.id);
   // Actions: area > problem > approach > action
   const actionsGrouped = await run({
     id: 'root', layoutOptions: rootOpts,
     children: d.areas.map((area) => ({
       id: area.id, layoutOptions: areaOpts,
-      children: d.problems.filter((p) => p.area === area.id).map((p) => problemFrame(p.id)),
+      children: d.problems.filter((p) => p.area === area.id && withActions(p)).map((p) => problemFrame(p.id)),
     })).filter((a) => a.children.length),
   });
   // Problems: area > problem
@@ -128,7 +127,7 @@ export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
     id: 'root', layoutOptions: rootOpts,
     children: [...goalIds, '-'].map((gid) => ({
       id: gid, layoutOptions: areaOpts,
-      children: d.problems.filter((p) => mainOf(p.id) === gid).map((p) => problemFrame(p.id)),
+      children: d.problems.filter((p) => mainOf(p.id) === gid && withActions(p)).map((p) => problemFrame(p.id)),
     })).filter((g) => g.children.length),
   });
   // Problems: goal > problem (ADR-0051). A problem is in the frame of its main goal only; problems bundled into no goal are in the last frame ('-')

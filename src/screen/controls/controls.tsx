@@ -33,8 +33,9 @@ export function Locale({ children }: { children: ReactNode }) {
 }
 
 const POPOVER = 'z-40 rounded-xl border border-hair bg-surface shadow-[0_8px_24px_var(--ring)] outline-none';
-const LIST = 'max-h-72 min-w-(--trigger-width) overflow-auto p-1 outline-none';
-const ITEM = 'flex cursor-default items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-[13px] text-ink outline-none data-[focused]:bg-sunken data-[disabled]:text-ink2 data-[disabled]:opacity-60';
+// Long names (goals, problems) wrap inside the list instead of widening it past the popover that holds the picker
+const LIST = 'max-h-72 min-w-(--trigger-width) max-w-[320px] overflow-auto p-1 outline-none';
+const ITEM = 'flex cursor-default items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-[13px] leading-snug text-ink outline-none data-[focused]:bg-sunken data-[disabled]:text-ink2 data-[disabled]:opacity-60';
 
 // The value '' means "none selected / all". Replaced inside so the library never gets an empty ID
 const EMPTY = '\u0000';

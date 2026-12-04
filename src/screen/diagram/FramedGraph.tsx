@@ -2,16 +2,14 @@
 // Links within a frame are ELK polylines with rounded corners; links across frames are curves. Both normally go under the cards.
 // Only the cross-frame lines of a path highlighted by press or hover go above the cards, outlined in the background color. Lines on the same side are spread along it.
 // Bundled (story S13), each link is hidden but the highlighted path, and one line per pair of outermost frames (areas, goals) carries the count of links between them.
-// With levels (the nested map, ADR-0062), what shows changes with zoom: far, the links between frames (levels.frameEdges) and no links between cards;
-// middle, the links between frames and the highlighted path; near, the links between cards. Parts marked data-show="far mid near" show only at those levels.
-// Lines of "also" (levels.also) are dashed and go above the cards, for what is pressed or pointed at only; drawn always, they would hide the shape of the main tree.
+// Lines of "also" (also) are dashed and go above the cards, for what is pressed or pointed at only; drawn always, they would hide the shape of the main tree.
 // Also handles the controls inside the diagram (drag, zoom, pressing empty space or Esc to clear the selection).
 
 import { useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { FLOW, type FlowFrame, type FlowLayout } from '../payload';
 import { cx } from '../parts/ui';
 import { L } from '../data/i18n';
-import { levelOf, usePanZoom } from './usePanZoom';
+import { usePanZoom } from './usePanZoom';
 import { CanvasControls } from './CanvasControls';
 import { Tip } from '../controls/controls';
 
@@ -19,11 +17,11 @@ export type GraphEdge = { from: string; to: string; kind: 'pre' | 'ease' | 'same
 // A line of "also" between two boxes of the diagram, named `card:<id>` or `<frame kind>:<id>`
 export type AlsoLine = { from: string; to: string; title: string };
 // A link between a box inside the focused goal and an item outside it (ADR-0063): drawn to the side of the goal frame, ending in a mark with the ID of the other item.
-// in comes from the other item, out goes to it. show is the zoom levels it shows at, on the nested map
-export type OutsideLink = { inside: string; other: string; dir: 'in' | 'out'; kind: GraphEdge['kind'] | 'also'; title: string; show?: string; dim?: boolean };
+// in comes from the other item, out goes to it
+export type OutsideLink = { inside: string; other: string; dir: 'in' | 'out'; kind: GraphEdge['kind'] | 'also'; title: string; dim?: boolean };
 
 export function FramedGraph({
-  layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, group, bundle, over = true, levels, outside,
+  layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, group, bundle, over = true, also, outside,
 }: {
   layout: FlowLayout;
   edges: GraphEdge[];
@@ -37,11 +35,11 @@ export function FramedGraph({
   group?: { on: boolean; toggle: () => void; label?: string };
   bundle?: { on: boolean; toggle: () => void; nameOf: (f: FlowFrame) => string }; // Whether links are bundled between the outermost frames, and the frame names for the line titles
   over?: boolean; // Whether cross-frame lines of the highlighted path go above the cards. Diagrams without frames keep them under
-  levels?: { frameEdges: GraphEdge[]; focus: string | null; chain: Set<string>; also?: AlsoLine[] };
-  outside?: { links: OutsideLink[]; pick: (id: string) => void }; // Links leaving the focused goal, and what pressing the mark of the other item does // Content that changes with zoom, with the links between frames, their highlighted path and the lines of "also" to draw
+  also?: AlsoLine[]; // Lines of "also" to draw, for what is pressed or pointed at
+  outside?: { links: OutsideLink[]; pick: (id: string) => void }; // Links leaving the focused goal, and what pressing the mark of the other item does
 }) {
   const { w: W, h: H } = layout.card;
-  const { box, stage, transform, zoom, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width);
+  const { box, stage, transform, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width);
   const clear = useCallback(() => onClear(), [onClear]);
   useEsc(!!revealId, clear);
   useEffect(() => { if (revealId) reveal(layout.cards[revealId], W, H); }, [revealId, layout]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,10 +56,10 @@ export function FramedGraph({
   const lit = (e: GraphEdge) => !!focus && chain.has(e.from) && chain.has(e.to);
   const bundled = !!bundle?.on;
   const pairs = useMemo(() => (bundled ? framePairs(layout, [...inner, ...outer], W, H) : []), [bundled, layout, inner, outer, W, H]);
-  const layer = (list: GraphEdge[], kind: 'inner' | 'under' | 'over', show?: string) => (
-    <svg data-show={show} className={cx('pointer-events-none absolute left-0 top-0', kind === 'over' ? 'z-[3]' : 'z-[1]')} width={layout.width} height={layout.height} aria-hidden="true">
+  const layer = (list: GraphEdge[], kind: 'inner' | 'under' | 'over') => (
+    <svg className={cx('pointer-events-none absolute left-0 top-0', kind === 'over' ? 'z-[3]' : 'z-[1]')} width={layout.width} height={layout.height} aria-hidden="true">
       <defs>
-        <marker id={`fg-arrow-${kind}${show ? `-${show.replace(' ', '')}` : ''}`} viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+        <marker id={`fg-arrow-${kind}`} viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
           <path d="M0,1L10,5L0,9z" fill="var(--ink)" />
         </marker>
       </defs>
@@ -73,7 +71,7 @@ export function FramedGraph({
         return (
           <g key={i} className={cx('tp', `tp-${e.kind}`, kind !== 'inner' && 'tp-cross', !on && 'dim', focus && on && 'hl')}>
             {kind === 'over' && <path d={d} className="tp-halo" />}
-            <path d={d} className="tp-line" markerEnd={arrow ? `url(#fg-arrow-${kind}${show ? `-${show.replace(' ', '')}` : ''})` : undefined} />
+            <path d={d} className="tp-line" markerEnd={arrow ? `url(#fg-arrow-${kind})` : undefined} />
             <path d={d} className="tp-hit pointer-events-auto"><title>{e.title}</title></path>
           </g>
         );
@@ -84,22 +82,16 @@ export function FramedGraph({
   return (
     <div className="absolute inset-0">
       <div ref={box} className="absolute inset-0 cursor-grab select-none overflow-hidden active:cursor-grabbing" {...handlers} {...clearOn(clear)}>
-        <div ref={stage} data-level={levels ? levelOf(zoom()) : undefined} className={cx('absolute left-0 top-0 origin-top-left will-change-transform', levels && 'lvs')} style={{ width: layout.width, height: layout.height, transform: transform(), ...(levels ? { '--zk': String(1 / zoom()) } : {}) } as CSSProperties}>
+        <div ref={stage} className="absolute left-0 top-0 origin-top-left will-change-transform" style={{ width: layout.width, height: layout.height, transform: transform() }}>
           {layout.frames.map((f) => <div key={f.id} data-zoom={`${f.x},${f.y},${f.w},${f.h}`} className="absolute" style={{ left: f.x, top: f.y, width: f.w, height: f.h }}>{renderFrame(f)}</div>)}
           {bundled && <FrameLines pairs={pairs} width={layout.width} height={layout.height} nameOf={bundle!.nameOf} dim={!!focus} />}
-          {levels && <FrameEdges layout={layout} edges={levels.frameEdges} focus={levels.focus} chain={levels.chain} />}
-          {levels ? (
-            <>
-              {layer((bundled ? inner.filter(lit) : inner).filter((e) => !lit(e)), 'inner', 'near')}
-              {layer(inner.filter(lit), 'inner', 'mid near')}
-            </>
-          ) : layer(bundled ? inner.filter(lit) : inner, 'inner')}
-          {layer(outer.filter((e) => (bundled ? !over && lit(e) : !(over && lit(e)))), 'under', levels ? 'near' : undefined)}
+          {layer(bundled ? inner.filter(lit) : inner, 'inner')}
+          {layer(outer.filter((e) => (bundled ? !over && lit(e) : !(over && lit(e)))), 'under')}
           {Object.entries(layout.cards).map(([id, p]) => (
             <div key={id} data-zoom={`${p.x},${p.y},${W},${H}`} className="absolute z-[2]" style={{ left: p.x, top: p.y, width: W, height: H }}>{renderCard(id, { width: '100%', height: '100%' })}</div>
           ))}
-          {over && layer(outer.filter(lit), 'over', levels ? 'mid near' : undefined)}
-          {levels?.also && levels.also.length > 0 && <AlsoLines layout={layout} lines={levels.also} />}
+          {over && layer(outer.filter(lit), 'over')}
+          {also && also.length > 0 && <AlsoLines layout={layout} lines={also} />}
           {outside && outside.links.length > 0 && <OutsideLinks layout={layout} links={outside.links} pick={outside.pick} />}
         </div>
         <CanvasControls
@@ -189,39 +181,8 @@ function FrameLines({ pairs, width, height, nameOf, dim }: { pairs: FramePair[];
   );
 }
 
-// The links between frames (the order between problems on the nested map, ADR-0062): a curve from the right side of the earlier frame to the left side of the later one.
-// The width of the line and of the arrow follows the inverse of the zoom (--zk), so they read the same at every zoom
-function FrameEdges({ layout, edges, focus, chain }: { layout: FlowLayout; edges: GraphEdge[]; focus: string | null; chain: Set<string> }) {
-  const at = new Map(layout.frames.filter((f) => f.kind === 'problem').map((f) => [f.id, f]));
-  const shown = edges.filter((e) => at.has(e.from) && at.has(e.to) && e.from !== e.to);
-  return (
-    <svg data-show="far mid" className="pointer-events-none absolute left-0 top-0 z-[1]" width={layout.width} height={layout.height} aria-hidden="true">
-      <defs>
-        <marker id="fg-arrow-frame" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4.5" markerHeight="4.5" markerUnits="strokeWidth" orient="auto-start-reverse">
-          <path d="M0,1L10,5L0,9z" fill="var(--ink)" />
-        </marker>
-      </defs>
-      {shown.map((e) => {
-        const a = at.get(e.from)!;
-        const b = at.get(e.to)!;
-        const p = { x: a.x + a.w, y: a.y + a.h / 2 };
-        const q = { x: b.x, y: b.y + b.h / 2 };
-        const k = Math.max(80, Math.abs(q.x - p.x) / 2);
-        const d = `M${p.x},${p.y} C${p.x + k},${p.y} ${q.x - k},${q.y} ${q.x},${q.y}`;
-        const on = !focus || (chain.has(e.from) && chain.has(e.to));
-        return (
-          <g key={`${e.from}>${e.to}`} className={cx('tp tp-frame', `tp-${e.kind}`, !on && 'dim', focus && on && 'hl')}>
-            <path d={d} className="tp-line" markerEnd={e.kind === 'same' ? undefined : 'url(#fg-arrow-frame)'} />
-            <path d={d} className="tp-hit pointer-events-auto"><title>{e.title}</title></path>
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
 // Lines of "also": a slightly bent dashed curve from the border of one box to the border of the other, with an arrow, above the cards.
-// Widths follow the inverse of the zoom (--zk), so they read the same at every zoom. Boxes that overlap (one inside the other) get no line
+// Boxes that overlap (one inside the other) get no line
 // The box named `card:<id>` or `<frame kind>:<id>`
 function boxOf(layout: FlowLayout, key: string): { x: number; y: number; w: number; h: number } | undefined {
   const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
@@ -234,15 +195,13 @@ function boxOf(layout: FlowLayout, key: string): { x: number; y: number; w: numb
 function OutsideLinks({ layout, links, pick }: { layout: FlowLayout; links: OutsideLink[]; pick: (id: string) => void }) {
   const g = layout.frames.find((f) => f.kind === 'goal');
   if (!g) return null;
-  // Marks grow as the nested map is zoomed out, so marks shown from far are spread wider
-  const gap = (l: OutsideLink) => (!l.show ? 26 : l.show.includes('far') ? 46 : 34);
   const groups = new Map<string, OutsideLink[]>();
   for (const l of links) { const k = `${l.inside}|${l.dir}`; groups.set(k, [...(groups.get(k) ?? []), l]); }
   const placed = [...groups.values()].flatMap((list) => list.flatMap((l, i) => {
     const b = boxOf(layout, l.inside);
     if (!b) return [];
     const cy = b.y + b.h / 2;
-    const y = cy + (i - (list.length - 1) / 2) * gap(l);
+    const y = cy + (i - (list.length - 1) / 2) * 26;
     const [p, q] = l.dir === 'in' ? [{ x: g.x - 6, y }, { x: b.x, y: cy }] : [{ x: b.x + b.w, y: cy }, { x: g.x + g.w + 6, y }];
     const k = Math.max(40, Math.abs(q.x - p.x) / 2);
     return [{ l, y, d: `M${p.x},${p.y} C${p.x + k},${p.y} ${q.x - k},${q.y} ${q.x},${q.y}` }];
@@ -257,14 +216,14 @@ function OutsideLinks({ layout, links, pick }: { layout: FlowLayout; links: Outs
           </marker>
         </defs>
         {placed.map(({ l, d }) => (
-          <g key={`${l.inside}|${l.dir}|${l.other}|${l.kind}`} data-show={l.show} className={cx('tp tp-cross', l.kind === 'also' ? 'tp-also' : `tp-${l.kind}`, l.dim && 'dim')}>
+          <g key={`${l.inside}|${l.dir}|${l.other}|${l.kind}`} className={cx('tp tp-cross', l.kind === 'also' ? 'tp-also' : `tp-${l.kind}`, l.dim && 'dim')}>
             <path d={d} className="tp-line" markerEnd={arrow(l) ? 'url(#fg-arrow-outside)' : undefined} />
           </g>
         ))}
       </svg>
       {placed.map(({ l, y }) => (
-        <div key={`m|${l.inside}|${l.dir}|${l.other}|${l.kind}`} data-show={l.show} className={cx('absolute z-[3] flex -translate-y-1/2', l.dir === 'in' ? '-translate-x-full justify-end' : 'justify-start', l.dim && 'opacity-30')} style={{ left: l.dir === 'in' ? g.x - 8 : g.x + g.w + 8, top: y }}>
-          <Tip text={l.title}><button type="button" onClick={() => pick(l.other)} className={cx('whitespace-nowrap rounded-md border bg-surface px-[0.4em] py-[0.1em] font-semibold tabular-nums text-ink2 hover:border-ink hover:text-ink', l.kind === 'also' ? 'border-dashed border-ink' : 'border-axis')} style={{ fontSize: 'calc(12px * clamp(1, var(--zk, 1), 2.4))' }}>
+        <div key={`m|${l.inside}|${l.dir}|${l.other}|${l.kind}`} className={cx('absolute z-[3] flex -translate-y-1/2', l.dir === 'in' ? '-translate-x-full justify-end' : 'justify-start', l.dim && 'opacity-30')} style={{ left: l.dir === 'in' ? g.x - 8 : g.x + g.w + 8, top: y }}>
+          <Tip text={l.title}><button type="button" onClick={() => pick(l.other)} className={cx('whitespace-nowrap rounded-md border bg-surface px-[0.4em] py-[0.1em] text-[12px] font-semibold tabular-nums text-ink2 hover:border-ink hover:text-ink', l.kind === 'also' ? 'border-dashed border-ink' : 'border-axis')}>
             {l.dir === 'in' ? `${l.other} →` : `→ ${l.other}`}
           </button></Tip>
         </div>
