@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.29.0](https://github.com/kzmshx/chiken/compare/v0.28.0...v0.29.0) (2026-12-04)
+
+
+### Features
+
+* **cli:** answer the questions of planning a milestone at once with shape, and warn of prerequisites outside the milestone ([#192](https://github.com/kzmshx/chiken/issues/192)) ([673bd1b](https://github.com/kzmshx/chiken/commit/673bd1b71e6c602c4d2f606f72f3808133f5d6da))
+* let an action hold the tickets of another tool it stands for (format 12) ([#190](https://github.com/kzmshx/chiken/issues/190)) ([d837895](https://github.com/kzmshx/chiken/commit/d837895209ba8723563f9728cf827e7a0ec6c2aa))
+
 ## [0.28.0](https://github.com/kzmshx/chiken/compare/v0.27.1...v0.28.0) (2026-12-04)
 
 
