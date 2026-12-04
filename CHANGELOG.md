@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/kzmshx/chiken/compare/v0.25.0...v0.26.0) (2026-12-04)
+
+
+### Features
+
+* **screen:** keep the map filters open as a column at the left, falling back to the popover when the detail panel leaves no room (ADR-0061) ([#174](https://github.com/kzmshx/chiken/issues/174)) ([b612fbf](https://github.com/kzmshx/chiken/commit/b612fbf9b08e9c3321f573e2fd1bf428c684bcd1))
+
 ## [0.25.0](https://github.com/kzmshx/chiken/compare/v0.24.0...v0.25.0) (2026-12-04)
 
 
