@@ -4,6 +4,7 @@
 // the order between problems and the path of a pressed action; near, action cards and the order between actions. Labels keep a readable size (--zk).
 // Coordinates are decided at build time (map.flow). Actions filtered out are only dimmed, not moved.
 // Pressing or hovering an action highlights what it needs first and what follows it, including indirect ones.
+// Pressing or hovering an action, an approach or a problem draws its lines of "also": to the problems an action or approach also moves, and to the other goals of a problem.
 
 import { useCallback, type CSSProperties } from 'react';
 import { FileText } from 'lucide-react';
@@ -12,7 +13,7 @@ import { col } from '../data/color';
 import { FLOW, type FlowFrame } from '../payload';
 import { AiMark, Badge, CodePill, cx, IdPill } from '../parts/ui';
 import { notChosen } from '../blocks/QuestionBlocks';
-import { FramedGraph, type GraphEdge } from '../diagram/FramedGraph';
+import { FramedGraph, type AlsoLine, type GraphEdge } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
@@ -40,6 +41,16 @@ export function ActionDiagramView() {
   const frameEdges: GraphEdge[] = m.d.problemLinks
     .filter((e) => e.kind !== 'same' && visible(e.up) && visible(e.down))
     .map((e) => ({ from: e.up, to: e.down, kind: e.kind, title: L.graph.edge(e.up, e.down, L.linkKind[e.kind], e.reason) }));
+  // Lines of "also", for what is pressed and what is pointed at. Goals of a problem have frames only when grouped by goal
+  const also: AlsoLine[] = [...new Set([sel.k === 'action' || sel.k === 'approach' || sel.k === 'problem' ? sel.id : null, hover].filter((x): x is string => !!x))].flatMap((id) => {
+    const a = m.actionById.get(id);
+    if (a) return (a.also ?? []).map((p) => ({ from: `card:${id}`, to: `problem:${p}`, title: L.graph.alsoMoves(id, p) }));
+    const x = m.approachById.get(id);
+    if (x) return (x.also ?? []).map((p) => ({ from: `approach:${id}`, to: `problem:${p}`, title: L.graph.alsoMoves(id, p) }));
+    if (byGoal && m.problems.has(id)) return m.goalLinksOf(id).filter((l) => !l.main).map((l) => ({ from: `problem:${id}`, to: `goal:${l.goal}`, title: L.graph.alsoGoal(id, l.goal) }));
+    return [];
+  });
+  const point = (id: string) => ({ onMouseEnter: () => setHover(id), onMouseLeave: () => setHover(null) });
   const edges: GraphEdge[] = m.d.actionLinks
     .filter((l) => keep(m.actionById.get(l.from)) && keep(m.actionById.get(l.to)))
     .map((l) => {
@@ -50,7 +61,7 @@ export function ActionDiagramView() {
   const renderFrame = (f: FlowFrame) => {
     if (f.kind === 'goal') return <GoalFrame id={f.id} w={f.w} />;
     if (f.kind === 'area') return <AreaFrame id={f.id} w={f.w} />;
-    if (f.kind === 'approach') return <ApproachFrame id={f.id} keep={keep} />;
+    if (f.kind === 'approach') return <ApproachFrame id={f.id} keep={keep} point={point} />;
     const r = m.problems.get(f.id);
     if (!r) return null;
     // Dimming goes on the parts, not on the frame: opacity on the frame would keep the far label under the cards
@@ -58,11 +69,11 @@ export function ActionDiagramView() {
     return (
       <div className="relative size-full" style={{ '--c': col(r.ci) } as CSSProperties}>
         <div className={cx('fl-prob absolute inset-0 rounded-xl border', r.p.origin === 'ai' && 'border-dashed', dim && 'opacity-40', pfocus === f.id && 'shadow-[0_0_0_3px_var(--ink)]')} />
-        <Tip text={`${r.p.id} ${r.p.name}`}><button data-show="mid near" type="button" onClick={() => select({ k: 'problem', id: f.id })} className={cx('relative flex h-[40px] w-full min-w-0 items-center gap-2 px-3 text-left font-semibold text-ink2 hover:text-ink', dim && 'opacity-40')} style={{ fontSize: 'calc(12px * clamp(1, var(--zk, 1), 2.6))' }}>
+        <Tip text={`${r.p.id} ${r.p.name}`}><button data-show="mid near" type="button" onClick={() => select({ k: 'problem', id: f.id })} {...point(f.id)} className={cx('relative flex h-[40px] w-full min-w-0 items-center gap-2 px-3 text-left font-semibold text-ink2 hover:text-ink', dim && 'opacity-40')} style={{ fontSize: 'calc(12px * clamp(1, var(--zk, 1), 2.6))' }}>
           <CodePill code={r.p.id} ci={r.ci} /><span className="truncate">{r.p.name}</span>
         </button></Tip>
         {/* Seen from far, the name of the problem goes over its actions, at a size that reads at that zoom */}
-        <button data-show="far" type="button" onClick={() => select({ k: 'problem', id: f.id })} className={cx('absolute inset-0 z-[4] grid place-items-center p-[4%]', dim && 'opacity-50')}>
+        <button data-show="far" type="button" onClick={() => select({ k: 'problem', id: f.id })} {...point(f.id)} className={cx('absolute inset-0 z-[4] grid place-items-center p-[4%]', dim && 'opacity-50')}>
           <span className="line-clamp-3 rounded-lg bg-surface/90 px-[0.4em] py-[0.15em] text-center font-bold leading-tight text-ink shadow-sm" style={{ fontSize: `min(calc(13px * var(--zk, 1)), ${Math.round(Math.min(f.h / 3.8, f.w / 7))}px)` }}>{r.p.id} {r.p.name}</span>
         </button>
       </div>
@@ -80,8 +91,7 @@ export function ActionDiagramView() {
         key={id}
         type="button"
         onClick={() => select({ k: 'action', id })}
-        onMouseEnter={() => setHover(id)}
-        onMouseLeave={() => setHover(null)}
+        {...point(id)}
         aria-pressed={active}
         tabIndex={shown ? 0 : -1}
         style={style}
@@ -121,13 +131,13 @@ export function ActionDiagramView() {
       onClear={clear}
       renderCard={renderCard}
       renderFrame={renderFrame}
-      levels={{ frameEdges, focus: pfocus, chain: pchain }}
+      levels={{ frameEdges, focus: pfocus, chain: pchain, also }}
       bundle={{ on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
-          lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.graph.problemOrder} thick /></>}
+          lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.graph.problemOrder} thick /><Line label={L.graph.also} dash="8 4" /></>}
           text={`${byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped} ${L.graph.zoomLevels}`}
-          focus={L.graph.actionsFocus}
+          focus={`${L.graph.actionsFocus} ${L.graph.alsoFocus}`}
           note={lines === 'frames' ? L.graph.bundled : undefined}
         />
       )}
@@ -136,14 +146,14 @@ export function ActionDiagramView() {
 }
 
 // The frame of an approach inside a problem frame: its ID and name (opens the approach) and the sum of SP of the actions in it, as the heading of the action list
-function ApproachFrame({ id, keep }: { id: string; keep: (a?: Action) => boolean }) {
+function ApproachFrame({ id, keep, point }: { id: string; keep: (a?: Action) => boolean; point: (id: string) => { onMouseEnter: () => void; onMouseLeave: () => void } }) {
   const { m, select } = useStore();
   const x = m.approachById.get(id);
   if (!x) return null;
   const list = m.d.actions.filter((a) => a.approach === id);
   return (
     <div className={cx('size-full rounded-lg border bg-surface/60', x.origin === 'ai' ? 'border-dashed border-ai' : 'border-axis/60', !list.some((a) => keep(a)) && 'opacity-40')}>
-      <Tip text={`${x.id} ${x.name}`}><button data-show="mid near" type="button" onClick={() => select({ k: 'approach', id })} className="flex w-full min-w-0 items-center gap-2 px-2.5 text-left font-semibold text-ink2 hover:text-ink" style={{ height: FLOW.approach.padTop, fontSize: 'calc(12px * clamp(1, var(--zk, 1), 2.4))' }}>
+      <Tip text={`${x.id} ${x.name}`}><button data-show="mid near" type="button" onClick={() => select({ k: 'approach', id })} {...point(id)} className="flex w-full min-w-0 items-center gap-2 px-2.5 text-left font-semibold text-ink2 hover:text-ink" style={{ height: FLOW.approach.padTop, fontSize: 'calc(12px * clamp(1, var(--zk, 1), 2.4))' }}>
         <IdPill code={x.id} /><span className="min-w-0 truncate">{x.name}</span><span className="ml-auto flex"><SpSum list={list} /></span>
       </button></Tip>
     </div>
