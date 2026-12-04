@@ -68,5 +68,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0058](0058-point-editors-at-the-schema-from-the-first-line-of-chiken-yaml.md) | Point editors at the schema from the first line of chiken.yaml | accepted | 2026-12-04 | Store, Markdown folder, Dev tools and lint |
 | [ADR-0059](0059-add-fold-promote-and-remove-items-from-the-detail-panel.md) | Add, fold, promote and remove items from the detail panel | accepted | 2026-12-04 | Edit controls, Detail panel, Shared blocks |
 | [ADR-0060](0060-keep-texts-for-an-audience-next-to-the-texts-and-name-the-checks.md) | Keep texts for an audience next to the texts, and name the checks | accepted | 2026-12-04 | Export, Store, Domain |
+| [ADR-0061](0061-keep-the-map-filters-open-as-a-column-on-request.md) | Keep the map filters open as a column on request | accepted | 2026-12-04 | Shell, Screen state |
 
 <!-- adr-index:end -->

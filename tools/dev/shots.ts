@@ -7,6 +7,7 @@
 //   pnpm shots --html <exported HTML>            shoot one exported HTML file (IDs come from the data folder of --folder)
 //   pnpm shots --only plist:P01,alist:A001 --widths 1280 --schemes light
 //   pnpm shots --lang ja                         shoot the copy of the example data in another language (lang in its chiken.yaml)
+//   pnpm shots --filters side                    shoot the map scene with the filters kept open as a column (ADR-0061)
 //   pnpm shots --folder examples/acme --view --only pdiagram:P07 --widths 1200 --height 680 --scale 2 --schemes light --out .cache/readme
 //                                                the image of the README (copy light-1200-pdiagram-P07.png to docs/images/map.png)
 //
@@ -138,6 +139,8 @@ async function main() {
     for (const scheme of schemes) {
       for (const width of widths) {
         const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, colorScheme: scheme });
+        // What the browser remembers, set before the screen reads it
+        if (flag('filters') === 'side') await ctx.addInitScript(() => { localStorage.setItem('chiken.filterDock', 'side'); localStorage.setItem('chiken.filterOpen', '1'); });
         const page = await ctx.newPage();
         page.on('console', (m) => { if (m.type() === 'error') errors.push(`${scheme} ${width} ${page.url()}: ${m.text()}`); });
         page.on('pageerror', (e) => errors.push(`${scheme} ${width} ${page.url()}: ${e.message}`));

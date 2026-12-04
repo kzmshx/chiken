@@ -47,6 +47,10 @@ const defaultWidth = (pg: Page) => Math.round(Math.min(Math.max(window.innerWidt
 const G_KEY = 'chiken.grouped';
 const BY_KEY = 'chiken.groupBy';
 const LINES_KEY = 'chiken.lines';
+const DOCK_KEY = 'chiken.filterDock';
+const DOCK_OPEN_KEY = 'chiken.filterOpen';
+export const FILTER_COLUMN = 320;
+const VIEW_MIN = 560;
 
 // Whether a section of the detail panel is open. Remembered per kind of section (id), the same across items and across reloads,
 // so a section already read can stay closed while moving between items
@@ -79,6 +83,15 @@ function readGroupBy(): GroupBy {
 export type Lines = 'each' | 'frames';
 function readLines(): Lines {
   try { return localStorage.getItem(LINES_KEY) === 'frames' ? 'frames' : 'each'; } catch { return 'each'; }
+}
+
+// Where the filters of the map scene show (ADR-0061): a popover opened from the toolbar, or a column at the left of the scene kept open while working. Remembered in the browser
+export type FilterDock = 'popover' | 'side';
+function readDock(): FilterDock {
+  try { return localStorage.getItem(DOCK_KEY) === 'side' ? 'side' : 'popover'; } catch { return 'popover'; }
+}
+function readDockOpen(): boolean {
+  try { return localStorage.getItem(DOCK_OPEN_KEY) !== '0'; } catch { return true; }
 }
 
 export type DocState = 'yes' | 'no';
@@ -119,6 +132,11 @@ interface Store {
   setGroupBy: (by: GroupBy) => void;
   lines: Lines;
   setLines: (l: Lines) => void;
+  filterDock: FilterDock;
+  setFilterDock: (d: FilterDock) => void;
+  filterOpen: boolean; // Whether the column of filters is open, when they show as a column
+  setFilterOpen: (o: boolean) => void;
+  filterRoom: boolean; // Whether the column fits beside the view and the detail panel. Without room, the filters open as a popover for now
   folded: Set<string>; // Folded items. Areas (a:<id>) and problems (p:<id>) of the action list and board, areas (ba:<id>) and goals (bg:<id>, bg:- for no goal) of the problem list
   toggleFold: (key: string) => void;
   setFolded: (prefix: string, keys: string[]) => void; // Replaces only the folds starting with prefix by keys
@@ -214,6 +232,16 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     setLinesRaw(l);
     try { localStorage.setItem(LINES_KEY, l); } catch { /* Switch even if it cannot be remembered */ }
   }, []);
+  const [filterDock, setDockRaw] = useState(readDock);
+  const setFilterDock = useCallback((d: FilterDock) => {
+    setDockRaw(d);
+    try { localStorage.setItem(DOCK_KEY, d); } catch { /* Switch even if it cannot be remembered */ }
+  }, []);
+  const [filterOpen, setDockOpenRaw] = useState(readDockOpen);
+  const setFilterOpen = useCallback((o: boolean) => {
+    setDockOpenRaw(o);
+    try { localStorage.setItem(DOCK_OPEN_KEY, o ? '1' : '0'); } catch { /* Open and close even if it cannot be remembered */ }
+  }, []);
   const [folded, setFoldedRaw] = useState<Set<string>>(() => new Set());
   const [psort, setPSort] = useState<PSort | null>(null);
   const toggleFold = useCallback((key: string) => setFoldedRaw((cur) => {
@@ -229,6 +257,15 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   });
   const page = pageOf(mode);
   const panelWidth = widths[page] && widths[page]! >= W_MIN ? widths[page]! : defaultWidth(page);
+  // The column of filters takes FILTER_COLUMN px only while the view keeps VIEW_MIN px beside it and the detail panel (ADR-0061)
+  const [winWidth, setWinWidth] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const f = () => setWinWidth(window.innerWidth);
+    window.addEventListener('resize', f);
+    return () => window.removeEventListener('resize', f);
+  }, []);
+  const panelArea = sel.k === 'root' ? 0 : panel ? panelWidth : 44;
+  const filterRoom = winWidth - panelArea >= FILTER_COLUMN + VIEW_MIN;
   // Passing 0 restores the default width (double-click on the divider)
   const setPanelWidth = useCallback((w: number) => {
     setWidths((cur) => {
@@ -316,7 +353,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
     mapMilestone, setMapMilestone,
     resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); setMapMilestone(''); },
-    grouped, setGrouped, groupBy, setGroupBy, lines, setLines, folded, toggleFold, setFolded, psort, setPSort,
+    grouped, setGrouped, groupBy, setGroupBy, lines, setLines, filterDock, setFilterDock, filterOpen, setFilterOpen, filterRoom, folded, toggleFold, setFolded, psort, setPSort,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

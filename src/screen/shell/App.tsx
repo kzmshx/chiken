@@ -1,6 +1,6 @@
 import { PanelRightOpen } from 'lucide-react';
-import { StoreProvider, useStore } from '../state/state';
-import { ProblemToolbar, TopBar } from './TopBar';
+import { FILTER_COLUMN, StoreProvider, useStore } from '../state/state';
+import { FilterColumn, ProblemToolbar, TopBar } from './TopBar';
 import { Panel } from '../panels/Panel';
 import { ICON } from '../parts/ui';
 import { ProblemDiagramView } from '../map/ProblemDiagramView';
@@ -41,7 +41,7 @@ function Shell() {
 }
 
 function Main() {
-  const { mode, sel, panel, setPanel, panelWidth, scene } = useStore();
+  const { mode, sel, panel, setPanel, panelWidth, scene, filterDock, filterOpen, filterRoom } = useStore();
   // The home takes the full width, without the detail panel
   if (mode === 'home') {
     return (
@@ -50,6 +50,7 @@ function Main() {
       </div>
     );
   }
+  const filterCol = scene === 'map' && filterDock === 'side' && filterOpen && filterRoom;
   // The detail panel shows only when something is selected. Otherwise its width goes back to the left
   const open = sel.k !== 'root';
   const cols = !open ? '1fr' : panel ? `1fr ${panelWidth}px` : '1fr 44px';
@@ -57,17 +58,21 @@ function Main() {
     <main className="relative grid min-h-0" style={{ gridTemplateColumns: cols }}>
       <div className="grid min-h-0 grid-rows-[auto_1fr]">
         {scene === 'map' ? <ProblemToolbar /> : <div />}
-        <div className="relative min-h-0">
-          {mode === 'plan' && <PlanView />}
-          {mode === 'now' && <NowView />}
-          {mode === 'goals' && <GoalListView />}
-          {mode === 'plist' && <ProblemListView />}
-          {mode === 'pdiagram' && <ProblemDiagramView />}
-          {mode === 'alist' && <ActionListView />}
-          {mode === 'aboard' && <ActionBoardView />}
-          {mode === 'adiagram' && <ActionDiagramView />}
-          {mode === 'sources' && <SourcesView />}
-          {mode === 'insights' && <InsightsView />}
+        {/* The filters kept open as a column at the left of the map scene, below the toolbar (ADR-0061) */}
+        <div className="grid min-h-0" style={{ gridTemplateColumns: filterCol ? `${FILTER_COLUMN}px 1fr` : '1fr' }}>
+          {filterCol && <FilterColumn />}
+          <div className="relative min-h-0">
+            {mode === 'plan' && <PlanView />}
+            {mode === 'now' && <NowView />}
+            {mode === 'goals' && <GoalListView />}
+            {mode === 'plist' && <ProblemListView />}
+            {mode === 'pdiagram' && <ProblemDiagramView />}
+            {mode === 'alist' && <ActionListView />}
+            {mode === 'aboard' && <ActionBoardView />}
+            {mode === 'adiagram' && <ActionDiagramView />}
+            {mode === 'sources' && <SourcesView />}
+            {mode === 'insights' && <InsightsView />}
+          </div>
         </div>
       </div>
       {!open ? null : !panel ? (

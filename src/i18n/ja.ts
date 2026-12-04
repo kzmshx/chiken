@@ -167,6 +167,12 @@ export const ja: Catalog = {
     noMilestone: 'マイルストーンなし',
     milestoneProblems: 'そこに入れたアクションが動かす課題（主な課題と、あわせて進む課題）',
     milestoneActions: 'そこに入れたアクション',
+    pin: '横に開いておく',
+    pinTitle: '絞り込みを左の列に開いておき、地図を見ながら変えられるようにする',
+    unpin: 'ポップアップに戻す',
+    noRoom: '横に開く幅がないので、ここに出している',
+    close: '絞り込みを閉じる',
+    open: '絞り込みを開く',
   },
   doc: { yes: '詳細あり', no: '詳細なし', title: '手順や構成図を書いた詳細がある', has: '詳細の有無', short: '詳細' },
   fold: {
