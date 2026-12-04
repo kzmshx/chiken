@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.24.0](https://github.com/kzmshx/chiken/compare/v0.23.0...v0.24.0) (2026-12-04)
+
+
+### Features
+
+* **screen:** filter the map by milestone, keeping the actions put in it and the problems they move ([#168](https://github.com/kzmshx/chiken/issues/168)) ([00bb6d5](https://github.com/kzmshx/chiken/commit/00bb6d556614274e5ee4d517c242a6acb759b021))
+* **screen:** pick the origin and groups of every item, how a source was taken and its role, and the kind and author of an insight from the detail panel (ADR-0057) ([#165](https://github.com/kzmshx/chiken/issues/165)) ([4f816b4](https://github.com/kzmshx/chiken/commit/4f816b498a0b338c3b16d303d72cbdb71f93adf3))
+* **screen:** pick the parent of actions, questions and approaches, the options and needs of a question, and the source a problem was found in from the detail panel (ADR-0057) ([#166](https://github.com/kzmshx/chiken/issues/166)) ([0af3ea4](https://github.com/kzmshx/chiken/commit/0af3ea4fbe45ccb653b1ce3129132350e3beaf98))
+* **screen:** rewrite the short text of sources and insights, the hours of actions and the budgets of goals in place in the detail panel (ADR-0057) ([#167](https://github.com/kzmshx/chiken/issues/167)) ([939e6dd](https://github.com/kzmshx/chiken/commit/939e6ddcc8f4d0aa92202cf9d99ebc64d08a8860))
+* **store:** point editors at the schema of this chiken from the first line of chiken.yaml, written by init and migrate and checked for age (ADR-0058) ([#169](https://github.com/kzmshx/chiken/issues/169)) ([497d83b](https://github.com/kzmshx/chiken/commit/497d83b974d2ff89d1a7cbaea51b0beeabd721bc))
+* **store:** split the language of the data (writtenIn) from the language of the screen (lang), with format 10 renaming lang to writtenIn (ADR-0056) ([#163](https://github.com/kzmshx/chiken/issues/163)) ([a3429ea](https://github.com/kzmshx/chiken/commit/a3429eab4eb602891479cf64168593af047ba153))
+
 ## [0.23.0](https://github.com/kzmshx/chiken/compare/v0.22.0...v0.23.0) (2026-12-03)
 
 
