@@ -11,7 +11,7 @@ import { OptionMark, QuestionLine } from '../blocks/QuestionBlocks';
 import { Badge, StatusBadge } from '../parts/ui';
 import { dayOf } from '../data/source';
 import { L } from '../data/i18n';
-import { ActionLinkAdder, AlsoAdder, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
+import { ActionLinkAdder, AlsoAdder, EditableText, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
 
 export function actionMarkdown(a: Action): string {
@@ -45,7 +45,8 @@ function PlanPicks({ a }: { a: Action }) {
       {m.d.milestones.length > 0 && (<>{L.fmt.sep}<Pick label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, L.action.noMilestone], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'milestone', v === NONE ? '' : v])}>
         {a.milestone ?? L.action.noMilestone}
       </Pick></>)}
-      {a.hours !== undefined && <>{L.fmt.sep}{L.plan.hoursOf(a.hours)}</>}
+      {L.fmt.sep}
+      <EditableText value={a.hours === undefined ? undefined : String(a.hours)} label={L.plan.hours} onSave={(v) => edit ? edit.run(['action', 'set', a.id, 'hours', v]) : Promise.resolve(false)}>{a.hours !== undefined && L.plan.hoursOf(a.hours)}</EditableText>
     </span>
   );
 }
