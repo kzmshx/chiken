@@ -10,7 +10,7 @@ import { useEdit } from '../edit/edit';
 import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, Bullets, Fold, GLink, InsightsBehind } from '../blocks/blocks';
 import { notChosen, OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
-import { ColorPick, EditableTitle, GroupsPick, OpenFile, OriginPick, Pick, ProblemLinkAdder, ProblemStatusPick } from '../edit/EditControls';
+import { ColorPick, EditableTitle, FoundPick, GroupsPick, OpenFile, OriginPick, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../edit/EditControls';
 import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
@@ -180,7 +180,13 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       {scene !== 'map' && (
         <button type="button" onClick={() => setMode('plist')} className="-mt-2 mb-3 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.problem.openList}</button>
       )}
-      {foundName && <p className="text-[14px] text-ink2">{found?.session ? L.problem.foundSession(foundName) : L.problem.foundSource(foundName)}</p>}
+      {foundName && (
+        <p className="flex items-center text-[14px] text-ink2">
+          {found?.session ? L.problem.foundSession(foundName) : L.problem.foundSource(foundName)}
+          <RemoveButton label={L.edit.removeFound} onClick={() => void edit?.run(['problem', 'set', pr.id, 'found', ''])} />
+        </p>
+      )}
+      {!pr.found && edit && <div className="mb-3"><FoundPick id={pr.id} /></div>}
       {goals.length > 0 && (
         <ul className="m-0 mb-3 grid list-none gap-2 p-0" aria-label={L.noun.goals}>
           {goals.map((l) => (

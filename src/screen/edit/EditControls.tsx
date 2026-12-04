@@ -9,6 +9,7 @@ import { L } from '../data/i18n';
 import { AiMark, Badge, cx, REASON_LINE, ReasonLine } from '../parts/ui';
 import { Choice, SearchPick, Tip } from '../controls/controls';
 import { levelOf } from '../../domain/levels';
+import type { Action, Approach } from '../../domain/types';
 import { COLOR, PROBLEM_STATUS, SOURCE_ROLE, type Color, type Origin, type ProblemStatus, type SourceRole } from '../../domain/fixed-values';
 
 const SELECT = 'inline-flex h-7 items-center gap-1 rounded-lg border border-hair bg-surface px-2 text-[12px] text-ink hover:border-axis';
@@ -73,15 +74,66 @@ export function ProblemLinkAdder({ id }: { id: string }) {
   return <LinkAdder label={L.edit.addUp} options={options} kinds={Object.entries(L.linkKind)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 
-// Add a problem it also moves forward
-export function AlsoAdder({ id }: { id: string }) {
+// Add a problem an action or approach also moves forward
+export function AlsoAdder({ id, kind = 'action' }: { id: string; kind?: 'action' | 'approach' }) {
   const e = useEdit();
   const { m } = useStore();
-  const a = m.actionById.get(id);
-  if (!e || !a) return null;
-  const has = new Set([m.problemOf(a), ...(a.also ?? [])]);
+  const x = kind === 'action' ? m.actionById.get(id) : m.approachById.get(id);
+  if (!e || !x) return null;
+  const has = new Set([kind === 'action' ? m.problemOf(x as Action) : (x as Approach).problem, ...(x.also ?? [])]);
   return (
-    <SearchPick label={L.edit.addAlso} placeholder={L.edit.addAlsoPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onPick={(v) => void e.run(['action', 'set', id, 'also', v, '--add'])} disabled={e.busy} className="w-full max-w-[320px]" />
+    <SearchPick label={L.edit.addAlso} placeholder={L.edit.addAlsoPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onPick={(v) => void e.run([kind, 'set', id, 'also', v, '--add'])} disabled={e.busy} className="w-full max-w-[320px]" />
+  );
+}
+
+// The parent of an action, question or approach (ADR-0029, ADR-0053, ADR-0057), as a caret next to the link of the parent. An action or question has one parent:
+// writing a goal, problem or approach removes the other two. An approach has a problem only
+export function ParentPick({ id, kind, parent }: { id: string; kind: 'action' | 'question' | 'approach'; parent?: string }) {
+  const e = useEdit();
+  const { m } = useStore();
+  if (!e) return null;
+  const problems = m.order.map((r): [string, string] => [r.p.id, `${r.p.id} ${r.p.name}`]);
+  const options: [string, string, boolean?][] = kind === 'approach' ? problems : [
+    // Only a keep goal holds actions without a problem (the check stops the others)
+    ...m.d.goals.filter((g) => kind === 'question' || g.kind === 'keep').map((g): [string, string] => [g.id, `${g.id} ${g.name}`]),
+    ...problems,
+    ...m.d.approaches.map((x): [string, string] => [x.id, `${x.id} ${x.name}`]),
+  ];
+  return (
+    <Pick<string> label={L.edit.parent} value={parent ?? ''} options={parent ? options : [['', L.edit.change(L.edit.parent), true], ...options]} onChange={(v) => void e.run([kind, 'set', id, levelOf(v) ?? 'problem', v])} caret>
+      <span className="h-[22px]" />
+    </Pick>
+  );
+}
+
+// Add an option to a question (ADR-0053): an approach or action that is not an option of any question yet. The option is written on the item
+export function OptionAdder({ id }: { id: string }) {
+  const e = useEdit();
+  const { m } = useStore();
+  if (!e) return null;
+  const free = [...m.d.approaches, ...m.d.actions].filter((x) => !x.option);
+  return (
+    <SearchPick label={L.edit.addOption} placeholder={L.edit.addOptionPlaceholder} options={free.map((x): [string, string] => [x.id, `${x.id} ${x.name}`])} onPick={(v) => void e.run([levelOf(v) ?? 'action', 'set', v, 'option', id])} disabled={e.busy} className="w-full max-w-[320px]" />
+  );
+}
+
+// Add what has to be finished before a question can be decided (ADR-0053): an action or another question, with a reason
+export function QuestionNeedsAdder({ id }: { id: string }) {
+  const e = useEdit();
+  const { m } = useStore();
+  if (!e) return null;
+  const has = new Set(m.needsOf(id).map((l) => l.from));
+  const options: [string, string][] = [...m.d.actions, ...(m.d.questions ?? []).filter((q) => q.id !== id)].filter((x) => !has.has(x.id)).map((x) => [x.id, `${x.id} ${x.name}`]);
+  return <LinkAdder label={L.edit.addQuestionNeeds} options={options} kinds={[['pre', L.actionLinkKind.pre]]} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
+}
+
+// The source a problem was found in (ADR-0057). Picked by searching the sources; cleared with the remove button next to it
+export function FoundPick({ id }: { id: string }) {
+  const e = useEdit();
+  const { m } = useStore();
+  if (!e) return null;
+  return (
+    <SearchPick label={L.edit.found} placeholder={L.edit.foundPlaceholder} options={m.sources.map((s): [string, string] => [s.id, `${s.title ?? s.label}`])} onPick={(v) => void e.run(['problem', 'set', id, 'found', v])} disabled={e.busy} className="w-full max-w-[320px]" />
   );
 }
 
