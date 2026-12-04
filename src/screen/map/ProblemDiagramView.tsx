@@ -10,15 +10,16 @@ import { L } from '../data/i18n';
 import { type FlowFrame } from '../payload';
 import { ProblemCard } from './ProblemCard';
 import { cx } from '../parts/ui';
-import { AreaFrame, FocusEmpty, GoalFrame, cardsIn, frameName, useFocusedLayout } from './groups';
+import { AreaFrame, FocusEmpty, GoalFrame, cardsIn, frameGoalOf, frameName, useFocusedLayout } from './groups';
 import { FramedGraph, type GraphEdge, type OutsideLink } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 
 export function ProblemDiagramView() {
-  const { m, sel, select, hover, visible, grouped, setGrouped, groupBy, lines, setLines, mapGoal } = useStore();
+  const { m, sel, select, hover, visible, grouped, setGrouped, groupBy, lines, setLines, mapGoals, addMapGoal } = useStore();
+  const focused = mapGoals.length > 0;
   const byGoal = groupBy === 'goal' && !!m.d.flow?.problemsByGoal;
-  // Focused on a goal, the frame of that goal alone (ADR-0063), always grouped
-  const framed = grouped.problems || !!mapGoal;
+  // Focused on goals, the frames of those goals alone (ADR-0063, ADR-0065), always grouped
+  const framed = grouped.problems || focused;
   const { layout, empty } = useFocusedLayout(framed ? (byGoal ? m.d.flow?.problemsByGoal : m.d.flow?.problemsGrouped) : m.d.flow?.problemsFlat);
   const clear = useCallback(() => select({ k: 'root' }), [select]);
   if (empty) return <FocusEmpty />;
@@ -37,9 +38,10 @@ export function ProblemDiagramView() {
     .filter((e) => visible(e.up) && visible(e.down))
     .map((e) => ({ from: e.up, to: e.down, kind: e.kind, title: L.graph.edge(e.up, e.down, L.linkKind[e.kind], e.reason) }));
 
-  // Focused on a goal (ADR-0063), links whose other problem is in another goal end at the side of the frame, with the ID of that problem
+  // Focused on goals (ADR-0063), links whose other problem is in a goal not shown end at the side of the frame, with the ID of that problem.
+  // Links between the goals shown are drawn as lines between their frames (ADR-0065)
   const outside: OutsideLink[] = [];
-  if (mapGoal) for (const e of edges) {
+  if (focused) for (const e of edges) {
     const [a, b] = [!!layout.cards[e.from], !!layout.cards[e.to]];
     if (a !== b) outside.push({ inside: `card:${a ? e.from : e.to}`, other: a ? e.to : e.from, dir: a ? 'out' : 'in', kind: e.kind, title: e.title, dim: !!focus && !(chain.has(e.from) && chain.has(e.to)) });
   }
@@ -65,10 +67,10 @@ export function ProblemDiagramView() {
       chain={chain}
       reveal={sel.k === 'problem' || sel.k === 'cell' ? focus : null}
       onClear={clear}
-      group={mapGoal ? undefined : { on: grouped.problems, toggle: () => setGrouped('problems', !grouped.problems), label: byGoal ? L.graph.groupGoal : undefined }}
+      group={focused ? undefined : { on: grouped.problems, toggle: () => setGrouped('problems', !grouped.problems), label: byGoal ? L.graph.groupGoal : undefined }}
       over={framed}
-      outside={mapGoal ? { links: outside, pick: (id) => select({ k: 'problem', id }) } : undefined}
-      bundle={mapGoal ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
+      outside={focused ? { links: outside, pick: (id) => { const g = frameGoalOf(m, id); if (g) addMapGoal(g); select({ k: 'problem', id }); }, tip: L.focus.pick } : undefined}
+      bundle={focused ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       renderFrame={renderFrame}
       renderCard={renderCard}
       help={(
@@ -76,7 +78,7 @@ export function ProblemDiagramView() {
           lines={<Legend />}
           text={framed ? (byGoal ? L.graph.problemsByGoal : L.graph.problemsGrouped) : L.graph.problemsFlat}
           focus={L.graph.problemsFocus}
-          note={lines === 'frames' && !mapGoal ? (grouped.problems ? L.graph.bundled : L.graph.bundledFlat) : undefined}
+          note={lines === 'frames' && !focused ? (grouped.problems ? L.graph.bundled : L.graph.bundledFlat) : undefined}
         />
       )}
     />

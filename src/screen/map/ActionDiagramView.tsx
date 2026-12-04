@@ -15,15 +15,16 @@ import { FramedGraph, type AlsoLine, type GraphEdge, type OutsideLink } from '..
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
-import { AreaFrame, FocusEmpty, GoalFrame, frameName, mainGoal, useFocusedLayout } from './groups';
+import { AreaFrame, FocusEmpty, GoalFrame, frameGoalOf, frameName, mainGoal, useFocusedLayout } from './groups';
 import { NO_GOAL } from '../state/focus';
 import { SpSum } from './ActionsView';
 import { Tip } from '../controls/controls';
 
 export function ActionDiagramView() {
-  const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines, mapGoal } = useStore();
+  const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines, mapGoals, addMapGoal } = useStore();
+  const focused = mapGoals.length > 0;
   const byGoal = groupBy === 'goal' && !!m.d.flow?.actionsByGoal;
-  // Focused on a goal, the frame of that goal alone (ADR-0063)
+  // Focused on goals, the frames of those goals alone (ADR-0063, ADR-0065)
   const { layout, empty } = useFocusedLayout(byGoal ? m.d.flow?.actionsByGoal : m.d.flow?.actionsGrouped);
   const clear = useCallback(() => select({ k: 'root' }), [select]);
   if (empty) return <FocusEmpty />;
@@ -53,9 +54,10 @@ export function ActionDiagramView() {
       return { from: l.from, to: l.to, kind: l.kind, title: L.graph.actionEdge(l.from, l.to, L.actionLinkKind[l.kind], cross, l.reason) };
     });
 
-  // Focused on a goal (ADR-0063), links whose other end is in another goal end at the side of the frame, with the ID of the other item.
+  // Focused on goals (ADR-0063), links whose other end is in a goal not shown end at the side of the frame, with the ID of the other item.
+  // Links between the goals shown are drawn as lines between their frames (ADR-0065)
   const outside: OutsideLink[] = [];
-  if (mapGoal) {
+  if (focused) {
     const inFrame = (kind: string, id: string) => layout.frames.some((f) => f.kind === kind && f.id === id);
     for (const e of edges) {
       const [a, b] = [!!layout.cards[e.from], !!layout.cards[e.to]];
@@ -64,10 +66,15 @@ export function ActionDiagramView() {
     for (const l of also) {
       const [kind, id] = [l.to.slice(0, l.to.indexOf(':')), l.to.slice(l.to.indexOf(':') + 1)];
       // A problem of this goal without actions has no frame; it is not outside
-      if (!inFrame(kind, id) && !(kind === 'problem' && (mainGoal(m, id) ?? NO_GOAL) === mapGoal)) outside.push({ inside: l.from, other: id, dir: 'out', kind: 'also', title: l.title });
+      if (!inFrame(kind, id) && !(kind === 'problem' && mapGoals.includes(mainGoal(m, id) ?? NO_GOAL))) outside.push({ inside: l.from, other: id, dir: 'out', kind: 'also', title: l.title });
     }
   }
-  const pick = (id: string) => select(m.actionById.has(id) ? { k: 'action', id } : m.problems.has(id) ? { k: 'problem', id } : m.goalById.has(id) ? { k: 'goal', id } : { k: 'root' });
+  // Pressing a mark adds the goal of the other item to the right and selects the item (ADR-0065)
+  const pick = (id: string) => {
+    const g = frameGoalOf(m, id);
+    if (g) addMapGoal(g);
+    select(m.actionById.has(id) ? { k: 'action', id } : m.problems.has(id) ? { k: 'problem', id } : m.goalById.has(id) ? { k: 'goal', id } : { k: 'root' });
+  };
 
   const renderFrame = (f: FlowFrame) => {
     if (f.kind === 'goal') return <GoalFrame id={f.id} w={f.w} />;
@@ -130,14 +137,14 @@ export function ActionDiagramView() {
       renderCard={renderCard}
       renderFrame={renderFrame}
       also={also}
-      outside={mapGoal ? { links: outside, pick } : undefined}
-      bundle={mapGoal ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
+      outside={focused ? { links: outside, pick, tip: L.focus.pick } : undefined}
+      bundle={focused ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
           lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.graph.also} dash="8 4" /></>}
           text={byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped}
           focus={`${L.graph.actionsFocus} ${L.graph.alsoFocus}`}
-          note={lines === 'frames' && !mapGoal ? L.graph.bundled : undefined}
+          note={lines === 'frames' && !focused ? L.graph.bundled : undefined}
         />
       )}
     />

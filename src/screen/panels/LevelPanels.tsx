@@ -21,7 +21,7 @@ import { Tip } from '../controls/controls';
 
 
 export function GoalPanel({ g }: { g: Goal }) {
-  const { m, mode, setMode, mapGoal, setMapGoal } = useStore();
+  const { m, mode, setMode, mapGoals, setMapGoal } = useStore();
   const onMap = sceneOf(mode) === 'map';
   const edit = useEdit();
   const links = m.goalLinksTo(g.id);
@@ -45,7 +45,7 @@ export function GoalPanel({ g }: { g: Goal }) {
         <OpenFile id={g.id} />
         <ItemMenu id={g.id} />
         {/* Focuses the map scene on this goal (ADR-0063). From another scene, it opens the action map */}
-        {!(onMap && mapGoal === g.id) && (
+        {!(onMap && mapGoals.length === 1 && mapGoals[0] === g.id) && (
           <Tip text={L.focus.openTitle}><button type="button" onClick={() => { setMapGoal(g.id); if (!onMap) setMode('adiagram'); }} className="ml-auto inline-flex h-6 items-center gap-1 rounded-md border border-hair px-2 text-[12px] text-ink2 hover:border-axis hover:text-ink">
             <MapIcon size={12} aria-hidden />{L.focus.open}
           </button></Tip>

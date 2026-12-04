@@ -7,7 +7,7 @@ import { REPO } from './helpers';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { flowLayouts } from '../src/export/flow';
 import { problemOfAction } from '../src/domain/levels';
-import { focusLayout } from '../src/screen/state/focus';
+import { FOCUS_SIDE, focusLayout } from '../src/screen/state/focus';
 
 type FlowLayout = Awaited<ReturnType<typeof flowLayouts>>['actionsByGoal'];
 type FlowFrame = FlowLayout['frames'][number];
@@ -47,7 +47,7 @@ test('focusing on a goal keeps the frame of that goal alone, with what is inside
   const flows = await flowLayouts(d);
   for (const layout of [flows.actionsByGoal, flows.problemsByGoal] as FlowLayout[]) {
     const g = layout.frames.find((f) => f.kind === 'goal')!;
-    const f = focusLayout(layout, g.id)!;
+    const f = focusLayout(layout, [g.id])!;
     assert.ok(f, `focus on ${g.id}`);
     const goal = f.frames.find((x) => x.kind === 'goal')!;
     assert.deepEqual(f.frames.filter((x) => x.kind === 'goal').map((x) => x.id), [g.id], 'no other goal frame');
@@ -60,5 +60,27 @@ test('focusing on a goal keeps the frame of that goal alone, with what is inside
     for (const id of kept) assert.equal(f.cards[id].x - goal.x, layout.cards[id].x - g.x, `${id} keeps its place in the frame`);
     for (const k of Object.keys(f.routes)) { const [a, b] = k.split('>'); assert.ok(a in f.cards && b in f.cards, `route ${k} stays inside`); }
   }
-  assert.equal(focusLayout(flows.actionsByGoal, 'G-none'), null);
+  assert.equal(focusLayout(flows.actionsByGoal, ['G-none']), null);
+});
+
+test('focusing on several goals puts their frames in a row in the given order, apart, each keeping what is inside it (ADR-0065)', async () => {
+  const d = readDataFolder(path.join(REPO, 'test', 'fixtures', 'root')).map;
+  const flows = await flowLayouts(d);
+  for (const layout of [flows.actionsByGoal, flows.problemsByGoal] as FlowLayout[]) {
+    const ids = layout.frames.filter((f) => f.kind === 'goal').map((f) => f.id).reverse();
+    assert.ok(ids.length >= 2, 'the fixture has two goal frames or more');
+    const f = focusLayout(layout, [...ids, 'G-none'])!;
+    const goals = f.frames.filter((x) => x.kind === 'goal');
+    assert.deepEqual(goals.map((x) => x.id), ids, 'in the given order, skipping goals without a frame');
+    for (let i = 1; i < goals.length; i++) assert.ok(goals[i].x >= goals[i - 1].x + goals[i - 1].w + FOCUS_SIDE * 2, `${goals[i].id} leaves room for the marks after ${goals[i - 1].id}`);
+    for (const g of goals) assert.ok(g.x + g.w <= f.width && g.y + g.h <= f.height, `${g.id} fits`);
+    const { w, h } = layout.card;
+    for (const g of goals) {
+      const o = layout.frames.find((x) => x.kind === 'goal' && x.id === g.id)!;
+      for (const [id, c] of Object.entries(layout.cards)) {
+        if (!(c.x >= o.x && c.y >= o.y && c.x + w <= o.x + o.w && c.y + h <= o.y + o.h)) continue;
+        assert.deepEqual([f.cards[id].x - g.x, f.cards[id].y - g.y], [c.x - o.x, c.y - o.y], `${id} keeps its place in ${g.id}`);
+      }
+    }
+  }
 });
