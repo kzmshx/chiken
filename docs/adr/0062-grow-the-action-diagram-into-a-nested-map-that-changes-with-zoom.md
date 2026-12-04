@@ -13,6 +13,8 @@ stories:
 
 # Grow the action diagram into a nested map that changes with zoom
 
+The part about zoom, and the empty frames of problems without actions, are withdrawn by [ADR-0064](0064-drop-the-zoom-levels-of-the-action-map.md).
+
 Changes the part of [ADR-0051](0051-group-the-map-scene-by-goal-show-approaches-and-sp-and-drop-the-problem-board.md) about the action map. The problem map and its layouts stay as they were.
 
 ## Context and problem

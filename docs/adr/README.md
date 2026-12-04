@@ -71,5 +71,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0061](0061-keep-the-map-filters-open-as-a-column-on-request.md) | Keep the map filters open as a column on request | accepted | 2026-12-04 | Shell, Screen state |
 | [ADR-0062](0062-grow-the-action-diagram-into-a-nested-map-that-changes-with-zoom.md) | Grow the action diagram into a nested map that changes with zoom | accepted | 2026-12-04 | Export, Map scene, Diagram frame |
 | [ADR-0063](0063-focus-the-map-scene-on-one-goal-and-draw-that-goal-alone.md) | Focus the map scene on one goal and draw that goal alone | accepted | 2026-12-04 | Map scene, Screen state, Diagram frame |
+| [ADR-0064](0064-drop-the-zoom-levels-of-the-action-map.md) | Drop the zoom levels of the action map | accepted | 2026-12-04 | Export, Map scene, Diagram frame |
 
 <!-- adr-index:end -->
