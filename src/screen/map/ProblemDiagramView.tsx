@@ -11,7 +11,7 @@ import { type FlowFrame } from '../payload';
 import { ProblemCard } from './ProblemCard';
 import { cx } from '../parts/ui';
 import { AreaFrame, FocusEmpty, GoalFrame, cardsIn, frameName, useFocusedLayout } from './groups';
-import { FramedGraph, type GraphEdge } from '../diagram/FramedGraph';
+import { FramedGraph, type GraphEdge, type OutsideLink } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 
 export function ProblemDiagramView() {
@@ -37,6 +37,13 @@ export function ProblemDiagramView() {
     .filter((e) => visible(e.up) && visible(e.down))
     .map((e) => ({ from: e.up, to: e.down, kind: e.kind, title: L.graph.edge(e.up, e.down, L.linkKind[e.kind], e.reason) }));
 
+  // Focused on a goal (ADR-0063), links whose other problem is in another goal end at the side of the frame, with the ID of that problem
+  const outside: OutsideLink[] = [];
+  if (mapGoal) for (const e of edges) {
+    const [a, b] = [!!layout.cards[e.from], !!layout.cards[e.to]];
+    if (a !== b) outside.push({ inside: `card:${a ? e.from : e.to}`, other: a ? e.to : e.from, dir: a ? 'out' : 'in', kind: e.kind, title: e.title, dim: !!focus && !(chain.has(e.from) && chain.has(e.to)) });
+  }
+
   const renderFrame = (f: FlowFrame) => {
     if (f.kind === 'note') return <div className="text-[12px] font-semibold tracking-wide text-ink2">{L.graph.loose}</div>;
     // The counts in the frame (story S13): problems, and by area also the insights that support them, each counted once
@@ -60,6 +67,7 @@ export function ProblemDiagramView() {
       onClear={clear}
       group={mapGoal ? undefined : { on: grouped.problems, toggle: () => setGrouped('problems', !grouped.problems), label: byGoal ? L.graph.groupGoal : undefined }}
       over={framed}
+      outside={mapGoal ? { links: outside, pick: (id) => select({ k: 'problem', id }) } : undefined}
       bundle={mapGoal ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       renderFrame={renderFrame}
       renderCard={renderCard}

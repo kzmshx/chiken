@@ -13,13 +13,17 @@ import { cx } from '../parts/ui';
 import { L } from '../data/i18n';
 import { levelOf, usePanZoom } from './usePanZoom';
 import { CanvasControls } from './CanvasControls';
+import { Tip } from '../controls/controls';
 
 export type GraphEdge = { from: string; to: string; kind: 'pre' | 'ease' | 'same'; title: string };
 // A line of "also" between two boxes of the diagram, named `card:<id>` or `<frame kind>:<id>`
 export type AlsoLine = { from: string; to: string; title: string };
+// A link between a box inside the focused goal and an item outside it (ADR-0063): drawn to the side of the goal frame, ending in a mark with the ID of the other item.
+// in comes from the other item, out goes to it. show is the zoom levels it shows at, on the nested map
+export type OutsideLink = { inside: string; other: string; dir: 'in' | 'out'; kind: GraphEdge['kind'] | 'also'; title: string; show?: string; dim?: boolean };
 
 export function FramedGraph({
-  layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, group, bundle, over = true, levels,
+  layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, group, bundle, over = true, levels, outside,
 }: {
   layout: FlowLayout;
   edges: GraphEdge[];
@@ -33,7 +37,8 @@ export function FramedGraph({
   group?: { on: boolean; toggle: () => void; label?: string };
   bundle?: { on: boolean; toggle: () => void; nameOf: (f: FlowFrame) => string }; // Whether links are bundled between the outermost frames, and the frame names for the line titles
   over?: boolean; // Whether cross-frame lines of the highlighted path go above the cards. Diagrams without frames keep them under
-  levels?: { frameEdges: GraphEdge[]; focus: string | null; chain: Set<string>; also?: AlsoLine[] }; // Content that changes with zoom, with the links between frames, their highlighted path and the lines of "also" to draw
+  levels?: { frameEdges: GraphEdge[]; focus: string | null; chain: Set<string>; also?: AlsoLine[] };
+  outside?: { links: OutsideLink[]; pick: (id: string) => void }; // Links leaving the focused goal, and what pressing the mark of the other item does // Content that changes with zoom, with the links between frames, their highlighted path and the lines of "also" to draw
 }) {
   const { w: W, h: H } = layout.card;
   const { box, stage, transform, zoom, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width);
@@ -95,6 +100,7 @@ export function FramedGraph({
           ))}
           {over && layer(outer.filter(lit), 'over', levels ? 'mid near' : undefined)}
           {levels?.also && levels.also.length > 0 && <AlsoLines layout={layout} lines={levels.also} />}
+          {outside && outside.links.length > 0 && <OutsideLinks layout={layout} links={outside.links} pick={outside.pick} />}
         </div>
         <CanvasControls
           k={view.k} zoomBy={zoomBy} fit={fit} help={help} group={group}
@@ -216,13 +222,59 @@ function FrameEdges({ layout, edges, focus, chain }: { layout: FlowLayout; edges
 
 // Lines of "also": a slightly bent dashed curve from the border of one box to the border of the other, with an arrow, above the cards.
 // Widths follow the inverse of the zoom (--zk), so they read the same at every zoom. Boxes that overlap (one inside the other) get no line
+// The box named `card:<id>` or `<frame kind>:<id>`
+function boxOf(layout: FlowLayout, key: string): { x: number; y: number; w: number; h: number } | undefined {
+  const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+  if (kind === 'card') { const c = layout.cards[id]; return c && { x: c.x, y: c.y, w: layout.card.w, h: layout.card.h }; }
+  return layout.frames.find((f) => f.kind === kind && f.id === id);
+}
+
+// Links leaving the focused goal (ADR-0063). A curve from the box to the left side of the goal frame (in) or to its right side (out), where a mark with the ID of the other item sits.
+// Marks for one box on one side are spread up and down. The curves go under the cards like other links between frames; the marks go above them, and pressing one selects the other item
+function OutsideLinks({ layout, links, pick }: { layout: FlowLayout; links: OutsideLink[]; pick: (id: string) => void }) {
+  const g = layout.frames.find((f) => f.kind === 'goal');
+  if (!g) return null;
+  // Marks grow as the nested map is zoomed out, so marks shown from far are spread wider
+  const gap = (l: OutsideLink) => (!l.show ? 26 : l.show.includes('far') ? 46 : 34);
+  const groups = new Map<string, OutsideLink[]>();
+  for (const l of links) { const k = `${l.inside}|${l.dir}`; groups.set(k, [...(groups.get(k) ?? []), l]); }
+  const placed = [...groups.values()].flatMap((list) => list.flatMap((l, i) => {
+    const b = boxOf(layout, l.inside);
+    if (!b) return [];
+    const cy = b.y + b.h / 2;
+    const y = cy + (i - (list.length - 1) / 2) * gap(l);
+    const [p, q] = l.dir === 'in' ? [{ x: g.x - 6, y }, { x: b.x, y: cy }] : [{ x: b.x + b.w, y: cy }, { x: g.x + g.w + 6, y }];
+    const k = Math.max(40, Math.abs(q.x - p.x) / 2);
+    return [{ l, y, d: `M${p.x},${p.y} C${p.x + k},${p.y} ${q.x - k},${q.y} ${q.x},${q.y}` }];
+  }));
+  const arrow = (l: OutsideLink) => l.kind !== 'same';
+  return (
+    <>
+      <svg className="pointer-events-none absolute left-0 top-0 z-[1]" width={layout.width} height={layout.height} aria-hidden="true">
+        <defs>
+          <marker id="fg-arrow-outside" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+            <path d="M0,1L10,5L0,9z" fill="var(--ink)" />
+          </marker>
+        </defs>
+        {placed.map(({ l, d }) => (
+          <g key={`${l.inside}|${l.dir}|${l.other}|${l.kind}`} data-show={l.show} className={cx('tp tp-cross', l.kind === 'also' ? 'tp-also' : `tp-${l.kind}`, l.dim && 'dim')}>
+            <path d={d} className="tp-line" markerEnd={arrow(l) ? 'url(#fg-arrow-outside)' : undefined} />
+          </g>
+        ))}
+      </svg>
+      {placed.map(({ l, y }) => (
+        <div key={`m|${l.inside}|${l.dir}|${l.other}|${l.kind}`} data-show={l.show} className={cx('absolute z-[3] flex -translate-y-1/2', l.dir === 'in' ? '-translate-x-full justify-end' : 'justify-start', l.dim && 'opacity-30')} style={{ left: l.dir === 'in' ? g.x - 8 : g.x + g.w + 8, top: y }}>
+          <Tip text={l.title}><button type="button" onClick={() => pick(l.other)} className={cx('whitespace-nowrap rounded-md border bg-surface px-[0.4em] py-[0.1em] font-semibold tabular-nums text-ink2 hover:border-ink hover:text-ink', l.kind === 'also' ? 'border-dashed border-ink' : 'border-axis')} style={{ fontSize: 'calc(12px * clamp(1, var(--zk, 1), 2.4))' }}>
+            {l.dir === 'in' ? `${l.other} →` : `→ ${l.other}`}
+          </button></Tip>
+        </div>
+      ))}
+    </>
+  );
+}
+
 function AlsoLines({ layout, lines }: { layout: FlowLayout; lines: AlsoLine[] }) {
-  const { w: W, h: H } = layout.card;
-  const box = (key: string) => {
-    const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
-    if (kind === 'card') { const c = layout.cards[id]; return c && { x: c.x, y: c.y, w: W, h: H }; }
-    return layout.frames.find((f) => f.kind === kind && f.id === id);
-  };
+  const box = (key: string) => boxOf(layout, key);
   const edgeOf = (b: { x: number; y: number; w: number; h: number }, tx: number, ty: number) => {
     const cx0 = b.x + b.w / 2;
     const cy0 = b.y + b.h / 2;
