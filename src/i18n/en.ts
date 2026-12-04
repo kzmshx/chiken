@@ -220,6 +220,8 @@ export const en = {
     problemFrames: 'Solid frames are my problems; dashed frames are problems AI suggested',
     actionNeeds: 'Needed first (do the arrow’s start first)',
     actionCross: 'Needed first, across problems',
+    problemOrder: 'Earlier problem (zoomed out)',
+    zoomLevels: 'Zoomed out, it shows problems and the order between them, with actions as blocks (filled: done, half: in progress, outline: idea, dashed: dropped). Zoom in for approaches and actions on one line, and further for action cards and the order between actions.',
     actionsGrouped: 'Area frames hold the frames of their problems, and a problem frame holds the frames of its approaches with their actions, then the actions directly under it. Actions needed first are further left. Lines across frames link actions in other frames.',
     actionsFocus: 'Click or point at an action to highlight the actions needed before it and those after it, including indirect ones.',
   },

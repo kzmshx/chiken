@@ -9,6 +9,17 @@ export type View = { x: number; y: number; k: number };
 const MIN = 0.1;
 const MAX = 2;
 
+// How far out the diagram is, for diagrams whose content changes with zoom (the nested map, ADR-0062).
+// The level and the inverse of the zoom (--zk, to keep labels a readable size) are written on the stage directly, so a gesture redraws nothing
+export type Level = 'far' | 'mid' | 'near';
+export const levelOf = (k: number): Level => (k < 0.3 ? 'far' : k < 0.65 ? 'mid' : 'near');
+const mark = (el: HTMLElement | null, k: number) => {
+  if (!el?.classList.contains('lvs')) return;
+  const lv = levelOf(k);
+  if (el.dataset.level !== lv) el.dataset.level = lv;
+  el.style.setProperty('--zk', String(1 / k));
+};
+
 export function usePanZoom(width: number) {
   const box = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null); // The content that moves. During a gesture, only its transform is rewritten, bypassing React
@@ -19,12 +30,13 @@ export function usePanZoom(width: number) {
   const setView = useCallback((next: View | ((v: View) => View), now = false) => {
     const v = typeof next === 'function' ? next(cur.current) : next;
     cur.current = v;
-    if (stage.current) stage.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.k})`;
+    if (stage.current) { stage.current.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.k})`; mark(stage.current, v.k); }
     window.clearTimeout(timer.current);
     if (now) setViewState(v);
     else timer.current = window.setTimeout(() => setViewState(cur.current), 120);
   }, []);
   const transform = () => `translate(${cur.current.x}px, ${cur.current.y}px) scale(${cur.current.k})`;
+  const zoom = () => cur.current.k;
   const fit = useCallback(() => {
     const el = box.current;
     if (!el) return;
@@ -124,5 +136,5 @@ export function usePanZoom(width: number) {
   };
   const center = () => { const el = box.current; return el ? [el.clientWidth / 2, el.clientHeight / 2] : [0, 0]; };
   const zoomBy = (f: number) => { const [x, y] = center(); zoomAt(cur.current.k * f, x, y); };
-  return { box, stage, transform, view, fit, zoomBy, reveal, handlers, clearOn, useEsc };
+  return { box, stage, transform, zoom, view, fit, zoomBy, reveal, handlers, clearOn, useEsc };
 }
