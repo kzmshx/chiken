@@ -18,7 +18,9 @@ test('a problem can be added, linked from an insight, renamed and removed', asyn
   assert.deepEqual(await to(), ['P02', 'AP01', 'A002', 'G01', 'P04']);
   assert.ok((await cli('problem', 'rename', 'P04', 'A renamed problem')).ok);
   assert.ok(fs.existsSync(path.join(root, 'problems', 'P04 A renamed problem.md')));
-  assert.ok((await cli('problem', 'rm', 'P04')).ok);
+  // The insight link to P04 would be dropped with it, so rm stops until it is forced (ADR-0066)
+  assert.match((await cli('problem', 'rm', 'P04')).out, /article1#1 loses its insight link to P04/);
+  assert.ok((await cli('problem', 'rm', 'P04', '--force')).ok);
   assert.deepEqual(await to(), ['P02', 'AP01', 'A002', 'G01']);
 });
 
@@ -41,7 +43,7 @@ test('apply runs several writes in one go and rolls all back if one fails; dry-r
   const ok = JSON.parse((await exec('--json', 'apply', plan)).out);
   assert.equal(ok.data.results[0].result.id, 'P04');
   assert.deepEqual((await json('show', 'P04')).before.map((l: { from: string }) => l.from), ['P02']);
-  assert.ok((await cli('problem', 'rm', 'P04')).ok);
+  assert.ok((await cli('problem', 'rm', 'P04', '--force')).ok);
 });
 
 test('apply lists the created IDs with the warnings the write added; --add and --remove of set add to and remove from the current value; show --insights lists insights; --version prints the commit of a clone', async (t) => {

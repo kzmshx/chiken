@@ -57,16 +57,21 @@ const renameCmd = (k: 'goal' | 'problem' | 'approach' | 'action' | 'question'): 
 });
 // What stops removing an item: what has it as the main parent
 const HOLDS: Partial<Record<Kind, string>> = { goal: 'actions or questions are', approach: 'actions or questions are', problem: 'actions, approaches or questions are' };
-const rmCmd = (k: Kind): Cmd => writeCmd({
+// Kinds whose insight links rm can move to another item (an insight goes with its own links; a source with its insights)
+const MOVES = (k: Kind) => k !== 'source' && k !== 'insight';
+const rmCmd = (k: Kind): Cmd => writeCmd<{ id: string; touched: string[]; into?: string }>({
   usage: k === 'insight' ? '<source>#<n>' : '<ID>',
-  about: k === 'source'
+  about: (k === 'source'
     ? 'Delete the source note, and remove what points at its insights (action basis, the source a problem was found in, collection summaries)'
-    : `Delete the ${k} and remove what points at it${HOLDS[k] ? `. Stops while ${HOLDS[k]} under it as the main parent (move or remove them first)` : ''}`,
+    : `Delete the ${k} and remove what points at it${HOLDS[k] ? `. Stops while ${HOLDS[k]} under it as the main parent (move or remove them first)` : ''}`)
+    + `. Stops, listing them, when links that other items hold would be dropped with it (ADR-0066); --force drops them${MOVES(k) ? ', --into <ID> moves the insight links to another item with their reasons' : ''}. --dry-run lists them too`,
+  ...(MOVES(k) ? { flags: ['into'], examples: [`chiken ${k} rm ${k === 'approach' ? 'AP03 --into AP01' : k === 'problem' ? 'P04 --into P02' : k === 'goal' ? 'G03 --into G01' : k === 'question' ? 'Q02 --into Q01' : 'A010 --into A007'}`] } : {}),
   max: 1,
   write: (a) => {
     const id = a.arg(0, 'ID');
     if (k === 'source') return { op: (e, s) => operations.rmSource(e, s, ofKind(s, id, k)), human: (r) => `deleted: ${r.id}${r.touched.length ? ` (unlinked: ${r.touched.join(' ')})` : ''}` };
-    return { op: (e, s) => operations.rm(e, s, ofKind(s, id, k)), human: (r) => `deleted: ${r.id}${r.touched.length ? ` (unlinked: ${r.touched.join(' ')})` : ''}` };
+    const into = MOVES(k) ? a.flag('into') : undefined;
+    return { op: (e, s) => operations.rm(e, s, ofKind(s, id, k), into), human: (r) => `deleted: ${r.id}${r.into ? ` (insight links moved to ${r.into})` : ''}${r.touched.length ? ` (updated: ${r.touched.join(' ')})` : ''}` };
   },
 });
 const made = (r: { id: string; file: string }) => `created: ${r.id} ${r.file}`;
