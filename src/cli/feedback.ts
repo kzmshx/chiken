@@ -24,13 +24,13 @@ export function issuesUrl(): string {
 }
 const repoOf = (url: string) => /github\.com\/([^/]+\/[^/]+?)\/issues/.exec(url)?.[1] ?? 'kzmshx/chiken';
 
-// Words that must not appear in a public issue: the data folder's forbidden words (forbid in rules), the names of contexts, goals, problems, approaches, actions, questions and collections,
+// Words that must not appear in a public issue: the data folder's forbidden words (forbid in checks), the names of contexts, goals, problems, approaches, actions, questions and collections,
 // the data folder's title, and the paths of the data folder and the home folder. Outside a data folder, only the home path
 export function privateTerms(v: DataFolder | null): string[] {
   const terms = new Set<string>([os.homedir()]);
   if (v) {
     terms.add(v.root);
-    for (const r of Object.values(v.config.rules ?? {})) for (const w of r.forbid ?? []) terms.add(w);
+    for (const r of Object.values(v.config.checks ?? {})) for (const w of r.forbid ?? []) terms.add(w);
     const m = v.map;
     for (const x of [...m.contexts, ...m.goals, ...m.problems, ...m.approaches, ...m.actions, ...m.questions]) terms.add(x.name);
     for (const c of v.collections) terms.add(c.name);
@@ -40,7 +40,7 @@ export function privateTerms(v: DataFolder | null): string[] {
   return [...terms].filter((t) => t && t.trim().length >= 4);
 }
 
-// A forbidden word starting with (?i) is a regular expression (the same notation as export rules)
+// A forbidden word starting with (?i) is a regular expression (the same notation as the checks of exports)
 const hit = (w: string, t: string) => (w.startsWith('(?i)') ? new RegExp(w.slice(4), 'i').test(t) : t.toLowerCase().includes(w.toLowerCase()));
 export const leaksIn = (text: string, terms: string[]) => terms.filter((w) => hit(w, text));
 

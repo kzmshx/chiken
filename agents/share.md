@@ -1,5 +1,5 @@
 ---
-about: make an export to give to others - export scope, hiding what should not be shown, rewrite rules, and the zip to share
+about: make an export to give to others - export scope, hiding what should not be shown, the texts shown to them, the checks, and the zip to share
 ---
 
 # Make an export to share (chiken {{version}})
@@ -24,19 +24,27 @@ Add one entry to `exports` in `chiken.yaml`. Besides `name`, `title` and `out`, 
 - A source's body can still contain the content of dropped insights or the user's notes. If the body should not be shared, write `body: false`. If an export narrows by groups and does not set `body`, the check warns about it
 - The user decides what is `private`. The AI shows candidates
 
-## Rewrite rules
+## Checks
 
-Put named rules under `rules` in `chiken.yaml` and refer to them from the export's `rules`.
+Put named checks under `checks` in `chiken.yaml` and refer to them from the export's `checks`. They are the last stop against letting personal words out.
 
-- `replace` : rewrites (internal names to general terms, for example)
-- `drop` : words that remove any sentence containing them
-- `forbid` : words that remove any sentence containing them, and stop the export if any still remain
+- `replace` : words to replace, as `[from, to]` (internal names to general terms, "me" to "an attendee")
+- `drop` : words whose sentence is left out (a word that marks a personal note)
+- `forbid` : words whose sentence is left out, and that stop the export if one still remains (a private path, a personal name)
+
+## Texts shown to them
+
+The name of the checks is also the name of whom the export is for. A text written for them is kept next to the usual one, under that name. Without it, the usual text is shown.
+
+- The description on the home: `lead` of the export
+- The description of an area: `sumFor: {<name>: …}` of the area in `areas.md`
+- Where to start: `for: {<name>: [...]}` in the frontmatter of `priority.md`
 
 ## Export and check
 
 1. Run `chiken check`. Fix errors before going on
 2. Export with `chiken build <export-name>`
-3. If an export with rules stops because a forbidden word remains, ask the user whether to add `groups: [private]` to that insight or to add a rewrite to the rule's `replace`. Do not delete the forbidden word to get the export through
+3. If an export with checks stops because a forbidden word remains, ask the user whether to add `groups: [private]` to that insight or to add a rewrite to the checks' `replace`. Do not delete the forbidden word to get the export through
 4. Open the exported HTML with `chiken serve --view --export <export-name>` and have the user look at it
 
 ## Zip to share

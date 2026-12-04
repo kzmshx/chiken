@@ -1,4 +1,4 @@
-// Exports (chiken build, release): excluding by groups and rules, insights of sources taken from the slides only (firsthand), the note body (body), the zip to hand out.
+// Exports (chiken build, release): excluding by groups and checks, insights of sources taken from the slides only (firsthand), the note body (body), the zip to hand out.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +13,7 @@ import { fixture, inproc } from './helpers';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-test('exports are built, and an export with rules and groups leaves out insights of slides-only sources and private items', async (t) => {
+test('exports are built, and an export with checks and groups leaves out insights of slides-only sources and private items', async (t) => {
   const { root, cli } = inproc(fixture(t));
   assert.ok((await cli('build')).ok);
   const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
@@ -26,6 +26,23 @@ test('exports are built, and an export with rules and groups leaves out insights
     assert.match(self, new RegExp(s));
     assert.doesNotMatch(org, new RegExp(s));
   }
+});
+
+test('an export for a name of checks shows the texts kept for it next to the usual ones, and its own lead; the others show the usual ones (ADR-0060)', async (t) => {
+  const { root, cli } = inproc(fixture(t));
+  fs.writeFileSync(path.join(root, 'priority.md'), '---\ntext: [Start with P01]\nfor:\n  team: [Start with P01 together]\n---\n');
+  assert.ok((await cli('build')).ok);
+  const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
+  const team = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');
+  for (const [usual, kept] of [['How screens and the API are split.', 'How the team splits screens and the API.'], ['Start with P01"', 'Start with P01 together'], ['A small data folder used in CI.', 'The export handed to the team, for tests.']]) {
+    assert.ok(self.includes(usual), usual);
+    assert.ok(!self.includes(kept), kept);
+    assert.ok(team.includes(kept), kept);
+  }
+  assert.ok(!team.includes('How screens and the API are split.'));
+  // An unknown field in priority.md is reported
+  fs.writeFileSync(path.join(root, 'priority.md'), '---\ntext: [Start with P01]\nfr: {team: [x]}\n---\n');
+  assert.match((await cli('check')).out, /priority\.md: unknown field fr/);
 });
 
 test('forbidden words stop the export only when they are in the data, not in the code of the screen (such as the catalogs)', async (t) => {
@@ -41,7 +58,7 @@ test('forbidden words stop the export only when they are in the data, not in the
   assert.equal((await cli('build', 'conf-team')).ok, false);
 });
 
-test('source notes go into the map with links to other sources resolved to IDs; a note of only a URL is left out; body and rules of the export narrow the notes', async (t) => {
+test('source notes go into the map with links to other sources resolved to IDs; a note of only a URL is left out; body and checks of the export narrow the notes', async (t) => {
   const { root, cli } = inproc(fixture(t));
   assert.ok((await cli('build')).ok);
   const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
@@ -52,7 +69,7 @@ test('source notes go into the map with links to other sources resolved to IDs; 
   assert.match(self, /\[\[src:conf\/talk2\|[^\]]+\]\]/);
   assert.match(self, /\[\[daily\/2026-01-10\]\]/);
   assert.doesNotMatch(self, /https:\/\/example\.com\/schema-change/);
-  // An export with rules applies replacements, drops lines with dropped words and reduces other wiki links to their labels. Links to sources stay
+  // An export with checks applies replacements, drops lines with dropped words and reduces other wiki links to their labels. Links to sources stay
   assert.match(team, /Collected the splitting cases that interested an attendee/);
   assert.doesNotMatch(team, /close to my own company/);
   assert.doesNotMatch(team, /daily\/2026-01-10/);
@@ -155,7 +172,7 @@ test('a data folder without lang is Japanese (the default language, ADR-0041)', 
   assert.equal(catalogOf('fr'), ja);
 });
 
-test('an export with rules drops Obsidian embeds from the note body, with the paths they point to', async (t) => {
+test('an export with checks drops Obsidian embeds from the note body, with the paths they point to', async (t) => {
   const { root, cli } = inproc(fixture(t));
   const note = path.join(root, 'sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md');
   fs.appendFileSync(note, '\n## Photos\n\n![[notes-outside/assets/IMG_0001.JPG|400]] ![[notes-outside/assets/IMG_0002.JPG|400]]\n\nA line kept after the photos.\n');
@@ -168,7 +185,7 @@ test('an export with rules drops Obsidian embeds from the note body, with the pa
   assert.doesNotMatch(org, /!400 !400/);
 });
 
-test('an export with rules and groups narrows questions like the levels: private questions and those whose parent is left out do not go in, and the rules apply to their names and bodies (ADR-0053)', async (t) => {
+test('an export with checks and groups narrows questions like the levels: private questions and those whose parent is left out do not go in, and the checks apply to their names and bodies (ADR-0053)', async (t) => {
   const { root, run } = inproc(fixture(t));
   await run('question', 'add', '--name', 'Should me try the tool alone?', '--problem', 'P02', '--origin', 'self', '--criteria', 'What my own notes say');
   await run('question', 'add', '--name', 'Which personal tool to keep?', '--problem', 'P02', '--origin', 'self');

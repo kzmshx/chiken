@@ -11,12 +11,12 @@ import { coverThumb, imagePhoto, type Photo } from './photos';
 
 // Payload of one export. photoUrl turns a photo's absolute file path into a URL the screen loads
 export async function makePayload(v: DataFolder, e: ExportConf, photoOf: Map<string, Photo[]>, photoUrl: (abs: string) => string, log: (s: string) => void = console.log): Promise<{ payload: Payload; map: LaidOutKnowledgeBase; used: Set<string> }> {
-  // An export pointing to a missing rule set is an error in the check, and the build stops there
-  const rules = e.rules ? v.config.rules?.[e.rules] : undefined;
-  // Screen language (ADR-0056). Display names of core values are looked up again in it, then rules apply (errors were reported on reading)
+  // An export pointing to missing checks is an error in the check, and the build stops there
+  const checks = e.checks ? v.config.checks?.[e.checks] : undefined;
+  // Screen language (ADR-0056). Display names of core values are looked up again in it, then the checks apply (errors were reported on reading)
   const lang = screenLangOf(v.config, e);
   const c = catalogOf(lang);
-  const m: LaidOutKnowledgeBase = narrow({ ...v, map: { ...v.map, vocab: resolveVocab(v.config.vocab, [], lang) } }, e, rules, log);
+  const m: LaidOutKnowledgeBase = narrow({ ...v, map: { ...v.map, vocab: resolveVocab(v.config.vocab, [], lang) } }, e, checks, log);
   const photosUsed = new Set<string>();
   m.sessions = m.sessions.map((s) => {
     const ph = photoOf.get(s.id) ?? [];
@@ -56,7 +56,7 @@ export async function makePayload(v: DataFolder, e: ExportConf, photoOf: Map<str
   const used = new Set(m.sources.map((s) => s.collection).filter(Boolean));
   const collections = v.collections.filter((b) => (!e.sources || e.sources.includes(b.id)) && used.has(b.id)).map((b) => ({
     id: b.id, name: b.name, kind: b.kind, type: b.type, dates: b.dates, kindLabel: collectionLabel(c, m.vocab, b.kind, b.type),
-    summary: toSummary(b.summary, rules),
+    summary: toSummary(b.summary, checks),
   }));
   // Map name. If all areas in the export belong to one context, it takes that context's name
   const ctxIds = [...new Set(m.areas.map((a) => a.context).filter(Boolean))];

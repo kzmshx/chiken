@@ -48,7 +48,7 @@ export async function buildExports(root: string, only?: string, log: (s: string)
   if (only && !targets.length) throw new ChikenError('not_found', `no such export: ${only} (exports in chiken.yaml: ${v.config.exports.map((x) => x.name).join(', ')})`, only);
   const built: Built[] = [];
   for (const e of targets) {
-    const forbid = (e.rules && v.config.rules?.[e.rules]?.forbid) || [];
+    const forbid = (e.checks && v.config.checks?.[e.checks]?.forbid) || [];
     const out = path.resolve(root, e.out);
     const outDir = path.dirname(out);
     fs.mkdirSync(outDir, { recursive: true });

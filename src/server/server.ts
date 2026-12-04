@@ -71,9 +71,9 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
     const v = readDataFolder(root);
     photoOf ??= await preparePhotos(v);
     // Shows everything by default. --export narrows it to the scope of one export in chiken.yaml.
-    // It is a screen for fixing things, so groups, rules and taken do not filter anything out
+    // It is a screen for fixing things, so groups, checks and taken do not filter anything out
     const found = v.config.exports.find((x) => x.name === opts.exportName);
-    const e: ExportConf = found ? { ...found, include: undefined, exclude: undefined, rules: undefined, firsthand: false } : { name: 'edit', title: v.config.title, subtitle: v.config.lead, problems: 'all', out: '' };
+    const e: ExportConf = found ? { ...found, include: undefined, exclude: undefined, checks: undefined, lead: undefined, firsthand: false } : { name: 'edit', title: v.config.title, subtitle: v.config.lead, problems: 'all', out: '' };
     const { payload: p, used } = await makePayload(v, e, photoOf, (abs) => `/file/${encodeURIComponent(path.relative(root, abs))}`);
     photoFiles = used;
     if (opts.edit) p.edit = { files: Object.fromEntries([...v.files].map(([id, f]) => [id, path.relative(root, f)])) };

@@ -23,7 +23,7 @@ chiken keeps no data of its own. Your notes are a plain Markdown folder ([data l
 
 Every action points to the insights behind it, and every insight to the talk, article or note it came from ([glossary](docs/glossary.md)). Goals bind problems, approaches hold the hypotheses, and an action is something you can start (1–3 SP). You don't have to draw goals or size actions up front; do it when you decide what to start. Points and milestones help you plan a quarter, but whether a goal is reached or a problem is gone stays your call ([ADR-0029](docs/adr/0029-use-the-levels-goal-to-step-and-make-a-pbi-the-unit-to-start.md)).
 
-When you share an export, groups and rules decide what it shows, and a forbidden word stops the export ([ADR-0011](docs/adr/0011-decide-what-to-export-with-groups-and-rules.md)).
+When you share an export, groups and checks decide what it shows, and a forbidden word stops the export ([ADR-0011](docs/adr/0011-decide-what-to-export-with-groups-and-rules.md), [ADR-0060](docs/adr/0060-keep-texts-for-an-audience-next-to-the-texts-and-name-the-checks.md)).
 
 ## Working with AI
 

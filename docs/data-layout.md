@@ -76,6 +76,7 @@ areas:                    # areas: categories of problems. The order is the orde
     name: Architecture
     context: acme
     sum: How screens and the API are split.
+    sumFor: {team: How the team splits screens and the API.}   # shown instead in exports whose checks are named team (optional. ADR-0060)
 ---
 ```
 
@@ -87,6 +88,9 @@ Shows `text` in the home summary as "Where to start (AI suggestion)". Do not wri
 ---
 text:                     # sentences to show on the screen
   - P02 is causing incidents, so look at it first regardless of order.
+for:                      # sentences shown instead in exports whose checks have this name (optional. ADR-0060)
+  team:
+    - P02 is causing incidents, so the team looks at it first.
 ---
 ```
 
@@ -313,22 +317,19 @@ insights:
 
 ```yaml
 # yaml-language-server: $schema=https://cdn.jsdelivr.net/npm/@kzmshx/chiken@<version>/dist/json-schema/chiken.yaml.schema.json
-format: 10                       # the version of the data folder format (ADR-0019). Written by chiken migrate
+format: 11                       # the version of the data folder format (ADR-0019). Written by chiken migrate
 writtenIn: en                    # the language the data folder is written in (ja / en. Optional, default ja. ADR-0056). Sets the default body headings and the language of the text chiken writes into notes
 lang: en                         # the language of the screen and the report (ja / en. Optional, default writtenIn. ADR-0056). An export can set its own. Does not change how body headings are read
 name: chiken
 title: Insights seen from problems   # the title of the data folder
 lead: …
 linkBase: ..                     # the base of the paths of wiki links ([[path]]). Relative to the data folder, default one above the data folder
-rules:                           # named rewrite rules (ADR-0011). Pointed to by rules of exports
-  team:
-    replace:                     # replacements. Starting with (?i) makes it a regular expression
+checks:                          # named checks of exports handed to others (ADR-0011, ADR-0060). Pointed to by checks of exports
+  team:                          # the name is also whom the export is for: sumFor of areas and for in priority.md are kept under it
+    replace:                     # words to replace, as [from, to]. Starting with (?i) makes it a regular expression
       - [(?i)(?<!\w)me\b, an attendee]
-    drop: [my own]               # words that drop the sentences they are in (insights, session text, key points)
-    forbid: [private/, file://]  # words that drop the sentences they are in, and stop the export if they still remain in the HTML, data or report
-    lead: …                      # replaces the description on the home (optional)
-    areaSum: {arch: …}           # replaces the descriptions of areas (optional)
-    priorityText: [ … ]          # replaces the "Where to start" sentences (optional)
+    drop: [my own]               # words whose sentence is left out (insights, session text, key points), such as a word that marks a personal note
+    forbid: [private/, file://]  # words whose sentence is left out, and that stop the export if one still remains in the HTML, data or report, such as a private path or a personal name
 milestones:                      # the periods actions go into (optional. ADR-0029). ID and start and end days. Changed with chiken milestone add, set and rm
   - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31, capacity: 36}   # capacity: the upper limit of SP that can be used in the period (optional). Budgets of goals are taken from here
 sections:                        # the words of the body headings (optional. ADR-0013, ADR-0027). Keys not written take the default of writtenIn
@@ -353,13 +354,14 @@ exports:
     out: exports/all.html
   - name: conf-team
     title: What we learned at Example Conf
+    lead: …                      # the description on the home of this export (optional, default lead above)
     sources: [conf]              # IDs of collections or sources. Omitted means all
     contexts: [acme]             # narrows by context (omitted means all)
     include: [conf-topic]        # keeps only what has any of these groups (optional)
     exclude: [private]           # removes what has any of these groups (optional)
     firsthand: true              # only insights of sources the user heard, watched or read (removes sources taken as skimmed)
-    body: false                  # whether to show source bodies (shown by default). With rules, applies the replacements and removes lines with drop words (ADR-0021)
-    rules: team                  # the rules to apply (optional)
+    body: false                  # whether to show source bodies (shown by default). With checks, applies the replacements and removes lines with drop words (ADR-0021)
+    checks: team                 # the checks to run, and whom it is for (optional. ADR-0060)
     start: sources               # what the home shows (sources is the collection covers, problems is the summary of the four scenes). By default, sources when sources is narrowed
     lang: en                     # the language of the screen and the report of this export (ja / en. Optional, default lang of chiken.yaml, else writtenIn). Does not change how body headings are read
     out: exports/conf-team.html
@@ -501,7 +503,7 @@ Errors (after a write command, the write is rolled back):
 - Wrong values (kind, origin, author, group names, the form of dates and times, `writtenIn` and `lang` of `chiken.yaml`, `lang` of exports)
 - An old format version (not exported until moved with `chiken migrate`)
 - Errors in `vocab` (a `base` that is not a core value, an `icon` that does not exist, duplicate `id`s)
-- Exports pointing to rules that do not exist
+- Exports pointing to checks that do not exist
 - Cycles of order links (between problems, between approaches, between actions)
 - Values and shapes that do not fit the data definition (src/domain/model.ts) (the form of IDs, fixed values, fields that should not be empty)
 
@@ -552,7 +554,7 @@ updated: 2026-01-12
 
 ## Format version
 
-`format` of `chiken.yaml` is the version of the data folder format (10 now. Without it, it is taken as 0).
+`format` of `chiken.yaml` is the version of the data folder format (11 now. Without it, it is taken as 0).
 
 - After installing a version of chiken that changes the format, look at the files and lines that change with `chiken migrate --dry-run`, then move with `chiken migrate`. Migrations run one version at a time in order, take backups like other writes, and roll back if the check finds more errors
 - An old version is an error in the check and is not exported until moved. A data folder of a newer version than chiken is not read and stops (upgrade chiken)
@@ -566,6 +568,7 @@ updated: 2026-01-12
 - From 7 to 8, renames the default goal headings ([ADR-0049](adr/0049-call-a-goal-a-target-in-japanese-and-rename-the-goal-headings.md)). In goal notes, the `## ` lines that use the old default word of the `lang` of the data folder (in English "Still unknown", in Japanese both headings) are rewritten to the new default word. Headings whose word is set in `sections.goal` of `chiken.yaml` are left as they are, and the rest of the body does not change. Format 8 also allows `cover` on source notes ([ADR-0050](adr/0050-take-the-picture-of-a-source-when-ingesting-and-keep-it-in-the-data-folder.md)), which only adds
 - From 8 to 9, holds forks as questions ([ADR-0053](adr/0053-hold-forks-as-questions-and-fold-alternatives-and-goal-uncertainties-into-them.md)). Either-one links (`alt` in `needs` of actions and approaches) that join items into a group (A–B and B–C make one) become one open question with all of them as options: its name is the reason of the first link, the other reasons go under Criteria, and its parent is the parent the items share, or else the parent of the item that held the first link. The uncertainties of a goal (the section under the old default word, or under `sections.goal.unknown`) become open questions under the goal, one per list item, or one for the whole text when it is not a list, with the words kept as they are. The section leaves the goal body and `sections.goal.unknown` leaves `chiken.yaml`. Format 9 also allows `color` on goal and problem notes ([ADR-0055](adr/0055-give-goals-and-problems-a-color-from-the-palette.md)) and `images` on source notes ([ADR-0054](adr/0054-keep-images-of-the-material-of-a-source-in-the-data-folder.md)), which only adds
 - From 9 to 10, splits the language of the data from the language of the screen ([ADR-0056](adr/0056-split-the-language-of-the-data-from-the-language-of-the-screen.md)). Renames `lang` at the top of `chiken.yaml` to `writtenIn`, in place. The screen follows `writtenIn` when `lang` is not set, so nothing looks different. A folder without `lang` changes only its format. Notes do not change
+- From 10 to 11, splits what an export shows from how it is checked ([ADR-0060](adr/0060-keep-texts-for-an-audience-next-to-the-texts-and-name-the-checks.md)). Renames `rules` of `chiken.yaml` to `checks` and `rules` of exports to `checks`, in place. The texts that were in a rule set move next to the texts they stand in for: `lead` to each export that pointed to it, `areaSum` to `sumFor.<name>` of the areas in `areas.md`, and `priorityText` to `for.<name>` in `priority.md`. What is left in the set are `replace`, `drop` and `forbid`. The exports look the same. A text with nowhere to go (a lead no export pointed to, an area not in `areas.md`, `priorityText` without `priority.md`, which was not shown) is named in the output
 
 ## History
 

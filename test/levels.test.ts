@@ -277,12 +277,12 @@ test('milestones: add, set and rm keep the formatting of chiken.yaml, milestones
   const { root, cli, json, run } = inproc(fixture(t));
   const y = path.join(root, 'chiken.yaml');
   fs.writeFileSync(y, fs.readFileSync(y, 'utf8').replace(/^milestones:\n(  - .*\n)+/m, '').replace('name: chiken', 'name: chiken # the name'));
-  // Without the key, it is created before rules, one milestone per line
+  // Without the key, it is created before checks, one milestone per line
   await run('milestone', 'add', '--id', '2027Q1', '--start', '2027-01-01', '--end', '2027-03-31');
   await run('milestone', 'add', '--id', '2027Q2', '--start', '2027-04-01', '--end', '2027-06-30');
   const text = fs.readFileSync(y, 'utf8');
   assert.match(text, /^name: chiken # the name$/m);
-  assert.match(text, /milestones:\n  - \{id: 2027Q1, start: 2027-01-01, end: 2027-03-31\}\n  - \{id: 2027Q2, start: 2027-04-01, end: 2027-06-30\}\nrules:/);
+  assert.match(text, /milestones:\n  - \{id: 2027Q1, start: 2027-01-01, end: 2027-03-31\}\n  - \{id: 2027Q2, start: 2027-04-01, end: 2027-06-30\}\nchecks:/);
   // Bad IDs, dates, order and overlaps are stopped before writing
   for (const bad of [['--id', '2027 Q3', '--start', '2027-07-01', '--end', '2027-09-30'], ['--id', 'q3', '--start', '2027-07-01', '--end', '2027-06-30'], ['--id', 'q3', '--start', '2027/07/01', '--end', '2027-09-30'], ['--id', '2027Q1', '--start', '2027-01-01', '--end', '2027-03-31']]) assert.equal((await cli('milestone', 'add', ...bad)).ok, false, bad.join(' '));
   await run('milestone', 'set', '2027Q2', 'end', '2027-06-29');

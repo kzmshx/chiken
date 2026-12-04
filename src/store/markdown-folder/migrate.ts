@@ -477,6 +477,89 @@ const STEPS: Step[] = [
       return [...done, `${LAYOUT.config}: wrote format: 10`];
     },
   },
+  {
+    from: 10,
+    to: 11,
+    title: 'split what an export shows from how it is checked (ADR-0060): rename rules to checks, and move the texts kept in rules next to the texts they stand in for (lead to each export, areaSum to sumFor in areas.md, priorityText to for in priority.md)',
+    run(tx, root) {
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      const done: string[] = [];
+      const top = doc.contents as YAML.YAMLMap;
+      const rename = (p: YAML.Pair, to: string) => { p.key = YAML.isScalar(p.key) ? Object.assign(p.key, { value: to }) : doc.createNode(to); };
+      // Pulls the texts out of each named rule set; what is left are the checks (replace, drop, forbid)
+      const texts = new Map<string, { lead?: string; areaSum?: Record<string, string>; priorityText?: string[] }>();
+      const rulesPair = top.items.find((p) => keyOf(p) === 'rules');
+      if (rulesPair) {
+        rename(rulesPair, 'checks');
+        done.push(`${LAYOUT.config}: renamed rules to checks`);
+        if (YAML.isMap(rulesPair.value)) for (const named of rulesPair.value.items) {
+          if (!YAML.isMap(named.value)) continue;
+          const n = String(keyOf(named));
+          const pick = (k: string) => { const v = (named.value as YAML.YAMLMap).get(k, true); (named.value as YAML.YAMLMap).delete(k); return YAML.isNode(v) ? v.toJSON() : v; };
+          texts.set(n, { lead: pick('lead') as string | undefined, areaSum: pick('areaSum') as Record<string, string> | undefined, priorityText: pick('priorityText') as string[] | undefined });
+        }
+      }
+      // An export points to its checks with checks:, and holds its own lead (the description on its home)
+      const pointed = new Set<string>();
+      const exps = top.get('exports');
+      if (YAML.isSeq(exps)) for (const em of exps.items) {
+        if (!YAML.isMap(em)) continue;
+        const p = em.items.find((x) => keyOf(x) === 'rules');
+        if (!p) continue;
+        rename(p, 'checks');
+        const n = String(em.get('checks'));
+        pointed.add(n);
+        const lead = texts.get(n)?.lead;
+        let note = '';
+        if (lead !== undefined && !em.has('lead')) {
+          // Next to title and subtitle, the other texts of its home
+          const after = Math.max(em.items.findIndex((x) => keyOf(x) === 'title'), em.items.findIndex((x) => keyOf(x) === 'subtitle'));
+          em.items.splice(after < 0 ? em.items.length : after + 1, 0, doc.createPair('lead', lead));
+          note = ` and moved lead of rules ${n} to it`;
+        }
+        done.push(`${LAYOUT.config}: export ${String(em.get('name'))}: renamed rules: ${n} to checks: ${n}${note}`);
+      }
+      for (const [n, t] of texts) if (t.lead !== undefined && !pointed.has(n)) done.push(`${LAYOUT.config}: dropped lead of rules ${n}, as no export pointed to it: ${t.lead}`);
+      doc.set('format', 11);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      done.push(`${LAYOUT.config}: wrote format: 11`);
+      // The descriptions of areas for a name, next to sum
+      const areaSums = [...texts].filter(([, t]) => t.areaSum && Object.keys(t.areaSum).length);
+      const areasFile = path.join(root, LAYOUT.areas);
+      if (areaSums.length && fs.existsSync(areasFile)) {
+        const left = new Set(areaSums.flatMap(([n, t]) => Object.keys(t.areaSum!).map((id) => `${n}\u0000${id}`)));
+        editFmDoc(tx, areasFile, (ad) => {
+          const seq = ad.get('areas');
+          if (!YAML.isSeq(seq)) return false;
+          for (const a of seq.items) {
+            if (!YAML.isMap(a)) continue;
+            const id = String(a.get('id'));
+            const mine = areaSums.filter(([, t]) => t.areaSum![id] !== undefined);
+            if (!mine.length) continue;
+            const prev = (YAML.isMap(a.get('sumFor')) ? (a.get('sumFor') as YAML.YAMLMap).toJSON() : {}) as Record<string, string>;
+            const next = { ...prev, ...Object.fromEntries(mine.map(([n, t]) => [n, t.areaSum![id]])) };
+            if (a.has('sumFor')) a.set('sumFor', ad.createNode(next));
+            else { const at = a.items.findIndex((x) => keyOf(x) === 'sum'); a.items.splice(at < 0 ? a.items.length : at + 1, 0, ad.createPair('sumFor', next)); }
+            for (const [n] of mine) { left.delete(`${n}\u0000${id}`); done.push(`${LAYOUT.areas}: area ${id}: moved areaSum of rules ${n} to sumFor.${n}`); }
+          }
+          return true;
+        });
+        for (const k of left) { const [n, id] = k.split('\u0000'); done.push(`${LAYOUT.config}: dropped areaSum of rules ${n} for ${id}, as areas.md has no such area: ${texts.get(n)!.areaSum![id]}`); }
+      }
+      // The view of where to start for a name, next to text
+      const prioTexts = [...texts].filter(([, t]) => t.priorityText);
+      const prioFile = path.join(root, LAYOUT.priority);
+      if (prioTexts.length && fs.existsSync(prioFile)) {
+        editFmDoc(tx, prioFile, (pd) => {
+          const prev = (YAML.isMap(pd.get('for')) ? (pd.get('for') as YAML.YAMLMap).toJSON() : {}) as Record<string, string[]>;
+          pd.set('for', pd.createNode({ ...prev, ...Object.fromEntries(prioTexts.map(([n, t]) => [n, t.priorityText!])) }));
+        });
+        for (const [n, t] of prioTexts) done.push(`${LAYOUT.priority}: moved priorityText of rules ${n} to for.${n} (${t.priorityText!.length} lines)`);
+      } else for (const [n] of prioTexts) done.push(`${LAYOUT.config}: dropped priorityText of rules ${n}, as there is no ${LAYOUT.priority} (it was not shown)`);
+      return done;
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

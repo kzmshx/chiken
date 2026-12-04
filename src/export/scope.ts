@@ -1,12 +1,12 @@
-// The one place that narrows the knowledge base for an export (ADR-0011). Filters by scope (sources, contexts, problems: linked), groups and taken,
-// applies the rule set's replacements, and removes text with drop or forbidden words. Links and references are trimmed to point only at what remains.
+// The one place that narrows the knowledge base for an export (ADR-0011, ADR-0060). Filters by scope (sources, contexts, problems: linked), groups and taken,
+// shows the texts kept for whom it is for, applies the checks' replacements, and removes text with drop or forbidden words. Links and references are trimmed to point only at what remains.
 // Forbidden words are checked again with assertClean for each output (data, HTML, report)
 
 import type { KnowledgeBase, Summary } from '../domain/types';
 import { firsthand } from '../domain/fixed-values';
 import { problemOfAction } from '../domain/levels';
 import { indexInsightLinks } from '../domain/insight-links';
-import type { ExportConf, DataFolder, Rules } from '../store/markdown-folder/read';
+import type { ExportConf, DataFolder, Checks } from '../store/markdown-folder/read';
 
 // Whether a forbidden word appears. A word starting with (?i) is a regular expression
 function hits(w: string, t: string): boolean {
@@ -24,7 +24,7 @@ export function assertClean(forbid: string[], text: string, what: string) {
   throw new Error(`forbidden words remain in ${what}:\n${where.join('\n')}`);
 }
 
-function soften(r: Rules, t: string): string {
+function soften(r: Checks, t: string): string {
   let s = t;
   for (const [a, b] of r.replace ?? []) {
     s = a.startsWith('(?i)') ? s.replace(new RegExp(a.slice(4), 'gi'), b) : s.split(a).join(b);
@@ -41,19 +41,21 @@ export function groupFilter(e: Pick<ExportConf, 'include' | 'exclude'>) {
   };
 }
 
-export function narrow(v: DataFolder, e: ExportConf, rules: Rules | undefined, log: (s: string) => void = console.log): KnowledgeBase {
+export function narrow(v: DataFolder, e: ExportConf, checks: Checks | undefined, log: (s: string) => void = console.log): KnowledgeBase {
   const src = v.map;
-  const r: Rules = rules ?? {};
+  const r: Checks = checks ?? {};
+  // The texts kept for whom it is for (sumFor in areas.md, for in priority.md), named as the checks are
+  const shownTo = e.checks ? v.textsFor[e.checks] : undefined;
   const forbid = r.forbid ?? [];
   const dropWords = [...forbid, ...(r.drop ?? [])];
   const fix = (t: string) => soften(r, t);
   const keepGroups = groupFilter(e);
-  // Action Markdown: with a rule set, embeds (![[…]], files outside the export) are removed, wiki links become names only, and lines still containing drop words are removed
-  const redactDoc = (md: string) => (!rules ? md : fix(md.replace(/!\[\[[^\]\n]*\]\]/g, '').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, t: string, l?: string) => l ?? t.split('/').pop() ?? t))
+  // Action Markdown: with checks, embeds (![[…]], files outside the export) are removed, wiki links become names only, and lines still containing drop words are removed
+  const redactDoc = (md: string) => (!checks ? md : fix(md.replace(/!\[\[[^\]\n]*\]\]/g, '').replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, t: string, l?: string) => l ?? t.split('/').pop() ?? t))
     .split('\n').filter((line) => !dropWords.some((w) => hits(w, line))).join('\n'));
   const leaks = (t: string | undefined) => !!t && dropWords.some((w) => hits(w, t));
   // Source body: handled like action Markdown, but links to sources ([[src:…]]) stay; those pointing out of scope are shown as names only on the screen
-  const redactBody = (md: string) => (!rules ? md : redactDoc(md.replace(/\[\[src:([^\]|]+)\|([^\]]+)\]\]/g, (_m, id: string, l: string) => `\u0000${id}\u0001${l}\u0002`))
+  const redactBody = (md: string) => (!checks ? md : redactDoc(md.replace(/\[\[src:([^\]|]+)\|([^\]]+)\]\]/g, (_m, id: string, l: string) => `\u0000${id}\u0001${l}\u0002`))
     .replace(/\u0000([^\u0001]+)\u0001([^\u0002]+)\u0002/g, (_m, id: string, l: string) => `[[src:${id}|${l}]]`));
   // Sources: drop those out of scope (the collections or sources listed in sources) and those excluded by groups
   const want = e.sources?.length ? new Set(e.sources) : null;
@@ -138,13 +140,13 @@ export function narrow(v: DataFolder, e: ExportConf, rules: Rules | undefined, l
   for (const p of problems) if (p.found && !shown.has(p.found)) delete p.found;
   // If the action whose result is recorded is out of scope, do not point to it
   for (const x of sources) if (x.action && !ak.has(x.action)) delete x.action;
-  if (rules || e.firsthand) log(`${e.name}: insights dropped by rules ${dropped}, insights from sources seen only as slides or summaries ${src.insights.filter((i) => unseenSrc.has(i.source)).length}, approaches and actions supported only by those ${[...src.approaches, ...src.actions].filter((a) => onlyUnseen(a.id)).length}`);
+  if (checks || e.firsthand) log(`${e.name}: insights dropped by checks ${dropped}, insights from sources seen only as slides or summaries ${src.insights.filter((i) => unseenSrc.has(i.source)).length}, approaches and actions supported only by those ${[...src.approaches, ...src.actions].filter((a) => onlyUnseen(a.id)).length}`);
   return structuredClone({
     title: e.title,
-    lead: r.lead ?? src.lead,
-    priorityNote: src.priorityNote && { text: (r.priorityText ?? src.priorityNote.text).map(fix) },
+    lead: e.lead ?? src.lead,
+    priorityNote: src.priorityNote && { text: (shownTo?.priority ?? src.priorityNote.text).map(fix) },
     contexts: src.contexts.map((c) => ({ ...c, name: fix(c.name), sum: c.sum && fix(c.sum) })),
-    areas: src.areas.filter((a) => problems.some((p) => p.area === a.id)).map((a) => ({ ...a, sum: fix(r.areaSum?.[a.id] ?? a.sum) })),
+    areas: src.areas.filter((a) => problems.some((p) => p.area === a.id)).map((a) => ({ ...a, sum: fix(shownTo?.areaSum[a.id] ?? a.sum) })),
     milestones: src.milestones,
     goals,
     goalLinks,
@@ -173,8 +175,8 @@ export function narrow(v: DataFolder, e: ExportConf, rules: Rules | undefined, l
   });
 }
 
-// Collection summary. With a rule set, applies the replacements and removes items with drop words
-export function toSummary(d: Summary | undefined, r?: Rules): Summary | undefined {
+// Collection summary. With checks, applies the replacements and removes items with drop words
+export function toSummary(d: Summary | undefined, r?: Checks): Summary | undefined {
   if (!d) return undefined;
   const fix = (t: string) => (r ? soften(r, t) : t);
   const words = [...(r?.forbid ?? []), ...(r?.drop ?? [])];
