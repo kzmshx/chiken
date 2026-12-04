@@ -1,4 +1,4 @@
-// Commands that show or search one item, and commands that add or remove links.
+// Commands that read items (show one, search, dump them all), and commands that add or remove links.
 
 import { ChikenError } from '../../runtime/errors';
 import { operations } from '../../operations';
@@ -6,6 +6,7 @@ import { usage } from '../args';
 import { relOf, writeCmd, type Cmd } from '../command';
 import { buildTree } from '../../domain/levels';
 import { indexInsightLinks } from '../../domain/insight-links';
+import { dump, dumpLines } from '../../domain/dump';
 
 export const LINKS: Record<string, Cmd> = {
   show: {
@@ -93,6 +94,17 @@ export const LINKS: Record<string, Cmd> = {
         ...m.insights.filter((i) => hit(i.text)).map((i) => ({ type: 'insight', id: i.id, text: i.text })),
       ];
       c.out(res.map((r) => `${r.type.padEnd(8)} ${r.id.padEnd(24)} ${r.text.slice(0, 70)}`).join('\n') || 'nothing found', res);
+    },
+  },
+  dump: {
+    usage: '[--insights] [--text]',
+    about: 'Print every item and every link at once, to grasp the whole map (ADR-0067). With --json: items (goals, problems, approaches, actions and questions, with the fields of show --json), links (one per link, {type, from, to, kind, reason, main}, in the direction of link --from --to), milestones, areas and contexts. --insights adds sessions, sources and insights to items, and the insight links (from the insight to what it supports, with the reason) and source links to links. A question also has its parent, options (with where each stands) and inputs; an approach has the status that its actions make. The main parent, also, option and chosen stay fields of the item. Texts of the body (state, now, why, verify, until, criteria, answer, the detail of an action, the summary and body of a source) are left out unless --text. Without --json, one line per item as a tree: goal, problem, approach, action, with questions under their parent',
+    flags: ['insights', 'text'],
+    examples: ['chiken dump --json', 'chiken dump --json --insights', 'chiken dump --json --text'],
+    max: 0,
+    run: (a, c) => {
+      const m = c.v().map;
+      c.out(dumpLines(m).join('\n') || 'no items', dump(m, { text: a.has('text'), insights: a.has('insights') }));
     },
   },
   link: writeCmd({
