@@ -456,6 +456,25 @@ const STEPS: Step[] = [
       return done;
     },
   },
+  {
+    from: 9,
+    to: 10,
+    title: 'split the language of the data from the language of the screen (ADR-0056): rename lang in chiken.yaml to writtenIn. The screen follows writtenIn when lang is not set, so it looks the same',
+    run(tx, root) {
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      const done: string[] = [];
+      const pair = (doc.contents as YAML.YAMLMap).items.find((p) => keyOf(p) === 'lang');
+      if (pair) {
+        // Renamed in place, so its position and comments stay
+        pair.key = YAML.isScalar(pair.key) ? Object.assign(pair.key, { value: 'writtenIn' }) : doc.createNode('writtenIn');
+        done.push(`${LAYOUT.config}: renamed lang: ${String(doc.get('writtenIn'))} to writtenIn`);
+      }
+      doc.set('format', 10);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      return [...done, `${LAYOUT.config}: wrote format: 10`];
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

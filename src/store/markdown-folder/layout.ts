@@ -35,10 +35,10 @@ export const Export = z.object({
   release: z.object({ name: z.string(), title: z.string(), version: z.string() }).optional(),
   contexts: strs,
   start: z.enum(['sources', 'problems']).optional().meta({ description: 'What the home shows (ADR-0031). sources shows the covers of collections, problems the summary of the 4 scenes. The default is sources when sources is narrowed' }),
-  lang: Lang.optional().meta({ description: 'The language of the screen and the report of this export (ADR-0028). The default is lang of chiken.yaml. Does not change the section headings of the body' }),
+  lang: Lang.optional().meta({ description: 'The language of the screen and the report of this export (ADR-0056). The default is lang of chiken.yaml, else writtenIn. Does not change the section headings of the body' }),
 });
 
-const sectionsOf = <K extends keyof typeof SECTION_KEYS>(kind: K) => z.object(Object.fromEntries(SECTION_KEYS[kind].map((k) => [k, z.string().optional().meta({ description: `Default "${(ja.sections[kind] as Record<string, string>)[k]}" ("${(en.sections[kind] as Record<string, string>)[k]}" with lang: en)` })])));
+const sectionsOf = <K extends keyof typeof SECTION_KEYS>(kind: K) => z.object(Object.fromEntries(SECTION_KEYS[kind].map((k) => [k, z.string().optional().meta({ description: `Default "${(ja.sections[kind] as Record<string, string>)[k]}" ("${(en.sections[kind] as Record<string, string>)[k]}" with writtenIn: en)` })])));
 const GoalSectionsFile = sectionsOf('goal');
 const ProblemSectionsFile = sectionsOf('problem');
 const ApproachSectionsFile = sectionsOf('approach');
@@ -51,7 +51,8 @@ const VocabFile = z.object({ medium: z.array(VocabEntryFile).optional(), collect
 
 export const ConfigFile = z.object({
   format: z.number().int().optional().meta({ description: 'The format version of the data folder (ADR-0019)' }),
-  lang: Lang.optional().meta({ description: 'The language the data folder is written in (ADR-0028). Sets the default section headings of the body and the default language of the screen and the report of exports. The default is ja' }),
+  writtenIn: Lang.optional().meta({ description: 'The language the data folder is written in (ADR-0056). Sets the default section headings of the body and the language of what chiken writes into notes. The default is ja' }),
+  lang: Lang.optional().meta({ description: 'The language of the screen and the report (ADR-0056). An export can set its own. The default is writtenIn. Does not change the section headings of the body' }),
   name: z.string(),
   title: z.string(),
   lead: z.string(),

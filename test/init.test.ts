@@ -32,13 +32,14 @@ test('the scaffold from init passes the check and has AGENTS.md and CLAUDE.md th
   assert.deepEqual([(await initJson()).files, (await initJson()).appended], [[], []]);
 });
 
-test('init --lang en writes lang: en to chiken.yaml and the scaffold text in English; an English data folder writes and reads bodies with English headings', async (t) => {
+test('init --written-in en writes writtenIn: en to chiken.yaml and the scaffold text in English; an English data folder writes and reads bodies with English headings', async (t) => {
   const dir = tempDir(t, 'init-en');
   const { run, exec } = inproc(null);
   const { run: inDir, json } = inproc(dir);
-  await run('init', dir, '--lang', 'en');
+  await run('init', dir, '--written-in', 'en');
   const yml = fs.readFileSync(path.join(dir, 'chiken.yaml'), 'utf8');
-  assert.match(yml, /^lang: en$/m);
+  assert.match(yml, /^writtenIn: en$/m);
+  assert.doesNotMatch(yml, /^lang:/m); // the screen follows writtenIn
   assert.match(yml, /^lead: A map that connects/m);
   const areas = fs.readFileSync(path.join(dir, 'areas.md'), 'utf8');
   assert.match(areas, /name: My work/);
@@ -46,7 +47,7 @@ test('init --lang en writes lang: en to chiken.yaml and the scaffold text in Eng
   assert.match(areas, /^# Areas$/m);
   assert.doesNotMatch(yml + areas, /[\u3040-\u30ff\u4e00-\u9fff]/);
   assert.match(await inDir('check'), /^0 errors/m);
-  // The default body headings are in the lang of the data folder
+  // The default body headings are in the language the data folder is written in
   const p = await json('problem', 'add', '--name', 'Slow releases', '--area', 'general', '--now', 'a', '--why', 'b', '--origin', 'self');
   assert.match(fs.readFileSync(path.join(dir, p.file), 'utf8'), /## Now\n\n- a\n\n## Why it is a problem\n\nb/);
   const a = await json('action', 'add', '--name', 'Try a release train', '--problem', p.id, '--kind', 'try', '--verify', 'v', '--until', 'u', '--why', 'w', '--origin', 'self');
@@ -54,13 +55,13 @@ test('init --lang en writes lang: en to chiken.yaml and the scaffold text in Eng
   assert.equal((await json('show', a.id)).verify, 'v');
   assert.deepEqual((await json('show', p.id)).now, ['a']);
   assert.doesNotMatch(await inDir('check'), /does not read the heading/);
-  // The default scaffold is still written in Japanese, with lang: ja
+  // The default scaffold is still written in Japanese, with writtenIn: ja
   const jaDir = tempDir(t, 'init-ja');
   await run('init', jaDir);
-  assert.match(fs.readFileSync(path.join(jaDir, 'chiken.yaml'), 'utf8'), /^lang: ja$/m);
+  assert.match(fs.readFileSync(path.join(jaDir, 'chiken.yaml'), 'utf8'), /^writtenIn: ja$/m);
   assert.match(fs.readFileSync(path.join(jaDir, 'areas.md'), 'utf8'), new RegExp(`name: ${ja.init.area}`));
   // An unknown language is rejected
-  const fr = await exec('init', tempDir(t, 'init-fr'), '--lang', 'fr');
+  const fr = await exec('init', tempDir(t, 'init-fr'), '--written-in', 'fr');
   assert.equal(fr.status, 1);
-  assert.match(fr.err, /--lang must be one of: ja, en/);
+  assert.match(fr.err, /--written-in must be one of: ja, en/);
 });

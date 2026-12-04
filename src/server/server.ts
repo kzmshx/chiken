@@ -16,7 +16,7 @@ import { buildApp, forgetTemplates } from '../export/app';
 import { FROM_SOURCE, REPO } from '../runtime/paths';
 import { makePayload } from '../export/payload';
 import { preparePhotos, type Photo } from '../export/photos';
-import { readDataFolder, type ExportConf } from '../store/markdown-folder/read';
+import { readDataFolder, screenLangOf, type ExportConf } from '../store/markdown-folder/read';
 import { catalogOf, langOf } from '../i18n';
 
 // Runs edit commands sent from the screen (the same argument lists as the CLI). The CLI plans them with the command table and runs them in a transaction
@@ -27,12 +27,12 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
   // A token per launch. It is embedded in the screen's HTML and sent in a header on API calls. Pages of other sites cannot read it,
   // so API calls from them fail (protection against CSRF and DNS rebinding)
   const token = randomBytes(24).toString('hex');
-  // The screen language is the lang of the data folder at launch (or of the export given with --export). Once the data is loaded, it renders in the data's lang
+  // The screen language at launch (ADR-0056, with the export given with --export). Once the data is loaded, it renders in the language of the Payload
   // It starts even if the data folder cannot be read, and shows the data errors on the screen
   const lang = (() => {
     try {
       const conf = readDataFolder(root).config;
-      return langOf(conf.exports.find((x) => x.name === opts.exportName)?.lang ?? conf.lang);
+      return screenLangOf(conf, conf.exports.find((x) => x.name === opts.exportName));
     } catch { return langOf(undefined); }
   })();
   const watch = !!opts.watch && FROM_SOURCE;

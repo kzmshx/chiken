@@ -34,7 +34,7 @@ export const snapshotOf = (v: DataFolder): Snapshot => ({
   sourceIds: new Set(v.sourceOf.keys()),
   collections: v.collections,
   headings: headingsOf(v.config),
-  lang: langOf(v.config.lang),
+  lang: langOf(v.config.writtenIn),
 });
 
 export class FolderEdit implements Edit {

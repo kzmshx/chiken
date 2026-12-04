@@ -62,7 +62,7 @@ A data folder is a Markdown folder with a fixed structure. It can live anywhere 
 
 ## File contents
 
-The frontmatter holds only fields that machines read. Text that people read goes in the body. chiken reads the fixed headings of the body (the default words of the headings follow `lang` of the data folder and can be changed with `sections` in `chiken.yaml`. `##` headings that are not read are reported by the check). Fields not on this page are warned about by the check. However, fields that other note tools often use (`tags`, `aliases`, `summary`, `date`, `created`, `cssclasses`, `publish`) are left as they are without being read, and are not warned about. Spellings close to the fields that decide what is shown (`groups`, `include`, `exclude`, `rules`), and unknown fields inside `exports` and `rules` of `chiken.yaml`, are errors (because something meant to be hidden would be shown).
+The frontmatter holds only fields that machines read. Text that people read goes in the body. chiken reads the fixed headings of the body (the default words of the headings follow `writtenIn` of the data folder and can be changed with `sections` in `chiken.yaml`. `##` headings that are not read are reported by the check). Fields not on this page are warned about by the check. However, fields that other note tools often use (`tags`, `aliases`, `summary`, `date`, `created`, `cssclasses`, `publish`) are left as they are without being read, and are not warned about. Spellings close to the fields that decide what is shown (`groups`, `include`, `exclude`, `rules`), and unknown fields inside `exports` and `rules` of `chiken.yaml`, are errors (because something meant to be hidden would be shown).
 
 ### areas.md
 
@@ -160,7 +160,7 @@ updated: 2026-01-10
 - Open problems not bundled into any goal are concerns not being started now
 - "Why it is a problem" is written as the grounds of a problem not bundled into a goal. Once bundled into a goal, write that reason in `reason` of `goals`
 
-The body headings above are the defaults for `lang: en`. In a `lang: ja` data folder (and one without `lang`), the defaults are the Japanese words in `src/i18n/ja.ts` (key `sections.*`): for goals `state`, for questions `criteria` and `answer`, for problems `now`, `concern`, `own` and `why`, for approaches `why`, and for actions `verify`, `until`, `why` and `steps` ([ADR-0028](adr/0028-translate-the-screen-and-report-with-catalogs-and-default-to-japanese.md)).
+The body headings above are the defaults for `writtenIn: en`. In a `writtenIn: ja` data folder (and one without `writtenIn`), the defaults are the Japanese words in `src/i18n/ja.ts` (key `sections.*`): for goals `state`, for questions `criteria` and `answer`, for problems `now`, `concern`, `own` and `why`, for approaches `why`, and for actions `verify`, `until`, `why` and `steps` ([ADR-0028](adr/0028-translate-the-screen-and-report-with-catalogs-and-default-to-japanese.md), [ADR-0056](adr/0056-split-the-language-of-the-data-from-the-language-of-the-screen.md)).
 
 ### Approaches (approaches/)
 
@@ -312,8 +312,9 @@ insights:
 ## Settings (chiken.yaml)
 
 ```yaml
-format: 8                        # the version of the data folder format (ADR-0019). Written by chiken migrate
-lang: en                         # the language the data folder is written in (ja / en. Optional, default ja. ADR-0028). Sets the default body headings and the default language of the screen and the report of exports
+format: 10                       # the version of the data folder format (ADR-0019). Written by chiken migrate
+writtenIn: en                    # the language the data folder is written in (ja / en. Optional, default ja. ADR-0056). Sets the default body headings and the language of the text chiken writes into notes
+lang: en                         # the language of the screen and the report (ja / en. Optional, default writtenIn. ADR-0056). An export can set its own. Does not change how body headings are read
 name: chiken
 title: Insights seen from problems   # the title of the data folder
 lead: …
@@ -329,7 +330,7 @@ rules:                           # named rewrite rules (ADR-0011). Pointed to by
     priorityText: [ … ]          # replaces the "Where to start" sentences (optional)
 milestones:                      # the periods actions go into (optional. ADR-0029). ID and start and end days. Changed with chiken milestone add, set and rm
   - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31, capacity: 36}   # capacity: the upper limit of SP that can be used in the period (optional). Budgets of goals are taken from here
-sections:                        # the words of the body headings (optional. ADR-0013, ADR-0027). Keys not written take the default of lang
+sections:                        # the words of the body headings (optional. ADR-0013, ADR-0027). Keys not written take the default of writtenIn
   goal:                          # goal: state (target state), unknown (still unknown)
     state: Target state
   approach:                      # approach: why (why it may work)
@@ -359,7 +360,7 @@ exports:
     body: false                  # whether to show source bodies (shown by default). With rules, applies the replacements and removes lines with drop words (ADR-0021)
     rules: team                  # the rules to apply (optional)
     start: sources               # what the home shows (sources is the collection covers, problems is the summary of the four scenes). By default, sources when sources is narrowed
-    lang: en                     # the language of the screen and the report of this export (ja / en. Optional, default lang of chiken.yaml). Does not change how body headings are read
+    lang: en                     # the language of the screen and the report of this export (ja / en. Optional, default lang of chiken.yaml, else writtenIn). Does not change how body headings are read
     out: exports/conf-team.html
     release: {name: example-conf, title: …, version: 2026.01.10}   # to make a zip (with the report and photos)
 ```
@@ -444,7 +445,7 @@ exports:
 | `feedback --title … (--body … \| --body-file <file>) [--kind bug\|request\|docs] [--submit]` | Draft feedback on chiken itself (a bug, a request or a docs problem) as an issue on its public repository (ADR-0030). Without --submit it only prints the draft and the words from your data folder or machine that it contains. With --submit, a draft with such words is refused; otherwise it is filed with gh if gh is installed and logged in, or a prefilled issue URL is printed to open in a browser. Describe the problem with made-up examples (Acme, the example data folder), never with the contents of your data folder, and submit only after the user has read the draft. The version, the data folder format, Node and the OS are added to the body. Works outside a data folder too |
 | `check` | Check the data folder (IDs, references, values, cycles). Exits with 3 when there are errors |
 | `migrate [--offset +09:00]` | Move the data folder to the format of this chiken. --offset is the UTC offset for times; it defaults to the local clock |
-| `init [<folder>] [--title …] [--lang ja\|en]` | Place the data folder scaffold (chiken.yaml, areas.md, empty folders, and AGENTS.md and CLAUDE.md for AI tools). --lang is the language the data folder is written in (default ja). In an existing data folder, place only what is missing; when AGENTS.md or CLAUDE.md is there without a pointer to chiken agents, add one at the end |
+| `init [<folder>] [--title …] [--written-in ja\|en]` | Place the data folder scaffold (chiken.yaml, areas.md, empty folders, and AGENTS.md and CLAUDE.md for AI tools). --written-in is the language the data folder is written in (default ja); the screen follows it unless lang is set in chiken.yaml. In an existing data folder, place only what is missing; when AGENTS.md or CLAUDE.md is there without a pointer to chiken agents, add one at the end |
 | `build [<export name>]` | Write the HTML of the exports in chiken.yaml |
 | `release [<export name>]` | Make the zip of an export with release, next to its HTML (run build first) |
 | `serve [--view] [--port 5178] [--export <export name>] [--watch]` | Open the screen on this machine (127.0.0.1) in edit mode. --view opens it for viewing only. --watch (only when run from a clone of the source) rebuilds the screen when src/ changes and reloads the page |
@@ -493,7 +494,7 @@ Errors (after a write command, the write is rolled back):
 - Duplicate or malformed IDs, broken references (goals, problems, approaches, areas, contexts, insights, actions, milestones, keys of `budget` of goals, `action` of records, `found` of problems, `refs` of sources)
 - Actions without exactly one main parent (`parent_count`), actions directly under an improve goal (`keep_only`), `goals` of a problem with the same goal twice, milestones that start after they end
 - `refs` pointing to itself, and duplicates of the same link
-- Wrong values (kind, origin, author, group names, the form of dates and times, `lang` of `chiken.yaml` and exports)
+- Wrong values (kind, origin, author, group names, the form of dates and times, `writtenIn` and `lang` of `chiken.yaml`, `lang` of exports)
 - An old format version (not exported until moved with `chiken migrate`)
 - Errors in `vocab` (a `base` that is not a core value, an `icon` that does not exist, duplicate `id`s)
 - Exports pointing to rules that do not exist
@@ -559,6 +560,7 @@ updated: 2026-01-12
 - From 6 to 7, allows the mark of a reason by AI (`by: ai`) on insight links ([ADR-0038](adr/0038-review-problems-through-insight-links-with-reasons-and-mark-ai-reasons.md)), and adds `archived` (archived) to the status of problems ([ADR-0039](adr/0039-close-and-reopen-problems-by-actions-and-edit-the-panel-in-place.md)). Both only add, so only the version is rewritten
 - From 7 to 8, renames the default goal headings ([ADR-0049](adr/0049-call-a-goal-a-target-in-japanese-and-rename-the-goal-headings.md)). In goal notes, the `## ` lines that use the old default word of the `lang` of the data folder (in English "Still unknown", in Japanese both headings) are rewritten to the new default word. Headings whose word is set in `sections.goal` of `chiken.yaml` are left as they are, and the rest of the body does not change. Format 8 also allows `cover` on source notes ([ADR-0050](adr/0050-take-the-picture-of-a-source-when-ingesting-and-keep-it-in-the-data-folder.md)), which only adds
 - From 8 to 9, holds forks as questions ([ADR-0053](adr/0053-hold-forks-as-questions-and-fold-alternatives-and-goal-uncertainties-into-them.md)). Either-one links (`alt` in `needs` of actions and approaches) that join items into a group (A–B and B–C make one) become one open question with all of them as options: its name is the reason of the first link, the other reasons go under Criteria, and its parent is the parent the items share, or else the parent of the item that held the first link. The uncertainties of a goal (the section under the old default word, or under `sections.goal.unknown`) become open questions under the goal, one per list item, or one for the whole text when it is not a list, with the words kept as they are. The section leaves the goal body and `sections.goal.unknown` leaves `chiken.yaml`. Format 9 also allows `color` on goal and problem notes ([ADR-0055](adr/0055-give-goals-and-problems-a-color-from-the-palette.md)) and `images` on source notes ([ADR-0054](adr/0054-keep-images-of-the-material-of-a-source-in-the-data-folder.md)), which only adds
+- From 9 to 10, splits the language of the data from the language of the screen ([ADR-0056](adr/0056-split-the-language-of-the-data-from-the-language-of-the-screen.md)). Renames `lang` at the top of `chiken.yaml` to `writtenIn`, in place. The screen follows `writtenIn` when `lang` is not set, so nothing looks different. A folder without `lang` changes only its format. Notes do not change
 
 ## History
 

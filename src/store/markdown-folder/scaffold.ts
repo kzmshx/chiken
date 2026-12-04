@@ -29,13 +29,13 @@ export const hasAgentsLead = (dir: string) => {
   return fs.existsSync(f) && AI_FILES['AGENTS.md'].has.test(fs.readFileSync(f, 'utf8'));
 };
 
-// lang is the language the data folder is written in (ADR-0028). Written to chiken.yaml; the scaffold text uses it too
-export function initRoot(dir: string, title = 'chiken', lang: Lang = 'ja'): { created: boolean; made: string[]; appended: string[] } {
+// writtenIn is the language the data folder is written in (ADR-0056). Written to chiken.yaml; the scaffold text uses it too, and the screen follows it
+export function initRoot(dir: string, title = 'chiken', writtenIn: Lang = 'ja'): { created: boolean; made: string[]; appended: string[] } {
   const created = !fs.existsSync(path.join(dir, LAYOUT.config));
-  const t = catalogOf(lang).init;
+  const t = catalogOf(writtenIn).init;
   const files: Record<string, string> = {
     [LAYOUT.config]: `format: ${CURRENT_FORMAT}
-lang: ${lang}
+writtenIn: ${writtenIn}
 name: chiken
 title: ${title}
 lead: ${t.lead}

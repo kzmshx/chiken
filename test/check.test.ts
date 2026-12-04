@@ -34,7 +34,7 @@ test('misspelled groups settings fail the check and the build', async (t) => {
 
 test('sections in chiken.yaml rename the body headings, and headings that are not read are reported', async (t) => {
   const d = fixture(t);
-  // The fixture is written with the default English headings (lang: en). Change them to words that are not the defaults
+  // The fixture is written with the default English headings (writtenIn: en). Change them to words that are not the defaults
   fs.appendFileSync(path.join(d, 'chiken.yaml'), 'sections:\n  problem:\n    now: Today\n    why: Why\n  action:\n    verify: Verify\n    until: Until\n    why: Why it may work\n');
   for (const f of fs.readdirSync(path.join(d, 'problems'))) {
     const p = path.join(d, 'problems', f);

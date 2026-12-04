@@ -21,7 +21,7 @@ import { chromium, type Browser, type Page } from 'playwright-core';
 import sharp from 'sharp';
 import { CACHE, REPO } from '../../src/runtime/paths';
 import YAML from 'yaml';
-import { catalogOf, isLang, LANGS } from '../../src/i18n';
+import { isLang, LANGS } from '../../src/i18n';
 
 const argv = process.argv.slice(2);
 const flag = (k: string) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : undefined; };
@@ -57,12 +57,10 @@ if (lang) {
     console.error(`shots: --lang takes one of ${LANGS.join(', ')}`);
     process.exit(1);
   }
-  // The body headings follow lang, so keep reading the headings the copy was written with (sections in chiken.yaml)
+  // lang changes only the screen; the headings are read in writtenIn (ADR-0056)
   const y = path.join(root, 'chiken.yaml');
   const doc = YAML.parseDocument(fs.readFileSync(y, 'utf8'));
-  const written = catalogOf(doc.get('lang'));
   doc.set('lang', lang);
-  if (!doc.has('sections')) doc.set('sections', written.sections);
   fs.writeFileSync(y, doc.toString());
 }
 

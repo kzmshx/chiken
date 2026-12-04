@@ -14,7 +14,7 @@ test('feedback without --submit only prints a draft, with the version and enviro
   assert.deepEqual(d.labels, ['feedback', 'enhancement']);
   assert.equal(d.repo, 'kzmshx/chiken');
   assert.match(d.body, /^- chiken: \d+\.\d+\.\d+$/m);
-  assert.match(d.body, /^- data folder format: 9 \(this chiken reads 9\)$/m);
+  assert.match(d.body, /^- data folder format: 10 \(this chiken reads 10\)$/m);
   assert.deepEqual(d.leaks, []);
 });
 
