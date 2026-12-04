@@ -72,7 +72,7 @@ For frontmatter fields, follow the "Source notes" section of data-layout.md.
 ## Step 5: Check and export
 
 1. Run `chiken check`. Fix errors before going on. Put warnings (insights linked to no problem, headings chiken does not read, and so on) in the report
-2. Export with `chiken build`. If an export with rules stops, or if a zip to share is needed, follow `chiken agents share`
+2. Export with `chiken build`. If an export with checks stops, or if a zip to share is needed, follow `chiken agents share`
 
 ## Step 6: Report
 

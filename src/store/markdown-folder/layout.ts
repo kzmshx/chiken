@@ -11,14 +11,13 @@ import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, C
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
 
-export const Rules = z.object({
-  replace: z.array(z.tuple([z.string(), z.string()])).optional().meta({ description: 'Replacements. A pattern starting with (?i) is a regular expression' }),
-  drop: strs.meta({ description: 'Words that drop the sentence they are in' }),
-  forbid: strs.meta({ description: 'Words that drop the sentence they are in, and stop the export if they still remain' }),
-  lead: z.string().optional(),
-  areaSum: z.record(z.string(), z.string()).optional(),
-  priorityText: strs,
-});
+// The checks an export handed to others runs before it is written (ADR-0011, ADR-0060): the last stop against letting personal words out.
+// Named by whom the export is for (team, for example); the texts shown to them instead of the usual ones are kept next to those texts under the same name (sumFor in areas.md, for in priority.md)
+export const Checks = z.object({
+  replace: z.array(z.tuple([z.string(), z.string()])).optional().meta({ description: 'Words to replace, as [from, to] ("me" to "an attendee"). A pattern starting with (?i) is a regular expression' }),
+  drop: strs.meta({ description: 'Words whose sentence is left out (a word that marks a personal note)' }),
+  forbid: strs.meta({ description: 'Words whose sentence is left out, and that stop the export if one still remains anywhere (a private path, a personal name)' }),
+}).meta({ description: 'Checks of an export handed to others (ADR-0060): replace words, leave out sentences, stop on words that must not go out' });
 
 export const Export = z.object({
   name: z.string(),
@@ -30,7 +29,8 @@ export const Export = z.object({
   body: z.boolean().optional().meta({ description: 'Whether to include the body of sources (ADR-0021). Included by default' }),
   include: groups,
   exclude: groups,
-  rules: z.string().optional(),
+  checks: z.string().optional().meta({ description: 'The name of the checks in chiken.yaml to run, which is also the name of whom it is for: the texts kept for that name (sumFor in areas.md, for in priority.md) are shown instead (ADR-0060)' }),
+  lead: z.string().optional().meta({ description: 'The description on the home of this export. The default is lead of chiken.yaml' }),
   out: z.string(),
   release: z.object({ name: z.string(), title: z.string(), version: z.string() }).optional(),
   contexts: strs,
@@ -57,7 +57,7 @@ export const ConfigFile = z.object({
   title: z.string(),
   lead: z.string(),
   linkBase: z.string().optional(),
-  rules: z.record(z.string(), Rules).optional(),
+  checks: z.record(z.string(), Checks).optional().meta({ description: 'Named checks of exports handed to others (ADR-0060)' }),
   vocab: VocabFile.optional(),
   sections: SectionsFile.optional(),
   milestones: z.array(Milestone).optional().meta({ description: 'The periods actions go into (ADR-0029). id, start and end (YYYY-MM-DD)' }),
@@ -65,8 +65,13 @@ export const ConfigFile = z.object({
 }).meta({ title: 'chiken.yaml' });
 
 const ContextEntry = z.object({ id: z.string(), name: z.string(), sum: z.string().optional() });
-const AreaEntry = z.object({ id: z.string(), name: z.string(), context: z.string().optional(), sum: z.string() });
+const AreaEntry = z.object({ id: z.string(), name: z.string(), context: z.string().optional(), sum: z.string(), sumFor: z.record(z.string(), z.string()).optional().meta({ description: 'The summary shown instead in exports for a name of checks, such as team (ADR-0060)' }) });
 export const AreasFile = z.object({ contexts: z.array(ContextEntry).optional(), areas: z.array(AreaEntry) }).meta({ title: 'frontmatter of areas.md' });
+// AI's view of where to start (ADR-0035). for keeps the view shown instead in exports for a name of checks (ADR-0060)
+export const PriorityFile = z.object({
+  text: strs,
+  for: z.record(z.string(), z.array(z.string())).optional().meta({ description: 'The view shown instead in exports for a name of checks, such as team (ADR-0060)' }),
+}).meta({ title: 'frontmatter of priority.md' });
 
 const link = <K extends z.ZodType>(kind: K) => z.array(z.object({ id: z.string(), kind, reason: z.string() })).optional();
 
@@ -127,13 +132,13 @@ export const SourceFile = z.object({
 // The field names check uses
 const keysOf = (o: z.ZodObject) => Object.keys(o.shape);
 export const KEYS = {
-  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), goalSections: keysOf(GoalSectionsFile), problemSections: keysOf(ProblemSectionsFile), approachSections: keysOf(ApproachSectionsFile), actionSections: keysOf(ActionSectionsFile), questionSections: keysOf(QuestionSectionsFile), milestone: keysOf(Milestone), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), rules: keysOf(Rules), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
+  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), goalSections: keysOf(GoalSectionsFile), problemSections: keysOf(ProblemSectionsFile), approachSections: keysOf(ApproachSectionsFile), actionSections: keysOf(ActionSectionsFile), questionSections: keysOf(QuestionSectionsFile), milestone: keysOf(Milestone), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), checks: keysOf(Checks), areas: keysOf(AreasFile), priority: keysOf(PriorityFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
   goal: keysOf(GoalFile), problem: keysOf(ProblemFile), approach: keysOf(ApproachFile), action: keysOf(ActionFile), question: keysOf(QuestionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
 };
 
 export type Config = z.infer<typeof ConfigFile>;
 export type ExportConf = z.infer<typeof Export>;
-export type Rules = z.infer<typeof Rules>;
+export type Checks = z.infer<typeof Checks>;
 
 // ---- Fields changed with set ----
 // The fields set can change, per kind. Text is edited in the body, links with link and tag, and IDs with rename and mv.

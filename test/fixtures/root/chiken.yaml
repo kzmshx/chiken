@@ -1,4 +1,4 @@
-format: 10
+format: 11
 writtenIn: en
 name: chiken
 title: Insights seen from problems (for tests)
@@ -6,9 +6,8 @@ lead: A small data folder used in CI.
 milestones:
   - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}
   - {id: 2027Q2, start: 2027-04-01, end: 2027-06-30}
-rules:
+checks:
   team:
-    lead: The export handed to the team, for tests.
     replace:
       - [(?i)(?<!\w)me\b, an attendee]
     drop: [my own]
@@ -22,12 +21,13 @@ exports:
   - name: conf-team
     title: What we learned at Example Conf
     subtitle: For tests
+    lead: The export handed to the team, for tests.
     sources: [conf]
     problems: all
     exclude: [private]
     firsthand: true
     body: true
-    rules: team
+    checks: team
     out: exports/conf-team.html
     release: {name: example-conf, title: What we learned at Example Conf, version: 2026.01.10}
   - name: conf-nobody

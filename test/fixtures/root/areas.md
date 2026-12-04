@@ -7,6 +7,7 @@ areas:
     name: Architecture
     context: acme
     sum: How screens and the API are split.
+    sumFor: {team: How the team splits screens and the API.}
   - id: db
     name: Database
     context: acme

@@ -33,7 +33,7 @@ export function check(v: DataFolder): Finding[] {
   for (const e of v.config.exports ?? []) {
     // An export that excludes by group may keep the content of excluded insights in body text. Ask for an explicit choice
     if ((e.include?.length || e.exclude?.length) && e.body === undefined) warn('export_body', `export ${e.name} filters by group but does not say whether to include the body (the body can still contain excluded insights; body: false leaves it out, body: true keeps it)`);
-    if (e.rules && !v.config.rules?.[e.rules]) err('missing_rules', `export ${e.name}: no such rules: ${e.rules} (rules in chiken.yaml)`);
+    if (e.checks && !v.config.checks?.[e.checks]) err('missing_checks', `export ${e.name}: no such checks: ${e.checks} (checks in chiken.yaml)`);
     for (const g of [...(e.include ?? []), ...(e.exclude ?? [])]) if (!used.has(g)) warn('unused_group', `export ${e.name}: nothing has the group ${g} (check the spelling)`);
   }
   f.push(...ruleFindings(v.map, new Set(v.sourceOf.keys()), headingsOf(v.config)));

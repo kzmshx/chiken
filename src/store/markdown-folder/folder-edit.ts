@@ -160,7 +160,7 @@ export class FolderEdit implements Edit {
       if (!YAML.isSeq(seq)) {
         seq = doc.createNode([]);
         const items = (doc.contents as YAML.YAMLMap).items;
-        const at = items.findIndex((p) => ['rules', 'sections', 'vocab', 'exports'].includes(String(keyOf(p))));
+        const at = items.findIndex((p) => ['checks', 'sections', 'vocab', 'exports'].includes(String(keyOf(p))));
         const pair = doc.createPair('milestones', seq);
         if (at >= 0) items.splice(at, 0, pair);
         else items.push(pair);

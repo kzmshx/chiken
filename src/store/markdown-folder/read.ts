@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { KEYS, type Config, type ExportConf, type Rules } from './layout';
+import { KEYS, type Config, type ExportConf, type Checks } from './layout';
 import { COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headings, type Icon } from '../../domain/fixed-values';
 import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf } from './format';
@@ -13,7 +13,7 @@ import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insigh
 
 // Config types come from the file definitions (src/store/markdown-folder/layout.ts)
 export type DataFolderConfig = Config;
-export type { ExportConf, Rules };
+export type { ExportConf, Checks };
 
 export interface Collection {
   id: string;
@@ -36,7 +36,11 @@ export interface DataFolder {
   issues: Issue[]; // Errors found while reading (unknown field names, notes without id, and so on). Reported by the check (file-check.ts)
   sourceOf: Map<string, string>; // Source id → collection id (its own id for a source without a collection)
   files: Map<string, string>; // id of a problem, action, source or collection → absolute file path
+  textsFor: Record<string, TextsFor>; // Name of checks → the texts shown instead in exports for it (ADR-0060)
 }
+
+// The texts kept next to the usual ones for whom an export is for (ADR-0060): sumFor in areas.md and for in priority.md
+export interface TextsFor { areaSum: Record<string, string>; priority?: string[] }
 
 // Base of wiki link ([[path]]) paths. Set by linkBase in chiken.yaml (relative to the data folder); defaults to the folder above the data folder.
 // Does not depend on editor-specific settings folders
@@ -65,10 +69,10 @@ export interface Issue { level: 'error' | 'warn'; code: string; msg: string }
 
 // Field names per file kind are in src/store/markdown-folder/layout.ts. Fields not listed there are reported by the check.
 // Misspelled visibility fields (group and the like) are errors, since what should be hidden would show
-const SENSITIVE = ['groups', 'include', 'exclude', 'rules'];
+const SENSITIVE = ['groups', 'include', 'exclude', 'checks'];
 // Fields commonly used by other note tools (Obsidian and others). chiken leaves them untouched and does not report them
 const PASSTHROUGH = ['tags', 'aliases', 'summary', 'date', 'created', 'cssclasses', 'publish'];
-const NOTE_KINDS = ['goal', 'problem', 'approach', 'action', 'question', 'collection', 'source'];
+const NOTE_KINDS = ['goal', 'problem', 'approach', 'action', 'question', 'collection', 'source', 'priority'];
 // Whether a spelling is close to a visibility field (one character changed, missing or swapped)
 function nearSensitive(k: string): string | undefined {
   const d = (a: string, b: string) => {
@@ -85,7 +89,7 @@ export function unknownKeys(o: unknown, kind: keyof typeof KEYS, where: string, 
     if (KEYS[kind].includes(k)) continue;
     if (NOTE_KINDS.includes(kind) && PASSTHROUGH.includes(k)) continue;
     const near = nearSensitive(k);
-    if (near || kind === 'export' || kind === 'rules') issues.push({ level: 'error', code: 'unknown_key', msg: `${where}: unknown field ${k}${near ? ` (if it is a misspelling of ${near}, what you meant to hide will be shown)` : ''}` });
+    if (near || kind === 'export' || kind === 'checks') issues.push({ level: 'error', code: 'unknown_key', msg: `${where}: unknown field ${k}${near ? ` (if it is a misspelling of ${near}, what you meant to hide will be shown)` : ''}` });
     else issues.push({ level: 'warn', code: 'unknown_key', msg: `${where}: unknown field ${k} (chiken does not read it)` });
   }
 }
@@ -158,7 +162,7 @@ export function readDataFolder(root: string): DataFolder {
   const rel = (f: string) => path.relative(root, f);
   unknownKeys(config, 'config', LAYOUT.config, issues);
   for (const e of config.exports ?? []) unknownKeys(e, 'export', `${LAYOUT.config} exports ${e.name}`, issues);
-  for (const [n, r] of Object.entries(config.rules ?? {})) unknownKeys(r, 'rules', `${LAYOUT.config} rules ${n}`, issues);
+  for (const [n, r] of Object.entries(config.checks ?? {})) unknownKeys(r, 'checks', `${LAYOUT.config} checks ${n}`, issues);
   // Language (ADR-0028). An unknown value is read as the default (ja), but it is a typo, so it is an error
   const badLang = (v: unknown, where: string) => { if (v !== undefined && !isLang(v)) issues.push({ level: 'error', code: 'invalid_value', msg: `${where}: lang has a wrong value: ${String(v)} (${LANGS.join(' / ')})` }); };
   badLang(config.writtenIn, `${LAYOUT.config} writtenIn`);
@@ -191,6 +195,9 @@ export function readDataFolder(root: string): DataFolder {
   for (const c of (areasFm.contexts as Fm[] | undefined) ?? []) unknownKeys(c, 'context', `${LAYOUT.areas} contexts ${c.id}`, issues);
   for (const a of areasFm.areas as Fm[]) unknownKeys(a, 'area', `${LAYOUT.areas} areas ${a.id}`, issues);
   const areas = (areasFm.areas as Area[]).map((a) => ({ id: a.id, name: a.name, sum: a.sum, ...(a.context ? { context: String(a.context) } : {}) }));
+  const textsFor: Record<string, TextsFor> = {};
+  const textsOf = (n: string) => (textsFor[n] ??= { areaSum: {} });
+  for (const a of areasFm.areas as Fm[]) for (const [n, s] of Object.entries((a.sumFor as Record<string, unknown> | undefined) ?? {})) textsOf(n).areaSum[String(a.id)] = String(s);
 
   // Goals (ADR-0029)
   const goals: Goal[] = [];
@@ -462,11 +469,15 @@ export function readDataFolder(root: string): DataFolder {
   }
 
   const prio = fs.existsSync(path.join(root, LAYOUT.priority)) ? readMd(path.join(root, LAYOUT.priority)).fm : undefined;
+  if (prio) {
+    unknownKeys(prio, 'priority', LAYOUT.priority, issues);
+    for (const [n, t] of Object.entries((prio.for as Record<string, unknown> | undefined) ?? {})) textsOf(n).priority = arr(t) ?? [];
+  }
   const map: KnowledgeBase = {
     title: config.title,
     lead: config.lead,
     priorityNote: prio ? { text: arr(prio.text) ?? [] } : undefined,
     contexts, areas, milestones, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, sourceLinks, vocab,
   };
-  return { root, config, collections, map, issues, sourceOf, files };
+  return { root, config, collections, map, issues, sourceOf, files, textsFor };
 }
