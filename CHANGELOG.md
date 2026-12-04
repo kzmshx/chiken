@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.27.0](https://github.com/kzmshx/chiken/compare/v0.26.0...v0.27.0) (2026-12-04)
+
+
+### Features
+
+* **map:** change what the nested action map shows with zoom ([#178](https://github.com/kzmshx/chiken/issues/178)) ([e1d603f](https://github.com/kzmshx/chiken/commit/e1d603fb845c7fbf9dcda846367465d53d0c4ba2))
+* **map:** draw lines of also for what is pressed or pointed at on the nested map ([#179](https://github.com/kzmshx/chiken/issues/179)) ([fcdc0a7](https://github.com/kzmshx/chiken/commit/fcdc0a7e40f98e4cbf45fb71137bf15e25d59909))
+* **map:** end links to other goals at the side of the focused goal frame with a mark of the other item (ADR-0063) ([#181](https://github.com/kzmshx/chiken/issues/181)) ([7f2c0fa](https://github.com/kzmshx/chiken/commit/7f2c0fa683f2b4c454073867f383ea7624d1313f))
+* **map:** focus the map scene on one goal and draw that goal alone (ADR-0063) ([#180](https://github.com/kzmshx/chiken/issues/180)) ([d16a6b2](https://github.com/kzmshx/chiken/commit/d16a6b2a0728f3f75c992aefda9cdbb6dcf8b555))
+* **map:** narrow lists and boards to the focused goal, with problems also bound to it last (ADR-0063) ([#182](https://github.com/kzmshx/chiken/issues/182)) ([106c268](https://github.com/kzmshx/chiken/commit/106c2686e8d3fcba63d93ddb1510644454eed818))
+* **screen:** put approach frames inside problem frames on the action map and drop its ungrouped layout (ADR-0062) ([#176](https://github.com/kzmshx/chiken/issues/176)) ([f15cdf4](https://github.com/kzmshx/chiken/commit/f15cdf4b6c9f153eb858aec0672ef4bf1f326d9c))
+
 ## [0.26.0](https://github.com/kzmshx/chiken/compare/v0.25.0...v0.26.0) (2026-12-04)
 
 
