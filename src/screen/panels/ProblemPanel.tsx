@@ -10,7 +10,7 @@ import { useEdit } from '../edit/edit';
 import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, Bullets, Fold, GLink, InsightsBehind } from '../blocks/blocks';
 import { notChosen, OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
-import { ColorPick, EditableTitle, OpenFile, Pick, ProblemLinkAdder, ProblemStatusPick } from '../edit/EditControls';
+import { ColorPick, EditableTitle, GroupsPick, OpenFile, OriginPick, Pick, ProblemLinkAdder, ProblemStatusPick } from '../edit/EditControls';
 import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
@@ -171,10 +171,9 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
         <Pick label={L.edit.area} value={r.area.id} options={m.d.areas.map((a) => [a.id, a.name])} onChange={(v) => void edit?.run(['problem', 'set', pr.id, 'area', v])}>
           <span className="inline-flex items-center gap-1.5"><Dot ci={r.ai} className="size-2.5 rounded-[3px]" />{r.area.name}</span>
         </Pick>
-        <Pick label={L.edit.origin} value={pr.origin} options={Object.entries(L.origin)} onChange={(v) => void edit?.run(['problem', 'set', pr.id, 'origin', v])}>
-          {pr.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[pr.origin]}</Badge>}
-        </Pick>
+        <OriginPick id={pr.id} kind="problem" origin={pr.origin} />
         <ProblemStatusPick id={pr.id} status={pr.status}><StatusBadge status={pr.status} always={!!edit} /></ProblemStatusPick>
+        <GroupsPick id={pr.id} kind="problem" groups={pr.groups} />
         <OpenFile id={pr.id} />
       </div>
       <EditableTitle id={pr.id} name={pr.name} className={TITLE} />

@@ -8,10 +8,10 @@ import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Markdown, splitSections } from './Markdown';
 import { ApLink, Fold, GLink, InsightList, InsightsBehind, PLink } from '../blocks/blocks';
 import { OptionMark, QuestionLine } from '../blocks/QuestionBlocks';
-import { AiMark, Badge, StatusBadge } from '../parts/ui';
+import { Badge, StatusBadge } from '../parts/ui';
 import { dayOf } from '../data/source';
 import { L } from '../data/i18n';
-import { ActionLinkAdder, AlsoAdder, EditableTitle, OpenFile, Pick, RemoveButton } from '../edit/EditControls';
+import { ActionLinkAdder, AlsoAdder, EditableTitle, GroupsPick, OpenFile, OriginPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
 
 export function actionMarkdown(a: Action): string {
@@ -86,8 +86,8 @@ export function ActionPanel({ a }: { a: Action }) {
           <StatusBadge status={a.status} always={!!edit} />
         </Pick>
         <OptionMark id={a.id} link />
-        {a.origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[a.origin]}</Badge>}
-        {a.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
+        <OriginPick id={a.id} kind="action" origin={a.origin} />
+        <GroupsPick id={a.id} kind="action" groups={a.groups} />
         <OpenFile id={a.id} />
       </div>
       <EditableTitle id={a.id} name={a.name} className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]" />

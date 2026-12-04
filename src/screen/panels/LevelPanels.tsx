@@ -10,15 +10,12 @@ import { ActionLine } from '../blocks/ActionRow';
 import { Fold, GoalPill, InsightsBehind, ProblemLine } from '../blocks/blocks';
 import { OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
-import { ColorPick, EditableTitle, OpenFile, Pick, RemoveButton } from '../edit/EditControls';
+import { ColorPick, EditableTitle, GroupsPick, OpenFile, OriginPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
-import { AiMark, Badge, BodyTitle, IdPill, StatusBadge } from '../parts/ui';
+import { Badge, BodyTitle, IdPill, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
 import { Tip } from '../controls/controls';
 
-function Origin({ origin }: { origin: 'self' | 'ai' }) {
-  return origin === 'ai' ? <AiMark withLabel /> : <Badge>{L.origin[origin]}</Badge>;
-}
 
 export function GoalPanel({ g }: { g: Goal }) {
   const { m } = useStore();
@@ -39,8 +36,8 @@ export function GoalPanel({ g }: { g: Goal }) {
         <Pick label={L.edit.status} value={g.status} options={Object.entries(L.goalStatus)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'status', v === 'idea' ? '' : v])}>
           <StatusBadge status={g.status} goal always={!!edit} />
         </Pick>
-        <Origin origin={g.origin} />
-        {g.groups?.map((x) => <Badge key={x} dashed>{x}</Badge>)}
+        <OriginPick id={g.id} kind="goal" origin={g.origin} />
+        <GroupsPick id={g.id} kind="goal" groups={g.groups} />
         <OpenFile id={g.id} />
       </div>
       <EditableTitle id={g.id} name={g.name} className={TITLE} />
@@ -115,8 +112,8 @@ export function ApproachPanel({ x }: { x: Approach }) {
         <IdPill code={x.id} />
         <Tip text={L.approach.status}><span><StatusBadge status={status} /></span></Tip>
         <OptionMark id={x.id} link />
-        <Origin origin={x.origin} />
-        {x.groups?.map((g) => <Badge key={g} dashed>{g}</Badge>)}
+        <OriginPick id={x.id} kind="approach" origin={x.origin} />
+        <GroupsPick id={x.id} kind="approach" groups={x.groups} />
         <OpenFile id={x.id} />
       </div>
       <EditableTitle id={x.id} name={x.name} className={TITLE} />

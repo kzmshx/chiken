@@ -67,6 +67,7 @@ export interface Model {
   questionById: Map<string, Question>;
   needsOf: (qid: string) => QuestionLink[];
   waitedBy: (id: string) => QuestionLink[];
+  groupNames: string[]; // The names put in groups anywhere in the data (ADR-0011), offered when picking groups in edit mode
 }
 
 export function buildModel(d: LaidOutKnowledgeBase): Model {
@@ -186,6 +187,7 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
     approachesOf: (pid) => approachesOf.get(pid) ?? [],
     approachLinksOf: (apid) => approachLinksOf.get(apid) ?? [],
     questionById: new Map((d.questions ?? []).map((q) => [q.id, q])),
+    groupNames: [...new Set([...d.goals, ...d.problems, ...d.approaches, ...d.actions, ...(d.questions ?? []), ...d.sources, ...d.insights].flatMap((x) => x.groups ?? []))].sort(),
     needsOf: (qid) => needsOf.get(qid) ?? [],
     waitedBy: (id) => waitedBy.get(id) ?? [],
   };
