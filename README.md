@@ -19,7 +19,7 @@ The exported HTML opens in any browser with no server. chiken needs Node 22 or l
 
 ## Philosophy
 
-chiken keeps no data of its own. Your notes are a plain Markdown folder ([data layout](docs/data-layout.md)), you edit them in any editor, and chiken only reads them to write the HTML.
+chiken keeps no data of its own. Your notes are a plain Markdown folder ([data layout](docs/data-layout.md)), you edit them in any editor, and chiken only reads them to write the HTML. The first line of `chiken.yaml` points editors at its schema, so editors with the YAML language server complete and check the settings.
 
 Every action points to the insights behind it, and every insight to the talk, article or note it came from ([glossary](docs/glossary.md)). Goals bind problems, approaches hold the hypotheses, and an action is something you can start (1–3 SP). You don't have to draw goals or size actions up front; do it when you decide what to start. Points and milestones help you plan a quarter, but whether a goal is reached or a problem is gone stays your call ([ADR-0029](docs/adr/0029-use-the-levels-goal-to-step-and-make-a-pbi-the-unit-to-start.md)).
 

@@ -1,10 +1,14 @@
 // Check of the data folder (chiken check). Stops broken references, wrong values and cycles, and reports problems without links and the like.
 // This file checks what only the files can tell (the format, AGENTS.md, what reading found, the export settings in chiken.yaml); the rules of the knowledge base are in src/domain/rules.ts
 
-import { headingsOf, readDataFolder, type DataFolder } from './read';
+import fs from 'node:fs';
+import path from 'node:path';
+import { headingsOf, LAYOUT, readDataFolder, type DataFolder } from './read';
 import { groupsInUse, ruleFindings, type Finding } from '../../domain/rules';
 import { CURRENT_FORMAT, formatOf } from './format';
 import { hasAgentsLead } from './scaffold';
+import { olderThan, schemaVersionOf } from './schema-line';
+import { PACKAGE } from '../../runtime/paths';
 
 export type { Finding };
 export interface CheckResult { ok: boolean; findings: Finding[] }
@@ -19,6 +23,9 @@ export function check(v: DataFolder): Finding[] {
   if (fmt < CURRENT_FORMAT) err('format_outdated', `the data folder format is outdated (${fmt}, current is ${CURRENT_FORMAT}); see what changes with chiken migrate --dry-run, then run chiken migrate`);
   // Whether AI tools can find the instructions (chiken agents). Missing in data folders created before 0.3.0
   if (!hasAgentsLead(v.root)) warn('no_agents_md', 'AGENTS.md does not point to chiken, so AI tools cannot find the guides (chiken init creates the file, or appends the line to an existing one)');
+  // The schema the first line of chiken.yaml points editors at (ADR-0058). Silent without the line: it may have been turned off on purpose
+  const at = schemaVersionOf(fs.readFileSync(path.join(v.root, LAYOUT.config), 'utf8'));
+  if (at && olderThan(at, PACKAGE.version)) warn('schema_outdated', `the first line of chiken.yaml points editors at the schema of chiken ${at}, older than this one (${PACKAGE.version}); chiken migrate rewrites it`);
   // Errors found while reading (unknown field names, notes without id, insights without n, and so on)
   for (const i of v.issues) (i.level === 'error' ? err : warn)(i.code, i.msg);
   // Export settings. Checks rule names and group spelling (a misspelling would let out what was meant to be excluded)

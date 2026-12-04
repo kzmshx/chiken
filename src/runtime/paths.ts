@@ -17,6 +17,8 @@ function packageRoot(): string {
 }
 
 export const REPO = packageRoot();
+// The name and version of the chiken package (package.json)
+export const PACKAGE: { name: string; version: string } = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8'));
 // Whether running from a source clone (the screen templates are then built on the spot with Vite)
 // In dist/cli.mjs bundled for npm, tools/dev/package.ts embeds CHIKEN_BUNDLED
 export const FROM_SOURCE = !process.env.CHIKEN_BUNDLED && fs.existsSync(path.join(REPO, 'src', 'screen', 'main.tsx'));

@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import { en } from '../src/i18n/en';
 import { ja } from '../src/i18n/ja';
 import { fixture, inproc } from './helpers';
+import { schemaLine } from '../src/store/markdown-folder/schema-line';
+import { PACKAGE } from '../src/runtime/paths';
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -36,7 +38,7 @@ test('migrate moves old formats (no version, share, org, audience, day/time/date
   assert.equal((await cli('build')).ok, false); // no build while the format is old
   await run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
-  assert.match(after, /^format: 10/);
+  assert.match(after, /^# yaml-language-server: \$schema=\S+\nformat: 10/);
   assert.doesNotMatch(after, /^(lang|writtenIn):/m); // no lang before, so nothing to rename
   assert.match(fs.readFileSync(prio, 'utf8'), /text: \[Start with P01\]/);
   assert.doesNotMatch(fs.readFileSync(prio, 'utf8'), /^(up|down):/m);
@@ -184,7 +186,7 @@ test('migration from format 9 to 10 renames lang to writtenIn in place, so the d
   const { run, json } = inproc(d);
   assert.match(await run('migrate', '--dry-run'), /renamed lang: en to writtenIn/);
   await run('migrate');
-  assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 10\nwrittenIn: en # the language of the notes\nname:/);
+  assert.match(fs.readFileSync(cfg, 'utf8'), /\nformat: 10\nwrittenIn: en # the language of the notes\nname:/);
   assert.equal((await json('check')).errors, 0);
   // Without lang only the format changes
   const e = fixture(t);
@@ -192,5 +194,35 @@ test('migration from format 9 to 10 renames lang to writtenIn in place, so the d
   fs.writeFileSync(ecfg, fs.readFileSync(ecfg, 'utf8').replace(/^format: 10/m, 'format: 9').replace(/^writtenIn: en\n/m, ''));
   const before = fs.readFileSync(ecfg, 'utf8');
   await inproc(e).run('migrate');
-  assert.equal(fs.readFileSync(ecfg, 'utf8'), before.replace('format: 9', 'format: 10'));
+  assert.equal(fs.readFileSync(ecfg, 'utf8'), `${schemaLine()}\n${before.replace('format: 9', 'format: 10')}`);
+});
+
+test('the first line of chiken.yaml points editors at the schema of this chiken: init writes it, migrate rewrites it even when the format is current, edits keep it, and check warns when it is older (ADR-0058)', async (t) => {
+  const d = fixture(t);
+  const cfg = path.join(d, 'chiken.yaml');
+  const { run, cli } = inproc(d);
+  const outdated = async () => (JSON.parse((await cli('--json', 'check')).out) as { check: { findings: { code: string }[] } }).check.findings.some((f) => f.code === 'schema_outdated');
+  // Without the line, check says nothing; migrate adds it although the format is current
+  assert.equal(await outdated(), false);
+  assert.match(await run('migrate', '--dry-run'), /point editors at the schema/);
+  await run('migrate');
+  assert.ok(fs.readFileSync(cfg, 'utf8').startsWith(`${schemaLine()}\nformat: 10\n`));
+  assert.match(schemaLine(), new RegExp(`@${PACKAGE.version.replace(/\./g, '\\.')}/dist/json-schema/chiken\\.yaml\\.schema\\.json$`));
+  assert.match(await run('migrate'), /nothing to move/);
+  // Edits of chiken.yaml keep it
+  await run('milestone', 'add', '--id', '2027Q3', '--start', '2027-07-01', '--end', '2027-09-30');
+  assert.ok(fs.readFileSync(cfg, 'utf8').startsWith(`${schemaLine()}\n`));
+  // An older one is warned about, and migrate rewrites it
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(schemaLine(), schemaLine('0.1.0')));
+  assert.equal(await outdated(), true);
+  await run('migrate');
+  assert.ok(fs.readFileSync(cfg, 'utf8').startsWith(`${schemaLine()}\n`));
+  // A line turned off ($schema=none) is left as written
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(schemaLine(), '# yaml-language-server: $schema=none'));
+  await run('migrate');
+  assert.ok(fs.readFileSync(cfg, 'utf8').startsWith('# yaml-language-server: $schema=none\nformat: 10\n'));
+  // init writes it
+  const fresh = path.join(d, 'fresh');
+  await inproc(null).run('init', fresh, '--title', 'Fresh');
+  assert.ok(fs.readFileSync(path.join(fresh, 'chiken.yaml'), 'utf8').startsWith(`${schemaLine()}\nformat: 10\n`));
 });

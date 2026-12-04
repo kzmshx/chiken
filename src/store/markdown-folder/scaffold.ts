@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { LAYOUT } from './read';
 import { CURRENT_FORMAT } from './format';
+import { schemaLine } from './schema-line';
 import { catalogOf, type Lang } from '../../i18n';
 
 // Placed so AI tools opening the data folder can find the instructions (chiken agents). Claude Code reads CLAUDE.md, which pulls in AGENTS.md
@@ -34,7 +35,8 @@ export function initRoot(dir: string, title = 'chiken', writtenIn: Lang = 'ja'):
   const created = !fs.existsSync(path.join(dir, LAYOUT.config));
   const t = catalogOf(writtenIn).init;
   const files: Record<string, string> = {
-    [LAYOUT.config]: `format: ${CURRENT_FORMAT}
+    [LAYOUT.config]: `${schemaLine()}
+format: ${CURRENT_FORMAT}
 writtenIn: ${writtenIn}
 name: chiken
 title: ${title}
