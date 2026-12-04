@@ -133,6 +133,7 @@ classDiagram
     Why it may work?
     SP estimate?
     Hours spent?
+    Tickets? : list
     What to verify?
     Done when?
     Groups? : list

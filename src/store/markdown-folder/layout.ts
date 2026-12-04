@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from '../../domain/fixed-values';
 import { ja } from '../../i18n/ja';
 import { en } from '../../i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, GoalKind, GoalStatus, Group, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, SourceRole, Sp, Taken } from '../../domain/model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, GoalKind, GoalStatus, Group, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -61,6 +61,7 @@ export const ConfigFile = z.object({
   vocab: VocabFile.optional(),
   sections: SectionsFile.optional(),
   milestones: z.array(Milestone).optional().meta({ description: 'The periods actions go into (ADR-0029). id, start and end (YYYY-MM-DD)' }),
+  tickets: z.record(z.string(), z.string()).optional().meta({ description: 'The URL of a ticket in another tool for each prefix of its ID, the part before the first hyphen, with {id} standing for the whole ID (ADR-0069). For example INF: https://example.backlog.jp/view/{id}' }),
   exports: z.array(Export),
 }).meta({ title: 'chiken.yaml' });
 
@@ -94,7 +95,9 @@ export const ActionFile = z.object({
   id: z.string(), kind: ActionKind, origin: Origin, status: ActionStatus.optional(),
   problem: z.string().optional(), approach: z.string().optional(), goal: z.string().optional(), also: strs, needs: link(ActionLinkKind),
   option: z.string().optional().meta({ description: 'The question this action is an option of (ADR-0053)' }),
-  sp: Sp.optional(), hours: Hours.optional(), milestone: MilestoneId.optional(), groups, updated: z.string().optional(),
+  sp: Sp.optional(), hours: Hours.optional(), milestone: MilestoneId.optional(),
+  tickets: z.array(TicketId).optional().meta({ description: 'The tickets in another tool this action stands for (ADR-0069)', hint: 'ticket keys, comma-separated, e.g. INF-5768' }),
+  groups, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an action note' });
 
 // The parent is exactly one of goal, problem and approach (ADR-0053)
@@ -149,7 +152,7 @@ export const SETTABLE = {
   goal: ['kind', 'origin', 'status', 'budget', 'color', 'groups'],
   problem: ['area', 'origin', 'status', 'color', 'groups', 'found'],
   approach: ['origin', 'problem', 'also', 'option', 'groups'],
-  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'hours', 'milestone', 'groups'],
+  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'hours', 'milestone', 'tickets', 'groups'],
   question: ['origin', 'status', 'goal', 'problem', 'approach', 'chosen', 'groups'],
   source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take', 'role'],
   insight: ['kind', 'author', 'text', 'who', 'verify', 'scope', 'cite', 'groups'],

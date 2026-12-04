@@ -26,6 +26,8 @@ export const GoalId = z.string().regex(/^G[0-9]{2,}$/).meta({ description: 'G an
 export const ApproachId = z.string().regex(/^AP[0-9]{2,}$/).meta({ description: 'AP and 2 or more digits', hint: 'AP and 2 or more digits, e.g. AP01' });
 export const QuestionId = z.string().regex(/^Q[0-9]{2,}$/).meta({ description: 'Q and 2 or more digits', hint: 'Q and 2 or more digits, e.g. Q01' });
 // The ID of a milestone (a quarter, for example). Listed in milestones of chiken.yaml
+// The ID of a ticket in another tool (INF-5768 in Backlog, for example) that an action stands for (ADR-0069). The part before the first hyphen picks the URL in tickets of chiken.yaml
+export const TicketId = z.string().regex(/^[^\s,]+$/).meta({ description: 'The key of the ticket in the other tool, without spaces or commas (INF-5768, for example)', hint: 'the ticket key, e.g. INF-5768' });
 export const MilestoneId = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9-]*$/).meta({ description: 'Letters, digits and hyphens (2027Q1, for example)', hint: 'letters, digits and hyphens, e.g. 2027Q1' });
 // The ID of a session is the ID of its source (collection/short name)
 export const SessionId = z.string().regex(/^[a-z0-9][a-z0-9-]*(\/[a-z0-9][a-z0-9-]*)*$/).meta({ hint: '<collection>/<short name> in lowercase letters, digits and hyphens' });
@@ -247,6 +249,7 @@ export const Action = z.object({
   sp: Sp.optional().meta({ title: 'SP estimate' }),
   hours: Hours.optional().meta({ title: 'Hours spent' }),
   milestone: MilestoneId.optional().meta({ title: T.milestone.en, ref: 'Milestone' }),
+  tickets: z.array(TicketId).optional().meta({ title: 'Tickets', description: 'The tickets in another tool (such as Backlog) this action stands for (ADR-0069). Only the IDs: their status is read from that tool' }),
   verify: z.string().optional().meta({ title: H.action.verify }),
   until: z.string().optional().meta({ title: H.action.until }),
   groups,
@@ -298,6 +301,7 @@ export const KnowledgeBase = z.object({
   contexts: z.array(Context),
   areas: z.array(Area),
   milestones: z.array(Milestone),
+  ticketUrls: z.record(z.string(), z.string()).meta({ description: 'The URL of a ticket for each prefix of its ID (the part before the first hyphen), with {id} standing for the ID (tickets in chiken.yaml, ADR-0069)' }),
   goals: z.array(Goal),
   goalLinks: z.array(GoalLink),
   problems: z.array(Problem),
