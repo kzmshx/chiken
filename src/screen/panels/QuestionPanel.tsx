@@ -9,7 +9,8 @@ import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, Fold, GLink, InsightsBehind, ProblemLine } from '../blocks/blocks';
 import { nameOf, QuestionLine } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
-import { EditableTitle, GroupsPick, OpenFile, OriginPick, Pick } from '../edit/EditControls';
+import { EditableTitle, GroupsPick, OpenFile, OptionAdder, OriginPick, ParentPick, Pick, QuestionNeedsAdder, RemoveButton } from '../edit/EditControls';
+import { levelOf } from '../../domain/levels';
 import { useEdit } from '../edit/edit';
 import { Badge, BodyTitle, cx, IdPill, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
@@ -39,10 +40,13 @@ export function QuestionPanel({ q }: { q: Question }) {
         <OpenFile id={q.id} />
       </div>
       <EditableTitle id={q.id} name={q.name} className={TITLE} />
-      <div className="mb-3 rounded-xl bg-sunken px-4 py-2.5">
-        {q.goal && <GLink id={q.goal} />}
-        {q.approach && <ApLink id={q.approach} />}
-        {q.problem && <ul className="m-0 -mx-2 list-none p-0"><ProblemLine id={q.problem} /></ul>}
+      <div className="mb-3 flex items-start gap-1 rounded-xl bg-sunken px-4 py-2.5">
+        <div className="min-w-0 flex-1">
+          {q.goal && <GLink id={q.goal} />}
+          {q.approach && <ApLink id={q.approach} />}
+          {q.problem && <ul className="m-0 -mx-2 list-none p-0"><ProblemLine id={q.problem} /></ul>}
+        </div>
+        <ParentPick id={q.id} kind="question" parent={q.goal ?? q.problem ?? q.approach} />
       </div>
       {q.criteria && (<><BodyTitle>{L.sections.question.criteria}</BodyTitle><Markdown src={q.criteria} compact /></>)}
       {q.answer && (<><BodyTitle>{L.sections.question.answer}</BodyTitle><Markdown src={q.answer} compact /></>)}
@@ -58,33 +62,43 @@ export function QuestionPanel({ q }: { q: Question }) {
                   {a ? <ActionLine a={a} option={false} note={badge} /> : (
                     <span className="flex flex-wrap items-baseline gap-2 px-2 py-1.5"><ApLink id={id} /><StatusBadge status={m.tree.approachStatus(id)} />{badge}</span>
                   )}
-                  {edit && q.status !== 'dropped' && (
-                    <button type="button" onClick={() => toggle(id)} className="mr-2 mt-1.5 whitespace-nowrap rounded-md border border-axis px-2 text-[12px] leading-5 text-ink2 hover:border-ink hover:text-ink">
-                      {chosen.has(id) ? L.question.unchoose : L.question.choose}
-                    </button>
+                  {edit && (
+                    <span className="mr-2 mt-1.5 inline-flex items-center">
+                      {q.status !== 'dropped' && (
+                        <button type="button" onClick={() => toggle(id)} className="whitespace-nowrap rounded-md border border-axis px-2 text-[12px] leading-5 text-ink2 hover:border-ink hover:text-ink">
+                          {chosen.has(id) ? L.question.unchoose : L.question.choose}
+                        </button>
+                      )}
+                      <RemoveButton label={L.edit.removeOption} onClick={() => void edit.run([levelOf(id) ?? 'action', 'set', id, 'option', ''])} />
+                    </span>
                   )}
                 </li>
               );
             })}
           </ul>
         ) : <p className="text-[14px] text-ink2">{L.question.fact}</p>}
+        {edit && <div className="mt-1"><OptionAdder id={q.id} /></div>}
       </Fold>
-      {needs.length > 0 && (
+      {(needs.length > 0 || edit) && (
         <Fold id="question-needs" title={L.fmt.withCount(L.question.needs, needs.length)}>
           <ul className="m-0 grid list-none gap-2 p-0">
             {needs.map((l) => {
               const q2 = m.questionById.get(l.from);
               return (
                 <li key={l.from} className={cx('rounded-xl border border-hair px-4 py-3', finished(l.from) && 'opacity-60')}>
-                  <button type="button" onClick={() => select(q2 ? { k: 'question', id: l.from } : { k: 'action', id: l.from })} className="inline-flex max-w-full flex-wrap items-baseline gap-2 text-left hover:underline hover:decoration-axis hover:underline-offset-4">
-                    <IdPill code={l.from} className="relative -top-px" /><span className="min-w-0 font-semibold">{nameOf(m, l.from)}</span>
-                    {q2 ? <StatusBadge status={q2.status} question /> : <StatusBadge status={m.actionById.get(l.from)?.status ?? 'idea'} />}
-                  </button>
+                  <div className="flex items-start justify-between gap-2">
+                    <button type="button" onClick={() => select(q2 ? { k: 'question', id: l.from } : { k: 'action', id: l.from })} className="inline-flex max-w-full flex-wrap items-baseline gap-2 text-left hover:underline hover:decoration-axis hover:underline-offset-4">
+                      <IdPill code={l.from} className="relative -top-px" /><span className="min-w-0 font-semibold">{nameOf(m, l.from)}</span>
+                      {q2 ? <StatusBadge status={q2.status} question /> : <StatusBadge status={m.actionById.get(l.from)?.status ?? 'idea'} />}
+                    </button>
+                    <RemoveButton label={L.edit.removeNeeds} onClick={() => void edit?.run(['unlink', '--from', l.from, '--to', q.id])} />
+                  </div>
                   <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{l.reason}</p>
                 </li>
               );
             })}
           </ul>
+          <QuestionNeedsAdder id={q.id} />
         </Fold>
       )}
       {waiting.length > 0 && (

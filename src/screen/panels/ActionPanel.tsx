@@ -11,7 +11,7 @@ import { OptionMark, QuestionLine } from '../blocks/QuestionBlocks';
 import { Badge, StatusBadge } from '../parts/ui';
 import { dayOf } from '../data/source';
 import { L } from '../data/i18n';
-import { ActionLinkAdder, AlsoAdder, EditableTitle, GroupsPick, OpenFile, OriginPick, Pick, RemoveButton } from '../edit/EditControls';
+import { ActionLinkAdder, AlsoAdder, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
 
 export function actionMarkdown(a: Action): string {
@@ -92,16 +92,16 @@ export function ActionPanel({ a }: { a: Action }) {
       </div>
       <EditableTitle id={a.id} name={a.name} className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]" />
       <dl className="m-0 grid grid-cols-[minmax(0,1fr)] gap-y-1 rounded-xl bg-sunken px-4 py-3 [&>dd]:mb-2 [&>dd:last-child]:mb-0">
-        {/* Making a problem the main parent removes the approach and goal (ADR-0029). Items under an approach or goal are not reparented here */}
+        {/* The one parent of an action (ADR-0029): picking a goal, problem or approach next to the current one removes the other two (ADR-0057) */}
         {(m.problemOf(a) || (edit && !a.approach && !a.goal)) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.problem}</dt>
         <dd className="m-0 flex items-start gap-1">
           {m.problemOf(a) && <PLink id={m.problemOf(a)!} />}
-          {!a.approach && !a.goal && <Pick label={L.action.problem} value={a.problem ?? ''} options={[...(a.problem ? [] : [['', L.edit.change(L.action.problem), true] as [string, string, boolean]]), ...m.order.map((r): [string, string] => [r.p.id, `${r.p.id} ${r.p.name}`])]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'problem', v])} caret><span className="h-[22px]" /></Pick>}
+          {!a.approach && !a.goal && <ParentPick id={a.id} kind="action" parent={a.problem} />}
         </dd></>)}
         {a.approach && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.approach}</dt>
-        <dd className="m-0"><ApLink id={a.approach} /></dd></>)}
+        <dd className="m-0 flex items-start gap-1"><ApLink id={a.approach} /><ParentPick id={a.id} kind="action" parent={a.approach} /></dd></>)}
         {a.goal && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
-        <dd className="m-0"><GLink id={a.goal} /></dd></>)}
+        <dd className="m-0 flex items-start gap-1"><GLink id={a.goal} /><ParentPick id={a.id} kind="action" parent={a.goal} /></dd></>)}
         {!a.goal && m.tree.goalOf(a.id) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
         <dd className="m-0"><GLink id={m.tree.goalOf(a.id)!} /></dd></>)}
         {(a.sp !== undefined || a.milestone || a.hours !== undefined || edit) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.plan}</dt>

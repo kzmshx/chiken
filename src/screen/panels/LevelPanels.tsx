@@ -10,7 +10,7 @@ import { ActionLine } from '../blocks/ActionRow';
 import { Fold, GoalPill, InsightsBehind, ProblemLine } from '../blocks/blocks';
 import { OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
-import { ColorPick, EditableTitle, GroupsPick, OpenFile, OriginPick, Pick, RemoveButton } from '../edit/EditControls';
+import { AlsoAdder, ColorPick, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
 import { Badge, BodyTitle, IdPill, StatusBadge } from '../parts/ui';
 import { TITLE } from './parts';
@@ -103,6 +103,7 @@ export function GoalPanel({ g }: { g: Goal }) {
 
 export function ApproachPanel({ x }: { x: Approach }) {
   const { m, select } = useStore();
+  const edit = useEdit();
   const children = m.tree.childrenOf(x.id).map((id) => m.actionById.get(id)).filter((a) => !!a);
   const links = m.approachLinksOf(x.id);
   const status = m.tree.approachStatus(x.id);
@@ -120,9 +121,10 @@ export function ApproachPanel({ x }: { x: Approach }) {
       {x.why && (<><BodyTitle>{L.sections.approach.why}</BodyTitle><Markdown src={x.why} compact /></>)}
       <Fold id="approach-problems" title={L.fmt.withCount(L.noun.problems, 1 + (x.also?.length ?? 0))}>
       <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">
-        <ProblemLine id={x.problem} badge={x.also?.length ? <Badge>{L.goal.main}</Badge> : undefined} />
-        {(x.also ?? []).map((id) => <ProblemLine key={id} id={id} />)}
+        <ProblemLine id={x.problem} badge={x.also?.length ? <Badge>{L.goal.main}</Badge> : undefined} end={<ParentPick id={x.id} kind="approach" parent={x.problem} />} />
+        {(x.also ?? []).map((id) => <ProblemLine key={id} id={id} end={<RemoveButton label={L.edit.removeAlso} onClick={() => void edit?.run(['approach', 'set', x.id, 'also', id, '--remove'])} />} />)}
       </ul>
+      {edit && <div className="mt-1"><AlsoAdder id={x.id} kind="approach" /></div>}
       </Fold>
       <QuestionsUnder parent={x.id} fold="approach-questions" />
       <Fold id="approach-actions" title={L.fmt.withCount(L.noun.actions, children.length)}>
