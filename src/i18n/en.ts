@@ -581,6 +581,14 @@ export const en = {
     create: 'Set',
     bind: 'Link',
     unbind: 'Unbind from this goal',
+    // Adding children from the detail panel (ADR-0059)
+    addChild: { approach: 'Approach', action: 'Action', question: 'Question' },
+    newChild: { approach: 'New approach', action: 'New action', question: 'New question' },
+    childName: { approach: 'Approach name (required)', action: 'Action name (required)', question: 'What to decide or find out (required)' },
+    why: 'Why it may work (optional)',
+    criteria: 'Criteria to decide by (optional)',
+    sp: 'SP',
+    spNone: 'No SP',
   },
 
   // ---- Report (src/export/report.ts) ----

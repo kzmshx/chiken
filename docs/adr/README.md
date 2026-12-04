@@ -66,5 +66,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0056](0056-split-the-language-of-the-data-from-the-language-of-the-screen.md) | Split the language of the data from the language of the screen | accepted | 2026-12-04 | Domain, Markdown folder, Store, Export, Edit mode server, CLI |
 | [ADR-0057](0057-edit-what-a-detail-panel-shows-where-it-shows-it.md) | Edit what a detail panel shows where it shows it | accepted | 2026-12-04 | Edit controls, Detail panel, Data access |
 | [ADR-0058](0058-point-editors-at-the-schema-from-the-first-line-of-chiken-yaml.md) | Point editors at the schema from the first line of chiken.yaml | accepted | 2026-12-04 | Store, Markdown folder, Dev tools and lint |
+| [ADR-0059](0059-add-fold-promote-and-remove-items-from-the-detail-panel.md) | Add, fold, promote and remove items from the detail panel | accepted | 2026-12-04 | Edit controls, Detail panel, Shared blocks |
 
 <!-- adr-index:end -->

@@ -8,6 +8,7 @@ import { L } from '../data/i18n';
 import type { ProblemLink } from '../../domain/types';
 import { useEdit } from '../edit/edit';
 import { ActionLine } from '../blocks/ActionRow';
+import { ChildAdder } from '../edit/Drafts';
 import { ApLink, Bullets, Fold, GLink, InsightsBehind } from '../blocks/blocks';
 import { notChosen, OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { ColorPick, EditableTitle, FoundPick, GroupsPick, OpenFile, OriginPick, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../edit/EditControls';
@@ -222,6 +223,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
           {also.map((a) => <ActionLine key={a.id} a={a} />)}
         </div>
       ) : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
+      <ChildAdder parent={pr.id} kinds={['approach', 'action']} />
       </Fold>
       <InsightsBehind target={pr.id} to="Problem" focus={focus} />
     </>
