@@ -2,6 +2,7 @@
 // Draws Markdown in a fixed shape (what to verify, done when, why it may work, prerequisites, steps, diagrams),
 // with the basis insights and links to other actions. An action with details uses the note body; otherwise it is built from the heading fields.
 
+import { ItemMenu } from '../edit/ItemMenu';
 import { useStore } from '../state/state';
 import type { Action, ActionLink } from '../../domain/types';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
@@ -90,6 +91,7 @@ export function ActionPanel({ a }: { a: Action }) {
         <OriginPick id={a.id} kind="action" origin={a.origin} />
         <GroupsPick id={a.id} kind="action" groups={a.groups} />
         <OpenFile id={a.id} />
+        <ItemMenu id={a.id} />
       </div>
       <EditableTitle id={a.id} name={a.name} className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]" />
       <dl className="m-0 grid grid-cols-[minmax(0,1fr)] gap-y-1 rounded-xl bg-sunken px-4 py-3 [&>dd]:mb-2 [&>dd:last-child]:mb-0">

@@ -13,6 +13,7 @@ import { ApLink, Bullets, Fold, GLink, InsightsBehind } from '../blocks/blocks';
 import { notChosen, OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { ColorPick, EditableTitle, FoundPick, GroupsPick, OpenFile, OriginPick, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../edit/EditControls';
 import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
+import { ItemMenu } from '../edit/ItemMenu';
 import { TITLE } from './parts';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Tip } from '../controls/controls';
@@ -176,6 +177,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
         <ProblemStatusPick id={pr.id} status={pr.status}><StatusBadge status={pr.status} always={!!edit} /></ProblemStatusPick>
         <GroupsPick id={pr.id} kind="problem" groups={pr.groups} />
         <OpenFile id={pr.id} />
+        <ItemMenu id={pr.id} />
       </div>
       <EditableTitle id={pr.id} name={pr.name} className={TITLE} />
       {scene !== 'map' && (

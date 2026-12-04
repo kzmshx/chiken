@@ -589,6 +589,20 @@ export const en = {
     criteria: 'Criteria to decide by (optional)',
     sp: 'SP',
     spNone: 'No SP',
+    // Removing, folding and promoting from the panel (ADR-0059)
+    more: 'More',
+    remove: (id: string) => `Remove ${id}`,
+    removeNote: 'What points at it is unlinked too. The files as they were before stay in .chiken/history/.',
+    removeHeld: (ids: string) => `Cannot remove while these are under it. Move or remove them first: ${ids}`,
+    doRemove: 'Remove',
+    fold: 'Fold into another action',
+    foldInto: 'Action to fold into',
+    foldNote: 'Its body goes to the end of the steps of the other action, what points at it moves there, and this action is removed.',
+    doFold: 'Fold',
+    promote: 'Turn into an approach',
+    promoteNote: 'A new approach takes over its name, "why it may work" and grounds, and this action becomes the first action under it.',
+    promoteName: 'New name of this action (optional)',
+    doPromote: 'Turn into an approach',
   },
 
   // ---- Report (src/export/report.ts) ----
