@@ -73,5 +73,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0063](0063-focus-the-map-scene-on-one-goal-and-draw-that-goal-alone.md) | Focus the map scene on one goal and draw that goal alone | accepted | 2026-12-04 | Map scene, Screen state, Diagram frame |
 | [ADR-0064](0064-drop-the-zoom-levels-of-the-action-map.md) | Drop the zoom levels of the action map | accepted | 2026-12-04 | Export, Map scene, Diagram frame |
 | [ADR-0065](0065-widen-the-goal-focus-to-the-goals-it-links-to.md) | Widen the goal focus to the goals it links to | accepted | 2026-12-04 | Map scene, Screen state, Diagram frame |
+| [ADR-0066](0066-stop-a-write-that-drops-links-other-items-hold.md) | Stop a write that drops links other items hold | accepted | 2026-12-04 | Store, Operations, CLI, Edit controls |
 
 <!-- adr-index:end -->

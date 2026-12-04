@@ -56,7 +56,7 @@ test('insights link to any model with a reason and can be unlinked; removing the
   assert.ok(!((await json('show', ins)).to as To[]).some((x) => x.id === 'A003'));
   // Removing the target removes the link (P03 is no one's main parent, so it can be removed)
   assert.ok((await cli('tag', ins, 'P03')).ok);
-  assert.ok((await cli('problem', 'rm', 'P03')).ok);
+  assert.ok((await cli('problem', 'rm', 'P03', '--force')).ok);
   assert.ok(!((await json('show', ins)).to as To[]).some((x) => x.id === 'P03'));
   assert.match((await cli('check')).out, /^0 errors/m);
 });

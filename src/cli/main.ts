@@ -115,8 +115,16 @@ class Out {
 
   // Result of an edit: that it was rolled back if it added errors, the files that would change on dry-run, otherwise the result and any new warnings
   report = (root: string, x: Executed, human: string, data: unknown) => {
+    // Links dropped with --force and nothing else: what was asked for. It goes through like a write with warnings, naming the links
+    const forcedDrops = !!x.check && !x.rolledBack && x.introduced.every((f) => f.code === 'link_dropped');
+    if (forcedDrops) x = { ...x, check: null, warned: [...x.introduced, ...x.warned] };
     if (x.check) {
-      const message = x.rolledBack ? 'the change added errors, so it was undone (--force keeps it)' : `the change added errors but was kept because of --force; the previous files are in ${x.history}`;
+      // Links dropped as a side effect (ADR-0066) are named apart from errors of the check, with the ways on
+      const drops = x.introduced.some((f) => f.code === 'link_dropped');
+      const what = drops ? (x.introduced.every((f) => f.code === 'link_dropped') ? 'dropped links that other items hold' : 'added errors and dropped links that other items hold') : 'added errors';
+      const message = x.rolledBack
+        ? `${x.planned ? 'dry-run: ' : ''}the change ${what}, so it ${x.planned ? 'would be' : 'was'} undone (--force keeps it${drops ? '; rm --into <ID> moves the insight links to another item instead' : ''})`
+        : `the change ${what} but was kept because of --force; the previous files are in ${x.history}`;
       if (this.json) this.emit(false, x.rolledBack ? null : data, { error: { code: x.rolledBack ? 'rolled_back' : 'check_failed', message }, check: { rolledBack: x.rolledBack, findings: x.introduced.map(this.finding) } });
       else console.error([...x.introduced.map((f) => `error ${f.msg}`), message].join('\n'));
       process.exitCode = EXIT.rolled_back;
@@ -124,7 +132,7 @@ class Out {
     }
     if (x.planned) return this.showPlan(root, x.planned, human, data);
     if (this.json) return this.emit(true, { ...(data as object), changed: x.changed }, x.warned.length ? { check: { rolledBack: false, findings: x.warned.map(this.finding) } } : {});
-    console.log([x.changed ? human : `${human} (nothing changed)`, ...x.warned.map((f) => `warn  ${f.msg} (added by this change)`)].join('\n'));
+    console.log([x.changed ? human : `${human} (nothing changed)`, ...x.warned.map((f) => (f.code === 'link_dropped' ? `dropped ${f.msg}` : `warn  ${f.msg} (added by this change)`))].join('\n'));
   };
 
   // On dry-run, show the files and lines that change

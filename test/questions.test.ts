@@ -109,9 +109,9 @@ test('question commands add, link, settle, rename and remove questions, and remo
   assert.match(q2, /^chosen: \[AP01, A004\]$/m);
   assert.match(fs.readFileSync(fileOf(d, 'questions', 'Q01'), 'utf8'), /id: A004/);
   // Removing an action drops it from needs and chosen; removing a question drops option from its options
-  await run('action', 'rm', 'A003');
+  await run('action', 'rm', 'A003', '--force');
   assert.doesNotMatch(fs.readFileSync(fileOf(d, 'questions', 'Q01'), 'utf8'), /A003/);
-  await run('question', 'rm', 'Q02');
+  await run('question', 'rm', 'Q02', '--force');
   assert.doesNotMatch(fs.readFileSync(fileOf(d, 'approaches', 'AP01'), 'utf8'), /^option:/m);
   assert.match((await cli('check')).out, /^0 errors/m);
 });

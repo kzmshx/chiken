@@ -143,7 +143,7 @@ test('add goals and approaches to bundle problems and actions, change main paren
   assert.equal((await cli('goal', 'rm', 'G02')).ok, false);
   assert.match((await cli('goal', 'rm', 'G01')).out, /G01 holds questions: Q01/);
   await run('question', 'rm', 'Q01');
-  await run('goal', 'rm', 'G01');
+  await run('goal', 'rm', 'G01', '--force');
   assert.deepEqual((await json('show', 'P02')).goals, []);
   // An action without a problem in between can only be placed directly under a keep goal
   assert.equal((await cli('action', 'add', '--name', 'Placed directly', '--goal', 'G03', '--kind', 'try', '--origin', 'ai')).ok, false);

@@ -486,6 +486,7 @@ The 0.1 forms (`new problem`, `ls problems`, `set <ID> …`, `rename`, `rm`, `me
 - In version 2, the action links of `show` became `before` (earlier actions) and `after` (later actions), the same as problems (version 1 had `needs` and `enables`)
 - In version 3, `problem` of an action is no longer required. Actions under an approach have `approach`, and actions directly under a keep goal have `goal`. `problem` of `action ls` holds the problem faced through the approach
 - Error `code`s: `usage`, `invalid`, `exists`, `not_found`, `rolled_back`, `check_failed`, `conflict`, `error`
+- A write that would drop links other items hold to an item it removes is `rolled_back`, with one `link_dropped` finding per link in `check.findings` ([ADR-0066](adr/0066-stop-a-write-that-drops-links-other-items-hold.md)). With `--force` it goes through (`ok` is `true`) and the dropped links are listed in `check.findings`. `rm --into <ID>` moves the insight links to another item instead
 - Exit codes: 0 success, 1 a usage or value error, 2 not found, 3 stopped by the check (rolled back, for a write), 4 conflicted with another write
 - With `--json`, the progress of `build` and `release` goes to standard error
 

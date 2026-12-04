@@ -1,10 +1,12 @@
 // The edit transaction. The CLI (src/cli/bin.ts) and edit mode (src/server/server.ts) share it.
-// Backs up files to <data folder>/.chiken/history/<datetime>/ before editing, checks after editing, and rolls back on errors.
+// Backs up files to <data folder>/.chiken/history/<datetime>/ before editing, checks after editing, and rolls back on errors
+// and on links dropped as a side effect (links that items still there held to an item now gone, ADR-0066).
 // Edits mostly touch frontmatter; the body is touched only when creating a file, renaming (heading and wiki links) or removing.
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { runCheck, type CheckResult } from './file-check';
+import { check, type CheckResult } from './file-check';
+import { droppedLinks } from '../../domain/lost-links';
 import { readDataFolder, type DataFolder } from './read';
 import { ChikenError } from '../../runtime/errors';
 
@@ -82,22 +84,30 @@ function lock(root: string): () => void {
 
 const key = (f: CheckResult['findings'][number]) => f.msg;
 
-// Runs edits as one transaction. Rolls back if they add errors (keeps them with force).
+// Runs edits as one transaction. Rolls back if they add errors or drop links as a side effect (keeps them with force).
 // Errors that existed before (such as mistakes in hand-edited files) do not stop unrelated edits
 export function transact<R>(root: string, fn: (tx: Tx, v: DataFolder) => R, opts: { force?: boolean } = {}): { result: R; check: CheckResult | null; rolledBack: boolean; changed: boolean; history: string; introduced: CheckResult['findings']; warned: CheckResult['findings'] } {
   const release = lock(root);
   try {
     const tx = new Tx(root);
-    const before = runCheck(root);
-    const had = new Set(before.findings.filter((f) => f.level === 'error').map(key));
-    const hadWarn = new Set(before.findings.filter((f) => f.level === 'warn').map(key));
+    // Read once before the edit: the check before it and the knowledge base the dropped links are compared with
+    const v = readDataFolder(root);
+    const before = check(v);
+    const had = new Set(before.filter((f) => f.level === 'error').map(key));
+    const hadWarn = new Set(before.filter((f) => f.level === 'warn').map(key));
     let result: R;
-    try { result = fn(tx, readDataFolder(root)); } catch (e) { tx.rollback(); throw e; }
+    try { result = fn(tx, v); } catch (e) { tx.rollback(); throw e; }
     if (!tx.touched) return { result, check: null, rolledBack: false, changed: false, history: tx.historyDir, introduced: [], warned: [] };
     let c: CheckResult;
     // Also roll back when the check itself throws (e.g. the edit made the data folder unreadable)
-    try { c = runCheck(root); } catch (e) { tx.rollback(); throw e; }
-    const introduced = c.findings.filter((f) => f.level === 'error' && !had.has(key(f)));
+    let dropped: CheckResult['findings'];
+    try {
+      const after = readDataFolder(root);
+      const findings = check(after);
+      c = { ok: !findings.some((x) => x.level === 'error'), findings };
+      dropped = droppedLinks(v.map, after.map).map((l) => ({ level: 'error' as const, code: 'link_dropped', id: l.owner, msg: `${l.owner} loses its ${l.kind} link to ${l.other}, which is gone${l.reason ? ` (reason: ${l.reason})` : ''}` }));
+    } catch (e) { tx.rollback(); throw e; }
+    const introduced = [...dropped, ...c.findings.filter((f) => f.level === 'error' && !had.has(key(f)))];
     // Warnings added by this edit (a warning with a count counts as new when the count changes). Not a reason to roll back, but reported in the result
     const warned = c.findings.filter((f) => f.level === 'warn' && !hadWarn.has(key(f)));
     const bad = introduced.length > 0;

@@ -1,5 +1,6 @@
 // The menu at the end of the ID row of a detail panel in edit mode (ADR-0059): remove the item, fold an action into another, or turn an action into an approach.
-// Each one first says what will change, and runs only when that is pressed. Removing stops while something is under the item as its main parent, as the CLI does.
+// Each one first says what will change, and runs only when that is pressed. Removing stops while something is under the item as its main parent, as the CLI does,
+// and lists the links other items hold to it, which go with it; the insight links among them can be moved to another item instead (ADR-0066).
 // The user presses them on the screen, so an item of the user's own is folded or renamed without the stop the CLI keeps for AI (--force)
 
 import { useState } from 'react';
@@ -11,6 +12,7 @@ import { cx, IdPill } from '../parts/ui';
 import { PopoverButton, SearchPick } from '../controls/controls';
 import { Buttons, FIELD } from './Drafts';
 import { isQuestionId, levelOf } from '../../domain/levels';
+import { linksHeldTo } from '../../domain/lost-links';
 import type { Model } from '../data/map';
 
 type Step = 'menu' | 'remove' | 'fold' | 'promote';
@@ -62,13 +64,31 @@ function MenuBody({ id, close }: { id: string; close: () => void }) {
     </div>
   );
   const head = (title: string, pill = true) => <span className="flex items-center gap-1.5 text-[12px] font-semibold text-ink">{pill && <IdPill code={id} />}{title}</span>;
-  if (step === 'remove') return (
-    <form className="grid w-[320px] gap-2 p-3" onSubmit={(ev) => { ev.preventDefault(); if (!held.length) void done([kind, 'rm', id], () => null); }}>
-      {head(L.edit.remove(id), false)}
-      <p className="text-[12px] leading-[1.7] text-ink2">{held.length ? L.edit.removeHeld(held.join(', ')) : L.edit.removeNote}</p>
-      <Buttons ok={L.edit.doRemove} disabled={e.busy || held.length > 0} onCancel={close} />
-    </form>
-  );
+  if (step === 'remove') {
+    // The links that go with it. Pressing remove after seeing them is the --force of the CLI
+    const links = held.length ? [] : linksHeldTo(m.d, id);
+    const grounds = links.filter((l) => l.kind === 'insight');
+    const left = into ? links.filter((l) => l.kind !== 'insight') : links;
+    const options = [...m.d.goals, ...m.d.problems, ...m.d.approaches, ...m.d.actions, ...m.d.questions].filter((x) => x.id !== id).map((x): [string, string] => [x.id, `${x.id} ${x.name}`]);
+    return (
+      <form className="grid w-[360px] gap-2 p-3" onSubmit={(ev) => { ev.preventDefault(); if (!held.length) void done([kind, 'rm', id, ...(into ? ['--into', into] : []), ...(links.length ? ['--force'] : [])], () => null); }}>
+        {head(L.edit.remove(id), false)}
+        <p className="text-[12px] leading-[1.7] text-ink2">{held.length ? L.edit.removeHeld(held.join(', ')) : links.length ? L.edit.removeDrops(left.length) : L.edit.removeNote}</p>
+        {left.length > 0 && (
+          <ul className="grid max-h-40 gap-1 overflow-y-auto text-[12px] leading-[1.5]">
+            {left.map((l) => <li key={`${l.owner}|${l.kind}`} className="border-l-2 border-axis pl-2"><span className="font-semibold tabular-nums">{l.owner}</span> <span className="text-ink2">{L.edit.dropKind(l.kind)}</span>{l.reason && <span className="block text-ink2">{l.reason}</span>}</li>)}
+          </ul>
+        )}
+        {grounds.length > 0 && (
+          <>
+            <SearchPick label={L.edit.removeInto(grounds.length)} placeholder={L.edit.removeInto(grounds.length)} options={options} value={into} onPick={setInto} />
+            <p className="text-[12px] leading-[1.7] text-ink2">{into ? L.edit.removeMoved(grounds.length, into) : L.edit.removeIntoNote}</p>
+          </>
+        )}
+        <Buttons ok={L.edit.doRemove} disabled={e.busy || held.length > 0} onCancel={close} />
+      </form>
+    );
+  }
   if (step === 'fold') {
     // Actions under the same main problem (or with no problem) come first, as folding is for actions that overlap
     const pid = a ? m.problemOf(a) : undefined;
