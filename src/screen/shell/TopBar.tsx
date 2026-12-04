@@ -1,10 +1,11 @@
 // The top bar (ADR-0031). The logo on the left, home and the 4 scenes (plan, now, map, library) in one row, and the color switch on the right.
 // Scenes without content are hidden (plan without milestones, now without actions, library without sources).
-// On the map scene, the toolbar below it (ProblemToolbar) shows the page (problems, actions), the view (list, board, map), what lists are grouped by, and the filters.
+// On the map scene, the toolbar below it (ProblemToolbar) shows the page (problems, actions), the view (list, board, map), what lists are grouped by, and the filters,
+// which open as a popover or are kept open as a column at the left (FilterColumn, ADR-0061).
 
 import type React from 'react';
 import { useEffect, useRef } from 'react';
-import { CalendarRange, Flag, House, Library, List, ListFilter, Map as MapIcon, Network, Play, Shapes, Sparkles, SquareKanban, X } from 'lucide-react';
+import { CalendarRange, Flag, House, Library, List, ListFilter, Map as MapIcon, Network, Pin, PinOff, Play, Shapes, Sparkles, SquareKanban, X } from 'lucide-react';
 import { mapMode, NO_MILESTONE, pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type DocState, type GroupBy, type Mode, type Scene, type View } from '../state/state';
 import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../data/source';
 import { L } from '../data/i18n';
@@ -98,62 +99,110 @@ export function ProblemToolbar() {
   );
 }
 
-// The filter fields. Problem origin and status and the milestone on every page; action status, kind and whether it has details only on the action page.
-// The milestone narrows the problems on the problem page and the actions on the action page
+// How many filters hide something: the number on the filter button
+function useHidden() {
+  const { mode, origins, kinds, docs, pstatus, astatus, mapMilestone } = useStore();
+  const actions = pageOf(mode) === 'actions';
+  return (mapMilestone ? 1 : 0) + (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (ACTION_STATUS.length - astatus.size) : 0);
+}
+
+// The filter button of the toolbar. It opens the filters as a popover, or, while they are kept open as a column (ADR-0061), opens and closes the column.
+// When the column does not fit beside the view and the detail panel, the filters open as a popover for now, saying so
 function FilterMenu() {
+  const { filterDock, setFilterDock, filterOpen, setFilterOpen, filterRoom } = useStore();
+  const hidden = useHidden();
+  const look = (on: boolean) => cx('inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[14px] transition-colors', on || hidden ? 'border-ink text-ink' : 'border-hair text-ink2 hover:border-axis hover:text-ink');
+  const face = <><ListFilter {...ICON} />{L.filter.label}{hidden > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[12px] font-semibold tabular-nums text-surface">{hidden}</span>}</>;
+  if (filterDock === 'side' && filterRoom) {
+    return (
+      <Tip text={filterOpen ? L.filter.close : L.filter.open}>
+        <button type="button" aria-pressed={filterOpen} onClick={() => setFilterOpen(!filterOpen)} className={look(filterOpen)}>{face}</button>
+      </Tip>
+    );
+  }
+  return (
+    <PopoverButton label={L.filter.label} title={L.filter.title} className={cx(look(false), 'aria-expanded:border-ink aria-expanded:text-ink')} button={face}>
+      {(close) => (
+        <div className="w-[360px] p-4">
+          <FilterFields head={filterDock === 'side'
+            ? <span className="text-[12px] text-ink2">{L.filter.noRoom}</span>
+            : <Tip text={L.filter.pinTitle}><button type="button" onClick={() => { close(); setFilterDock('side'); setFilterOpen(true); }} className={HEAD_BUTTON}><Pin size={14} aria-hidden />{L.filter.pin}</button></Tip>} />
+        </div>
+      )}
+    </PopoverButton>
+  );
+}
+
+const HEAD_BUTTON = 'inline-flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12px] text-ink2 hover:bg-sunken hover:text-ink';
+
+// The filters kept open as a column at the left of the map scene (ADR-0061)
+export function FilterColumn() {
+  const { setFilterDock, setFilterOpen } = useStore();
+  return (
+    <aside aria-label={L.filter.label} className="min-h-0 overflow-y-auto border-r border-hair bg-surface p-4">
+      <FilterFields head={(
+        <span className="flex items-center gap-0.5">
+          <Tip text={L.filter.unpin}><button type="button" onClick={() => setFilterDock('popover')} aria-label={L.filter.unpin} className={HEAD_BUTTON}><PinOff size={14} aria-hidden /></button></Tip>
+          <Tip text={L.filter.close}><button type="button" onClick={() => setFilterOpen(false)} aria-label={L.filter.close} className={HEAD_BUTTON}><X size={14} aria-hidden /></button></Tip>
+        </span>
+      )} />
+    </aside>
+  );
+}
+
+// The filter fields. Problem origin and status and the milestone on every page; action status, kind and whether it has details only on the action page.
+// The milestone narrows the problems on the problem page and the actions on the action page. The same fields show in the popover and in the column
+function FilterFields({ head }: { head: React.ReactNode }) {
   const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, mapMilestone, setMapMilestone, resetFilters } = useStore();
   const actions = pageOf(mode) === 'actions';
   const milestones = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
-  const hidden = (mapMilestone ? 1 : 0) + (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (ACTION_STATUS.length - astatus.size) : 0);
+  const hidden = useHidden();
   const visibleActions = m.d.actions;
   return (
-    <PopoverButton
-      label={L.filter.label}
-      title={L.filter.title}
-      className={cx('inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[14px] transition-colors aria-expanded:border-ink aria-expanded:text-ink', hidden ? 'border-ink text-ink' : 'border-hair text-ink2 hover:border-axis hover:text-ink')}
-      button={<><ListFilter {...ICON} />{L.filter.label}{hidden > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-ink px-1.5 text-[12px] font-semibold tabular-nums text-surface">{hidden}</span>}</>}
-    >
-        <div className="grid w-[360px] gap-4 p-4">
-          <Group label={L.filter.problemOrigin}>
-            {ORIGIN.map((o) => (
-              <ToggleChip key={o} icon={o === 'ai' ? <Sparkles size={12} strokeWidth={2} className="text-ink2" /> : undefined} label={L.origin[o]} what={L.filter.problemsWith(L.origin[o])} on={origins.has(o)} count={m.order.filter((r) => r.p.origin === o).length} onClick={() => toggleOrigin(o)} />
+    <div className="grid gap-4">
+      <div className="-mt-1 flex items-center justify-between gap-2">
+        <span className="text-[14px] font-semibold text-ink">{L.filter.label}</span>
+        {head}
+      </div>
+      <Group label={L.filter.problemOrigin}>
+        {ORIGIN.map((o) => (
+          <ToggleChip key={o} icon={o === 'ai' ? <Sparkles size={12} strokeWidth={2} className="text-ink2" /> : undefined} label={L.origin[o]} what={L.filter.problemsWith(L.origin[o])} on={origins.has(o)} count={m.order.filter((r) => r.p.origin === o).length} onClick={() => toggleOrigin(o)} />
+        ))}
+      </Group>
+      <Group label={L.filter.problemStatus}>
+        {PROBLEM_STATUS.map((s) => (
+          <ToggleChip key={s} label={L.problemStatus[s]} what={L.filter.problemsWith(L.problemStatus[s])} on={pstatus.has(s)} count={m.order.filter((r) => r.p.status === s).length} onClick={() => togglePStatus(s)} />
+        ))}
+      </Group>
+      {milestones.length > 0 && (
+        <Group label={L.filter.milestone}>
+          <FilterSelect label={L.filter.milestone} all={L.filter.all(L.filter.milestone)} value={mapMilestone} onChange={setMapMilestone} options={[...milestones.map((x): [string, string] => [x.id, x.id]), [NO_MILESTONE, L.filter.noMilestone]]} />
+          <span className="basis-full text-[12px] text-ink2">{actions ? L.filter.milestoneActions : L.filter.milestoneProblems}</span>
+        </Group>
+      )}
+      {actions && (
+        <>
+          <Group label={L.filter.actionStatus}>
+            {ACTION_STATUS.map((s) => (
+              <ToggleChip key={s} label={L.actionStatus[s]} what={L.filter.actionsWith(L.actionStatus[s])} on={astatus.has(s)} count={visibleActions.filter((a) => a.status === s).length} onClick={() => toggleAStatus(s)} />
             ))}
           </Group>
-          <Group label={L.filter.problemStatus}>
-            {PROBLEM_STATUS.map((s) => (
-              <ToggleChip key={s} label={L.problemStatus[s]} what={L.filter.problemsWith(L.problemStatus[s])} on={pstatus.has(s)} count={m.order.filter((r) => r.p.status === s).length} onClick={() => togglePStatus(s)} />
+          <Group label={L.filter.actionKind}>
+            {ACTION_KIND.map((k) => (
+              <ToggleChip key={k} label={L.actionKind[k]} what={L.filter.actionsWith(L.actionKind[k])} on={kinds.has(k)} count={visibleActions.filter((a) => a.kind === k).length} onClick={() => toggleActionKind(k)} />
             ))}
           </Group>
-          {milestones.length > 0 && (
-            <Group label={L.filter.milestone}>
-              <FilterSelect label={L.filter.milestone} all={L.filter.all(L.filter.milestone)} value={mapMilestone} onChange={setMapMilestone} options={[...milestones.map((x): [string, string] => [x.id, x.id]), [NO_MILESTONE, L.filter.noMilestone]]} />
-              <span className="basis-full text-[12px] text-ink2">{actions ? L.filter.milestoneActions : L.filter.milestoneProblems}</span>
-            </Group>
-          )}
-          {actions && (
-            <>
-              <Group label={L.filter.actionStatus}>
-                {ACTION_STATUS.map((s) => (
-                  <ToggleChip key={s} label={L.actionStatus[s]} what={L.filter.actionsWith(L.actionStatus[s])} on={astatus.has(s)} count={visibleActions.filter((a) => a.status === s).length} onClick={() => toggleAStatus(s)} />
-                ))}
-              </Group>
-              <Group label={L.filter.actionKind}>
-                {ACTION_KIND.map((k) => (
-                  <ToggleChip key={k} label={L.actionKind[k]} what={L.filter.actionsWith(L.actionKind[k])} on={kinds.has(k)} count={visibleActions.filter((a) => a.kind === k).length} onClick={() => toggleActionKind(k)} />
-                ))}
-              </Group>
-              <Group label={L.filter.doc}>
-                {DOC_STATES.map((d) => (
-                  <ToggleChip key={d} label={L.doc[d]} what={L.filter.docActions(L.doc[d])} on={docs.has(d)} count={visibleActions.filter((a) => !!a.doc === (d === 'yes')).length} onClick={() => toggleDoc(d)} />
-                ))}
-              </Group>
-            </>
-          )}
-          <div className="flex justify-end border-t border-hair pt-3">
-            <button type="button" disabled={!hidden} onClick={resetFilters} className="text-[12px] text-ink2 underline decoration-axis underline-offset-4 enabled:hover:text-ink disabled:no-underline disabled:opacity-50">{L.filter.reset}</button>
-          </div>
-        </div>
-    </PopoverButton>
+          <Group label={L.filter.doc}>
+            {DOC_STATES.map((d) => (
+              <ToggleChip key={d} label={L.doc[d]} what={L.filter.docActions(L.doc[d])} on={docs.has(d)} count={visibleActions.filter((a) => !!a.doc === (d === 'yes')).length} onClick={() => toggleDoc(d)} />
+            ))}
+          </Group>
+        </>
+      )}
+      <div className="flex justify-end border-t border-hair pt-3">
+        <button type="button" disabled={!hidden} onClick={resetFilters} className="text-[12px] text-ink2 underline decoration-axis underline-offset-4 enabled:hover:text-ink disabled:no-underline disabled:opacity-50">{L.filter.reset}</button>
+      </div>
+    </div>
   );
 }
 

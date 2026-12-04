@@ -171,6 +171,12 @@ export const en = {
     // How the milestone filter narrows each page
     milestoneProblems: 'Problems moved by the actions in it (their main problem and the ones they also move)',
     milestoneActions: 'Actions put in it',
+    pin: 'Keep open at the side',
+    pinTitle: 'Keep the filters open in a column at the left, to change them while looking at the map',
+    unpin: 'Back to a popup',
+    noRoom: 'No room for the column here',
+    close: 'Close the filters',
+    open: 'Open the filters',
   },
   doc: { yes: 'With details', no: 'No details', title: 'Has details with steps or diagrams', has: 'Has details', short: 'Details' },
   fold: {
