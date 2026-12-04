@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.1](https://github.com/kzmshx/chiken/compare/v0.27.0...v0.27.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **map:** drop the zoom levels of the action map and keep the goal picker inside the filters ([#183](https://github.com/kzmshx/chiken/issues/183)) ([375e62a](https://github.com/kzmshx/chiken/commit/375e62a1cfe4fdfd13ed181cb57f9cf6583f29e3))
+
 ## [0.27.0](https://github.com/kzmshx/chiken/compare/v0.26.0...v0.27.0) (2026-12-04)
 
 
