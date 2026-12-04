@@ -150,9 +150,7 @@ export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
   const on = milestoneOn(m.milestones, today, plannedIn(m));
   const ms = on?.milestone;
   const byId = new Map(m.actions.map((a) => [a.id, a]));
-  const pre = (to: string) => m.actionLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => byId.get(l.from)).filter((a): a is Action => !!a);
-  const apPre = (to: string) => m.approachLinks.filter((l) => l.kind === 'pre' && l.to === to).map((l) => l.from);
-  const cleared = (a: Action) => pre(a.id).every((x) => x.status === 'done') && (!a.approach || apPre(a.approach).every((x) => tree.approachStatus(x) === 'done')) && tree.optionState(a.id) !== 'open';
+  const held = heldBy(m, tree);
   const recorded = new Set(m.sources.map((s) => s.action).filter((x): x is string => !!x));
   const planned = ms ? m.actions.filter((a) => a.milestone === ms.id && a.status === 'idea' && tree.optionState(a.id) !== 'notChosen') : [];
   const questions = m.questions ?? [];
@@ -162,11 +160,90 @@ export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
   const inMilestone = (q: string) => !!ms && tree.optionsOf(q).some((o) => tree.actionsUnder(o).some((a) => a.milestone === ms.id));
   return {
     ...(on ? { milestone: on } : {}),
-    ready: planned.filter((a) => a.sp !== undefined && cleared(a)),
-    blocked: planned.filter((a) => a.sp === undefined || !cleared(a)),
+    ready: planned.filter((a) => !held(a).length),
+    blocked: planned.filter((a) => held(a).length > 0),
     doing: m.actions.filter((a) => a.status === 'doing'),
     unrecorded: m.actions.filter((a) => a.status === 'done' && !recorded.has(a.id)),
     settleable: questions.filter((q) => q.status === 'open' && needs(q.id).every((l) => finished(l.from)) && (needs(q.id).length > 0 || inMilestone(q.id))),
+  };
+}
+
+// What holds an action back from starting (ADR-0031, ADR-0070): an action needed first (pre) that is not done, an approach needed first by its approach that is not done,
+// the question it or its approach is an option of not decided yet, or no SP. A dropped prerequisite is not done, so it holds the action back too.
+// The now scene and chiken shape read "held" through this one function
+export type HeldReason =
+  | { kind: 'pre'; id: string; status: ActionStatus }
+  | { kind: 'approachPre'; id: string; status: ActionStatus }
+  | { kind: 'question'; id: string }
+  | { kind: 'noSp' };
+export function heldBy(m: { actions: Action[]; approaches: Approach[]; actionLinks: ActionLink[]; approachLinks: ApproachLink[]; questions?: Question[] }, tree: Tree): (a: Action) => HeldReason[] {
+  const byId = new Map(m.actions.map((a) => [a.id, a]));
+  const openQ = (q?: string) => (q && m.questions?.find((x) => x.id === q)?.status === 'open' ? q : undefined);
+  return (a) => {
+    const out: HeldReason[] = [];
+    for (const l of m.actionLinks) {
+      const x = l.kind === 'pre' && l.to === a.id ? byId.get(l.from) : undefined;
+      if (x && x.status !== 'done') out.push({ kind: 'pre', id: x.id, status: x.status });
+    }
+    if (a.approach) for (const l of m.approachLinks) if (l.kind === 'pre' && l.to === a.approach && tree.approachStatus(l.from) !== 'done') out.push({ kind: 'approachPre', id: l.from, status: tree.approachStatus(l.from) });
+    if (tree.optionState(a.id) === 'open') {
+      const q = openQ(a.option) ?? openQ(a.approach ? m.approaches.find((x) => x.id === a.approach)?.option : undefined);
+      if (q) out.push({ kind: 'question', id: q });
+    }
+    if (a.sp === undefined) out.push({ kind: 'noSp' });
+    return out;
+  };
+}
+
+// The prerequisites of actions as a graph (ADR-0070): an action needs the actions linked to it with pre, and every action under an approach its approach needs first.
+// undone gives the prerequisites not done yet, followed through the ones not done; depth is the longest such chain (1 for a prerequisite needed directly)
+export function prerequisites(m: { actions: Action[]; actionLinks: ActionLink[]; approachLinks: ApproachLink[] }, tree: Tree) {
+  const byId = new Map(m.actions.map((a) => [a.id, a]));
+  const direct = new Map<string, string[]>();
+  const add = (to: string, from: string) => { if (from !== to) direct.set(to, [...new Set([...(direct.get(to) ?? []), from])]); };
+  for (const l of m.actionLinks) if (l.kind === 'pre' && byId.has(l.from) && byId.has(l.to)) add(l.to, l.from);
+  for (const a of m.actions) if (a.approach) for (const l of m.approachLinks) if (l.kind === 'pre' && l.to === a.approach) for (const x of tree.actionsUnder(l.from)) add(a.id, x.id);
+  const open = (id: string) => byId.get(id)?.status !== 'done';
+  const memo = new Map<string, number>();
+  const depthOf = (id: string, seen: Set<string>): number => {
+    if (memo.has(id)) return memo.get(id)!;
+    if (seen.has(id)) return 0; // a cycle; the check reports it elsewhere
+    seen.add(id);
+    const d = Math.max(0, ...(direct.get(id) ?? []).filter(open).map((p) => 1 + depthOf(p, seen)));
+    seen.delete(id);
+    memo.set(id, d);
+    return d;
+  };
+  return {
+    direct: (id: string) => direct.get(id) ?? [],
+    undone: (id: string): string[] => {
+      const out: string[] = [];
+      const seen = new Set<string>([id]);
+      const st = [...(direct.get(id) ?? [])];
+      while (st.length) {
+        const x = st.shift()!;
+        if (seen.has(x) || !open(x)) continue;
+        seen.add(x);
+        out.push(x);
+        st.push(...(direct.get(x) ?? []));
+      }
+      return out;
+    },
+    depth: (id: string) => depthOf(id, new Set()),
+    // A pre link from → to that another chain from → … → to already makes: removing it changes no order. via is the first step of the other chain
+    redundant: (): { from: string; to: string; via: string }[] => {
+      // Whether from is reached by following prerequisites back from x
+      const above = (x: string, from: string): boolean => {
+        const seen = new Set<string>();
+        const st = [x];
+        while (st.length) { const y = st.pop()!; if (y === from) return true; if (seen.has(y)) continue; seen.add(y); st.push(...(direct.get(y) ?? [])); }
+        return false;
+      };
+      return m.actionLinks.filter((l) => l.kind === 'pre' && byId.has(l.from) && byId.has(l.to)).flatMap((l) => {
+        const via = (direct.get(l.to) ?? []).find((x) => x !== l.from && above(x, l.from));
+        return via ? [{ from: l.from, to: l.to, via }] : [];
+      });
+    },
   };
 }
 

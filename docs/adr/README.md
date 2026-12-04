@@ -77,5 +77,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0067](0067-print-the-whole-map-at-once-for-ai-tools.md) | Print the whole map at once for AI tools | accepted | 2026-12-04 | Domain, CLI |
 | [ADR-0068](0068-lay-out-each-milestone-again-at-build-time.md) | Lay out each milestone again at build time | accepted | 2026-12-04 | Export, Map scene, Screen state |
 | [ADR-0069](0069-let-an-action-hold-the-tickets-of-another-tool.md) | Let an action hold the tickets of another tool | accepted | 2026-12-05 | Domain, Markdown folder, CLI, Detail panel |
+| [ADR-0070](0070-answer-the-questions-of-planning-a-milestone-at-once.md) | Answer the questions of planning a milestone at once | accepted | 2026-12-05 | Domain, CLI |
 
 <!-- adr-index:end -->

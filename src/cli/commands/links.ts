@@ -7,6 +7,7 @@ import { relOf, writeCmd, type Cmd } from '../command';
 import { buildTree } from '../../domain/levels';
 import { indexInsightLinks } from '../../domain/insight-links';
 import { dump, dumpLines } from '../../domain/dump';
+import { shapeLines, shapeOf } from '../../domain/shape';
 
 export const LINKS: Record<string, Cmd> = {
   show: {
@@ -111,6 +112,20 @@ export const LINKS: Record<string, Cmd> = {
     run: (a, c) => {
       const m = c.v().map;
       c.out(dumpLines(m).join('\n') || 'no items', dump(m, { text: a.has('text'), insights: a.has('insights') }));
+    },
+  },
+  shape: {
+    usage: '[--milestone <milestone>]',
+    about: 'Answer the questions asked when planning a milestone, at once (ADR-0070): goals over their budget (overBudget), ideas held back and by what (held: a pre action not done, an approach needed first not done, an open question it is an option of, no SP), actions without SP (unsized), open problems bound to no goal (noGoal), actions of 3 SP to split (big), for each action the prerequisites not done followed through, with the depth of the longest chain and how many have no SP (chains, deepest first), and pre links another chain already makes (redundant). With --milestone, the actions put in it and the budgets in it; without, every action not done or dropped. Options not chosen are left out',
+    flags: ['milestone'],
+    examples: ['chiken shape --milestone 2027Q1 --json', 'chiken shape'],
+    max: 0,
+    run: (a, c) => {
+      const m = c.v().map;
+      const ms = a.flag('milestone');
+      if (ms && !m.milestones.some((x) => x.id === ms)) throw new ChikenError('not_found', `no milestone ${ms} (${m.milestones.map((x) => x.id).join(', ') || 'none'})`, ms);
+      const s = shapeOf(m, ms);
+      c.out(shapeLines(m, s).join('\n').trimEnd(), s);
     },
   },
   link: writeCmd({

@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import * as S from './model';
 import type { KnowledgeBase } from './types';
 import type { Headings } from './fixed-values';
-import { buildTree, isQuestionId, ledgerOf, parentOfQuestion } from './levels';
+import { buildTree, isQuestionId, ledgerOf, parentOfQuestion, prerequisites } from './levels';
 import { indexInsightLinks } from './insight-links';
 
 // code is a stable English name (a JSON contract. ADR-0017). msg is for people and may change
@@ -106,6 +106,17 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     if (tree.childrenOf(x.id).length === 1) warn('approach_one_action', `${x.id} has only one action (an approach groups 2 or more actions; with one, put the action under the problem)`, x.id);
   }
   for (const l of m.approachLinks) { if (!AP.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing approach: ${l.from}`, l.to); }
+  // A prerequisite not done of an action in a milestone that is in no milestone, or in one that starts later (ADR-0070): the action cannot start within its milestone
+  {
+    const pre = prerequisites(m, tree);
+    const start = new Map(m.milestones.map((x) => [x.id, x.start]));
+    const byId = new Map(m.actions.map((a) => [a.id, a]));
+    for (const a of m.actions) {
+      if (!a.milestone || !start.has(a.milestone) || a.status === 'done' || a.status === 'dropped' || tree.optionState(a.id) === 'notChosen') continue;
+      const out = pre.undone(a.id).map((p) => byId.get(p)!).filter((p) => !p.milestone || !start.has(p.milestone) || start.get(p.milestone)! > start.get(a.milestone!)!);
+      if (out.length) warn('pre_outside_milestone', `${a.id} is in ${a.milestone}, but needs first ${out.map((p) => `${p.id} (${p.milestone ? `in ${p.milestone}` : 'in no milestone'})`).join(', ')}, which is not done (put it in ${a.milestone} or earlier, or move ${a.id} later)`, a.id);
+    }
+  }
   // The same ticket of another tool held by two actions (ADR-0069): the same work may be kept in two places
   const holders = new Map<string, string[]>();
   for (const a of m.actions) for (const k of new Set(a.tickets ?? [])) holders.set(k, [...(holders.get(k) ?? []), a.id]);
