@@ -21,7 +21,7 @@ export type AlsoLine = { from: string; to: string; title: string };
 export type OutsideLink = { inside: string; other: string; dir: 'in' | 'out'; kind: GraphEdge['kind'] | 'also'; title: string; dim?: boolean };
 
 export function FramedGraph({
-  layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, group, bundle, over = true, also, outside,
+  layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, bundle, over = true, also, outside,
 }: {
   layout: FlowLayout;
   edges: GraphEdge[];
@@ -32,7 +32,6 @@ export function FramedGraph({
   renderCard: (id: string, style: CSSProperties) => ReactNode;
   renderFrame: (f: FlowFrame) => ReactNode;
   help: ReactNode;
-  group?: { on: boolean; toggle: () => void; label?: string };
   bundle?: { on: boolean; toggle: () => void; nameOf: (f: FlowFrame) => string }; // Whether links are bundled between the outermost frames, and the frame names for the line titles
   over?: boolean; // Whether cross-frame lines of the highlighted path go above the cards. Diagrams without frames keep them under
   also?: AlsoLine[]; // Lines of "also" to draw, for what is pressed or pointed at
@@ -99,7 +98,7 @@ export function FramedGraph({
           {outside && outside.links.length > 0 && <OutsideLinks layout={layout} links={outside.links} pick={outside.pick} tip={outside.tip} />}
         </div>
         <CanvasControls
-          k={view.k} zoomBy={zoomBy} fit={fit} help={help} group={group}
+          k={view.k} zoomBy={zoomBy} fit={fit} help={help}
           lines={bundle && { on: bundle.on, toggle: bundle.toggle, label: bundle.on ? L.graph.unbundle : layout.frames.some(isOuter) ? L.graph.bundle : L.graph.bundleFlat }}
         />
       </div>

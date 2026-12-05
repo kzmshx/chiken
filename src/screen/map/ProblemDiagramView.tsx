@@ -15,7 +15,7 @@ import { FramedGraph, type GraphEdge, type OutsideLink } from '../diagram/Framed
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 
 export function ProblemDiagramView() {
-  const { m, sel, select, hover, visible, grouped, setGrouped, groupBy, lines, setLines, mapGoals, addMapGoal } = useStore();
+  const { m, sel, select, hover, visible, grouped, groupBy, lines, setLines, mapGoals, addMapGoal } = useStore();
   const focused = mapGoals.length > 0;
   const { flow, milestone } = useFlowSet();
   const byGoal = groupBy === 'goal' && !!flow?.problemsByGoal;
@@ -69,7 +69,6 @@ export function ProblemDiagramView() {
       chain={chain}
       reveal={sel.k === 'problem' || sel.k === 'cell' ? focus : null}
       onClear={clear}
-      group={focused ? undefined : { on: grouped.problems, toggle: () => setGrouped('problems', !grouped.problems), label: byGoal ? L.graph.groupGoal : undefined }}
       over={framed}
       outside={focused ? { links: outside, pick: (id) => { const g = frameGoalOf(m, id); if (g) addMapGoal(g); select({ k: 'problem', id }); }, tip: L.focus.pick } : undefined}
       bundle={focused ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}

@@ -77,7 +77,14 @@ export function TopBar() {
 
 // The toolbar of the map scene. The page (problems, actions) and view switches, the filters, and the chip for filtering by source
 export function ProblemToolbar() {
-  const { p, m, mode, setMode, srcFilter, setSrcFilter, groupBy, setGroupBy, mapGoals, setMapGoal } = useStore();
+  const { p, m, mode, setMode, srcFilter, setSrcFilter, groupBy, setGroupBy, mapGoals, setMapGoal, grouped, setGrouped } = useStore();
+  // On the problem map, frames off is a third way to lay it out, beside by goal and by area, instead of a separate toggle in the canvas controls
+  const flatOk = mode === 'pdiagram' && mapGoals.length === 0;
+  const layoutBy: GroupBy | 'flat' = flatOk && !grouped.problems ? 'flat' : groupBy;
+  const pickLayout = (v: GroupBy | 'flat') => {
+    if (flatOk) setGrouped('problems', v !== 'flat');
+    if (v !== 'flat') setGroupBy(v);
+  };
   const page = pageOf(mode) as 'problems' | 'actions';
   const view = viewOf(mode)!;
   const filterName = srcFilter ? (p.collections.find((b) => b.id === srcFilter)?.name ?? m.sourceById.get(srcFilter)?.title ?? m.sourceById.get(srcFilter)?.label ?? srcFilter) : null;
@@ -85,7 +92,8 @@ export function ProblemToolbar() {
     <PageToolbar>
       <PageSwitch />
       <Segmented label={L.view.label} value={view} onChange={(v) => setMode(mapMode(page, v))} options={views(page)} />
-      <Segmented<GroupBy> squeeze label={L.group.label} value={groupBy} onChange={setGroupBy} options={[
+      <Segmented<GroupBy | 'flat'> squeeze label={L.group.label} value={layoutBy} onChange={pickLayout} options={[
+        ...(flatOk ? [{ v: 'flat' as const, label: L.group.flat, title: L.group.flatTitle, icon: <Network {...ICON} /> }] : []),
         { v: 'goal', label: L.group.goal, title: L.group.goalTitle, icon: <Flag {...ICON} /> },
         { v: 'area', label: L.group.area, title: L.group.areaTitle, icon: <Shapes {...ICON} /> },
       ]} />

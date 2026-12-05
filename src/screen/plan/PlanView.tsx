@@ -14,6 +14,7 @@ import { ApLink, GLink, PageSwitch, PLink } from '../blocks/blocks';
 import { Badge, CodePill, cx, ICON, IconButton, PageToolbar, StatusBadge } from '../parts/ui';
 import { Choice, Tip } from '../controls/controls';
 import { FirstMilestone, MilestoneAdder, MilestoneRange } from '../edit/MilestoneEdit';
+import { useEdit } from '../edit/edit';
 
 const OPEN = new Set(['idea', 'doing']);
 
@@ -67,8 +68,8 @@ export function PlanView() {
           <ActionSection title={L.plan.carryOver} note={L.plan.carryOverNote} sp={led.carryOver.sp} ids={led.carryOver.actions} />
           {others.length > 0 && (
             <section>
-              <h2 className="mb-3 text-[16px] font-bold">{L.plan.otherGoals}</h2>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] items-start gap-4">
+              <h2 className="mb-3 text-[14px] font-semibold text-ink2">{L.plan.otherGoals}</h2>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-2">
                 {others.map((g) => <GoalColumn key={g.id} g={g} msId={ms.id} sp={0} doneSp={0} muted />)}
               </div>
             </section>
@@ -112,6 +113,7 @@ function ActionSection({ title, note, sp, ids }: { title: string; note: string; 
 
 // The band of capacity, what is kept back for interrupts, allocation, what is left, and planned SP. Without capacity, only the numbers
 function LedgerBand({ led }: { led: Ledger }) {
+  const edit = useEdit();
   const cap = led.capacity;
   const reserve = led.reserve ?? 0;
   const over = led.remaining !== undefined && led.remaining < 0 ? -led.remaining : 0;
@@ -140,7 +142,7 @@ function LedgerBand({ led }: { led: Ledger }) {
           <Meter label={reserve > 0 ? L.plan.reservedAndAllocated : L.plan.allocated} value={led.allocated + reserve} max={cap} />
           <Meter label={L.plan.planned} value={led.sp} done={led.doneSp} max={cap} />
         </div>
-      ) : cap === undefined ? <p className="text-[12px] text-ink2">{L.plan.noCapacity}</p> : null}
+      ) : cap === undefined ? <p className="text-[12px] text-ink2">{edit ? L.plan.noCapacityEdit : L.plan.noCapacity}</p> : null}
       {over > 0 && <p className="inline-flex items-center gap-1.5 text-[14px] font-semibold"><TriangleAlert size={15} strokeWidth={2} aria-hidden />{L.plan.over(over)}</p>}
     </section>
   );
@@ -167,8 +169,20 @@ function GoalColumn({ g, msId, sp, doneSp, budget, muted, row }: { g: Goal; msId
   const acts = m.d.actions.filter((a) => a.milestone === msId && m.tree.goalOf(a.id) === g.id && !isTeam(a));
   const cands = m.tree.actionsUnder(g.id).filter((a) => !a.milestone && OPEN.has(a.status));
   const active = sel.k === 'goal' && sel.id === g.id;
+  // A goal with no work in this milestone is a place to put candidates: its name and the candidates folded, so it takes less room than the goals worked on
+  if (muted) return (
+    <article className={cx('grid gap-1 rounded-xl border border-dashed bg-surface px-2 py-2', active ? 'border-ink' : 'border-hair')}>
+      <span className="flex min-w-0 items-baseline gap-2 px-2 text-[14px] font-semibold leading-snug"><GLink id={g.id} className="flex min-w-0" /></span>
+      {cands.length > 0 ? (
+        <details className="group grid gap-1">
+          <Tip text={L.plan.candidatesNote}><summary className="cursor-pointer px-2 py-0.5 text-[12px] text-ink2 hover:text-ink">{L.fmt.withCount(L.plan.candidates, cands.length)}</summary></Tip>
+          <Grouped actions={cands} />
+        </details>
+      ) : <p className="px-2 text-[12px] text-ink2">{L.plan.none}</p>}
+    </article>
+  );
   return (
-    <article className={cx('grid gap-3 rounded-2xl border bg-surface px-4 py-4', active ? 'border-ink' : 'border-hair', muted && 'border-dashed')}>
+    <article className={cx('grid gap-3 rounded-2xl border bg-surface px-4 py-4', active ? 'border-ink' : 'border-hair')}>
       <header className="grid gap-1.5 px-2">
         <span className="flex flex-wrap items-center gap-2">
           <Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>
