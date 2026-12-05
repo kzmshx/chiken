@@ -110,15 +110,15 @@ test('a range of cost may be written with a wave dash, a tilde or a dash, with o
   const d = fixture(t);
   const { run, exec, json } = inproc(d);
   const cost = () => readDataFolder(d).map.problems.find((x) => x.id === 'P02')!.cost;
-  for (const v of ['3〜9', '3～9', '3~9', '3 – 9', '3—9', '3 - 9']) {
+  for (const v of ['3\u301c9', '3\uff5e9', '3~9', '3 \u2013 9', '3\u20149', '3 - 9']) {
     await run('problem', 'set', 'P02', 'cost', '1');
     await run('problem', 'set', 'P02', 'cost', v);
     assert.deepEqual(cost(), [3, 9], v);
   }
-  const back = await exec('problem', 'set', 'P02', 'cost', '9〜3');
+  const back = await exec('problem', 'set', 'P02', 'cost', '9\u301c3');
   assert.notEqual(back.status, 0);
   assert.match(`${back.out}${back.err}`, /lower estimate comes first/);
-  const p = (await json('problem', 'add', '--name', 'Builds wait for a runner', '--area', 'arch', '--now', 'Builds wait', '--origin', 'ai', '--cost', '2～6')).id;
+  const p = (await json('problem', 'add', '--name', 'Builds wait for a runner', '--area', 'arch', '--now', 'Builds wait', '--origin', 'ai', '--cost', '2\uff5e6')).id;
   assert.deepEqual(readDataFolder(d).map.problems.find((x) => x.id === p)!.cost, [2, 6]);
 });
 
