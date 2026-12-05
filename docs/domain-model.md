@@ -23,11 +23,13 @@ classDiagram
     Capacity?
     Kept back?
     Draft? : yes / no
+    Kept back for?
+    Team room?
   }
   class Goal["Goal"] {
     Kind : improve / keep
     Origin : self / ai
-    Status : idea / doing / done / dropped
+    Status : open / done / dropped
     Name
     Target state?
     Color? : blue / orange / teal / amber / pink / green / violet / red / brown
@@ -47,6 +49,8 @@ classDiagram
     Why it is a problem?
     Color? : blue / orange / teal / amber / pink / green / violet / red / brown
     Hours lost a week?
+    Hours lost a week by others?
+    Risk? : high / medium / low
     Groups? : list
   }
   class ProblemLink["Problem link"] {
@@ -135,9 +139,9 @@ classDiagram
     Name
     Why it may work?
     SP estimate?
-    Hours spent?
     Tickets? : list
     Hands? : self / team
+    Expected done?
     What to verify?
     Done when?
     Groups? : list
@@ -197,11 +201,12 @@ classDiagram
 | :- | :- | :- | :- |
 | Goal | Kind | `improve` / `keep` | Improve (improve, closes the gap with now) or keep (keep, holds a good state) |
 | Goal | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
-| Goal | Status | `idea` / `doing` / `done` / `dropped` | Idea (idea) when not written |
+| Goal | Status | `open` / `done` / `dropped` | Open (open) when not written; whether it is worked on now is read from the current milestone (ADR-0074) |
 | Goal | Color | `blue` / `orange` / `teal` / `amber` / `pink` / `green` / `violet` / `red` / `brown` | Blue (blue), Orange (orange), Teal (teal), Amber (amber), Pink (pink), Green (green), Violet (violet), Red (red), Brown (brown) |
 | Problem | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
 | Problem | Status | `open` / `resolved` / `archived` | Open (open) when not written |
 | Problem | Color | `blue` / `orange` / `teal` / `amber` / `pink` / `green` / `violet` / `red` / `brown` | Blue (blue), Orange (orange), Teal (teal), Amber (amber), Pink (pink), Green (green), Violet (violet), Red (red), Brown (brown) |
+| Problem | Risk | `high` / `medium` / `low` | High (high), Medium (medium), Low (low) |
 | Problem link | Kind | `pre` / `ease` / `same` | A prerequisite (pre), makes it easier (ease) or similar structure (same) |
 | Approach | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
 | Approach link | Kind | `pre` | Needed first (pre). Alternatives are the options of a question (ADR-0053) |
