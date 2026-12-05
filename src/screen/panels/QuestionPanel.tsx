@@ -12,7 +12,7 @@ import { Markdown } from './Markdown';
 import { EditableTitle, GroupsPick, OpenFile, OptionAdder, OriginPick, ParentPick, Pick, QuestionNeedsAdder, RemoveButton } from '../edit/EditControls';
 import { levelOf } from '../../domain/levels';
 import { useEdit } from '../edit/edit';
-import { Badge, BodyTitle, cx, IdPill, StatusBadge } from '../parts/ui';
+import { Badge, cx, IdPill, StatusBadge } from '../parts/ui';
 import { ItemMenu } from '../edit/ItemMenu';
 import { PanelHead, TITLE } from './parts';
 
@@ -48,8 +48,8 @@ export function QuestionPanel({ q }: { q: Question }) {
         </div>
         <ParentPick id={q.id} kind="question" parent={q.goal ?? q.problem ?? q.approach} />
       </div>
-      {q.criteria && (<><BodyTitle>{L.sections.question.criteria}</BodyTitle><Markdown src={q.criteria} compact /></>)}
-      {q.answer && (<><BodyTitle>{L.sections.question.answer}</BodyTitle><Markdown src={q.answer} compact /></>)}
+      {q.criteria && <Fold id="question-criteria" tier="body" title={L.sections.question.criteria}><Markdown src={q.criteria} compact /></Fold>}
+      {q.answer && <Fold id="question-answer" tier="body" title={L.sections.question.answer}><Markdown src={q.answer} compact /></Fold>}
       <Fold id="question-options" title={L.fmt.withCount(L.question.options, options.length)}>
         {options.length ? (
           <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">

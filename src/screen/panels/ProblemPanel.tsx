@@ -12,7 +12,7 @@ import { ChildAdder } from '../edit/Drafts';
 import { ApLink, Bullets, Fold, GLink, InsightsBehind } from '../blocks/blocks';
 import { notChosen, OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { ColorPick, EditableText, EditableTitle, FoundPick, GroupsPick, OpenFile, OriginPick, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../edit/EditControls';
-import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
+import { AiMark, Badge, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
 import { ItemMenu } from '../edit/ItemMenu';
 import { PanelHead, TITLE } from './parts';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
@@ -217,10 +217,9 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
         </ul>
       )}
       {pr.why && <p className="mt-2 rounded-lg border border-dashed border-axis px-3 py-2 text-[14px] leading-[1.75]">{pr.why}</p>}
-      <BodyTitle>{L.problem.now}</BodyTitle>
-      <Bullets list={pr.now} />
-      {pr.concern?.length ? (<><BodyTitle>{L.problem.concern}</BodyTitle><Bullets list={pr.concern} /></>) : null}
-      {pr.own?.length ? (<><BodyTitle>{L.problem.own}</BodyTitle><Bullets list={pr.own} /></>) : null}
+      <Fold id="problem-now" tier="body" title={L.problem.now}><Bullets list={pr.now} /></Fold>
+      {pr.concern?.length ? <Fold id="problem-concern" tier="body" title={L.problem.concern}><Bullets list={pr.concern} /></Fold> : null}
+      {pr.own?.length ? <Fold id="problem-own" tier="body" title={L.problem.own}><Bullets list={pr.own} /></Fold> : null}
       <Weigh pid={pr.id} />
       <Review pid={pr.id} />
       <Links pid={pr.id} />
