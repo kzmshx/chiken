@@ -9,6 +9,10 @@
 //   pnpm shots --lang ja                         shoot the copy of the example data in another language (lang in its chiken.yaml)
 //   pnpm shots --filters side                    shoot the map scene with the filters kept open as a column (ADR-0061)
 //   pnpm shots --group-by area                   shoot the map scene grouped by area (ADR-0051)
+//   pnpm shots --only 'adiagram:A001!filter+goal'  open things after the page settles: filter (the filter popover), goal (its goal list),
+//                                                milestone (the milestone list of the plan), msform (the milestone form, edit mode), more (the item menu, edit mode),
+//                                                side (keep the filters as a column first, so the filter button falls back to a popover beside the detail panel).
+//                                                The default run opens them too, with and without the detail panel, since popovers break where the panel takes the room
 //   pnpm shots --folder examples/acme --view --only pdiagram:P07 --widths 1200 --height 680 --scale 2 --schemes light --out .cache/readme
 //                                                the image of the README (copy light-1200-pdiagram-P07.png to docs/images/map.png)
 //
@@ -23,7 +27,7 @@ import { chromium, type Browser, type Page } from 'playwright-core';
 import sharp from 'sharp';
 import { CACHE, REPO } from '../../src/runtime/paths';
 import YAML from 'yaml';
-import { isLang, LANGS } from '../../src/i18n';
+import { catalogOf, isLang, LANGS } from '../../src/i18n';
 
 const argv = process.argv.slice(2);
 const flag = (k: string) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : undefined; };
@@ -83,9 +87,14 @@ async function targets(): Promise<[string, string][]> {
   const [g, p, a, ap, s, q] = await Promise.all([firstId('goal', 'ls'), firstId('problem', 'ls'), firstId('action', 'ls'), firstId('approach', 'ls'), firstId('source', 'ls'), firstId('question', 'ls')]);
   const pages: [string, string][] = ['home', 'goals', 'plan', 'now', 'plist', 'pdiagram', 'alist', 'aboard', 'adiagram', 'sources', 'insights'].map((m) => [m, m]);
   const picked: [string, string | undefined][] = [['goal', g && `goals:${g}`], ['problem', p && `plist:${p}`], ['approach', ap && `plist:${ap}`], ['action', a && `alist:${a}`], ['source', s && `sources:${s}`], ['question', q && `plist:${q}`]];
-  const all = [...pages, ...picked.filter((x): x is [string, string] => !!x[1])];
+  // Opened popovers, menus and forms, with and without the detail panel (the panel narrows the room they open in)
+  const opened: [string, string | undefined | false][] = [
+    ['adiagram-filter', 'adiagram!filter'], ['adiagram-panel-filter', a && `adiagram:${a}!filter+goal`], ['adiagram-focus-panel-sidefilter', g && `adiagram@${g}:${g}!side+filter`], ['plist-panel-filter', p && `plist:${p}!filter`],
+    ['plan-milestone', 'plan!milestone'], ['plan-msform', edit && 'plan!msform'], ['alist-panel-more', edit && a && `alist:${a}!more`],
+  ];
+  const all = [...pages, ...picked.filter((x): x is [string, string] => !!x[1]), ...opened.filter((x): x is [string, string] => !!x[1])];
   const only = flag('only')?.split(',');
-  return only ? only.map((h): [string, string] => [h.replace(':', '-'), h]) : all;
+  return only ? only.map((h): [string, string] => [h.replace(':', '-').replace('!', '-').replace(/\+/g, '-'), h]) : all;
 }
 
 async function startServer(): Promise<ChildProcess> {
@@ -96,6 +105,29 @@ async function startServer(): Promise<ChildProcess> {
     p.on('close', (code) => ng(new Error(`the server stopped (${code})`)));
   });
   return p;
+}
+
+// The language of the screen, to find the buttons that open things by their names
+const C = catalogOf(lang ?? (() => { const y = YAML.parse(fs.readFileSync(path.join(root, 'chiken.yaml'), 'utf8')) ?? {}; return y.lang ?? y.writtenIn; })());
+const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const OPENERS: Record<string, (page: Page) => Promise<void>> = {
+  // Keeps the filters as a column (ADR-0061). With the detail panel open there is no room, and the filter button falls back to a popover
+  side: async (page) => { await page.evaluate(() => { localStorage.setItem('chiken.filterDock', 'side'); localStorage.setItem('chiken.filterOpen', '1'); }); await page.reload(); await settle(page); },
+  filter: (page) => page.getByRole('button', { name: new RegExp(`^${esc(C.filter.label)}`) }).first().click(),
+  goal: (page) => page.getByRole('dialog').getByRole('button', { name: new RegExp(esc(C.focus.label)) }).first().click(),
+  milestone: (page) => page.getByRole('button', { name: new RegExp(esc(C.plan.milestone)) }).first().click(),
+  // The period of the milestone opens its form
+  msform: (page) => page.getByRole('button', { name: /\d{4}-\d{2}-\d{2}/ }).first().click(),
+  more: (page) => page.getByRole('button', { name: C.edit.more, exact: true }).first().click(),
+};
+// Opens what comes after ! in the target, one after another (filter+goal)
+async function open(page: Page, what: string | undefined) {
+  for (const o of what?.split('+').filter(Boolean) ?? []) {
+    const f = OPENERS[o];
+    if (!f) throw new Error(`shots: nothing to open called ${o} (${Object.keys(OPENERS).join(', ')})`);
+    await f(page);
+    await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  }
 }
 
 // Wait for the screen to settle: data read, not writing back, painted twice
@@ -146,12 +178,23 @@ async function main() {
         const page = await ctx.newPage();
         page.on('console', (m) => { if (m.type() === 'error') errors.push(`${scheme} ${width} ${page.url()}: ${m.text()}`); });
         page.on('pageerror', (e) => errors.push(`${scheme} ${width} ${page.url()}: ${e.message}`));
-        await page.goto(`${base}#${list[0][1]}`);
+        await page.goto(`${base}#${list[0][1].split('!')[0]}`);
         await settle(page);
         const shots: [string, string][] = [];
-        for (const [name, hash] of list) {
+        let opened = false;
+        for (const [name, target] of list) {
+          const [hash, what] = target.split('!');
+          // After a shot that opened something, start again from a fresh page, so nothing it opened stays in the way
           await page.evaluate((h) => { location.hash = h; }, hash);
+          if (opened) {
+            // What an opener kept in the browser goes back to what this run set
+            await page.evaluate((side) => { if (side) return; localStorage.removeItem('chiken.filterDock'); localStorage.removeItem('chiken.filterOpen'); }, flag('filters') === 'side');
+            await page.reload();
+            opened = false;
+          }
           await settle(page);
+          opened = !!what;
+          try { await open(page, what); } catch (e) { errors.push(`${scheme} ${width} ${target}: could not open ${what}: ${(e as Error).message.split('\n')[0]}`); }
           const f = path.join(out, `${scheme}-${width}-${name}.png`);
           await page.screenshot({ path: f });
           shots.push([name, f]);

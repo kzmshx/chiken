@@ -198,11 +198,12 @@ export function SearchBox({ value, onChange, placeholder, label }: { value: stri
   );
 }
 
-// A filter select. Its border darkens while a value is selected, to show it is filtering
-export function FilterSelect<T extends string>({ value, onChange, label, all, options }: { value: T | ''; onChange: (v: T | '') => void; label: string; all: string; options: [T, string][] }) {
+// A filter select. Its border darkens while a value is selected, to show it is filtering.
+// In a toolbar it keeps its width up to 180px; full takes the width of its column instead and cuts a long value short (the filter fields)
+export function FilterSelect<T extends string>({ value, onChange, label, all, options, full }: { value: T | ''; onChange: (v: T | '') => void; label: string; all: string; options: [T, string][]; full?: boolean }) {
   return (
-    <span className="inline-flex shrink-0">
-      <Choice<T> label={label} tip={label} value={value} options={[['', all], ...options]} onChange={onChange} className={cx('inline-flex h-8 max-w-[180px] items-center gap-2 rounded-lg border bg-surface pl-3 pr-2.5 text-[14px] transition-colors hover:border-axis', value ? 'border-ink text-ink' : 'border-hair text-ink2')} />
+    <span className={full ? 'flex w-full min-w-0' : 'inline-flex max-w-[180px] shrink-0'}>
+      <Choice<T> label={label} tip={label} value={value} options={[['', all], ...options]} onChange={onChange} className={cx('inline-flex h-8 items-center justify-between gap-2 rounded-lg border bg-surface pl-3 pr-2.5 text-[14px] transition-colors hover:border-axis', full && 'w-full', value ? 'border-ink text-ink' : 'border-hair text-ink2')} />
     </span>
   );
 }
