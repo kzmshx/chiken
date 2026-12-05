@@ -109,7 +109,8 @@ export function promote(e: Edit, s: Snapshot, id: string, name?: string, force =
   const H = s.headings;
   const why = e.section(id, H.action.why);
   const ap = nextId(s, 'approach');
-  const approachFile = e.create('approach', ap, a.name, { id: ap, origin: a.origin, problem: a.problem, also: a.also, option: a.option, groups: a.groups, updated: today() }, `# ${a.name}\n\n## ${H.approach.why}\n\n${why ?? ''}\n`, { mustBeNew: true });
+  // The approach is made by the promotion: AI may rename it, while the first PBI keeps the owner's name and origin (so the two can be told apart without force)
+  const approachFile = e.create('approach', ap, a.name, { id: ap, origin: 'ai', problem: a.problem, also: a.also, option: a.option, groups: a.groups, updated: today() }, `# ${a.name}\n\n## ${H.approach.why}\n\n${why ?? ''}\n`, { mustBeNew: true });
   const r = e.rename(id, name, (fm) => {
     delete fm.problem;
     delete fm.also;
@@ -123,6 +124,17 @@ export function promote(e: Edit, s: Snapshot, id: string, name?: string, force =
   }
   const insights = retargetInsights(e, s, id, ap);
   return { id, approach: ap, insights, approachFile, file: r.file, relinked: r.relinked };
+}
+
+// Splits the first step off an action that is too big: adds an AI action under the same parent, in the same milestone and hands, and makes it needed first by the action.
+// The action keeps its name, ID, status and origin, so an action the owner named can be split without force (ADR-0029)
+export function split(e: Edit, s: Snapshot, id: string, a: { name: string; kind?: string; sp?: string; reason?: string }) {
+  const x = s.kb.actions.find((y) => y.id === id) ?? notFound(`no such action: ${id}`, id);
+  if (x.status === 'done' || x.status === 'dropped') fail(`${id} is ${x.status}; split an action that is still to do`);
+  const r = newAction(e, s, { name: a.name, problem: x.problem, approach: x.approach, goal: x.goal, kind: a.kind ?? x.kind, sp: a.sp, milestone: x.milestone, hand: x.hand, origin: 'ai' });
+  // Written as the action's needs directly: the new action is not in the snapshot the link checks read
+  touch(e, s, id, (fm) => { fm.needs = [...((fm.needs as { id: string }[] | undefined) ?? []), { id: r.id, kind: 'pre', reason: a.reason ?? catalogOf(s.lang).write.splitFrom(id) }]; });
+  return { id: r.id, file: r.file, from: id };
 }
 
 // Folds an action into the steps of another action (ADR-0029). Copies its body under a subheading in the target's steps, moves its supporting insight links and needs,
