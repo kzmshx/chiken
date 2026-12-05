@@ -27,7 +27,7 @@ Write the rows the user takes as commands, one per line, in a file:
 - fold: `["action", "fold", "<action>", "--into", "<action>"]`. The body goes into the steps of the other action, and links, records and wiki links move with it. An action with `origin: self` needs `--force`; fold it only when the user said so for that action
 - keep: `["action", "set", "<action>", "sp", "2"]` and `["action", "set", "<action>", "milestone", "<milestone>"]`
 
-The new approach's ID is not known before `promote` runs. Run the promotes first with `chiken apply <file>`, read the created IDs from the result, then apply the rest. Check each file with `--dry-run` first.
+The new approach's ID is not known before `promote` runs. Name it on the promote entry with `"as"` (`{"cmd": "action promote", "args": ["<action>"], "flags": {"name": "<name of the first PBI>"}, "as": "$split"}`; for promote the name holds the new approach) and write `"approach": "$split"` in the action add entries after it, so one file does the split. Check the file with `--dry-run` first.
 
 ## 3. Report
 

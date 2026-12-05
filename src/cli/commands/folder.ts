@@ -12,14 +12,18 @@ import { migrate } from '../../store/markdown-folder/migrate';
 import { txOf } from '../../store/markdown-folder/folder-edit';
 import { serve } from '../../server/server';
 import { usage } from '../args';
-import { overlapLines, writeCmd, type Cmd } from '../command';
+import { overlapLines, writeCmd, type Cmd, type Ctx, type Planned } from '../command';
 import type { Overlap } from '../../domain/insight-links';
 import { KINDS, draft, submit, type FeedbackKind } from '../feedback';
 import type { DataFolder } from '../../store/markdown-folder/read';
 
-// Reads an apply file: a JSON array, or one per line (blank lines and lines starting with # are skipped). Each one is an argument list or {cmd, args, flags}
-type Entry = string[] | { cmd: string; args?: string[]; flags?: Record<string, string | boolean> };
-function readEntries(file: string): string[][] {
+// Reads an apply file: a JSON array, or one per line (blank lines and lines starting with # are skipped). Each one is an argument list or {cmd, args, flags, as}.
+// as names the ID the entry makes ("$g"), for later entries to use in any argument
+type Entry = string[] | { cmd: string; args?: string[]; flags?: Record<string, string | boolean>; as?: string };
+interface Read { words: string[]; as?: string }
+const NAME = /^\$[A-Za-z][A-Za-z0-9_]*$/;
+const NAMES = /\$[A-Za-z][A-Za-z0-9_]*/g;
+function readEntries(file: string): Read[] {
   const t = fs.readFileSync(path.resolve(file), 'utf8').trim();
   let raw: Entry[];
   try {
@@ -29,10 +33,51 @@ function readEntries(file: string): string[][] {
   } catch {
     try { raw = t.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')).map((l) => JSON.parse(l) as Entry); } catch (e) { return usage(`cannot read ${file} (a JSON array, or one JSON per line): ${(e as Error).message}`); }
   }
+  const named = new Map<string, number>();
   return raw.map((e, i) => {
-    if (Array.isArray(e)) return e.map(String);
-    if (!e || typeof e !== 'object' || typeof e.cmd !== 'string') return usage(`entry ${i + 1} of ${file} has the wrong shape (an array of words, or {cmd, args, flags})`);
-    return [...e.cmd.split(/\s+/), ...(e.args ?? []).map(String), ...Object.entries(e.flags ?? {}).flatMap(([k, val]) => (val === true ? [`--${k}`] : val === false ? [] : [`--${k}`, String(val)]))];
+    if (Array.isArray(e)) return { words: e.map(String) };
+    if (!e || typeof e !== 'object' || typeof e.cmd !== 'string') return usage(`entry ${i + 1} of ${file} has the wrong shape (an array of words, or {cmd, args, flags, as})`);
+    if (e.as !== undefined) {
+      if (typeof e.as !== 'string' || !NAME.test(e.as)) usage(`entry ${i + 1} of ${file}: as takes a name like "$goal" ($, a letter, then letters, digits and _): ${String(e.as)}`);
+      if (named.has(e.as)) usage(`entry ${i + 1} of ${file}: ${e.as} is already the name of entry ${named.get(e.as)! + 1}`);
+      named.set(e.as, i);
+    }
+    return { words: [...e.cmd.split(/\s+/), ...(e.args ?? []).map(String), ...Object.entries(e.flags ?? {}).flatMap(([k, val]) => (val === true ? [`--${k}`] : val === false ? [] : [`--${k}`, String(val)]))], as: e.as };
+  }).map((r, i) => {
+    // A name is used only after the entry that makes it; other words that look like names (a price in a reason) are left as they are
+    for (const n of r.words.flatMap((w) => w.match(NAMES) ?? [])) if ((named.get(n) ?? -1) >= i) usage(`entry ${i + 1} of ${file} uses ${n} before entry ${named.get(n)! + 1} makes it`);
+    return r;
+  });
+}
+
+// The ID a command makes, where it is not the id of its result: promote keeps the action and makes an approach above it
+const MADE: Record<string, string> = { 'action promote': 'approach' };
+
+// Plans the entries of an apply. An entry that uses names is planned again when it runs, with the IDs the earlier entries made put in place of the names.
+// Planning it first with the names left in checks the command and its options before anything is written
+function planEntries(entries: Read[], c: Ctx): Planned[] {
+  const made = new Map<string, string>();
+  const put = (words: string[]) => words.map((w) => w.replace(NAMES, (n) => made.get(n) ?? n));
+  return entries.map((en, i) => {
+    let p: Planned;
+    try { p = c.plan(en.words); } catch (e) { (e as Error).message = `entry ${i + 1}: ${(e as Error).message}`; throw e; }
+    const uses = en.words.some((w) => (w.match(NAMES) ?? []).some((n) => entries.some((x) => x.as === n)));
+    if (!uses && !en.as) return p;
+    return {
+      key: p.key,
+      op: {
+        human: p.op.human,
+        op: (e, s) => {
+          const r = (uses ? c.plan(put(en.words)) : p).op.op(e, s);
+          if (en.as) {
+            const field = MADE[p.key] ?? 'id';
+            const id = r && typeof r === 'object' && field in r ? String((r as Record<string, unknown>)[field]) : usage(`${p.key} makes no ID to name ${en.as}`);
+            made.set(en.as, id);
+          }
+          return r;
+        },
+      },
+    };
   });
 }
 
@@ -116,24 +161,23 @@ export const FOLDER: Record<string, Cmd> = {
   },
   apply: {
     usage: '<file>',
-    about: 'Run the writing commands listed in a file (a JSON array, or NDJSON with one per line) in one transaction (one lock, one check). Each entry is an argument list (["problem", "add", …]) or {"cmd": "link", "args": […], "flags": {…}}. The result lists the result of each command (the ID made, for add commands). If one fails, everything is undone. With --dry-run, run them on a copy of the data folder and show what would change',
+    about: 'Run the writing commands listed in a file (a JSON array, or NDJSON with one per line) in one transaction (one lock, one check). Each entry is an argument list (["problem", "add", …]) or {"cmd": "link", "args": […], "flags": {…}}. An entry that makes an item can name its ID with "as": "$goal", and later entries use $goal in any argument; it is replaced by the ID made (for action promote, the new approach), so one file can add an item and link to it. The result lists the result of each command (the ID made, for add commands), the same with --dry-run and without (data.results with --json). If one fails, everything is undone. With --dry-run, run them on a copy of the data folder and show what would change',
     max: 1,
     examples: [
       'chiken apply plan.ndjson --dry-run',
       'one line: ["problem", "add", "--name", "…", "--area", "db", "--now", "…", "--origin", "ai"]',
       'or: {"cmd": "link", "flags": {"from": "P01", "to": "P02", "kind": "ease", "reason": "…"}}',
+      'naming an ID: {"cmd": "goal add", "flags": {"name": "…", "kind": "keep", "origin": "ai"}, "as": "$goal"} then {"cmd": "action add", "flags": {"name": "…", "goal": "$goal", "kind": "try", "origin": "ai"}}',
     ],
     run: (a, c) => {
       const file = a.arg(0, 'file');
       const entries = readEntries(file);
       if (!entries.length) usage(`${file} has no commands`);
-      const plans = entries.map((words, i) => {
-        try { return c.plan(words); } catch (e) { (e as Error).message = `entry ${i + 1}: ${(e as Error).message}`; throw e; }
-      });
+      const plans = planEntries(entries, c);
       const root = c.root();
       const x = c.execute(root, plans, { dryRun: a.has('dry-run'), force: a.has('force') });
-      const results = x.results.map((r, i) => ({ cmd: plans[i].key, result: r }));
-      const made = results.flatMap((r) => (r.result && typeof r.result === 'object' && 'id' in r.result ? [`  ${r.cmd} → ${String((r.result as { id: unknown }).id)}`, ...overlapLines((r.result as { overlaps?: Overlap[] }).overlaps).map((l) => `  ${l}`)] : []));
+      const results = x.results.map((r, i) => ({ cmd: plans[i].key, ...(entries[i].as ? { as: entries[i].as } : {}), result: r }));
+      const made = results.flatMap((r) => (r.result && typeof r.result === 'object' && 'id' in r.result ? [`  ${r.cmd} → ${String((r.result as { id: unknown }).id)}${'as' in r ? ` (${r.as})` : ''}`, ...overlapLines((r.result as { overlaps?: Overlap[] }).overlaps).map((l) => `  ${l}`)] : []));
       c.report(root, x, [`ran ${entries.length} commands${x.changed ? '' : ' (nothing changed)'}`, ...made].join('\n'), { results, changed: x.changed });
     },
   },

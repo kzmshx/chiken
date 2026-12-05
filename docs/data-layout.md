@@ -487,8 +487,8 @@ The 0.1 forms (`new problem`, `ls problems`, `set <ID> …`, `rename`, `rm`, `me
 }
 ```
 
-- `data` is the contents of each command. Write commands have the result and `changed`, and with `--dry-run` they have `planned` (the contents before and after of the files that change)
-- When a write goes through, the warnings it added are put in `check.findings` (`ok` stays `true`. Warnings that were already there are seen with `chiken check`). A warning that contains a count is counted as added when the count changes
+- `data` is the contents of each command. Write commands have the result and `changed`, and with `--dry-run` the same result with `dryRun` and `planned` (the contents before and after of the files that change)
+- When a write goes through, the warnings it added are put in `check.findings` (`ok` stays `true`. Warnings that were already there are seen with `chiken check`). A warning that counts something (`loose_insights`, `link_without_reason`, `over_capacity`) and was there before is put there only when its count rose, with `more` (how much it rose)
 - When running from a clone, `--version` also returns `commit` (the short commit) and `dirty` (whether there are local changes)
 - `error.code` and `findings[].code` are stable English names, used for decisions. `message` is text for people and can change
 - In version 2, the action links of `show` became `before` (earlier actions) and `after` (later actions), the same as problems (version 1 had `needs` and `enables`)
