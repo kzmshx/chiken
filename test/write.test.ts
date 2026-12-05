@@ -138,6 +138,16 @@ test('problem set why writes, rewrites and removes the "why it is a problem" sec
   assert.notEqual((await exec('action', 'set', 'A001', 'why', 'x')).status, 0);
 });
 
+test('ease between actions is refused with what to use instead, and linking the same two items again rewrites the link without unlink', async (t) => {
+  const { exec, run, json } = inproc(fixture(t));
+  const r = await exec('link', '--from', 'A003', '--to', 'A004', '--kind', 'ease', '--reason', 'Easier after');
+  assert.notEqual(r.status, 0);
+  assert.match(`${r.out}${r.err}`, /between actions there is only pre \(needed first\), not ease.*options? .*question.*rewrites the link.*no unlink is needed/);
+  // P01 → P02 is ease in the fixture; linking again with pre rewrites it in place
+  await run('link', '--from', 'P01', '--to', 'P02', '--kind', 'pre', '--reason', 'The API has to exist first');
+  assert.deepEqual((await json('dump')).links.filter((l: { type: string }) => l.type === 'problem').map((l: { from: string; kind: string; reason: string }) => [l.from, l.kind, l.reason]), [['P01', 'pre', 'The API has to exist first']]);
+});
+
 test('a name with origin self is not changed without --force', async (t) => {
   const { cli } = inproc(fixture(t));
   assert.equal((await cli('rename', 'P01', 'Another name')).ok, false);

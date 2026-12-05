@@ -17,7 +17,8 @@ export function link(e: Edit, s: Snapshot, later: string, earlier: string, l: Li
   const ek = kindOf(s, earlier);
   const toQuestion = k === 'question' && (ek === 'action' || ek === 'question');
   if (!toQuestion && (k !== ek || (k !== 'problem' && k !== 'action' && k !== 'approach'))) fail(`link problems to problems, approaches to approaches, actions to actions, sources to sources, a goal to a problem, or an action or question to the question that waits for it (got ${earlier} and ${later}; check that they exist with chiken show)`);
-  if (l?.kind && l.kind !== 'pre' && k !== 'problem') fail(`a link between approaches, actions and questions is pre (needed first): ${l.kind}. Alternatives are the options of a question (chiken question add, then set option on each)`);
+  // Only problems ease or are the same; between the others, the only link is "needed first" (ADR-0053). Say what to use instead, and that link rewrites, so no unlink is needed
+  if (l?.kind && l.kind !== 'pre' && k !== 'problem') fail(`between ${k === 'question' ? 'an action or question and a question' : `${k}s`} there is only pre (needed first), not ${l.kind}. Leave out --kind, or pass --kind pre. For alternatives, make a question and set option on each (chiken question add, then chiken ${k === 'question' ? 'action' : k} set <ID> option <question>). To change a link, run link again: it rewrites the link between the same two items, so no unlink is needed`);
   if (later === earlier) fail('cannot link an item to itself');
   const field = k === 'problem' ? 'before' : 'needs';
   touch(e, s, later, (fm) => {
