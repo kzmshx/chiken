@@ -10,10 +10,16 @@ const spOf = (field: string, v: string | undefined) => (v === undefined || v ===
 // draft (ADR-0071) is true or nothing: taking the draft removes it
 const draftOf = (v: string) => (v === '' || v === 'false' ? undefined : v === 'true' ? true : fail(`draft has a wrong value: ${v} (true, or false to take the draft)`));
 
+// Stops a reserve larger than the capacity before writing, with the same words as the check (which also catches it in a hand-edited chiken.yaml)
+function reserveFits(x: { id: string; capacity?: number; reserve?: number }) {
+  if (x.reserve !== undefined && x.capacity !== undefined && x.reserve > x.capacity) fail(`reserve ${x.reserve} is more than the capacity of ${x.id} (${x.capacity} SP); keep back at most the capacity`);
+}
+
 export function addMilestone(e: Edit, s: Snapshot, a: { id: string; start: string; end: string; capacity?: string; reserve?: string; draft?: boolean }) {
   const cap = spOf('capacity', a.capacity);
   const reserve = spOf('reserve', a.reserve);
   const x = { id: a.id, start: a.start, end: a.end, ...(cap !== undefined ? { capacity: cap } : {}), ...(reserve !== undefined ? { reserve } : {}), ...(a.draft ? { draft: true } : {}) };
+  reserveFits(x);
   const bad = Milestone.safeParse(x);
   if (!bad.success) fail(`a milestone has an id of letters, digits and hyphens (e.g. 2027Q1) and start and end as YYYY-MM-DD: ${x.id} ${x.start} ${x.end}`);
   if (x.start > x.end) fail(`start ${x.start} is after end ${x.end}`);
@@ -32,6 +38,7 @@ export function setMilestone(e: Edit, s: Snapshot, id: string, field: string, va
     if (!Milestone.safeParse(next).success) fail(`${field} has a wrong value: ${value} (YYYY-MM-DD)`);
     if (next.start > next.end) fail(`start ${next.start} is after end ${next.end}`);
   }
+  if (field === 'capacity' || field === 'reserve') reserveFits({ ...cur, [field]: val });
   e.setMilestone(id, field, val);
   return { id, field, value: val };
 }

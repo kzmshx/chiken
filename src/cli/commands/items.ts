@@ -410,7 +410,7 @@ export const ITEMS: Record<string, Cmd> = {
   },
   'milestone add': writeCmd({
     usage: '--id <ID> --start <YYYY-MM-DD> --end <YYYY-MM-DD> [--capacity <SP>] [--reserve <SP>] [--draft]',
-    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. --capacity is the SP you can use in it; budgets given to goals are taken from it, and the check warns when they go over. Put actions into it with action set <action> milestone <ID>, and give goals a budget with goal set <goal> budget <ID>:<SP> (a goal without a budget takes nothing). --reserve keeps SP of the capacity back for interrupts not known yet, and --draft marks it as a draft not taken yet: its actions are shown as a draft and not offered to start (ADR-0071). Keeps the comments and layout of chiken.yaml; the form of the ID, the dates and start before end are checked before writing',
+    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. --capacity is the SP you can use in it; budgets given to goals are taken from it, and the check warns when they go over. Put actions into it with action set <action> milestone <ID>, and give goals a budget with goal set <goal> budget <ID>:<SP> (a goal without a budget takes nothing). --reserve keeps SP of the capacity back for interrupts not known yet (at most the capacity; without a capacity the check warns), and --draft marks it as a draft not taken yet: its actions are shown as a draft and not offered to start (ADR-0071). Keeps the comments and layout of chiken.yaml; the form of the ID, the dates and start before end are checked before writing',
     flags: ['id', 'start', 'end', 'capacity', 'reserve', 'draft'],
     examples: ['chiken milestone add --id 2027Q1 --start 2027-01-01 --end 2027-03-31 --capacity 45 --reserve 7 --draft'],
     write: (a) => {
@@ -443,7 +443,7 @@ export const ITEMS: Record<string, Cmd> = {
   },
   'milestone set': writeCmd({
     usage: '<ID> start|end|capacity|reserve|draft <value>',
-    about: 'Change the start or end (YYYY-MM-DD), the capacity or the SP kept back for interrupts (reserve; empty removes them) of a milestone, or mark it as a draft (draft true) and take the draft (draft false) (ADR-0071)',
+    about: 'Change the start or end (YYYY-MM-DD), the capacity or the SP kept back for interrupts (reserve, at most the capacity; empty removes them) of a milestone, or mark it as a draft (draft true) and take the draft (draft false) (ADR-0071)',
     max: 3,
     examples: ['chiken milestone set 2027Q1 capacity 36', 'chiken milestone set 2027Q1 reserve 7', 'chiken milestone set 2027Q1 draft false', 'chiken milestone set 2027Q1 end 2027-03-31'],
     write: (a) => {

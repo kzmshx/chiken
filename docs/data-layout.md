@@ -507,7 +507,7 @@ The 0.1 forms (`new problem`, `ls problems`, `set <ID> …`, `rename`, `rm`, `me
 Errors (after a write command, the write is rolled back):
 
 - Duplicate or malformed IDs, broken references (goals, problems, approaches, areas, contexts, insights, actions, milestones, keys of `budget` of goals, `action` of records, `found` of problems, `refs` of sources)
-- Actions without exactly one main parent (`parent_count`), actions directly under an improve goal (`keep_only`), `goals` of a problem with the same goal twice, milestones that start after they end
+- Actions without exactly one main parent (`parent_count`), actions directly under an improve goal (`keep_only`), `goals` of a problem with the same goal twice, milestones that start after they end, milestones that keep back more SP (`reserve`) than their capacity (`reserve_over_capacity`)
 - `refs` pointing to itself, and duplicates of the same link
 - Wrong values (kind, origin, author, group names, the form of dates and times, `writtenIn` and `lang` of `chiken.yaml`, `lang` of exports)
 - An old format version (not exported until moved with `chiken migrate`)
@@ -526,6 +526,7 @@ Warnings (only reported):
 - The same ticket of another tool held by two or more actions (`ticket_shared`, [ADR-0069](adr/0069-let-an-action-hold-the-tickets-of-another-tool.md))
 - Actions in progress under resolved or archived problems, or under reached or dropped goals (`active_under_closed`)
 - Milestones whose capacity (`capacity`) minus the SP kept back (`reserve`) and the budgets of goals is negative (`over_capacity`). Budgets are a plan, so neither goals with no budget nor goals whose SP exceeds the budget are reported
+- Milestones that keep SP back (`reserve`) but have no capacity to take it from (`reserve_without_capacity`)
 - Insights not linked to anything
 - The number of insight links without a reason (`link_without_reason`)
 - Groups in `include` or `exclude` of an export that no item has (a misspelling)

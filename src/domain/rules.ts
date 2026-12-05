@@ -180,6 +180,9 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   // Report when the milestone capacity minus what is kept back for interrupts and the goals' allocations goes negative (ADR-0071). SP of a goal exceeding its allocation is only listed as a gap from the plan
   for (const x of m.milestones) {
     const l = ledgerOf(m, x.id, tree);
+    // Keeping back more than there is cannot be a plan, so it is an error; a reserve with no capacity to take it from is kept but says nothing, so it is told
+    if (x.reserve !== undefined && x.capacity !== undefined && x.reserve > x.capacity) err('reserve_over_capacity', `milestone ${x.id}: ${x.reserve} SP kept back for interrupts is more than its capacity of ${x.capacity} (chiken milestone set ${x.id} reserve <SP>)`);
+    if (x.reserve !== undefined && x.capacity === undefined) warn('reserve_without_capacity', `milestone ${x.id} keeps ${x.reserve} SP back for interrupts but has no capacity to take it from (chiken milestone set ${x.id} capacity <SP>)`);
     if (l.remaining !== undefined && l.remaining < 0) warn('over_capacity', `milestone ${x.id}: goals are allocated ${l.allocated} SP, over its capacity of ${l.capacity}${l.reserve ? ` less the ${l.reserve} SP kept back for interrupts` : ''} (${l.goals.filter((g) => g.budget).map((g) => `${g.id} ${g.budget}`).join(', ')})`);
   }
   // Result records (ADR-0015). Only notes (records) point to actions
