@@ -88,6 +88,8 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   for (const p of m.problems) {
     if (!areas.has(p.area)) err('missing_ref', `${p.id}: no such area: ${p.area}`, p.id);
   }
+  // A problem that loses no time countable per week leaves cost out rather than writing 0 (ADR-0071); 0 would read as counted and returning nothing
+  for (const p of m.problems) if (p.cost === 0 || (Array.isArray(p.cost) && p.cost[1] === 0)) warn('zero_cost', `${p.id}: cost is 0. Leave cost out when the problem loses no time that can be counted per week (chiken problem set ${p.id} cost ''), and write risk or outsideCost instead when that is what it costs`, p.id);
   for (const p of m.problems) if (p.found && !sourceIds.has(p.found)) err('missing_ref', `${p.id}: found points to a missing source: ${p.found}`, p.id);
   for (const l of m.problemLinks) { if (!P.has(l.up)) err('missing_ref', `${l.down}: before lists a missing problem: ${l.up}`, l.down); }
   // Levels (ADR-0029). Milestones, goals, links from problems to goals, approaches

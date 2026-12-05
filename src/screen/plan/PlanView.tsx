@@ -151,11 +151,12 @@ function LedgerBand({ led, ms }: { led: Ledger; ms: Milestone }) {
   const tiles: [string, ReactNode, string?][] = [
     ...(cap !== undefined ? [[L.plan.capacity, L.plan.sp(cap)] as [string, ReactNode]] : []),
     ...(led.reserve !== undefined ? [[L.plan.reserve, L.plan.sp(led.reserve), led.reserveNote] as [string, ReactNode, string?]] : []),
-    [L.plan.budgets, L.plan.sp(led.budgets), L.plan.budgetsNote],
+    // The budgets show only where they differ from what counts (a goal's SP over its budget, or SP under no goal); the same number twice says nothing
+    ...(led.budgets !== led.used ? [[L.plan.budgets, L.plan.sp(led.budgets), L.plan.budgetsNote] as [string, ReactNode, string]] : []),
     [L.plan.counted, L.plan.sp(led.used), L.plan.countedNote],
     ...(led.remaining !== undefined ? [[L.plan.remaining, L.plan.sp(led.remaining), L.plan.remainingNote] as [string, ReactNode, string]] : []),
     [L.plan.planned, L.plan.sp(led.sp), L.plan.plannedNote],
-    [L.plan.done, L.plan.sp(led.doneSp)],
+    ...(led.doneSp > 0 ? [[L.plan.done, L.plan.sp(led.doneSp)] as [string, ReactNode]] : []),
   ];
   return (
     <section className={cx('grid gap-4 rounded-2xl border bg-surface px-6 py-5', led.draft ? 'border-dashed border-ai' : 'border-hair')}>
@@ -282,7 +283,8 @@ function GoalColumn({ g, msId, sp, doneSp, budget, muted, row, team, carry, endi
           <span className="text-ink">{L.plan.yours(sp, budget)}{doneSp > 0 ? `${L.fmt.sep}${L.plan.done} ${doneSp}` : ''}</span>
           {row && row.teamSp > 0 && <span>{L.plan.teamSp(row.teamSp)}</span>}
         </span>
-        {budget !== undefined && budget > 0 && <Meter label={L.plan.budget} value={sp} done={doneSp} max={budget} compact />}
+        {/* The bar shows only where the budget and your SP part; where they are the same it would be full and say nothing (ADR-0073) */}
+        {budget !== undefined && budget > 0 && budget !== sp && <Meter label={L.plan.budget} value={sp} done={doneSp} max={budget} compact />}
         {row?.overBudget ? <span className="inline-flex items-center gap-1 text-[12px] font-semibold"><TriangleAlert size={13} strokeWidth={2} aria-hidden />{L.plan.overBudget(row.overBudget)}</span>
           : row?.budgetLeft ? <span className="justify-self-start"><Badge dashed>{L.plan.budgetLeft(row.budgetLeft)}</Badge></span> : null}
         {row && <Returns row={row} />}
@@ -327,7 +329,8 @@ function Returns({ row }: { row: Ledger['goals'][number] }) {
     <span className="grid gap-0.5 text-[12px] tabular-nums text-ink2">
       {(row.returns || row.risk) && (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {row.returns && <Tip text={row.overlap ? L.plan.overlap : undefined}><span className="font-semibold text-ink">{L.plan.returns(span(row.returns))}{row.overlap ? ' *' : ''}</span></Tip>}
+          {row.returns && <span className="font-semibold text-ink">{L.plan.returns(span(row.returns))}</span>}
+          {row.returns && row.overlap && <Tip text={L.plan.overlap}><span className="text-ink2">{L.plan.overlapShort}</span></Tip>}
           {row.risk && <Badge strong={row.risk === 'high'}>{L.plan.risk(L.risk[row.risk])}</Badge>}
         </span>
       )}

@@ -519,6 +519,7 @@ Warnings (only reported):
 - Milestones whose capacity (`capacity`) minus the SP kept back (`reserve`) and what counts against it is negative (`over_capacity`). What counts is, for each goal, the larger of its budget and the user's SP in it, and the user's SP under no goal ([ADR-0073](adr/0073-read-a-milestone-in-two-rows-the-users-hands-and-the-teams.md)): a budget is a placeholder until actions are sized
 - Milestones that keep back more than their capacity (`reserve_over_capacity`, an error), and those that keep SP back (`reserve`) but have no capacity to take it from (`reserve_without_capacity`)
 - Milestones whose team actions (`hand: team`) add up to more than the upper end of `teamCapacity` (`over_team_capacity`)
+- Problems with a cost of 0 (`zero_cost`): leave cost out when no time is lost that can be counted per week
 - `priority.md`, which is no longer read (`priority_unread`, once)
 - Insights not linked to anything
 - The number of insight links without a reason (`link_without_reason`)

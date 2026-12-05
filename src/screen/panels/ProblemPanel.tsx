@@ -49,22 +49,43 @@ function Links({ pid }: { pid: string }) {
   );
 }
 
-// The hours a week the team loses to the problem (ADR-0071), a number or a range written as 8-20. Not filled in is shown as such, never as 0
-function Cost({ pid }: { pid: string }) {
+// What the problem costs (ADR-0071, ADR-0073), next to why it is a problem, where its grounds are written: the hours a week the team loses, the hours others lose
+// (never added to the team's) and the risk of the incidents it lets happen. Not filled in is shown as such, never as 0. In edit mode each is written in place
+const rangeText = (c?: number | [number, number]) => (c === undefined ? undefined : Array.isArray(c) ? c.join('-') : String(c));
+const rangeShown = (c?: number | [number, number]) => (c === undefined ? undefined : Array.isArray(c) ? L.plan.span(c[0], c[1]) : L.plan.span(c, c));
+function Costs({ pid }: { pid: string }) {
   const { m } = useStore();
   const edit = useEdit();
-  const c = m.problems.get(pid)?.p.cost;
-  const shown = c === undefined ? undefined : Array.isArray(c) ? L.plan.span(c[0], c[1]) : L.plan.span(c, c);
-  if (c === undefined && !edit) return null;
+  const p = m.problems.get(pid)?.p;
+  if (!p || (p.cost === undefined && p.outsideCost === undefined && p.risk === undefined && !edit)) return null;
+  const hours = (field: 'cost' | 'outsideCost', label: string) => {
+    const c = p[field];
+    if (c === undefined && !edit) return null;
+    return (
+      <span className="grid gap-0.5">
+        <span className="text-[12px] font-semibold text-ink2">{label}</span>
+        <EditableText value={rangeText(c)} label={label} hint={L.problem.costHint} fail={L.problem.costFail} onSave={(v) => (edit ? edit.run(['problem', 'set', pid, field, v.trim()]) : Promise.resolve(false))}>
+          {c !== undefined ? L.problem.costValue(rangeShown(c)!) : <span className="text-ink2">{L.problem.noCost}</span>}
+        </EditableText>
+      </span>
+    );
+  };
   return (
-    <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-[14px] tabular-nums">
-      {c !== undefined && <span className="text-[12px] font-semibold text-ink2">{L.problem.cost}</span>}
-      <EditableText value={c === undefined ? undefined : Array.isArray(c) ? c.join('-') : String(c)} label={L.problem.cost} hint={L.problem.costHint} onSave={(v) => (edit ? edit.run(['problem', 'set', pid, 'cost', v.trim()]) : Promise.resolve(false))}>
-        {shown !== undefined ? L.problem.costValue(shown) : <span className="text-ink2">{L.problem.noCost}</span>}
-      </EditableText>
-    </p>
+    <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-4 gap-y-2 text-[14px] tabular-nums">
+      {hours('cost', L.problem.cost)}
+      {hours('outsideCost', L.problem.outsideCost)}
+      {(p.risk || edit) && (
+        <span className="grid gap-0.5">
+          <span className="text-[12px] font-semibold text-ink2">{L.problem.risk}</span>
+          <Pick label={L.problem.risk} value={p.risk ?? NO_RISK} options={[[NO_RISK, L.problem.noCost], ...(Object.entries(L.risk) as [string, string][])]} onChange={(v) => void edit?.run(['problem', 'set', pid, 'risk', v === NO_RISK ? '' : v])} caret={!p.risk}>
+            {p.risk ? <Badge strong={p.risk === 'high'}>{L.risk[p.risk]}</Badge> : <span className="text-ink2">{L.problem.noCost}</span>}
+          </Pick>
+        </span>
+      )}
+    </div>
   );
 }
+const NO_RISK = '-';
 
 // Priority inputs (ADR-0035). Counts in one row; strategy insights with their reasons, later problems by ID
 function Weigh({ pid }: { pid: string }) {
@@ -87,7 +108,6 @@ function Weigh({ pid }: { pid: string }) {
           </div>
         ))}
       </div>
-      <Cost pid={pid} />
       {w.strategy.length > 0 && (
         <ul className="m-0 mt-3 grid list-none gap-2 p-0">
           {w.strategy.map((l) => (
@@ -206,7 +226,8 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
           ))}
         </ul>
       )}
-      {pr.why && <p className="mt-2 rounded-lg border border-dashed border-axis px-3 py-2 text-[14px] leading-[1.75]">{pr.why}</p>}
+      {pr.why && <p className="mt-2 whitespace-pre-line rounded-lg border border-dashed border-axis px-3 py-2 text-[14px] leading-[1.75]">{pr.why}</p>}
+      <Costs pid={pr.id} />
       <Fold id="problem-now" tier="body" title={L.problem.now}><Bullets list={pr.now} /></Fold>
       {pr.concern?.length ? <Fold id="problem-concern" tier="body" title={L.problem.concern}><Bullets list={pr.concern} /></Fold> : null}
       {pr.own?.length ? <Fold id="problem-own" tier="body" title={L.problem.own}><Bullets list={pr.own} /></Fold> : null}

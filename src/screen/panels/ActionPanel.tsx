@@ -40,7 +40,7 @@ function wikiLinks(md: string): string {
 
 // Size, milestone (ADR-0029) and whose hands do it (ADR-0071) can be picked right from their displayed values
 const NONE = '-';
-// Size, milestone and hands, each under its own label, so a value such as "none" says what it is about
+// Size, milestone, hands and the day it is expected done (due, ADR-0073), each under its own label, so a value such as "none" says what it is about
 function PlanPicks({ a }: { a: Action }) {
   const { m } = useStore();
   const edit = useEdit();
@@ -52,6 +52,7 @@ function PlanPicks({ a }: { a: Action }) {
     <span className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-x-3 gap-y-2">
       {cell(L.action.sp, edit ? <Pick label={L.action.sp} value={a.sp === undefined ? NONE : String(a.sp)} options={[[NONE, L.plan.unsized], ['1', L.plan.sp(1)], ['2', L.plan.sp(2)], ['3', L.plan.sp(3)]]} onChange={(v) => void edit.run(['action', 'set', a.id, 'sp', v === NONE ? '' : v])}>{sp}</Pick> : sp)}
       {(m.d.milestones.length > 0 || a.milestone) && cell(L.action.milestone, edit ? <Pick label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, L.action.noMilestone], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void edit.run(['action', 'set', a.id, 'milestone', v === NONE ? '' : v])}>{ms}</Pick> : ms)}
+      {(a.due || edit) && cell(L.action.due, <EditableText value={a.due} label={L.action.due} hint={L.action.dueHint} fail={L.action.dueHint} onSave={(v) => (edit ? edit.run(['action', 'set', a.id, 'due', v.trim()]) : Promise.resolve(false))}>{a.due ?? <span className="text-ink2">{L.action.noDue}</span>}</EditableText>)}
       {cell(L.action.hand, edit ? <Pick label={L.action.hand} value={a.hand ?? 'self'} options={[['self', L.action.hands.self], ['team', L.action.hands.team]]} onChange={(v) => void edit.run(['action', 'set', a.id, 'hand', v === 'self' ? '' : v])}>{hand}</Pick> : hand)}
     </span>
   );

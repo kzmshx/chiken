@@ -13,6 +13,7 @@ export interface Shape {
   milestone?: string;
   draft?: true;
   carryOver: string[];
+  ending: string[]; // Carry-over expected done before the milestone starts (due), listed apart until the day passes (ADR-0073)
   overBudget: { goal: string; milestone: string; budget: number; sp: number }[];
   held: { id: string; reasons: HeldReason[] }[];
   unsized: string[];
@@ -62,6 +63,7 @@ export function shapeOf(m: KnowledgeBase, milestone?: string, today = localDate(
     ...(milestone ? { milestone } : {}),
     ...(milestone && m.milestones.find((x) => x.id === milestone)?.draft ? { draft: true as const } : {}),
     carryOver: milestone ? ledgers[0].carryOver.actions : [],
+    ending: milestone ? ledgers[0].ending.actions : [],
     overBudget,
     held: scope.filter((a) => a.status === 'idea').map((a) => ({ id: a.id, reasons: held(a) })).filter((x) => x.reasons.length > 0),
     unsized: scope.filter((a) => a.sp === undefined).map((a) => a.id),
@@ -86,6 +88,7 @@ export function shapeLines(m: KnowledgeBase, s: Shape): string[] {
   return [
     ...(s.milestone ? [`# ${s.milestone}${s.draft ? ' (draft)' : ''}`, ''] : []),
     ...(s.milestone ? section('carry-over from earlier milestones', s.carryOver.map((id) => `${id}  ${byId(id)?.milestone ?? ''}  ${name(id)}`)) : []),
+    ...(s.milestone ? section('expected done before it starts', s.ending.map((id) => `${id}  ${byId(id)?.milestone ?? ''}  due ${byId(id)?.due ?? ''}  ${name(id)}`)) : []),
     ...section('over budget', s.overBudget.map((g) => `${g.goal}  ${g.milestone}  SP ${g.sp} / budget ${g.budget}  ${name(g.goal)}`)),
     ...section('held back', s.held.map((h) => `${h.id}  ${h.reasons.map(reason).join(', ')}  ${name(h.id)}`)),
     ...section('no SP', s.unsized.map((id) => `${id}  ${name(id)}`)),

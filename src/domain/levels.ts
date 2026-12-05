@@ -127,7 +127,7 @@ export interface LedgerGoal {
   overBudget?: number; // The user's SP over the budget
   returns?: Range; // Hours a week the team loses to its open problems
   outsideReturns?: Range; // Hours a week people outside the team lose, never added to returns
-  noCost: string[];
+  noCost: string[]; // Open problems with no cost, risk or outsideCost: a problem written as a risk or as others' time has left cost out on purpose (ADR-0073)
   overlap: boolean;
   risk?: Risk;
   payback?: Range; // Weeks for the hours of both rows' SP over the returns
@@ -184,7 +184,7 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
     return {
       id: g.id, ...(budget !== undefined ? { budget } : {}), sp, teamSp: sum(ts, (a) => a.sp), doneSp: sum(done(xs), (a) => a.sp),
       ...(budget !== undefined && budget > sp ? { budgetLeft: budget - sp } : {}), ...(budget !== undefined && sp > budget ? { overBudget: sp - budget } : {}),
-      ...(returns ? { returns } : {}), ...(outsideReturns ? { outsideReturns } : {}), noCost: open.filter((p) => p.cost === undefined).map((p) => p.id), overlap: priced.length > 1,
+      ...(returns ? { returns } : {}), ...(outsideReturns ? { outsideReturns } : {}), noCost: open.filter((p) => p.cost === undefined && p.risk === undefined && p.outsideCost === undefined).map((p) => p.id), overlap: priced.length > 1,
       ...(risk ? { risk } : {}), ...(payback ? { payback } : {}),
       waitsOn: [...questions, ...ts.filter((a) => a.status !== 'done' && a.status !== 'dropped').map((a) => a.id)],
       n: xs.length + ts.length,
