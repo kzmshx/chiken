@@ -115,7 +115,8 @@ const OPENERS: Record<string, (page: Page) => Promise<void>> = {
   side: async (page) => { await page.evaluate(() => { localStorage.setItem('chiken.filterDock', 'side'); localStorage.setItem('chiken.filterOpen', '1'); }); await page.reload(); await settle(page); },
   filter: (page) => page.getByRole('button', { name: new RegExp(`^${esc(C.filter.label)}`) }).first().click(),
   goal: (page) => page.getByRole('dialog').getByRole('button', { name: new RegExp(esc(C.focus.label)) }).first().click(),
-  milestone: (page) => page.getByRole('button', { name: new RegExp(esc(C.plan.milestone)) }).first().click(),
+  // The select, not the tab of the same name
+  milestone: (page) => page.getByRole('button', { name: new RegExp(esc(C.plan.milestone)) }).and(page.locator('[aria-haspopup]')).first().click(),
   // The period of the milestone opens its form
   msform: (page) => page.getByRole('button', { name: /\d{4}-\d{2}-\d{2}/ }).first().click(),
   more: (page) => page.getByRole('button', { name: C.edit.more, exact: true }).first().click(),

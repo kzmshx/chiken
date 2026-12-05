@@ -114,7 +114,8 @@ function useHidden() {
 }
 
 // The filter button of the toolbar. It opens the filters as a popover, or, while they are kept open as a column (ADR-0061), opens and closes the column.
-// When the column does not fit beside the view and the detail panel, the filters open as a popover for now, saying so
+// When the column does not fit beside the view and the detail panel, the filters open as a popover for now, saying so.
+// The popover opens toward the view (its right edge at the button), so it stays off the detail panel at the right
 function FilterMenu() {
   const { filterDock, setFilterDock, filterOpen, setFilterOpen, filterRoom } = useStore();
   const hidden = useHidden();
@@ -128,7 +129,7 @@ function FilterMenu() {
     );
   }
   return (
-    <PopoverButton label={L.filter.label} title={L.filter.title} className={cx(look(false), 'aria-expanded:border-ink aria-expanded:text-ink')} button={face}>
+    <PopoverButton label={L.filter.label} title={L.filter.title} placement="bottom end" className={cx(look(false), 'aria-expanded:border-ink aria-expanded:text-ink')} button={face}>
       {(close) => (
         <div className="w-[360px] p-4">
           <FilterFields head={filterDock === 'side'
