@@ -17,6 +17,8 @@ export type GraphEdge = { from: string; to: string; kind: 'pre' | 'ease' | 'same
 // A line of "also" between two boxes of the diagram, named `card:<id>` or `<frame kind>:<id>`
 export type AlsoLine = { from: string; to: string; title: string };
 // A link between a box inside a focused goal and an item in a goal not shown (ADR-0063, ADR-0065): drawn to the side of the goal frame holding the box, ending in a mark with the ID of the other item.
+const READABLE = 0.75;
+
 // in comes from the other item, out goes to it
 export type OutsideLink = { inside: string; other: string; dir: 'in' | 'out'; kind: GraphEdge['kind'] | 'also'; title: string; dim?: boolean };
 
@@ -38,7 +40,8 @@ export function FramedGraph({
   outside?: { links: OutsideLink[]; pick: (id: string) => void; tip?: (id: string) => string }; // Links leaving the focused goals, what pressing the mark of the other item does, and what the mark says on hover
 }) {
   const { w: W, h: H } = layout.card;
-  const { box, stage, transform, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width);
+  // Focused on goals (outside is given), the diagram is read card by card: it is not fitted below READABLE, where the 14px names would be under 10px
+  const { box, stage, transform, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width, outside ? READABLE : undefined);
   const clear = useCallback(() => onClear(), [onClear]);
   useEsc(!!revealId, clear);
   // A new layout fits first, then reveals the selected item (when a goal was just added for it, at the zoom before the fit)

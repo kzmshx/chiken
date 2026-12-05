@@ -126,6 +126,8 @@ p, li, h1, h2, h3, dd { text-wrap: pretty; }
 .md th, .md td { border: 1px solid var(--hair); padding: 6px 10px; text-align: left; }
 /* In cells, long words still wrap, but short ones (a time, an ID) are not counted as breakable when the columns are sized, so they do not fold mid-word. The table scrolls sideways instead */
 .md th, .md td { overflow-wrap: break-word; }
+/* A cell keeps room for a few words, so a table wider than the panel scrolls sideways instead of breaking its words into one or two characters */
+.md th, .md td { min-width: 6em; word-break: auto-phrase; }
 /* Markdown in the detail panel. One step down to match the panel body (14px) */
 .md-sm { font-size: 14px; line-height: 1.85; }
 .md-sm h2 { margin: 28px 0 8px; padding-top: 20px; font-size: 16px; }
