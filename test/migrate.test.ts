@@ -38,7 +38,7 @@ test('migrate moves old formats (no version, share, org, audience, day/time/date
   assert.equal((await cli('build')).ok, false); // no build while the format is old
   await run('migrate', '--offset', '+09:00');
   const after = fs.readFileSync(y, 'utf8');
-  assert.match(after, /^# yaml-language-server: \$schema=\S+\nformat: 12/);
+  assert.match(after, /^# yaml-language-server: \$schema=\S+\nformat: 13/);
   assert.doesNotMatch(after, /^(lang|writtenIn):/m); // no lang before, so nothing to rename
   assert.match(fs.readFileSync(prio, 'utf8'), /text: \[Start with P01\]/);
   assert.doesNotMatch(fs.readFileSync(prio, 'utf8'), /^(up|down):/m);
@@ -79,7 +79,7 @@ test('migrate moves old formats (no version, share, org, audience, day/time/date
 // and the language of the data in lang (before format 10)
 const beforeQuestions = (d: string, format: number, extra = '') => {
   const cfg = path.join(d, 'chiken.yaml');
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 12/m, `format: ${format}`).replace(/^writtenIn: en$/m, 'lang: en') + extra);
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 13/m, `format: ${format}`).replace(/^writtenIn: en$/m, 'lang: en') + extra);
   fs.rmSync(path.join(d, 'questions'), { recursive: true });
   for (const dir of ['approaches', 'actions']) for (const f of fs.readdirSync(path.join(d, dir))) {
     const p = path.join(d, dir, f);
@@ -108,7 +108,7 @@ test('migration from format 7 renames the old default goal headings of the lang 
     const { d, cfg, g, old, now, unknown } = setup('en');
     const { run } = inproc(d);
     const out = await run('migrate');
-    assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 12\nwrittenIn: en$/m);
+    assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 13\nwrittenIn: en$/m);
     const body = fs.readFileSync(g, 'utf8');
     assert.match(body, new RegExp(`^## ${esc(now.state)}$`, 'm'));
     assert.doesNotMatch(body, /^## (Uncertainties|Still unknown)/m);
@@ -182,19 +182,19 @@ test('migration from format 8 to 9 turns groups of either-one links into questio
 test('migration from format 9 to 10 renames lang to writtenIn in place, so the data is read and shown in the same language (ADR-0056)', async (t) => {
   const d = fixture(t);
   const cfg = path.join(d, 'chiken.yaml');
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 12/m, 'format: 9').replace(/^writtenIn: en$/m, 'lang: en # the language of the notes'));
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 13/m, 'format: 9').replace(/^writtenIn: en$/m, 'lang: en # the language of the notes'));
   const { run, json } = inproc(d);
   assert.match(await run('migrate', '--dry-run'), /renamed lang: en to writtenIn/);
   await run('migrate');
-  assert.match(fs.readFileSync(cfg, 'utf8'), /\nformat: 12\nwrittenIn: en # the language of the notes\nname:/);
+  assert.match(fs.readFileSync(cfg, 'utf8'), /\nformat: 13\nwrittenIn: en # the language of the notes\nname:/);
   assert.equal((await json('check')).errors, 0);
   // Without lang only the format changes
   const e = fixture(t);
   const ecfg = path.join(e, 'chiken.yaml');
-  fs.writeFileSync(ecfg, fs.readFileSync(ecfg, 'utf8').replace(/^format: 12/m, 'format: 9').replace(/^writtenIn: en\n/m, ''));
+  fs.writeFileSync(ecfg, fs.readFileSync(ecfg, 'utf8').replace(/^format: 13/m, 'format: 9').replace(/^writtenIn: en\n/m, ''));
   const before = fs.readFileSync(ecfg, 'utf8');
   await inproc(e).run('migrate');
-  assert.equal(fs.readFileSync(ecfg, 'utf8'), `${schemaLine()}\n${before.replace('format: 9', 'format: 12')}`);
+  assert.equal(fs.readFileSync(ecfg, 'utf8'), `${schemaLine()}\n${before.replace('format: 9', 'format: 13')}`);
 });
 
 test('migration from format 10 to 11 renames rules to checks and moves its texts next to the texts they stand in for, keeping comments, so the exports look the same (ADR-0060)', async (t) => {
@@ -212,7 +212,7 @@ test('migration from format 10 to 11 renames rules to checks and moves its texts
   // The shape of format 10: the texts sit in rules.team with the checks
   fs.writeFileSync(prio, '---\ntext: [Start with P01]\n---\n');
   const now = fs.readFileSync(cfg, 'utf8');
-  fs.writeFileSync(cfg, now.replace(/^format: 12/m, 'format: 10')
+  fs.writeFileSync(cfg, now.replace(/^format: 13/m, 'format: 10')
     .replace('checks:\n  team:\n', 'rules:\n  team: # for the team\n    lead: The export handed to the team, for tests.\n    areaSum: {arch: How the team splits screens and the API.}\n    priorityText: [Start with P01 together]\n')
     .replace('    lead: The export handed to the team, for tests.\n    sources: [conf]', '    sources: [conf]')
     .replace('    checks: team\n', '    rules: team # the checks\n'));
@@ -221,7 +221,7 @@ test('migration from format 10 to 11 renames rules to checks and moves its texts
   for (const m of [/renamed rules to checks/, /export conf-team: renamed rules: team to checks: team and moved lead of rules team to it/, /area arch: moved areaSum of rules team to sumFor\.team/, /moved priorityText of rules team to for\.team \(1 lines\)/]) assert.match(out, m);
   await run('migrate');
   const y = fs.readFileSync(cfg, 'utf8');
-  assert.ok(y.startsWith(`${schemaLine()}\nformat: 12\n`));
+  assert.ok(y.startsWith(`${schemaLine()}\nformat: 13\n`));
   assert.match(y, /^checks:\n  team:\n    # for the team\n    replace:/m); // the yaml library puts a comment after the key on its own line
   assert.doesNotMatch(y, /^rules:|areaSum|priorityText/m);
   assert.match(y, /subtitle: For tests\n    lead: The export handed to the team, for tests\.\n/);
@@ -242,7 +242,7 @@ test('the first line of chiken.yaml points editors at the schema of this chiken:
   assert.equal(await outdated(), false);
   assert.match(await run('migrate', '--dry-run'), /point editors at the schema/);
   await run('migrate');
-  assert.ok(fs.readFileSync(cfg, 'utf8').startsWith(`${schemaLine()}\nformat: 12\n`));
+  assert.ok(fs.readFileSync(cfg, 'utf8').startsWith(`${schemaLine()}\nformat: 13\n`));
   assert.match(schemaLine(), new RegExp(`@${PACKAGE.version.replace(/\./g, '\\.')}/dist/json-schema/chiken\\.yaml\\.schema\\.json$`));
   assert.match(await run('migrate'), /nothing to move/);
   // Edits of chiken.yaml keep it
@@ -256,20 +256,22 @@ test('the first line of chiken.yaml points editors at the schema of this chiken:
   // A line turned off ($schema=none) is left as written
   fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(schemaLine(), '# yaml-language-server: $schema=none'));
   await run('migrate');
-  assert.ok(fs.readFileSync(cfg, 'utf8').startsWith('# yaml-language-server: $schema=none\nformat: 12\n'));
+  assert.ok(fs.readFileSync(cfg, 'utf8').startsWith('# yaml-language-server: $schema=none\nformat: 13\n'));
   // init writes it
   const fresh = path.join(d, 'fresh');
   await inproc(null).run('init', fresh, '--title', 'Fresh');
-  assert.ok(fs.readFileSync(path.join(fresh, 'chiken.yaml'), 'utf8').startsWith(`${schemaLine()}\nformat: 12\n`));
+  assert.ok(fs.readFileSync(path.join(fresh, 'chiken.yaml'), 'utf8').startsWith(`${schemaLine()}\nformat: 13\n`));
 });
 
-test('migration from format 11 to 12 writes only the format, so that tickets on actions (ADR-0069) are not dropped unseen by an older chiken', async (t) => {
-  const d = fixture(t);
-  const cfg = path.join(d, 'chiken.yaml');
-  const before = fs.readFileSync(cfg, 'utf8').replace(/^format: 12/m, 'format: 11');
-  fs.writeFileSync(cfg, before);
-  const out = await inproc(d).run('migrate');
-  assert.match(out, /11 → 12/);
-  const after = fs.readFileSync(cfg, 'utf8');
-  assert.equal(after.replace(/^# yaml-language-server:[^\n]*\n/, ''), before.replace(/^format: 11/m, 'format: 12'));
+test('migration from format 11 to 12 and 12 to 13 writes only the format, so that tickets on actions (ADR-0069) and cost, reserve, draft and hand (ADR-0071) are not dropped unseen by an older chiken', async (t) => {
+  for (const from of [11, 12]) {
+    const d = fixture(t);
+    const cfg = path.join(d, 'chiken.yaml');
+    const before = fs.readFileSync(cfg, 'utf8').replace(/^format: 13/m, `format: ${from}`);
+    fs.writeFileSync(cfg, before);
+    const out = await inproc(d).run('migrate');
+    assert.match(out, /12 → 13/);
+    const after = fs.readFileSync(cfg, 'utf8');
+    assert.equal(after.replace(/^# yaml-language-server:[^\n]*\n/, ''), before.replace(new RegExp(`^format: ${from}`, 'm'), 'format: 13'));
+  }
 });

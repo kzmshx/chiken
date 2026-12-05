@@ -177,10 +177,10 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     const ok = isQuestionId(l.from) ? Q.has(l.from) : A.has(l.from);
     if (!ok) err('missing_ref', `${l.to}: needs lists a missing action or question: ${l.from}`, l.to);
   }
-  // Report when the milestone capacity minus the goals' allocations goes negative. SP of a goal exceeding its allocation is only listed as a gap from the plan
+  // Report when the milestone capacity minus what is kept back for interrupts and the goals' allocations goes negative (ADR-0071). SP of a goal exceeding its allocation is only listed as a gap from the plan
   for (const x of m.milestones) {
     const l = ledgerOf(m, x.id, tree);
-    if (l.remaining !== undefined && l.remaining < 0) warn('over_capacity', `milestone ${x.id}: goals are allocated ${l.allocated} SP, over its capacity of ${l.capacity} (${l.goals.filter((g) => g.budget).map((g) => `${g.id} ${g.budget}`).join(', ')})`);
+    if (l.remaining !== undefined && l.remaining < 0) warn('over_capacity', `milestone ${x.id}: goals are allocated ${l.allocated} SP, over its capacity of ${l.capacity}${l.reserve ? ` less the ${l.reserve} SP kept back for interrupts` : ''} (${l.goals.filter((g) => g.budget).map((g) => `${g.id} ${g.budget}`).join(', ')})`);
   }
   // Result records (ADR-0015). Only notes (records) point to actions
   for (const s of m.sources) {

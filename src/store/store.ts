@@ -24,7 +24,7 @@ export interface Snapshot {
 export interface SourcePlace { collection?: string; note: boolean; year: string }
 
 // A value of a field as it is set
-export type FieldValue = string | string[] | number | Record<string, number> | undefined;
+export type FieldValue = string | string[] | number | [number, number] | Record<string, number> | undefined;
 
 // The fields that can be set on each kind, and how a written value is read and checked
 export interface FieldRules {
@@ -35,7 +35,7 @@ export interface FieldRules {
   error(kind: FieldKind, field: string, value: FieldValue): string | undefined;
 }
 
-export interface MilestoneFields { id: string; start: string; end: string; capacity?: number }
+export interface MilestoneFields { id: string; start: string; end: string; capacity?: number; reserve?: number; draft?: boolean }
 export interface AreaFields { id: string; name: string; sum: string; context?: string }
 
 // One transaction of edits. Later steps see what earlier steps wrote. Paths in results are relative to where the knowledge base is kept.
@@ -69,7 +69,7 @@ export interface Edit {
   putImage(id: string, n: number, data: Uint8Array, ext: string): string;
   removeImage(rel: string): void;
   addMilestone(m: MilestoneFields): void;
-  setMilestone(id: string, field: string, value: string | number | undefined): void;
+  setMilestone(id: string, field: string, value: string | number | boolean | undefined): void;
   removeMilestone(id: string): void;
   addArea(a: AreaFields): string;
 }

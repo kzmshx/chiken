@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from '../../domain/fixed-values';
 import { ja } from '../../i18n/ja';
 import { en } from '../../i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, GoalKind, GoalStatus, Group, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, Cost, GoalKind, GoalStatus, Group, Hand, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -82,7 +82,7 @@ export const GoalFile = z.object({
 
 export const ProblemFile = z.object({
   id: z.string(), area: z.string(), origin: Origin, status: ProblemStatus.optional(), color: Color.optional(), goals: z.array(z.object({ id: z.string(), reason: z.string() })).optional().meta({ description: 'The goals that bundle it, and why it stands in the way of each. The first is the main goal' }),
-  before: link(LinkKind), groups, found: z.string().optional(), updated: z.string().optional(),
+  before: link(LinkKind), cost: Cost.optional().meta({ description: 'The hours a week the team loses to it today, a number or [lower, upper] (ADR-0071)' }), groups, found: z.string().optional(), updated: z.string().optional(),
 }).meta({ title: 'frontmatter of a problem note' });
 
 export const ApproachFile = z.object({
@@ -97,6 +97,7 @@ export const ActionFile = z.object({
   option: z.string().optional().meta({ description: 'The question this action is an option of (ADR-0053)' }),
   sp: Sp.optional(), hours: Hours.optional(), milestone: MilestoneId.optional(),
   tickets: z.array(TicketId).optional().meta({ description: 'The tickets in another tool this action stands for (ADR-0069)', hint: 'ticket keys, comma-separated, e.g. INF-5768' }),
+  hand: Hand.optional().meta({ description: 'Whose hands do it: self (the default) or team. Only self uses the capacity (ADR-0071)' }),
   groups, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an action note' });
 
@@ -150,9 +151,9 @@ const SHAPES = { goal: GoalFile.shape, problem: ProblemFile.shape, approach: App
 export type SetKind = keyof typeof SHAPES;
 export const SETTABLE = {
   goal: ['kind', 'origin', 'status', 'budget', 'color', 'groups'],
-  problem: ['area', 'origin', 'status', 'color', 'groups', 'found'],
+  problem: ['area', 'origin', 'status', 'color', 'cost', 'groups', 'found'],
   approach: ['origin', 'problem', 'also', 'option', 'groups'],
-  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'hours', 'milestone', 'tickets', 'groups'],
+  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'hours', 'milestone', 'tickets', 'hand', 'groups'],
   question: ['origin', 'status', 'goal', 'problem', 'approach', 'chosen', 'groups'],
   source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take', 'role'],
   insight: ['kind', 'author', 'text', 'who', 'verify', 'scope', 'cite', 'groups'],
@@ -173,11 +174,14 @@ export const listFields = (k: SetKind) => SETTABLE[k].filter((f) => isList(k, f)
 
 // Turns a string value from the CLI into the value written to the file. Number fields (sp, hours) become numbers, and key-value fields (budget) are built from comma-separated "key:number".
 // A value that cannot be read is returned as is, for fieldError to report
-export type FieldValue = string | string[] | number | Record<string, number> | undefined;
+export type FieldValue = string | string[] | number | [number, number] | Record<string, number> | undefined;
 export function fieldValue(k: SetKind, f: string, value: string | string[] | undefined): FieldValue {
   if (value === undefined || value === '' || Array.isArray(value)) return value;
   const t = def(fieldOf(k, f)).type;
   if ((t === 'number' || t === 'union') && /^\d+(\.\d+)?$/.test(value.trim())) return Number(value.trim());
+  // A range (cost, ADR-0071): lower-upper
+  const range = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/.exec(value.trim());
+  if (t === 'union' && range) return [Number(range[1]), Number(range[2])];
   if (t === 'record') {
     const pairs = value.split(',').map((x) => x.trim()).filter(Boolean).map((x) => /^([^:\s]+)\s*:\s*(\d+(?:\.\d+)?)$/.exec(x));
     return pairs.every(Boolean) ? Object.fromEntries(pairs.map((m) => [m![1], Number(m![2])])) : value;
@@ -194,7 +198,7 @@ export function fieldError(k: SetKind, f: string, value: FieldValue): string | u
   const d = def(one);
   if (d.type === 'enum') return `${f} must be one of: ${Object.keys(d.entries!).join(', ')}`;
   const hint = metaOf(rawOf(k, f)).hint ?? metaOf(one).hint;
-  const shown = Array.isArray(value) ? value.join(',') : typeof value === 'object' ? Object.entries(value).map(([a, b]) => `${a}:${b}`).join(',') : String(value);
+  const shown = Array.isArray(value) ? value.join(typeof value[0] === 'number' ? '-' : ',') : typeof value === 'object' ? Object.entries(value).map(([a, b]) => `${a}:${b}`).join(',') : String(value);
   return `${f} has a wrong value: ${shown}${hint ? ` (${hint})` : ''}`;
 }
 

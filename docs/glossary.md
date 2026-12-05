@@ -56,6 +56,11 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 | Color | 色 | `color` of goals and problems (blue / orange / teal / amber / pink / green / violet / red / brown) | The color a goal or a problem takes on the screen (ADR-0055). Without it, a goal takes the color of its ID and a problem that of its area |
 | Budget | 工数 | `budget` of a goal (milestone to SP) | The SP planned for a goal in each milestone. Taken from the capacity of the milestone. Not what reaching the goal needs. Without it, nothing is allocated |
 | Capacity | 上限 | `capacity` of a milestone | The SP that can be used in the period, such as personal points for a quarter. The check reports when the budgets of goals add up to more |
+| Kept back | 割り込みの取り置き | `reserve` of a milestone | The SP of the capacity kept back for interrupts not known yet (ADR-0071). What remains is the capacity less this and the budgets. Interrupts already known are actions |
+| Draft | 素案 | `draft: true` of a milestone | A milestone laid out but not taken yet (ADR-0071). Its actions are shown as a draft and not offered to start. Taking it is removing draft |
+| Hours lost a week | 失っている時間/週 | `cost` of a problem (a number, or a range `[lower, upper]`) | The hours a week the team loses to a problem today (ADR-0071). The returns of a goal are the sum over its problems. Without it, not filled in (never read as 0) |
+| Hands | 持ち手 | `hand` of an action (`self` / `team`) | Whether the user (self, the default) or team members (team) do an action (ADR-0071). Only self actions use the capacity and count against budgets |
+| Carry-over | 持ち越しの見込み | Actions in earlier milestones, not done or dropped | Actions left in milestones that start before the one being planned, whether or not those have ended (ADR-0071). Shown in its ledger; moving them is up to the user |
 | Taken | 受け取り方 | `taken` of a source | Heard live, watched a recording, read in full, or slides or summary only |
 | Date and time | 日付と時刻、何日目 | `at` of a source (ISO 8601, with an offset when it has a time) | The date and time of the source itself: the start of a talk, the publication of an article |
 | Taken at | 受け取った日 | `takenAt` of a source | The day the user heard, watched or read it. Without it, the same as the date and time. Used to order recent sources |
