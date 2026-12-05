@@ -7,7 +7,7 @@ import { list, usage, type Args } from '../args';
 import { takeCover, type CoverImage } from '../cover';
 import { notFound } from '../../runtime/errors';
 import { currentList, ofKind, originOf, overlapLines, relOf, writeCmd, type Cmd, type Kind } from '../command';
-import { buildTree, ledgerOf, localDate, milestoneOn, problemOfAction, type Ledger, type Range } from '../../domain/levels';
+import { buildTree, localDate, milestoneLedgers, milestoneOn, problemOfAction, type Ledger, type Range } from '../../domain/levels';
 import { indexInsightLinks } from '../../domain/insight-links';
 import { weighProblems } from '../../domain/priority-inputs';
 import { reviewProblems } from '../../domain/review-inputs';
@@ -423,18 +423,16 @@ export const ITEMS: Record<string, Cmd> = {
   }),
   'milestone ls': {
     usage: '',
-    about: 'List milestones by start date: the period, whether it is the current one (today is in it; marked *) or, when none is, the next to start (marked >), whether it is a draft, the capacity, the SP kept back for interrupts, the budgets allocated to goals and what remains, the SP of the actions you do in it (and how much is done), the hours, each goal\'s SP against its budget with what it returns (the team\'s hours a week its problems lose, the weeks to pay back, the problems without cost), the SP of actions under no goal, the actions team members do (not in the capacity), and the actions left in earlier milestones (carry-over, ADR-0071). A budget is a plan, not what a goal needs to be achieved; only allocations over the capacity are warned by the check',
+    about: 'List milestones by start date: the period, whether it is the current one (today is in it; marked *) or, when none is, the next to start (marked >), whether it is a draft, the capacity, the SP kept back for interrupts, the budgets allocated to goals and what remains, the SP of the actions you do in it (and how much is done), the hours (only when some action has them), each goal\'s SP against its budget with what it returns (the team\'s hours a week its problems lose, the weeks to pay back, the problems without cost), the SP of actions under no goal, the actions team members do (not in the capacity), and the actions left in earlier milestones (carry-over, ADR-0071). A budget is a plan, not what a goal needs to be achieved; only allocations over the capacity are warned by the check',
     run: (_a, c) => {
       const m = c.v().map;
-      const t = buildTree(m);
       const on = milestoneOn(m.milestones, localDate());
-      const xs = [...m.milestones].sort((a, b) => a.start.localeCompare(b.start)).map((ms) => {
-        const at = on?.milestone.id === ms.id ? on.when : undefined;
-        return { ...ms, current: at === 'now', ...(at === 'next' ? { next: true } : {}), ...ledgerOf(m, ms.id, t) };
-      });
+      const xs = milestoneLedgers(m, localDate());
+      // Hours are shown only where some action has them: a column of 0 reads as a measure nobody keeps
+      const hours = m.actions.some((a) => a.hours !== undefined);
       const line = (x: (typeof xs)[number]) => [
         `${x.id}${x.current ? '*' : 'next' in x ? '>' : ' '} ${x.start}..${x.end}${x.draft ? '  (draft)' : ''}`,
-        `  capacity ${x.capacity ?? '-'}  kept back ${x.reserve ?? '-'}  allocated ${x.allocated}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  your SP ${x.sp} (done ${x.doneSp})  hours ${x.hours}`,
+        `  capacity ${x.capacity ?? '-'}  kept back ${x.reserve ?? '-'}  allocated ${x.allocated}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  your SP ${x.sp} (done ${x.doneSp})${hours ? `  hours ${x.hours}` : ''}`,
         ...x.goals.map((g) => `  ${g.id}  SP ${g.sp} (done ${g.doneSp}) / budget ${g.budget ?? '-'}${returnsText(g)}`),
         ...(x.outside.actions.length ? [`  no goal  SP ${x.outside.sp}  ${x.outside.actions.join(' ')}`] : []),
         ...(x.team.actions.length ? [`  team (not in the capacity)  SP ${x.team.sp}  ${x.team.actions.join(' ')}`] : []),
