@@ -523,6 +523,7 @@ Warnings (only reported):
 - Milestones that keep back more than their capacity (`reserve_over_capacity`, an error), and those that keep SP back (`reserve`) but have no capacity to take it from (`reserve_without_capacity`)
 - Milestones whose team actions (`hand: team`) add up to more than the upper end of `teamCapacity` (`over_team_capacity`)
 - Problems with a cost of 0 (`zero_cost`): leave cost out when no time is lost that can be counted per week
+- Items that still hold a word an export stops on (`forbidden_word`): the `forbid` words of the checks of an export, in what that export would hand out after narrowing. The build fails on them; the check and each write report them first
 - `priority.md`, which is no longer read (`priority_unread`, once)
 - Insights not linked to anything
 - The number of insight links without a reason (`link_without_reason`)

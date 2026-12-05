@@ -23,7 +23,7 @@ If this guide and data-layout.md disagree, follow data-layout.md.
 - The data folder is found in this order: `--folder <folder>`, the environment variable `CHIKEN_FOLDER`, then the nearest `chiken.yaml` from the current folder upward. If none is found, ask the user
 - `chiken help` lists the commands. `chiken <noun> <verb> --help` shows usage and examples
 - Read results with `--json`. Every command returns `{version, ok, data, error: {code, message}, check}`. Decide by `ok` and `error.code` (`not_found`, `rolled_back` and so on), not by the text of `message`
-- A command that changes data returns in `check.findings` only the warnings that the change added
+- A command that changes data returns in `check.findings` only the warnings that the change added. A warning `forbidden_word` means an export of the data folder stops on a word you wrote (a forbid word of its checks, such as a private term): rewrite that text, or the build fails
 - If the data folder's format is old, `chiken check` stops. Show the user `chiken migrate --dry-run` first, then run `chiken migrate`
 - If `chiken check` warns `schema_outdated`, the first line of `chiken.yaml` points editors at the schema of an older chiken. `chiken migrate` rewrites only that line when the format is current
 
