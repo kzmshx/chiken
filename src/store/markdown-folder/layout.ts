@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from '../../domain/fixed-values';
 import { ja } from '../../i18n/ja';
 import { en } from '../../i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, Cost, Day, GoalKind, GoalStatus, Group, Hand, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, Risk, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, Cost, Day, GoalKind, GoalStatus, Group, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, Risk, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -93,7 +93,6 @@ export const ActionFile = z.object({
   option: z.string().optional().meta({ description: 'The question this action is an option of (ADR-0053)' }),
   sp: Sp.optional(), milestone: MilestoneId.optional(),
   tickets: z.array(TicketId).optional().meta({ description: 'The tickets in another tool this action stands for (ADR-0069)', hint: 'ticket keys, comma-separated, e.g. INF-5768' }),
-  hand: Hand.optional().meta({ description: 'Whose hands do it: self (the default) or team. Only self uses the capacity (ADR-0071)' }),
   due: Day.optional().meta({ description: 'The day the user expects it done; carry-over expected done before the next milestone starts is listed apart (ADR-0073)' }),
   groups, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an action note' });
@@ -150,7 +149,7 @@ export const SETTABLE = {
   goal: ['kind', 'origin', 'status', 'budget', 'color', 'groups'],
   problem: ['area', 'origin', 'status', 'color', 'cost', 'outsideCost', 'risk', 'groups', 'found'],
   approach: ['origin', 'problem', 'also', 'option', 'groups'],
-  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'milestone', 'tickets', 'hand', 'due', 'groups'],
+  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'milestone', 'tickets', 'due', 'groups'],
   question: ['origin', 'status', 'goal', 'problem', 'approach', 'chosen', 'groups'],
   source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take', 'role'],
   insight: ['kind', 'author', 'text', 'who', 'verify', 'scope', 'cite', 'groups'],

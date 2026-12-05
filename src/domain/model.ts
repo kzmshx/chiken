@@ -6,7 +6,7 @@
 // hint describes the expected form in the error messages of the CLI and check (on values with a fixed form)
 
 import { z } from 'zod';
-import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, HAND, ORIGIN, RISK, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
+import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, RISK, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
 import { TERMS } from './glossary';
 
 // Descriptions go into the docs and the JSON Schema, so the display names are the English names of the values
@@ -40,7 +40,6 @@ const groups = z.array(Group).optional().meta({ title: V.groups.en });
 // Origin: something the user feels (self) or an AI proposal (ai)
 export const Origin = z.enum(ORIGIN).meta({ description: 'The user (self) or an AI proposal (ai)' });
 export const Risk = z.enum(RISK).meta({ description: described(VALUE_NAMES.risk) });
-export const Hand = z.enum(HAND).meta({ description: 'The user (self) or team members (team). Only self actions use the capacity (ADR-0071)' });
 export const LinkKind = z.enum(LINK_KIND).meta({ description: 'A prerequisite (pre), makes it easier (ease) or similar structure (same)' });
 export const ActionKind = z.enum(ACTION_KIND).meta({ description: 'How deep it goes: study (makes material for a decision), try (a small move in one place) or change (changes how the team or production works)' });
 export const Author = z.enum(AUTHOR).meta({ description: 'The user (self), an outside speaker, document or article (external), or an AI proposal (ai)' });
@@ -102,7 +101,6 @@ export const Milestone = z.object({
   reserve: z.number().min(0).optional().meta({ title: V.reserve.en, description: V.reserve.means, hint: 'a number of SP, 0 or more' }),
   draft: z.boolean().optional().meta({ title: V.draft.en, description: V.draft.means }),
   reserveNote: z.string().optional().meta({ title: V.reserveNote.en, description: V.reserveNote.means }),
-  teamCapacity: SpRange.optional().meta({ title: V.teamCapacity.en, description: V.teamCapacity.means }),
 }).meta({ title: T.milestone.en, description: T.milestone.means });
 
 export const Goal = z.object({
@@ -262,7 +260,6 @@ export const Action = z.object({
   sp: Sp.optional().meta({ title: 'SP estimate' }),
   milestone: MilestoneId.optional().meta({ title: T.milestone.en, ref: 'Milestone' }),
   tickets: z.array(TicketId).optional().meta({ title: 'Tickets', description: 'The tickets in another tool (such as Backlog) this action stands for (ADR-0069). Only the IDs: their status is read from that tool' }),
-  hand: Hand.optional().meta({ title: V.hand.en, description: V.hand.means }),
   due: Day.optional().meta({ title: V.due.en, description: V.due.means }),
   verify: z.string().optional().meta({ title: H.action.verify }),
   until: z.string().optional().meta({ title: H.action.until }),

@@ -108,30 +108,29 @@ export function suggestMilestone(ms: Milestone[], today: string): { id: string; 
   return { id: '', start: d.toISOString().slice(0, 10), end: '' };
 }
 
-// The ledger of a milestone (ADR-0029, ADR-0071, ADR-0073), in two rows: the user's hands against the capacity, and the team's hands against the team's room.
+// The ledger of a milestone (ADR-0029, ADR-0071, ADR-0073, ADR-0075): the user's actions against the capacity. chiken counts the user's hands only (ADR-0075).
 // What remains is the capacity less the SP kept back for interrupts, for each goal the larger of its budget and the user's SP in it (a budget is a placeholder
-// until actions are sized), and the user's SP under no goal. Actions team members do (hand: team) use none of the capacity; they are summed per goal and against teamCapacity.
+// until actions are sized), and the user's SP under no goal.
 // Each goal also shows what it returns: the sum of the hours a week its open problems lose to the team (cost) and, apart, to people outside it (outsideCost),
 // the problems without cost (never read as 0), whether the sum adds two or more (the problems may count the same hours twice), the highest risk of its problems,
-// the weeks the SP of both rows takes to pay back, and what its returns wait on (open questions under it, team actions in it not done).
+// the weeks its SP takes to pay back, and what its returns wait on (open questions under it).
 // Carry-over is the actions in milestones that start before this one and are neither done nor dropped, whether or not those have ended; those the user expects
 // done (due) before this one starts are listed apart as ending, until the day has passed (today)
 export interface Range { min: number; max: number }
 export interface LedgerGoal {
   id: string;
   budget?: number;
-  sp: number; // The user's SP in the milestone
-  teamSp: number; // The team's SP in the milestone
+  sp: number; // The SP in the milestone
   doneSp: number;
-  budgetLeft?: number; // Budget over the user's SP (often work moved to the team)
-  overBudget?: number; // The user's SP over the budget
+  budgetLeft?: number; // Budget over the SP
+  overBudget?: number; // The SP over the budget
   returns?: Range; // Hours a week the team loses to its open problems
   outsideReturns?: Range; // Hours a week people outside the team lose, never added to returns
   noCost: string[]; // Open problems with no cost, risk or outsideCost: a problem written as a risk or as others' time has left cost out on purpose (ADR-0073)
   overlap: boolean;
   risk?: Risk;
-  payback?: Range; // Weeks for the hours of both rows' SP over the returns
-  waitsOn: string[]; // Open questions under the goal and team actions in it not done
+  payback?: Range; // Weeks for the hours of its SP over the returns
+  waitsOn: string[]; // Open questions under the goal
 }
 export interface Ledger {
   id: string;
@@ -147,13 +146,11 @@ export interface Ledger {
   actions: string[];
   goals: LedgerGoal[];
   outside: { sp: number; actions: string[] }; // The user's actions not under any goal
-  team: { sp: number; actions: string[]; capacity?: Range; over?: true; tight?: true }; // over: above the upper end of the team's room; tight: above its lower end
-  carryOver: { sp: number; actions: string[] }; // Actions left in earlier milestones that may come here (the user's only)
+  carryOver: { sp: number; actions: string[] }; // Actions left in earlier milestones that may come here
   ending: { sp: number; actions: string[] }; // Left in earlier milestones, expected done before this one starts
 }
 // A cost as a range (ADR-0071)
 export const costRange = (c: number | [number, number]): Range => (Array.isArray(c) ? { min: c[0], max: c[1] } : { min: c, max: c });
-export const isTeam = (a: Pick<Action, 'hand'>) => a.hand === 'team';
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const RISK_ORDER: Risk[] = ['high', 'medium', 'low'];
 const sumRange = (rs: Range[]): Range | undefined => (rs.length ? { min: rs.reduce((n, r) => n + r.min, 0), max: rs.reduce((n, r) => n + r.max, 0) } : undefined);
@@ -162,44 +159,40 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
   // An option not chosen uses none of the capacity, even if it was put in the milestone before the question was settled
   const counted = (a: Action) => tree.optionState(a.id) !== 'notChosen';
   const inMs = m.actions.filter((a) => a.milestone === msId && counted(a));
-  const acts = inMs.filter((a) => !isTeam(a));
-  const team = inMs.filter(isTeam);
+  const acts = inMs;
   const sum = (xs: Action[], f: (a: Action) => number | undefined) => xs.reduce((n, a) => n + (f(a) ?? 0), 0);
   const done = (xs: Action[]) => xs.filter((a) => a.status === 'done');
   const hoursOf = (xs: Action[]) => sum(xs, (a) => (a.sp !== undefined ? SP_HOURS[a.sp] : undefined));
   const problems = new Map(m.problems.map((p) => [p.id, p]));
   const goals = m.goals.map((g) => {
     const xs = acts.filter((a) => tree.goalOf(a.id) === g.id);
-    const ts = team.filter((a) => tree.goalOf(a.id) === g.id);
     const open = [...new Set(m.goalLinks.filter((l) => l.goal === g.id).map((l) => l.problem))].map((id) => problems.get(id)).filter((p): p is Problem => !!p && p.status !== 'resolved' && p.status !== 'archived');
     const priced = open.filter((p) => p.cost !== undefined).map((p) => costRange(p.cost!));
     const returns = sumRange(priced);
     const outsideReturns = sumRange(open.filter((p) => p.outsideCost !== undefined).map((p) => costRange(p.outsideCost!)));
-    const spent = hoursOf(xs) + hoursOf(ts);
+    const spent = hoursOf(xs);
     const payback = returns && returns.min > 0 && spent > 0 ? { min: round1(spent / returns.max), max: round1(spent / returns.min) } : undefined;
     const risk = RISK_ORDER.find((r) => open.some((p) => p.risk === r));
     const questions = (m.questions ?? []).filter((q) => q.status === 'open' && tree.goalOf(parentOfQuestion(q) ?? '') === g.id).map((q) => q.id);
     const sp = sum(xs, (a) => a.sp);
     const budget = g.budget?.[msId];
     return {
-      id: g.id, ...(budget !== undefined ? { budget } : {}), sp, teamSp: sum(ts, (a) => a.sp), doneSp: sum(done(xs), (a) => a.sp),
+      id: g.id, ...(budget !== undefined ? { budget } : {}), sp, doneSp: sum(done(xs), (a) => a.sp),
       ...(budget !== undefined && budget > sp ? { budgetLeft: budget - sp } : {}), ...(budget !== undefined && sp > budget ? { overBudget: sp - budget } : {}),
       ...(returns ? { returns } : {}), ...(outsideReturns ? { outsideReturns } : {}), noCost: open.filter((p) => p.cost === undefined && p.risk === undefined && p.outsideCost === undefined).map((p) => p.id), overlap: priced.length > 1,
       ...(risk ? { risk } : {}), ...(payback ? { payback } : {}),
-      waitsOn: [...questions, ...ts.filter((a) => a.status !== 'done' && a.status !== 'dropped').map((a) => a.id)],
-      n: xs.length + ts.length,
+      waitsOn: questions,
+      n: xs.length,
     };
   }).filter((g) => g.budget !== undefined || g.n > 0).map(({ n: _n, ...g }) => g);
   const budgets = goals.reduce((n, g) => n + (g.budget ?? 0), 0);
   const outside = acts.filter((a) => !tree.goalOf(a.id));
   const used = goals.reduce((n, g) => n + Math.max(g.budget ?? 0, g.sp), 0) + sum(outside, (a) => a.sp);
   const earlier = new Set(ms ? m.milestones.filter((x) => x.start < ms.start).map((x) => x.id) : []);
-  const left = m.actions.filter((a) => a.milestone !== undefined && earlier.has(a.milestone) && (a.status === 'idea' || a.status === 'doing') && counted(a) && !isTeam(a));
+  const left = m.actions.filter((a) => a.milestone !== undefined && earlier.has(a.milestone) && (a.status === 'idea' || a.status === 'doing') && counted(a));
   // Expected done before this milestone starts, and the day has not passed yet
   const ending = left.filter((a) => a.due !== undefined && ms !== undefined && a.due < ms.start && (today === undefined || today <= a.due));
   const carry = left.filter((a) => !ending.includes(a));
-  const teamSp = sum(team, (a) => a.sp);
-  const room = ms?.teamCapacity !== undefined ? costRange(ms.teamCapacity) : undefined;
   return {
     id: msId,
     ...(ms?.draft ? { draft: true as const } : {}),
@@ -210,7 +203,6 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
     ...(ms?.capacity !== undefined ? { remaining: ms.capacity - (ms.reserve ?? 0) - used } : {}),
     sp: sum(acts, (a) => a.sp), doneSp: sum(done(acts), (a) => a.sp), actions: acts.map((a) => a.id),
     goals, outside: { sp: sum(outside, (a) => a.sp), actions: outside.map((a) => a.id) },
-    team: { sp: teamSp, actions: team.map((a) => a.id), ...(room ? { capacity: room } : {}), ...(room && teamSp > room.max ? { over: true as const } : {}), ...(room && teamSp > room.min && teamSp <= room.max ? { tight: true as const } : {}) },
     carryOver: { sp: sum(carry, (a) => a.sp), actions: carry.map((a) => a.id) },
     ending: { sp: sum(ending, (a) => a.sp), actions: ending.map((a) => a.id) },
   };

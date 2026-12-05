@@ -15,6 +15,8 @@ stories:
 
 # Read a milestone in two rows, the user's hands and the team's
 
+> Amended by ADR-0076 (2026-12-06): `hand`, `teamCapacity` and the team's row of the ledger are removed. chiken counts the user's hands only.
+
 ## Context and problem
 
 - ADR-0071 let an action be the team's (`hand: team`) and kept it out of the capacity of the user. It decided only that. Planning a quarter with it, the user's plan read well, and everything that depends on the team did not

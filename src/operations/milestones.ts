@@ -7,15 +7,6 @@ import { fail, notFound } from '../runtime/errors';
 const SP_NUMBER = /^\d+(\.\d+)?$/;
 
 const spOf = (field: string, v: string | undefined) => (v === undefined || v === '' ? undefined : SP_NUMBER.test(v) ? Number(v) : fail(`${field} has a wrong value: ${v} (a number of SP, 0 or more)`));
-// teamCapacity (ADR-0073) is a number or a range lower-upper, read with the same separators as cost
-const RANGE = /^(\d+(?:\.\d+)?)\s*[-~\u301c\uff5e\u2013\u2014]\s*(\d+(?:\.\d+)?)$/;
-const roomOf = (v: string | undefined): number | [number, number] | undefined => {
-  if (v === undefined || v.trim() === '') return undefined;
-  if (SP_NUMBER.test(v.trim())) return Number(v.trim());
-  const r = RANGE.exec(v.trim());
-  if (r && Number(r[1]) <= Number(r[2])) return [Number(r[1]), Number(r[2])];
-  return fail(`teamCapacity has a wrong value: ${v} (SP, a number or a range like 15-40, the lower first)`);
-};
 // draft (ADR-0071) is true or nothing: taking the draft removes it
 const draftOf = (v: string) => (v === '' || v === 'false' ? undefined : v === 'true' ? true : fail(`draft has a wrong value: ${v} (true, or false to take the draft)`));
 
@@ -24,12 +15,11 @@ function reserveFits(x: { id: string; capacity?: number; reserve?: number }) {
   if (x.reserve !== undefined && x.capacity !== undefined && x.reserve > x.capacity) fail(`reserve ${x.reserve} is more than the capacity of ${x.id} (${x.capacity} SP); keep back at most the capacity`);
 }
 
-export function addMilestone(e: Edit, s: Snapshot, a: { id: string; start: string; end: string; capacity?: string; reserve?: string; draft?: boolean; teamCapacity?: string; reserveNote?: string }) {
+export function addMilestone(e: Edit, s: Snapshot, a: { id: string; start: string; end: string; capacity?: string; reserve?: string; draft?: boolean; reserveNote?: string }) {
   const cap = spOf('capacity', a.capacity);
   const reserve = spOf('reserve', a.reserve);
-  const room = roomOf(a.teamCapacity);
   const note = a.reserveNote?.trim();
-  const x = { id: a.id, start: a.start, end: a.end, ...(cap !== undefined ? { capacity: cap } : {}), ...(reserve !== undefined ? { reserve } : {}), ...(a.draft ? { draft: true } : {}), ...(note ? { reserveNote: note } : {}), ...(room !== undefined ? { teamCapacity: room } : {}) };
+  const x = { id: a.id, start: a.start, end: a.end, ...(cap !== undefined ? { capacity: cap } : {}), ...(reserve !== undefined ? { reserve } : {}), ...(a.draft ? { draft: true } : {}), ...(note ? { reserveNote: note } : {}) };
   reserveFits(x);
   const bad = Milestone.safeParse(x);
   if (!bad.success) fail(`a milestone has an id of letters, digits and hyphens (e.g. 2027Q1) and start and end as YYYY-MM-DD: ${x.id} ${x.start} ${x.end}`);
@@ -39,12 +29,12 @@ export function addMilestone(e: Edit, s: Snapshot, a: { id: string; start: strin
   return x;
 }
 
-const FIELDS = ['start', 'end', 'capacity', 'reserve', 'reserveNote', 'teamCapacity', 'draft'];
+const FIELDS = ['start', 'end', 'capacity', 'reserve', 'reserveNote', 'draft'];
 export function setMilestone(e: Edit, s: Snapshot, id: string, field: string, value: string) {
   const cur = s.kb.milestones.find((m) => m.id === id) ?? notFound(`no such milestone: ${id}`, id);
   if (!FIELDS.includes(field)) fail(`fields you can set on a milestone: ${FIELDS.join(', ')} (to change the ID, add a new one and move actions to it)`);
-  // Capacity and reserve are numbers, the team's room a number or a range, draft is true, the note on the reserve one line. Empty removes them
-  const val: string | number | [number, number] | boolean | undefined = field === 'capacity' || field === 'reserve' ? spOf(field, value) : field === 'draft' ? draftOf(value) : field === 'teamCapacity' ? roomOf(value) : field === 'reserveNote' ? (value.trim() || undefined) : value;
+  // Capacity and reserve are numbers, draft is true, the note on the reserve one line. Empty removes them
+  const val: string | number | boolean | undefined = field === 'capacity' || field === 'reserve' ? spOf(field, value) : field === 'draft' ? draftOf(value) : field === 'reserveNote' ? (value.trim() || undefined) : value;
   if (field === 'start' || field === 'end') {
     const next = { ...cur, [field]: value };
     if (!Milestone.safeParse(next).success) fail(`${field} has a wrong value: ${value} (YYYY-MM-DD)`);

@@ -7,7 +7,7 @@
 import { useEffect } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { NO_MILESTONE, useStore, type PSort } from '../state/state';
-import { costRange, isTeam, plannedIn, planningOn } from '../../domain/levels';
+import { costRange, plannedIn, planningOn } from '../../domain/levels';
 import type { Action } from '../../domain/types';
 import { ViewBar } from './ViewBar';
 import { AiMark, CodePill, cx, FoldHead, IdPill, reveal, ROW_ON, StatusBadge } from '../parts/ui';
@@ -87,9 +87,7 @@ function useMilestoneSp() {
   const ms = mapMilestone && mapMilestone !== NO_MILESTONE ? mapMilestone : planningOn([...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start)), today, plannedIn(m.d))?.id;
   const sum = (xs: Action[]) => xs.reduce((n, a) => n + (a.sp ?? 0), 0);
   const inMs = (pid: string) => (ms ? m.actionsOf(pid).filter((a) => a.milestone === ms && a.status !== 'dropped') : []);
-  // Your SP and the team's apart, as on the plan scene: only yours is taken from the capacity (ADR-0073). Sorting goes by yours
-  const split = (pid: string) => { const xs = inMs(pid); return { self: sum(xs.filter((a) => !isTeam(a))), team: sum(xs.filter(isTeam)) }; };
-  return { id: ms, of: (pid: string) => split(pid).self, split };
+  return { id: ms, of: (pid: string) => sum(inMs(pid)) };
 }
 
 // The heading word, the sort word and the tip of each column
@@ -119,7 +117,7 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
         const active = focus === r.p.id;
         const w = m.weight(r.p.id);
         const cost = r.p.cost !== undefined ? costRange(r.p.cost) : undefined;
-        const inMs = msSp.split(r.p.id);
+        const inMs = msSp.of(r.p.id);
         // By goal, the goals other than the one it is listed under. In one sorted table, every goal it is bundled into
         const main = mainGoal(m, r.p.id);
         const marks = groupBy === 'goal' ? m.goalLinksOf(r.p.id).map((l) => l.goal).filter((g) => psort || g !== main) : [];
@@ -142,9 +140,7 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
             <span className={cx('hidden h-[22px] items-center justify-end text-[12px] tabular-nums @[640px]:flex', w.strategy.length ? 'text-ink' : 'text-ink2')}>{w.strategy.length}</span>
             <span className={cx('hidden h-[22px] items-center justify-end text-[12px] tabular-nums @[640px]:flex', cost ? 'text-ink' : 'text-ink2')}>{cost ? L.plan.span(cost.min, cost.max) : '-'}</span>
             <span className={cx('hidden h-[22px] items-center justify-end text-[12px] @[640px]:flex', r.p.risk === 'high' ? 'font-semibold text-ink' : r.p.risk ? 'text-ink' : 'text-ink2')}>{r.p.risk ? L.risk[r.p.risk] : '-'}</span>
-            <Tip text={inMs.team ? L.plist.msSpSplit(inMs.self, inMs.team) : L.plist.msSpTitle}><span className={cx('flex h-[22px] items-center justify-end gap-0.5 text-[12px] tabular-nums', inMs.self ? 'text-ink' : 'text-ink2')}>
-              {inMs.self}{inMs.team > 0 && <span className="text-ink2">+{inMs.team}</span>}
-            </span></Tip>
+            <Tip text={L.plist.msSpTitle}><span className={cx('flex h-[22px] items-center justify-end text-[12px] tabular-nums', inMs ? 'text-ink' : 'text-ink2')}>{inMs}</span></Tip>
             <Tip text={L.plist.spTitle}><span className="flex h-[22px] items-center justify-end gap-0.5 text-[12px] tabular-nums text-ink">
               {w.sp}{w.unsized > 0 && <span className="text-ink2">+{w.unsized}</span>}
             </span></Tip>

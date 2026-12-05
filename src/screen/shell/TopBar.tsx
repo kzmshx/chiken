@@ -6,7 +6,7 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { CalendarRange, Flag, House, Library, List, ListFilter, Map as MapIcon, Network, Pin, PinOff, Play, Shapes, Sparkles, SquareKanban, X } from 'lucide-react';
-import { mapMode, NO_MILESTONE, pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type ActionField, type DocState, type GroupBy, type Hand, type Mode, type Scene, type View } from '../state/state';
+import { mapMode, NO_MILESTONE, pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type ActionField, type DocState, type GroupBy, type Mode, type Scene, type View } from '../state/state';
 import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../data/source';
 import { L } from '../data/i18n';
 import { cx, FilterSelect, ICON, PageToolbar, Segmented, ToggleChip } from '../parts/ui';
@@ -16,8 +16,6 @@ import { EditBadge } from '../edit/EditControls';
 import { Logo } from '../parts/Logo';
 import { NO_GOAL } from '../state/focus';
 import { PopoverButton, Tip } from '../controls/controls';
-
-const HANDS: Hand[] = ['self', 'team'];
 
 type Opt<T> = { v: T; label: string; title: string; icon: React.ReactNode };
 
@@ -118,9 +116,9 @@ export function ProblemToolbar() {
 
 // How many filters hide something: the number on the filter button
 function useHidden() {
-  const { mode, origins, kinds, docs, hands, pstatus, astatus, mapMilestone } = useStore();
+  const { mode, origins, kinds, docs, pstatus, astatus, mapMilestone } = useStore();
   const actions = pageOf(mode) === 'actions';
-  return (mapMilestone ? 1 : 0) + (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (HANDS.length - hands.size) + (ACTION_STATUS.length - astatus.size) : 0);
+  return (mapMilestone ? 1 : 0) + (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (ACTION_STATUS.length - astatus.size) : 0);
 }
 
 // The filter button of the toolbar. It opens the filters as a popover, or, while they are kept open as a column (ADR-0061), opens and closes the column.
@@ -168,11 +166,11 @@ export function FilterColumn() {
   );
 }
 
-// The filter fields. Problem origin and status and the milestone on every page; action status, hands, kind and whether it has details only on the action page.
+// The filter fields. Problem origin and status and the milestone on every page; action status, kind and whether it has details only on the action page.
 // The milestone narrows the problems on the problem page and the actions on the action page; a draft milestone says so. The same fields show in the popover and in the column.
 // The count on a chip of the action fields is what it would show under the other filters. Goals are picked on the list of goals and with the chip (ADR-0072, ADR-0074), not here
 function FilterFields({ head }: { head: React.ReactNode }) {
-  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, hands, toggleHand, pstatus, togglePStatus, astatus, toggleAStatus, mapMilestone, setMapMilestone, resetFilters, keepActionBut } = useStore();
+  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, mapMilestone, setMapMilestone, resetFilters, keepActionBut } = useStore();
   const actions = pageOf(mode) === 'actions';
   const milestones = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
   const hidden = useHidden();
@@ -205,11 +203,6 @@ function FilterFields({ head }: { head: React.ReactNode }) {
           <Group label={L.filter.actionStatus}>
             {ACTION_STATUS.map((s) => (
               <ToggleChip key={s} label={L.actionStatus[s]} what={L.filter.actionsWith(L.actionStatus[s])} on={astatus.has(s)} count={count('status', (a) => a.status === s)} onClick={() => toggleAStatus(s)} />
-            ))}
-          </Group>
-          <Group label={L.filter.hands}>
-            {HANDS.map((h) => (
-              <ToggleChip key={h} label={L.action.hands[h]} what={L.filter.actionsWith(L.action.hands[h])} on={hands.has(h)} count={count('hand', (a) => (a.hand ?? 'self') === h)} onClick={() => toggleHand(h)} />
             ))}
           </Group>
           <Group label={L.filter.actionKind}>

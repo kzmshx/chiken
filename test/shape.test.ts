@@ -57,28 +57,14 @@ test('an open question holds back the actions of its options, and --milestone na
   assert.equal((await exec('shape', '--milestone', '2030Q1')).status, 2);
 });
 
-test('shape keeps team members\' actions out of the user\'s sections, lists the team actions that wait for the user\'s, and the budgets left over the user\'s SP', async (t) => {
+test('shape lists the budgets left over the SP of a goal (budgetOverSp)', async (t) => {
   const d = fixture(t);
   const { run, json } = inproc(d);
-  await run('action', 'set', 'A004', 'hand', 'team');
-  await run('action', 'set', 'A004', 'sp', '3');
-  await run('link', '--from', 'A003', '--to', 'A004', '--kind', 'pre', '--reason', 'The wait decides how retries run');
+  await run('action', 'set', 'A004', 'milestone', '');
   const s = await json('shape', '--milestone', '2027Q1');
-  assert.deepEqual(s.team, ['A004']);
-  // A 3 SP team action is not the user's to split, and its prerequisite chain is not the user's
-  assert.deepEqual(s.big, []);
-  assert.ok(!s.chains.some((c: { id: string }) => c.id === 'A004'));
-  assert.ok(!s.held.some((h: { id: string }) => h.id === 'A004'));
-  assert.deepEqual(s.handoffs, [{ id: 'A004', self: ['A003'] }]);
-  // G01 is budgeted 6 in 2027Q1; the user does A003 (1 SP) and the team A004 (3 SP)
-  assert.deepEqual(s.budgetOverSp, [{ goal: 'G01', milestone: '2027Q1', budget: 6, sp: 1, teamSp: 3 }]);
-  const out = await run('shape', '--milestone', '2027Q1');
-  assert.match(out, /## team members' actions \(not in your sections above\) \(1\)\nA004 {2}SP 3/);
-  assert.match(out, /## handoffs: team actions waiting for yours \(1\)\nA004 {2}after your A003/);
-  assert.match(out, /## budget over your SP \(1\)\nG01 {2}2027Q1 {2}budget 6 \/ your SP 1 {2}\(team SP 3\)/);
-  // Once the user's prerequisite is done, nothing waits
-  await run('action', 'set', 'A003', 'status', 'done');
-  assert.deepEqual((await json('shape', '--milestone', '2027Q1')).handoffs, []);
+  // G01 is budgeted 6 in 2027Q1, and only A003 (1 SP) is left in it
+  assert.deepEqual(s.budgetOverSp, [{ goal: 'G01', milestone: '2027Q1', budget: 6, sp: 1 }]);
+  assert.match(await run('shape', '--milestone', '2027Q1'), /## budget over your SP \(1\)\nG01 {2}2027Q1 {2}budget 6 \/ your SP 1 {2}/);
 });
 
 test('shape lists open questions with no input under goals that have SP in the milestone', async (t) => {

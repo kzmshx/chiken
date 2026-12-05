@@ -2,11 +2,10 @@
 // actions without SP, problems bound to no goal, actions of 3 SP (to split), the chains of prerequisites not done yet with their depth, and pre links another chain already makes.
 // With a milestone, the actions put in it and the goals budgeted in it, whether it is a draft, and the actions left in milestones that start before it (carry-over, ADR-0071);
 // without, every action not done or dropped. Options not chosen are left out (they take no capacity, ADR-0053).
-// Team members' actions (hand: team, ADR-0071) are listed apart: the user cannot split, size or start them, so they stay out of the user's sections. What is read across
-// the two hands is listed on its own: the team's actions that wait for the user's (handoffs), the user's that wait for the team's (waitsOnTeam), and budgets left over the user's SP (often because the work went to the team).
+// Budgets left over the SP of the goal are listed too (budgetOverSp).
 // Open questions with no input under goals with SP in the milestone are listed too: SP is planned on a goal whose way is still undecided and nothing is set to decide it
 
-import { buildTree, heldBy, isTeam, ledgerOf, localDate, parentOfQuestion, prerequisites, type HeldReason } from './levels';
+import { buildTree, heldBy, ledgerOf, localDate, parentOfQuestion, prerequisites, type HeldReason } from './levels';
 import type { Action, KnowledgeBase } from './types';
 
 export interface Shape {
@@ -21,10 +20,7 @@ export interface Shape {
   big: string[];
   chains: { id: string; depth: number; prereqs: string[]; unsized: number }[];
   redundant: { from: string; to: string; via: string }[];
-  team: string[];
-  handoffs: { id: string; self: string[] }[]; // Team actions waiting for the user's not done
-  waitsOnTeam: { id: string; team: string[] }[]; // The user's actions waiting for team actions not done: if the team's room runs short, these stop too
-  budgetOverSp: { goal: string; milestone: string; budget: number; sp: number; teamSp: number }[];
+  budgetOverSp: { goal: string; milestone: string; budget: number; sp: number }[];
   openQuestions: { id: string; goal: string; milestones: string[] }[];
 }
 
@@ -35,8 +31,7 @@ export function shapeOf(m: KnowledgeBase, milestone?: string, today = localDate(
   const byId = new Map(m.actions.map((a) => [a.id, a]));
   const live = (a: Action) => (a.status === 'idea' || a.status === 'doing') && tree.optionState(a.id) !== 'notChosen';
   const all = m.actions.filter((a) => live(a) && (!milestone || a.milestone === milestone));
-  const scope = all.filter((a) => !isTeam(a));
-  const team = all.filter(isTeam);
+  const scope = all;
   const inScope = new Set(scope.map((a) => a.id));
   const milestones = milestone ? [milestone] : m.milestones.map((x) => x.id);
   const ledgers = milestones.map((ms) => ledgerOf(m, ms, tree, today));
@@ -45,7 +40,7 @@ export function shapeOf(m: KnowledgeBase, milestone?: string, today = localDate(
     .map((g) => ({ goal: g.id, milestone: l.id, budget: g.budget!, sp: g.sp })));
   const budgetOverSp = ledgers.flatMap((l) => l.goals
     .filter((g) => g.budgetLeft)
-    .map((g) => ({ goal: g.id, milestone: l.id, budget: g.budget!, sp: g.sp, teamSp: g.teamSp })));
+    .map((g) => ({ goal: g.id, milestone: l.id, budget: g.budget!, sp: g.sp })));
   // The goals a question is under: its goal, or the goals its problem (or its approach's problem) is bound to
   const goalsOfQuestion = (q: { goal?: string; problem?: string; approach?: string }) => {
     if (q.goal) return [q.goal];
@@ -72,9 +67,6 @@ export function shapeOf(m: KnowledgeBase, milestone?: string, today = localDate(
     big: scope.filter((a) => a.sp === 3).map((a) => a.id),
     chains,
     redundant: pre.redundant().filter((r) => inScope.has(r.to)),
-    team: team.map((a) => a.id),
-    handoffs: team.map((a) => ({ id: a.id, self: pre.undone(a.id).filter((x) => byId.get(x) && !isTeam(byId.get(x)!)) })).filter((h) => h.self.length > 0),
-    waitsOnTeam: scope.map((a) => ({ id: a.id, team: pre.undone(a.id).filter((x) => byId.get(x) && isTeam(byId.get(x)!)) })).filter((h) => h.team.length > 0),
     budgetOverSp,
     openQuestions,
   };
@@ -98,10 +90,7 @@ export function shapeLines(m: KnowledgeBase, s: Shape): string[] {
     ...section('3 SP (split?)', s.big.map((id) => `${id}  ${name(id)}`)),
     ...section('chains of prerequisites not done', s.chains.map((c) => `${c.id}  depth ${c.depth}  needs ${c.prereqs.join(',')}${c.unsized ? `  (${c.unsized} without SP)` : ''}  ${name(c.id)}`)),
     ...section('pre links another chain already makes', s.redundant.map((r) => `${r.from} → ${r.to}  (also through ${r.via})`)),
-    ...section('budget over your SP', s.budgetOverSp.map((g) => `${g.goal}  ${g.milestone}  budget ${g.budget} / your SP ${g.sp}${g.teamSp ? `  (team SP ${g.teamSp})` : ''}  ${name(g.goal)}`)),
+    ...section('budget over your SP', s.budgetOverSp.map((g) => `${g.goal}  ${g.milestone}  budget ${g.budget} / your SP ${g.sp}  ${name(g.goal)}`)),
     ...section('open questions with no input under planned goals', s.openQuestions.map((q) => `${q.id}  ${q.goal}  SP in ${q.milestones.join(',')}  ${qname(q.id)}`)),
-    ...section('team members\' actions (not in your sections above)', s.team.map((id) => `${id}  ${byId(id)?.sp !== undefined ? `SP ${byId(id)!.sp}` : 'no SP'}  ${name(id)}`)),
-    ...section('handoffs: team actions waiting for yours', s.handoffs.map((h) => `${h.id}  after your ${h.self.join(',')}  ${name(h.id)}`)),
-    ...section('yours waiting for team actions', s.waitsOnTeam.map((h) => `${h.id}  after the team's ${h.team.join(',')}  ${name(h.id)}`)),
   ];
 }

@@ -1,10 +1,9 @@
-// A card of the action board and the now scene. Shows the ID, kind, status, SP and the question it is an option of, the name (up to 3 lines), and whose hands do it and in which milestone (ADR-0073, ADR-0074).
+// A card of the action board and the now scene. Shows the ID, kind, status, SP and the question it is an option of, the name (up to 3 lines), and in which milestone (ADR-0073, ADR-0074).
 // The number of insights and links and whether it has details are in the detail panel: they do not decide whether to start it. Pressing it opens the details.
 // note is a line added per scene ("needed first" on the now scene, which problem or goal it is under, etc.)
 
 import type { ReactNode } from 'react';
 import { FileText } from 'lucide-react';
-import { isTeam } from '../../domain/levels';
 import { useStore } from '../state/state';
 import type { Action } from '../../domain/types';
 import { AiMark, Badge, cx, StatusBadge } from '../parts/ui';
@@ -40,7 +39,6 @@ export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
       </span>
       <Tip text={a.name} full><span className="line-clamp-3 text-[14px] font-semibold leading-[1.6] [word-break:auto-phrase]">{a.name}</span></Tip>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
-        <HandMark a={a} always />
         <span>{a.milestone ?? L.action.noMilestone}</span>
       </span>
       {note && <span className="min-w-0 text-[12px] leading-[1.6] text-ink2">{note}</span>}
@@ -82,7 +80,6 @@ export function ActionLine({ a, note, onOpen, option = true }: { a: Action; note
           <StatusBadge status={a.status} />
           {option && <OptionMark id={a.id} />}
           {a.origin === 'ai' && <AiMark />}
-          <HandMark a={a} />
           {a.due && <span className="text-[12px] tabular-nums text-ink2">{L.plan.due(a.due)}</span>}
         </span>
         <Tip text={a.name} full><span className="mt-0.5 line-clamp-2 block text-[14px] leading-[1.55] [word-break:auto-phrase]">{a.name}</span></Tip>
@@ -91,10 +88,4 @@ export function ActionLine({ a, note, onOpen, option = true }: { a: Action; note
       {a.sp !== undefined ? <SpBadge sp={a.sp} off={off} /> : <Tip text={L.action.sp}><span className="inline-block whitespace-nowrap rounded-md border border-dashed border-axis px-1.5 text-[12px] leading-[18px] text-ink2">{L.plan.unsized}</span></Tip>}
     </button>
   );
-}
-
-// Whose hands do an action (ADR-0071): team members' is marked with a dashed edge, so it is not told by color alone. always also names the user's own
-export function HandMark({ a, always }: { a: Action; always?: boolean }) {
-  if (!isTeam(a)) return always ? <span>{L.action.hands.self}</span> : null;
-  return <span className="inline-block whitespace-nowrap rounded-md border border-dashed border-axis px-1.5 text-[12px] leading-[18px] text-ink2">{L.action.hands.team}</span>;
 }

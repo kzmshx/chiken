@@ -71,8 +71,6 @@ export const closed = (status: string) => status === 'done' || status === 'dropp
 
 // Origin and author
 export const ORIGIN = ['self', 'ai'] as const;
-// Whose hands do an action (ADR-0071): the user (self) or team members (team). Only self actions use the capacity of a milestone
-export const HAND = ['self', 'team'] as const;
 export const AUTHOR = ['self', 'external', 'ai'] as const;
 // How bad the incidents a problem lets happen are (ADR-0073), kept apart from the hours it loses
 export const RISK = ['high', 'medium', 'low'] as const;
@@ -93,7 +91,6 @@ export type InsightTo = (typeof INSIGHT_TO)[number];
 export const SCENES = ['home', 'plan', 'now', 'map', 'library'] as const;
 export type Scene = (typeof SCENES)[number];
 export type Origin = (typeof ORIGIN)[number];
-export type Hand = (typeof HAND)[number];
 export type Risk = (typeof RISK)[number];
 export type Author = (typeof AUTHOR)[number];
 export type InsightKind = (typeof INSIGHT_KIND)[number];
