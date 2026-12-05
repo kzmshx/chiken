@@ -63,6 +63,19 @@ test('goal add --grounds links the new goal to an insight in the same write, and
   assert.match((await cli('check')).out, /^0 errors/m);
 });
 
+test('--grounds takes a reason with each insight, so the links add no warning of links without a reason, and the old form still works', async (t) => {
+  const { cli, json } = inproc(fixture(t));
+  const to = async (ref: string, id: string) => ((await json('show', ref)).to as { id: string; reason?: string; by?: string }[]).find((x) => x.id === id);
+  const a = await json('action', 'add', '--name', 'Move the order screen to the API', '--problem', 'P01', '--kind', 'try', '--origin', 'ai', '--why', 'One screen is small',
+    '--grounds', 'conf/talk1#1=The talk moved one screen at a time, and it held,conf/r1#1');
+  assert.deepEqual(await to('conf/talk1#1', a.id), { id: a.id, reason: 'The talk moved one screen at a time, and it held', by: 'ai' });
+  assert.deepEqual(await to('conf/r1#1', a.id), { id: a.id });
+  const env = JSON.parse((await cli('--json', 'goal', 'add', '--name', 'Screens move one at a time', '--kind', 'improve', '--origin', 'self', '--grounds', 'conf/talk1#1=The talk shows the state')).out);
+  assert.ok(!(env.check?.findings ?? []).some((x: { code: string }) => x.code === 'link_without_reason'));
+  assert.deepEqual(await to('conf/talk1#1', env.data.id), { id: env.data.id, reason: 'The talk shows the state' });
+  assert.equal((await cli('goal', 'add', '--name', 'Bad', '--kind', 'improve', '--origin', 'self', '--grounds', 'not an insight')).ok, false);
+});
+
 test('build: a goal that bundles no problem yet is in both the personal and the shared export', async (t) => {
   const d = fixture(t);
   const { root, cli } = inproc(d);

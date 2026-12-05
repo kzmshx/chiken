@@ -174,6 +174,15 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
   };
 }
 
+// Every milestone by start date with its ledger, and whether it is the current one or, when none is, the next to start. milestone ls lists these, and dump carries them, so one call is enough
+export function milestoneLedgers(m: TreeInput & { milestones: Milestone[] }, today: string, tree = buildTree(m)) {
+  const on = milestoneOn(m.milestones, today);
+  return [...m.milestones].sort((a, b) => a.start.localeCompare(b.start)).map((ms) => {
+    const at = on?.milestone.id === ms.id ? on.when : undefined;
+    return { ...ms, current: at === 'now', ...(at === 'next' ? { next: true as const } : {}), ...ledgerOf(m, ms.id, tree) };
+  });
+}
+
 // The now scene (ADR-0031): what can start now, what is in progress, and what is done but has no record of its result.
 // An action can start now when it is an idea, has SP, is in the current milestone, and the actions needed first (pre in needs) and the approaches needed first by its approach are done.
 // A dropped prerequisite is not done, so it does not let the action start (removing the link or setting another prerequisite is for a person to decide).

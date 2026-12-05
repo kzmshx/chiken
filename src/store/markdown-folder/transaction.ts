@@ -95,6 +95,7 @@ export function transact<R>(root: string, fn: (tx: Tx, v: DataFolder) => R, opts
     const before = check(v);
     const had = new Set(before.filter((f) => f.level === 'error').map(key));
     const hadWarn = new Set(before.filter((f) => f.level === 'warn').map(key));
+    const hadTally = new Map(before.flatMap((f) => (f.level === 'warn' && f.tally ? [[f.tally.of, f.tally.n] as const] : [])));
     let result: R;
     try { result = fn(tx, v); } catch (e) { tx.rollback(); throw e; }
     if (!tx.touched) return { result, check: null, rolledBack: false, changed: false, history: tx.historyDir, introduced: [], warned: [] };
@@ -108,8 +109,14 @@ export function transact<R>(root: string, fn: (tx: Tx, v: DataFolder) => R, opts
       dropped = droppedLinks(v.map, after.map).map((l) => ({ level: 'error' as const, code: 'link_dropped', id: l.owner, msg: `${l.owner} loses its ${l.kind} link to ${l.other}, which is gone${l.reason ? ` (reason: ${l.reason})` : ''}` }));
     } catch (e) { tx.rollback(); throw e; }
     const introduced = [...dropped, ...c.findings.filter((f) => f.level === 'error' && !had.has(key(f)))];
-    // Warnings added by this edit (a warning with a count counts as new when the count changes). Not a reason to roll back, but reported in the result
-    const warned = c.findings.filter((f) => f.level === 'warn' && !hadWarn.has(key(f)));
+    // Warnings added by this edit. Not a reason to roll back, but reported in the result. A warning that counts (tally) and was there before is reported only
+    // when its count rose, with how much (more); one whose count stayed or fell was already there and is not news
+    const warned = c.findings.flatMap((f) => {
+      if (f.level !== 'warn') return [];
+      const had = f.tally ? hadTally.get(f.tally.of) : undefined;
+      if (f.tally && had !== undefined) return f.tally.n > had ? [{ ...f, more: f.tally.n - had }] : [];
+      return hadWarn.has(key(f)) ? [] : [f];
+    });
     const bad = introduced.length > 0;
     const rolledBack = bad && !opts.force;
     if (rolledBack) tx.rollback();

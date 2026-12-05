@@ -7,14 +7,14 @@ import { list, usage, type Args } from '../args';
 import { takeCover, type CoverImage } from '../cover';
 import { notFound } from '../../runtime/errors';
 import { currentList, ofKind, originOf, overlapLines, relOf, writeCmd, type Cmd, type Kind } from '../command';
-import { buildTree, ledgerOf, localDate, milestoneOn, problemOfAction, type Ledger, type Range } from '../../domain/levels';
+import { buildTree, localDate, milestoneLedgers, milestoneOn, problemOfAction, type Ledger, type Range } from '../../domain/levels';
 import { indexInsightLinks } from '../../domain/insight-links';
 import { weighProblems } from '../../domain/priority-inputs';
 import { reviewProblems } from '../../domain/review-inputs';
 
 const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
-  about: `Change one frontmatter field. Fields: ${fieldHelp(k)}.${k === 'action' ? ' An action has one main parent: setting problem, approach or goal removes the other two.' : ''}${k === 'question' ? ' A question has one parent: setting goal, problem or approach removes the other two. Setting chosen settles the question; setting status open or dropped clears chosen.' : ''}${k === 'action' || k === 'approach' ? ' option makes it one of the options of a question (ADR-0053).' : ''} List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
+  about: `Change one frontmatter field. Fields: ${fieldHelp(k)}.${k === 'action' ? ' An action has one main parent: setting problem, approach or goal removes the other two.' : ''}${k === 'question' ? ' A question has one parent: setting goal, problem or approach removes the other two. Setting chosen settles the question; setting status open or dropped clears chosen.' : ''}${k === 'action' || k === 'approach' ? ' option makes it one of the options of a question (ADR-0053).' : ''}${k === 'problem' ? ' why <text> is not a field: it rewrites the "why it is a problem" section of the body, where the grounds of cost go (empty removes the section).' : ''} List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
   flags: ['add', 'remove'],
   max: Infinity,
   examples,
@@ -27,9 +27,12 @@ const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCm
     if (a.has('add') && a.has('remove')) usage('--add and --remove cannot be used together');
     if (mode && !asList) usage(`--${mode} works only on list fields (${listFields(k).join(', ')})`);
     if (mode && !list(value).length) usage(`--${mode} needs a value`);
+    // The "why" of a problem is a body section, written whole like a field
+    const why = k === 'problem' && field === 'why';
     return {
       op: (e, s) => {
         ofKind(s, id, k);
+        if (why) return operations.setProblemWhy(e, s, id, value);
         const cur = asList ? currentList(s, k, id, field) : [];
         const next = mode === 'add' ? [...cur, ...list(value).filter((x) => !cur.includes(x))] : mode === 'remove' ? cur.filter((x) => !list(value).includes(x)) : asList ? list(value) : value;
         return operations.set(e, s, id, field, next);
@@ -75,11 +78,29 @@ const rmCmd = (k: Kind): Cmd => writeCmd<{ id: string; touched: string[]; into?:
   },
 });
 const made = (r: { id: string; file: string }) => `created: ${r.id} ${r.file}`;
-// --grounds: insights that ground the new item. Written to the insights' to (ADR-0034. Same notation as chiken tag)
-const withInsights = <R extends { id: string }>(refs: string[] | undefined, make: (e: Edit, s: Snapshot) => R) => (e: Edit, s: Snapshot) => {
-  const r = make(e, s);
-  for (const ref of refs ?? []) operations.tag(e, s, ref, [r.id], [], undefined, [r.id]);
-  return r;
+// --grounds: insights that ground the new item. Written to the insights' to (ADR-0034. Same notation as chiken tag).
+// <insight>=<reason> gives the reason with it, so the link does not add to link_without_reason. A reason may hold commas: a comma starts a new entry only before another <source>#<n>.
+// The reason is by AI when the item is (origin ai), as with tag --by ai (ADR-0038)
+type Ground = { ref: string; reason?: string };
+const INSIGHT_REF = /^\s*([^\s=,#]+#\d+)\s*(?:=([\s\S]*))?$/;
+export function groundsOf(v: string | undefined): Ground[] {
+  const out: Ground[] = [];
+  for (const part of (v ?? '').split(',')) {
+    const m = INSIGHT_REF.exec(part);
+    if (m) out.push({ ref: m[1], ...(m[2]?.trim() ? { reason: m[2].trim() } : {}) });
+    else if (out.length && out.at(-1)!.reason !== undefined) out.at(-1)!.reason += `,${part}`;
+    else if (part.trim()) usage(`--grounds takes insights as <source>#<n>, or <source>#<n>=<reason>, separated by commas: ${part.trim()}`);
+  }
+  return out.map((g) => (g.reason ? { ...g, reason: g.reason.trim() } : g));
+}
+const withInsights = <R extends { id: string }>(a: Args, make: (e: Edit, s: Snapshot) => R) => {
+  const grounds = groundsOf(a.flag('grounds'));
+  const by = a.flag('origin') === 'ai' ? 'ai' as const : undefined;
+  return (e: Edit, s: Snapshot) => {
+    const r = make(e, s);
+    for (const g of grounds) operations.tag(e, s, g.ref, [r.id], [], g.reason, [r.id], g.reason ? by : undefined);
+    return r;
+  };
 };
 
 // What a goal returns, for milestone ls (ADR-0071): the team's hours a week, the weeks to pay back the SP spent, the problems without cost, and a note when the sum may count the same hours twice
@@ -92,13 +113,13 @@ const returnsText = (g: Ledger['goals'][number]) => [
 
 export const ITEMS: Record<string, Cmd> = {
   'goal add': writeCmd({
-    usage: '--name … --kind improve|keep --origin self|ai [--grounds <insight>,…] [--state …]',
+    usage: '--name … --kind improve|keep --origin self|ai [--grounds <insight>[=<reason>],…] [--state …]',
     about: 'Add a goal: the next state that several problems are bound to, drawn when you decide what to start (ADR-0029). improve closes a gap with today; keep holds a good state (only a keep goal can hold actions without a problem). Assigns an ID and writes the "state" section of the body (what is still unknown goes into questions under the goal, ADR-0053). --grounds links the insights it aims for (such as strategy insights) to it in the same write. Bind problems with link --from <goal> --to <problem> --reason …',
     flags: ['name', 'kind', 'origin', 'grounds', 'state'],
     examples: ['chiken goal add --name "Releases need no hand-run DDL" --kind improve --origin self --state "Anyone can release on any day"'],
     write: (a) => {
       const x = { name: a.need('name', 'name'), kind: a.need('kind', 'improve|keep'), state: a.flag('state'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newGoal(e, s, x)), human: made };
+      return { op: withInsights(a, (e, s) => operations.newGoal(e, s, x)), human: made };
     },
   }),
   'goal ls': {
@@ -123,7 +144,7 @@ export const ITEMS: Record<string, Cmd> = {
 
   'problem add': writeCmd({
     usage: '--name … --area <area> --now …(comma-separated) --origin self|ai [--goal <goal> --reason …] [--cost <hours a week>|<lower>-<upper>] [--why …]',
-    about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal. --cost is the hours a week the team loses to it today, a number or a range like 8-20 (ADR-0071); write its grounds in the body',
+    about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal. --cost is the hours a week the team loses to it today, a number or a range like 8-20 (ADR-0071); write its grounds in the "why" section (--why here, or problem set <ID> why … later)',
     flags: ['name', 'area', 'now', 'why', 'origin', 'goal', 'reason', 'cost'],
     examples: ['chiken problem add --name "We cannot choose the release day" --area release --now "We can ship only once a week" --origin self'],
     write: (a) => {
@@ -153,18 +174,18 @@ export const ITEMS: Record<string, Cmd> = {
       c.out(['# ID  area  status  strategy  downstream  upstream  SP(+unsized)  grounds(/all)  origin (AI = AI suggestion)  name', ...rows.map((p) => `${p.id}  ${p.area.padEnd(8)} ${p.status.padEnd(8)} ${String(p.strategy.length).padStart(2)}  ${String(p.downstream.length).padStart(2)}  ${String(p.upstream.length).padStart(2)}  ${`${p.sp}${p.unsized ? `+${p.unsized}` : ''}`.padStart(5)}  ${`${p.grounds.length}/${p.grounds.length + p.unreasoned}`.padStart(7)}  ${p.origin === 'ai' ? 'AI  ' : '    '}${p.name}`)].join('\n'), rows);
     },
   },
-  'problem set': setCmd('problem', ['chiken problem set P03 status resolved', 'chiken problem set P03 cost 8-20', 'chiken problem set P03 groups private']),
+  'problem set': setCmd('problem', ['chiken problem set P03 status resolved', 'chiken problem set P03 cost 8-20', 'chiken problem set P03 why "Each release waits 2 to 5 hours for a hand-run DDL, 4 releases a week"', 'chiken problem set P03 groups private']),
   'problem rename': renameCmd('problem'),
   'problem rm': rmCmd('problem'),
 
   'approach add': writeCmd({
-    usage: '--name … --problem <problem> --origin self|ai [--grounds <insight>,…] [--also <problem>,…] [--why …]',
+    usage: '--name … --problem <problem> --origin self|ai [--grounds <insight>[=<reason>],…] [--also <problem>,…] [--why …]',
     about: 'Add an approach: a way that should move a problem forward, held as a hypothesis and checked by the actions under it (ADR-0029). Use one when 2 or more actions share it. Assigns an ID and writes the "why" section of the body. Put actions under it with action add --approach or action set <action> approach <approach>',
     flags: ['name', 'problem', 'origin', 'also', 'grounds', 'why'],
     examples: ['chiken approach add --name "Route DDL and run it with short waits and retries" --problem P02 --grounds conf/talk1#2 --origin ai --why "Most locks come from long waits"'],
     write: (a) => {
       const x = { name: a.need('name', 'name'), problem: a.need('problem', 'main problem'), also: list(a.flag('also')), why: a.flag('why'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newApproach(e, s, x)), human: made };
+      return { op: withInsights(a, (e, s) => operations.newApproach(e, s, x)), human: made };
     },
   }),
   'approach ls': {
@@ -183,14 +204,14 @@ export const ITEMS: Record<string, Cmd> = {
   'approach rm': rmCmd('approach'),
 
   'action add': writeCmd({
-    usage: '--name … (--problem <problem> | --approach <approach> | --goal <keep goal>) --kind study|try|change --origin self|ai [--sp 1|2|3] [--milestone <milestone>] [--tickets <ticket>,…] [--hand self|team] [--grounds <insight>,…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
+    usage: '--name … (--problem <problem> | --approach <approach> | --goal <keep goal>) --kind study|try|change --origin self|ai [--sp 1|2|3] [--milestone <milestone>] [--tickets <ticket>,…] [--hand self|team] [--grounds <insight>[=<reason>],…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
     about: 'Add an action: a unit you can start, one PBI of 1 to 3 SP (ADR-0029). Its main parent is one of a problem, an approach, or a keep goal (for work with no problem). Assigns an ID and writes the "verify" (what to find out), "until" (when it is done) and, under a problem, "why" (why it may work) sections of the body. --tickets holds the keys of the tickets in another tool (such as Backlog) it stands for (ADR-0069). --hand team marks work team members do: it can go in a milestone but does not use its capacity (ADR-0071)',
     flags: ['name', 'problem', 'approach', 'goal', 'kind', 'origin', 'also', 'grounds', 'sp', 'milestone', 'tickets', 'hand', 'verify', 'until', 'why'],
-    examples: ['chiken action add --name "Move one screen to the API" --problem P01 --kind try --sp 2 --grounds conf/talk1#1 --origin ai --why "We can start small"', 'chiken action add --name "Renew the license" --goal G02 --kind change --sp 1 --milestone 2027Q1 --origin self'],
+    examples: ['chiken action add --name "Move one screen to the API" --problem P01 --kind try --sp 2 --grounds "conf/talk1#1=The talk moved one screen at a time" --origin ai --why "We can start small"', 'chiken action add --name "Renew the license" --goal G02 --kind change --sp 1 --milestone 2027Q1 --origin self'],
     write: (a) => {
       if ([a.flag('problem'), a.flag('approach'), a.flag('goal')].filter(Boolean).length !== 1) usage('give exactly one of --problem, --approach and --goal');
       const x = { name: a.need('name', 'name'), problem: a.flag('problem'), approach: a.flag('approach'), goal: a.flag('goal'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), sp: a.flag('sp'), milestone: a.flag('milestone'), tickets: list(a.flag('tickets')), hand: a.flag('hand'), verify: a.flag('verify'), until: a.flag('until'), why: a.flag('why'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newAction(e, s, x)), human: made };
+      return { op: withInsights(a, (e, s) => operations.newAction(e, s, x)), human: made };
     },
   }),
   'action ls': {
@@ -233,14 +254,14 @@ export const ITEMS: Record<string, Cmd> = {
   'action rm': rmCmd('action'),
 
   'question add': writeCmd({
-    usage: '--name … (--goal <goal> | --problem <problem> | --approach <approach>) --origin self|ai [--grounds <insight>,…] [--criteria …]',
+    usage: '--name … (--goal <goal> | --problem <problem> | --approach <approach>) --origin self|ai [--grounds <insight>[=<reason>],…] [--criteria …]',
     about: 'Add a question (ADR-0053): what has to be decided or found out to go on. A choice has approaches or actions as its options (set option <question> on each); a question of fact has none. Assigns an ID and writes the "criteria" section of the body. Make what it waits for with link --from <action or question> --to <question> --reason …, and settle it with question set <question> chosen <option>,… (a choice) or status settled (a fact), writing the answer in the body',
     flags: ['name', 'goal', 'problem', 'approach', 'origin', 'grounds', 'criteria'],
     examples: ['chiken question add --name "Where should DDL run?" --problem P02 --origin self --criteria "Runs without anyone watching on release day"'],
     write: (a) => {
       if ([a.flag('goal'), a.flag('problem'), a.flag('approach')].filter(Boolean).length !== 1) usage('give exactly one of --goal, --problem and --approach');
       const x = { name: a.need('name', 'name'), goal: a.flag('goal'), problem: a.flag('problem'), approach: a.flag('approach'), criteria: a.flag('criteria'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newQuestion(e, s, x)), human: made };
+      return { op: withInsights(a, (e, s) => operations.newQuestion(e, s, x)), human: made };
     },
   }),
   'question ls': {
@@ -410,7 +431,7 @@ export const ITEMS: Record<string, Cmd> = {
   },
   'milestone add': writeCmd({
     usage: '--id <ID> --start <YYYY-MM-DD> --end <YYYY-MM-DD> [--capacity <SP>] [--reserve <SP>] [--draft]',
-    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. --capacity is the SP you can use in it; budgets given to goals are taken from it, and the check warns when they go over. Put actions into it with action set <action> milestone <ID>, and give goals a budget with goal set <goal> budget <ID>:<SP> (a goal without a budget takes nothing). --reserve keeps SP of the capacity back for interrupts not known yet, and --draft marks it as a draft not taken yet: its actions are shown as a draft and not offered to start (ADR-0071). Keeps the comments and layout of chiken.yaml; the form of the ID, the dates and start before end are checked before writing',
+    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. --capacity is the SP you can use in it; budgets given to goals are taken from it, and the check warns when they go over. Put actions into it with action set <action> milestone <ID>, and give goals a budget with goal set <goal> budget <ID>:<SP> (a goal without a budget takes nothing). --reserve keeps SP of the capacity back for interrupts not known yet (at most the capacity; without a capacity the check warns), and --draft marks it as a draft not taken yet: its actions are shown as a draft and not offered to start (ADR-0071). Keeps the comments and layout of chiken.yaml; the form of the ID, the dates and start before end are checked before writing',
     flags: ['id', 'start', 'end', 'capacity', 'reserve', 'draft'],
     examples: ['chiken milestone add --id 2027Q1 --start 2027-01-01 --end 2027-03-31 --capacity 45 --reserve 7 --draft'],
     write: (a) => {
@@ -420,18 +441,16 @@ export const ITEMS: Record<string, Cmd> = {
   }),
   'milestone ls': {
     usage: '',
-    about: 'List milestones by start date: the period, whether it is the current one (today is in it; marked *) or, when none is, the next to start (marked >), whether it is a draft, the capacity, the SP kept back for interrupts, the budgets allocated to goals and what remains, the SP of the actions you do in it (and how much is done), the hours, each goal\'s SP against its budget with what it returns (the team\'s hours a week its problems lose, the weeks to pay back, the problems without cost), the SP of actions under no goal, the actions team members do (not in the capacity), and the actions left in earlier milestones (carry-over, ADR-0071). A budget is a plan, not what a goal needs to be achieved; only allocations over the capacity are warned by the check',
+    about: 'List milestones by start date: the period, whether it is the current one (today is in it; marked *) or, when none is, the next to start (marked >), whether it is a draft, the capacity, the SP kept back for interrupts, the budgets allocated to goals and what remains, the SP of the actions you do in it (and how much is done), the hours (only when some action has them), each goal\'s SP against its budget with what it returns (the team\'s hours a week its problems lose, the weeks to pay back, the problems without cost), the SP of actions under no goal, the actions team members do (not in the capacity), and the actions left in earlier milestones (carry-over, ADR-0071). A budget is a plan, not what a goal needs to be achieved; only allocations over the capacity are warned by the check',
     run: (_a, c) => {
       const m = c.v().map;
-      const t = buildTree(m);
       const on = milestoneOn(m.milestones, localDate());
-      const xs = [...m.milestones].sort((a, b) => a.start.localeCompare(b.start)).map((ms) => {
-        const at = on?.milestone.id === ms.id ? on.when : undefined;
-        return { ...ms, current: at === 'now', ...(at === 'next' ? { next: true } : {}), ...ledgerOf(m, ms.id, t) };
-      });
+      const xs = milestoneLedgers(m, localDate());
+      // Hours are shown only where some action has them: a column of 0 reads as a measure nobody keeps
+      const hours = m.actions.some((a) => a.hours !== undefined);
       const line = (x: (typeof xs)[number]) => [
         `${x.id}${x.current ? '*' : 'next' in x ? '>' : ' '} ${x.start}..${x.end}${x.draft ? '  (draft)' : ''}`,
-        `  capacity ${x.capacity ?? '-'}  kept back ${x.reserve ?? '-'}  allocated ${x.allocated}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  your SP ${x.sp} (done ${x.doneSp})  hours ${x.hours}`,
+        `  capacity ${x.capacity ?? '-'}  kept back ${x.reserve ?? '-'}  allocated ${x.allocated}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  your SP ${x.sp} (done ${x.doneSp})${hours ? `  hours ${x.hours}` : ''}`,
         ...x.goals.map((g) => `  ${g.id}  SP ${g.sp} (done ${g.doneSp}) / budget ${g.budget ?? '-'}${returnsText(g)}`),
         ...(x.outside.actions.length ? [`  no goal  SP ${x.outside.sp}  ${x.outside.actions.join(' ')}`] : []),
         ...(x.team.actions.length ? [`  team (not in the capacity)  SP ${x.team.sp}  ${x.team.actions.join(' ')}`] : []),
@@ -443,7 +462,7 @@ export const ITEMS: Record<string, Cmd> = {
   },
   'milestone set': writeCmd({
     usage: '<ID> start|end|capacity|reserve|draft <value>',
-    about: 'Change the start or end (YYYY-MM-DD), the capacity or the SP kept back for interrupts (reserve; empty removes them) of a milestone, or mark it as a draft (draft true) and take the draft (draft false) (ADR-0071)',
+    about: 'Change the start or end (YYYY-MM-DD), the capacity or the SP kept back for interrupts (reserve, at most the capacity; empty removes them) of a milestone, or mark it as a draft (draft true) and take the draft (draft false) (ADR-0071)',
     max: 3,
     examples: ['chiken milestone set 2027Q1 capacity 36', 'chiken milestone set 2027Q1 reserve 7', 'chiken milestone set 2027Q1 draft false', 'chiken milestone set 2027Q1 end 2027-03-31'],
     write: (a) => {

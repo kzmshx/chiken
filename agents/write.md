@@ -25,7 +25,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 
 - Name: the trouble as it is now, stated as a state ("No one owns the tables", "DDL on busy tables causes lock failures"). Leave out the solution and wishes ("We should…", "Want to…")
 - Now (`now`): facts that can be observed, one per line
-- Why it is a problem (`why`): what it costs or blocks, and for whom
+- Why it is a problem (`why`): what it costs or blocks, and for whom. When the problem has `cost`, its grounds go here (what was counted and how often). Rewrite it with `chiken problem set <problem> why "…"`
 
 ## Approaches
 

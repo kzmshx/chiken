@@ -98,7 +98,7 @@ function execute(root: string, plans: Planned[], opts: { dryRun?: boolean; force
 
 class Out {
   constructor(readonly json: boolean) {}
-  finding = (f: Finding) => ({ code: f.code, level: f.level, ...(f.id ? { id: f.id } : {}), message: f.msg });
+  finding = (f: Finding) => ({ code: f.code, level: f.level, ...(f.id ? { id: f.id } : {}), message: f.msg, ...(f.more ? { more: f.more } : {}) });
   emit = (ok: boolean, data: unknown, extra: { error?: { code: string; message: string; id?: string; file?: string }; check?: { rolledBack: boolean; findings: ReturnType<Out['finding']>[] } } = {}) => {
     console.log(JSON.stringify({ version: VERSION, ok, data: data ?? null, ...extra }, null, 2));
   };
@@ -132,13 +132,14 @@ class Out {
     }
     if (x.planned) return this.showPlan(root, x.planned, human, data);
     if (this.json) return this.emit(true, { ...(data as object), changed: x.changed }, x.warned.length ? { check: { rolledBack: false, findings: x.warned.map(this.finding) } } : {});
-    console.log([x.changed ? human : `${human} (nothing changed)`, ...x.warned.map((f) => (f.code === 'link_dropped' ? `dropped ${f.msg}` : `warn  ${f.msg} (added by this change)`))].join('\n'));
+    console.log([x.changed ? human : `${human} (nothing changed)`, ...x.warned.map((f) => (f.code === 'link_dropped' ? `dropped ${f.msg}` : `warn  ${f.msg} (${f.more ? `${f.more} more by this change` : 'added by this change'})`))].join('\n'));
   };
 
   // On dry-run, show the files and lines that change
   showPlan = (root: string, planned: Change[], head: string, result: unknown) => {
     const files = planned.map((p) => ({ file: path.relative(root, p.file), before: p.before, after: p.after }));
-    if (this.json) return this.emit(true, { result, changed: planned.length > 0, dryRun: true, planned: files });
+    // The data has the same shape as a real run (the result spread, not wrapped), with what would change added
+    if (this.json) return this.emit(true, { ...(dataOf(result) as object), changed: planned.length > 0, dryRun: true, planned: files });
     console.log(`dry-run: ${head}`);
     if (!planned.length) return console.log('no files would change');
     const lines: string[] = [];
@@ -207,7 +208,7 @@ export async function main(argv: string[]) {
     const root = ctx.root();
     const x = execute(root, [{ key: r.key, op }], { dryRun: flags.has('dry-run'), force: flags.has('force') });
     const result = x.results[0];
-    o.report(root, x, x.check ? '' : op.human(result), x.planned ? result : dataOf(result));
+    o.report(root, x, x.check ? '' : op.human(result), dataOf(result));
   } catch (e) {
     o.fatal(e);
   }

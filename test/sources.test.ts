@@ -73,3 +73,10 @@ test('the status of actions and problems can be changed, and the result of a try
   assert.equal((a.item ?? a).status, 'done');
   assert.match((await cli('check')).out, /^0 errors/m);
 });
+
+test('search finds sources by their title, and talks by the title of their session', async (t) => {
+  const { json } = inproc(fixture(t));
+  const found = async (q: string) => ((await json('search', q)) as { type: string; id: string }[]).filter((x) => x.type === 'source').map((x) => x.id);
+  assert.deepEqual(await found('example blog'), ['article1']);
+  assert.deepEqual(await found('moving screens'), ['conf/talk1']);
+});

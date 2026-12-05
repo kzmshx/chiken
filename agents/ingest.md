@@ -67,7 +67,7 @@ For frontmatter fields, follow the "Source notes" section of data-layout.md.
 4. You may link an insight to an existing approach or action as its grounds with `chiken tag <source-id>#<n> <approach|action> --reason …`
 5. Mark insights and sources that should not be shared with `chiken insight set <ID>#<n> groups private` (for a source, `chiken source set <ID> groups private`)
 6. Link related sources (a talk introduced an article, an article cites a paper) with `chiken link --from <citing> --to <cited> --kind refer`. For sources on the same topic, use `--kind same`
-7. For many changes (a whole event, for example), write one command per line as JSON in a file. Check what changes with `chiken apply <file> --dry-run`, then run `chiken apply <file>`. It runs as one transaction. If any step fails, everything is rolled back. The created IDs are listed in the result (`data.results` with `--json`). Use them in later commands. Do not guess numbers
+7. For many changes (a whole event, for example), write one command per line as JSON in a file. Check what changes with `chiken apply <file> --dry-run`, then run `chiken apply <file>`. It runs as one transaction. If any step fails, everything is rolled back. The created IDs are listed in the result (`data.results` with `--json`). Do not guess numbers: name the ID an entry makes with `"as": "$p"` and use `$p` in later entries of the same file
 
 ## Step 5: Check and export
 

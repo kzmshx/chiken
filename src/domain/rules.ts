@@ -9,7 +9,9 @@ import { buildTree, isQuestionId, ledgerOf, parentOfQuestion, prerequisites } fr
 import { indexInsightLinks } from './insight-links';
 
 // code is a stable English name (a JSON contract. ADR-0017). msg is for people and may change
-export interface Finding { level: 'error' | 'warn'; code: string; msg: string; id?: string }
+// tally is what a warning counts (the insights linked to nothing, the SP over a capacity), keyed by what it is about, so a write can tell a count that rose from one that only moved.
+// more is how far the count rose with a write (set by the transaction)
+export interface Finding { level: 'error' | 'warn'; code: string; msg: string; id?: string; tally?: { of: string; n: number }; more?: number }
 
 // Name of a map list → definition of its items
 const LISTS: Record<string, z.ZodObject> = {
@@ -180,7 +182,10 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   // Report when the milestone capacity minus what is kept back for interrupts and the goals' allocations goes negative (ADR-0071). SP of a goal exceeding its allocation is only listed as a gap from the plan
   for (const x of m.milestones) {
     const l = ledgerOf(m, x.id, tree);
-    if (l.remaining !== undefined && l.remaining < 0) warn('over_capacity', `milestone ${x.id}: goals are allocated ${l.allocated} SP, over its capacity of ${l.capacity}${l.reserve ? ` less the ${l.reserve} SP kept back for interrupts` : ''} (${l.goals.filter((g) => g.budget).map((g) => `${g.id} ${g.budget}`).join(', ')})`);
+    // Keeping back more than there is cannot be a plan, so it is an error; a reserve with no capacity to take it from is kept but says nothing, so it is told
+    if (x.reserve !== undefined && x.capacity !== undefined && x.reserve > x.capacity) err('reserve_over_capacity', `milestone ${x.id}: ${x.reserve} SP kept back for interrupts is more than its capacity of ${x.capacity} (chiken milestone set ${x.id} reserve <SP>)`);
+    if (x.reserve !== undefined && x.capacity === undefined) warn('reserve_without_capacity', `milestone ${x.id} keeps ${x.reserve} SP back for interrupts but has no capacity to take it from (chiken milestone set ${x.id} capacity <SP>)`);
+    if (l.remaining !== undefined && l.remaining < 0) f.push({ level: 'warn', code: 'over_capacity', msg: `milestone ${x.id}: goals are allocated ${l.allocated} SP, over its capacity of ${l.capacity}${l.reserve ? ` less the ${l.reserve} SP kept back for interrupts` : ''} (${l.goals.filter((g) => g.budget).map((g) => `${g.id} ${g.budget}`).join(', ')})`, tally: { of: `over_capacity:${x.id}`, n: -l.remaining } });
   }
   // Result records (ADR-0015). Only notes (records) point to actions
   for (const s of m.sources) {
@@ -232,9 +237,9 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     else if (!acts) warn('no_action', `${p.id} has no actions`, p.id);
   }
   const loose = m.insights.filter((i) => !links.from(i.id).length).length;
-  if (loose) warn('loose_insights', `insights not linked to anything: ${loose}`);
+  if (loose) f.push({ level: 'warn', code: 'loose_insights', msg: `insights not linked to anything: ${loose}`, tally: { of: 'loose_insights', n: loose } });
   // Links without a reason are reported only as a count (reasons are optional. ADR-0034)
   const bare = m.insightLinks.filter((l) => !l.reason).length;
-  if (bare) warn('link_without_reason', `insight links without a reason: ${bare} of ${m.insightLinks.length} (chiken tag <insight> <target> --reason …)`);
+  if (bare) f.push({ level: 'warn', code: 'link_without_reason', msg: `insight links without a reason: ${bare} of ${m.insightLinks.length} (chiken tag <insight> <target> --reason …)`, tally: { of: 'link_without_reason', n: bare } });
   return f;
 }

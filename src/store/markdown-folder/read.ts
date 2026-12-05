@@ -7,7 +7,7 @@ import YAML from 'yaml';
 import { KEYS, type Config, type ExportConf, type Checks } from './layout';
 import { COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headings, type Icon } from '../../domain/fixed-values';
 import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
-import { CURRENT_FORMAT, formatOf } from './format';
+import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { parseMd, type Fm } from './frontmatter';
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
 
@@ -157,7 +157,7 @@ const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matc
 
 export function readDataFolder(root: string): DataFolder {
   const config = YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as DataFolderConfig;
-  if (formatOf(config) > CURRENT_FORMAT) throw new Error(`this data folder has format ${formatOf(config)}, newer than this chiken reads (format ${CURRENT_FORMAT}); upgrade chiken (npm install -g @kzmshx/chiken@latest)`);
+  if (formatOf(config) > CURRENT_FORMAT) throw new Error(tooNew(formatOf(config)));
   const issues: Issue[] = [];
   const rel = (f: string) => path.relative(root, f);
   unknownKeys(config, 'config', LAYOUT.config, issues);

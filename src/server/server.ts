@@ -5,6 +5,8 @@
 // --watch is for development in a source clone. When src/screen/, src/domain/ or src/i18n/ changes, it rebuilds the screen and makes open pages reload
 //
 // Edits run through the same transaction as the CLI (src/store/markdown-folder/transaction.ts) and are rolled back if the check stops them. The screen reloads the data after each edit.
+// The server also watches the data folder and bumps the version of the data when a note or chiken.yaml changes (a CLI or an editor wrote it), and the screen,
+// which polls /api/version, reads the data again, so a screen left open does not show what was there before
 // Local use only. Listens on 127.0.0.1 so it cannot be reached from outside.
 
 import fs from 'node:fs';
@@ -63,6 +65,22 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
     }
     console.log('watching src/screen/, src/domain/ and src/i18n/');
   }
+  // Data version. Bumped when the data folder changes from outside, and after each edit from the screen. /api/payload sends the version it was read at (x-chiken-data)
+  let data = 1;
+  // An edit from the screen bumps the version itself; the watch events of its own writes come after, so they are let pass for a moment
+  let quietUntil = 0;
+  {
+    let timer: NodeJS.Timeout | undefined;
+    const DATA_FILE = /\.(md|ya?ml)$/;
+    try {
+      fs.watch(root, { recursive: true }, (_e, f) => {
+        const rel = f ? String(f) : '';
+        if (!DATA_FILE.test(rel) || rel.split(/[\\/]/).includes('.chiken')) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => { if (Date.now() >= quietUntil) data++; }, 200);
+      });
+    } catch (e) { console.error(`cannot watch the data folder; reload the page to see changes made outside the screen (${(e as Error).message})`); }
+  }
   const hosts = new Set([`127.0.0.1:${opts.port}`, `localhost:${opts.port}`]);
   let photoOf: Map<string, Photo[]> | null = null;
   let photoFiles = new Set<string>(); // Files /file/ may return (venue photos and the thumbnails of covers)
@@ -80,8 +98,8 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
     return p;
   };
 
-  const send = (res: http.ServerResponse, code: number, body: unknown, type = 'application/json') => {
-    res.writeHead(code, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store' });
+  const send = (res: http.ServerResponse, code: number, body: unknown, type = 'application/json', extra: Record<string, string> = {}) => {
+    res.writeHead(code, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', ...extra });
     res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
   };
   const readBody = (req: http.IncomingMessage) => new Promise<string>((ok) => { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => ok(b)); });
@@ -97,13 +115,14 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
         if (req.method === 'POST' && !(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: 'send JSON' });
       }
       if (req.method === 'GET' && url.pathname === '/') return send(res, 200, html, 'text/html');
-      if (req.method === 'GET' && url.pathname === '/api/payload') return send(res, 200, await payload());
-      if (req.method === 'GET' && url.pathname === '/api/version') return send(res, 200, { version });
+      if (req.method === 'GET' && url.pathname === '/api/payload') { const at = data; return send(res, 200, await payload(), 'application/json', { 'x-chiken-data': String(at) }); }
+      if (req.method === 'GET' && url.pathname === '/api/version') return send(res, 200, { version, data });
       if (req.method === 'POST' && url.pathname === '/api/op') {
         if (!opts.edit) return send(res, 403, { error: 'opened for viewing only (start chiken serve without --view)' });
         const { argv } = JSON.parse(await readBody(req)) as { argv: unknown };
         if (!Array.isArray(argv) || !argv.every((x) => typeof x === 'string')) return send(res, 400, { error: 'send argv as an array of strings (the same words as the CLI)' });
         const r = run(argv);
+        if (!r.rolledBack) { data++; quietUntil = Date.now() + 1000; }
         const errors = r.introduced.map((x) => x.msg);
         console.log(`chiken ${argv.join(' ')} → ${r.rolledBack ? 'undone' : 'written'}`);
         return send(res, r.rolledBack ? 409 : 200, { ok: !r.rolledBack, result: r.results[0], errors });

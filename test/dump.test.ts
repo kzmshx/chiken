@@ -36,6 +36,26 @@ test('a question gathers its parent, its options with where each stands, and its
   assert.deepEqual(q1.inputs, [{ id: 'A003', reason: 'The study sets the longest wait the screens can bear' }]);
   assert.deepEqual(q2.parent, { type: 'problem', id: 'P02' });
   assert.deepEqual(q2.options, [{ id: 'AP01', state: 'chosen' }, { id: 'A002', state: 'notChosen' }]);
+  // The parent is given once
+  for (const q of [q1, q2]) assert.deepEqual([q.goal, q.problem, q.approach], [undefined, undefined, undefined]);
+});
+
+test('dump carries the ledger of each milestone, the same as milestone ls --json, so one call is enough', async (t) => {
+  const d = fixture(t);
+  const { run, json } = inproc(d);
+  await run('milestone', 'set', '2027Q1', 'capacity', '10');
+  await run('action', 'set', 'A005', 'hand', 'team');
+  const ms = (await json('dump')).milestones;
+  assert.deepEqual(ms, await json('milestone', 'ls'));
+  assert.deepEqual([ms[0].remaining, ms[0].team.actions, ms[0].goals.map((g: { id: string }) => g.id)], [4, ['A005'], ['G01']]);
+});
+
+test('milestone ls prints hours only when some action has them', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  assert.match(await run('milestone', 'ls'), /your SP \d+ \(done \d+\) {2}hours 3/);
+  await run('action', 'set', 'A004', 'hours', '');
+  assert.doesNotMatch(await run('milestone', 'ls'), /hours/);
 });
 
 test('texts of the body come only with --text, and sources, sessions and insights with their links only with --insights', async (t) => {

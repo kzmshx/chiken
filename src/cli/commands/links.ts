@@ -86,7 +86,7 @@ export const LINKS: Record<string, Cmd> = {
   },
   search: {
     usage: '<words>',
-    about: 'Search the names and text of goals, problems, approaches, actions, questions and insights',
+    about: 'Search the names and text of goals, problems, approaches, actions, questions and insights, and the titles of sources',
     max: Infinity,
     run: (a, c) => {
       const q = (a.rest(0) || usage('words to search for are required')).toLowerCase();
@@ -99,13 +99,16 @@ export const LINKS: Record<string, Cmd> = {
         ...m.problems.filter((p) => hit(p.name) || p.now.some(hit) || hit(p.why)).map((p) => ({ type: 'problem', id: p.id, text: p.name })),
         ...m.actions.filter((x) => hit(x.name) || hit(x.verify) || hit(x.why)).map((x) => ({ type: 'action', id: x.id, text: x.name })),
         ...m.insights.filter((i) => hit(i.text)).map((i) => ({ type: 'insight', id: i.id, text: i.text })),
+        // Sources by their title and name (a talk, an article), so a source can be found to add insights to it
+        // (the title of a talk is on its session)
+        ...m.sources.map((x) => ({ x, title: x.title ?? m.sessions.find((y) => y.id === x.id)?.title })).filter(({ x, title }) => hit(title) || hit(x.label)).map(({ x, title }) => ({ type: 'source', id: x.id, text: title ?? x.label })),
       ];
       c.out(res.map((r) => `${r.type.padEnd(8)} ${r.id.padEnd(24)} ${r.text.slice(0, 70)}`).join('\n') || 'nothing found', res);
     },
   },
   dump: {
     usage: '[--insights] [--text]',
-    about: 'Print every item and every link at once, to grasp the whole map (ADR-0067). With --json: items (goals, problems, approaches, actions and questions, with the fields of show --json), links (one per link, {type, from, to, kind, reason, main}, in the direction of link --from --to), milestones, areas and contexts. --insights adds sessions, sources and insights to items, and the insight links (from the insight to what it supports, with the reason) and source links to links. A question also has its parent, options (with where each stands) and inputs; an approach has the status that its actions make. The main parent, also, option and chosen stay fields of the item. Texts of the body (state, now, why, verify, until, criteria, answer, the detail of an action, the summary and body of a source) are left out unless --text. Without --json, one line per item as a tree: goal, problem, approach, action, with questions under their parent',
+    about: 'Print every item and every link at once, to grasp the whole map (ADR-0067). With --json: items (goals, problems, approaches, actions and questions, with the fields of show --json), links (one per link, {type, from, to, kind, reason, main}, in the direction of link --from --to), milestones (each with its ledger, the same as milestone ls --json), areas and contexts. --insights adds sessions, sources and insights to items, and the insight links (from the insight to what it supports, with the reason) and source links to links. A question also has its parent (as parent {type, id} only), options (with where each stands) and inputs; an approach has the status that its actions make. The main parent, also, option and chosen stay fields of the item. Texts of the body (state, now, why, verify, until, criteria, answer, the detail of an action, the summary and body of a source) are left out unless --text. Without --json, one line per item as a tree: goal, problem, approach, action, with questions under their parent',
     flags: ['insights', 'text'],
     examples: ['chiken dump --json', 'chiken dump --json --insights', 'chiken dump --json --text'],
     max: 0,
@@ -116,7 +119,7 @@ export const LINKS: Record<string, Cmd> = {
   },
   shape: {
     usage: '[--milestone <milestone>]',
-    about: 'Answer the questions asked when planning a milestone, at once (ADR-0070): goals over their budget (overBudget), ideas held back and by what (held: a pre action not done, an approach needed first not done, an open question it is an option of, no SP), actions without SP (unsized), open problems bound to no goal (noGoal), actions of 3 SP to split (big), for each action the prerequisites not done followed through, with the depth of the longest chain and how many have no SP (chains, deepest first), and pre links another chain already makes (redundant). With --milestone, the actions put in it and the budgets in it, whether it is a draft (draft), and the actions left in milestones that start before it, not done or dropped (carryOver, ADR-0071); without, every action not done or dropped. Options not chosen are left out',
+    about: 'Answer the questions asked when planning a milestone, at once (ADR-0070): goals over their budget (overBudget), ideas held back and by what (held: a pre action not done, an approach needed first not done, an open question it is an option of, no SP), actions without SP (unsized), open problems bound to no goal (noGoal), actions of 3 SP to split (big), for each action the prerequisites not done followed through, with the depth of the longest chain and how many have no SP (chains, deepest first), and pre links another chain already makes (redundant). Actions team members do (hand team, ADR-0071) are listed apart (team) and left out of the sections above, which are about the work of the user; handoffs lists the team actions whose prerequisites not done include actions of the user (finish those first so members can start), budgetOverSp the goals budgeted more than the SP of the actions of the user in the milestone (with the SP of the team under them; the budget is left unused or the work went to the team), and openQuestions the open questions with no input (no options, nothing needed first) under goals that have SP in the milestone. With --milestone, the actions put in it and the budgets in it, whether it is a draft (draft), and the actions left in milestones that start before it, not done or dropped (carryOver, ADR-0071); without, every action not done or dropped. Options not chosen are left out',
     flags: ['milestone'],
     examples: ['chiken shape --milestone 2027Q1 --json', 'chiken shape'],
     max: 0,
@@ -130,7 +133,7 @@ export const LINKS: Record<string, Cmd> = {
   },
   link: writeCmd({
     usage: '--from <earlier ID> --to <later ID> --kind … --reason … [--main]',
-    about: 'Link problems (pre|ease|same), approaches or actions (pre) or sources (refer|same), from the earlier to the later one. For sources, --from is the one that refers. An action or question that has to be finished before a question can be decided links with --from <action or question> --to <question> (ADR-0053); alternatives are not links but the options of a question. A goal binds a problem with --from <goal> --to <problem> --reason <why the problem stands in the way of the goal> (without --kind), written in goals of the problem; the first goal of a problem is its main goal, and --main makes this one the main goal. Problems, approaches, actions, questions and goals need --reason',
+    about: 'Link problems (pre|ease|same), approaches or actions (pre) or sources (refer|same), from the earlier to the later one. For sources, --from is the one that refers. An action or question that has to be finished before a question can be decided links with --from <action or question> --to <question> (ADR-0053). Between approaches, between actions and to a question the only kind is pre (needed first): ease and same are for problems only, and alternatives are not links but the options of a question. Linking the same two items again rewrites the link (its kind and reason), so changing a link needs no unlink. A goal binds a problem with --from <goal> --to <problem> --reason <why the problem stands in the way of the goal> (without --kind), written in goals of the problem; the first goal of a problem is its main goal, and --main makes this one the main goal. Problems, approaches, actions, questions and goals need --reason',
     flags: ['from', 'to', 'kind', 'reason', 'main'],
     examples: ['chiken link --from P01 --to P02 --kind ease --reason "Splitting the API makes table ownership easier to decide"', 'chiken link --from A003 --to Q01 --reason "The study sets the longest wait"', 'chiken link --from G01 --to P02 --reason "Locks during DDL make releases need a person watching"', 'chiken link --from conf/keynote --to expert-generalist --kind refer'],
     max: Infinity,
