@@ -1,14 +1,13 @@
 // The control bar at the bottom left of the map diagram (legend and help, zoom out, zoom level, zoom in, fit to width).
 
 import { useState, type ReactNode } from 'react';
-import { Group, Info, Maximize, Minus, Plus, Waypoints } from 'lucide-react';
+import { Info, Maximize, Minus, Plus, Waypoints } from 'lucide-react';
 import { IconButton } from '../parts/ui';
 import { L } from '../data/i18n';
 
-// With group, also show the switch for grouping in frames (label says which frames; by area when not given). With lines, the switch for bundling links (story S13)
-export function CanvasControls({ k, zoomBy, fit, help, group, lines }: {
+// With lines, also the switch for bundling links (story S13). Frames on the problem map are chosen in the toolbar, beside by goal and by area
+export function CanvasControls({ k, zoomBy, fit, help, lines }: {
   k: number; zoomBy: (f: number) => void; fit: () => void; help: ReactNode;
-  group?: { on: boolean; toggle: () => void; label?: string };
   lines?: { on: boolean; toggle: () => void; label: string };
 }) {
   const [open, setOpen] = useState(false);
@@ -25,12 +24,7 @@ export function CanvasControls({ k, zoomBy, fit, help, group, lines }: {
         <span className="w-12 text-center text-[12px] tabular-nums text-ink2">{Math.round(k * 100)}%</span>
         <IconButton label={L.graph.zoomIn} onClick={() => zoomBy(1.25)}><Plus size={16} /></IconButton>
         <IconButton label={L.graph.fit} onClick={fit}><Maximize size={16} /></IconButton>
-        {group && (
-          <>
-            <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-hair" />
-            <IconButton label={group.on ? L.graph.ungroup : (group.label ?? L.graph.group)} pressed={group.on} onClick={group.toggle}><Group size={16} /></IconButton>
-          </>
-        )}
+        {lines && <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-hair" />}
         {lines && <IconButton label={lines.label} pressed={lines.on} onClick={lines.toggle}><Waypoints size={16} /></IconButton>}
       </div>
     </>

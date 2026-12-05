@@ -3,7 +3,7 @@
 // overlaps and removing a milestone that actions or goal budgets use, and the edit toast shows why. Outside edit mode nothing is drawn
 
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 import { useEdit } from './edit';
 import { useStore } from '../state/state';
 import { L } from '../data/i18n';
@@ -112,7 +112,7 @@ export function MilestoneRange({ ms, children, onRemoved }: { ms: Milestone; chi
     onRemoved();
   };
   return (
-    <PopoverButton label={L.edit.changeMilestone(ms.id)} title={L.edit.changeMilestone(ms.id)} button={children} className="rounded-md px-1 hover:bg-sunken hover:text-ink aria-expanded:bg-sunken">
+    <PopoverButton label={L.edit.changeMilestone(ms.id)} title={L.edit.changeMilestone(ms.id)} button={<span className="inline-flex items-center gap-1.5">{children}<Pencil size={12} className="text-ink2" aria-hidden /></span>} className="inline-flex h-7 items-center rounded-md border border-dashed border-axis px-2 hover:border-ink hover:text-ink aria-expanded:border-ink">
       {(close) => (
         <div className="p-3"><MilestoneForm
           key={`${ms.id}:${ms.start}:${ms.end}:${ms.capacity ?? ''}:${ms.reserve ?? ''}:${!!ms.draft}`}
