@@ -43,9 +43,12 @@ export function GoalPanel({ g }: { g: Goal }) {
         <ItemMenu id={g.id} />
       </>}>
         <ColorPick id={g.id} kind="goal" color={g.color} fallback={L.edit.colorOfId}><GoalPill g={g} /></ColorPick>
-        <Pick label={L.edit.kind} value={g.kind} options={Object.entries(L.goalKind)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'kind', v])}>
-          <Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>
-        </Pick>
+        {/* The kind shows only for keep; improve is the usual one (ADR-0074). Edit mode shows it always, to change it */}
+        {(g.kind === 'keep' || edit) && (
+          <Pick label={L.edit.kind} value={g.kind} options={Object.entries(L.goalKind)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'kind', v])}>
+            <Badge>{L.goalKind[g.kind]}</Badge>
+          </Pick>
+        )}
         <Pick label={L.edit.status} value={g.status} options={Object.entries(L.goalStatus)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'status', v === 'open' ? '' : v])}>
           <StatusBadge status={g.status} goal always={!!edit} />
         </Pick>

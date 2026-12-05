@@ -1,5 +1,6 @@
 // The entry of the action map grouped by goal (ADR-0072): a list of the goals, each with the problems, actions and SP under it that the filters keep.
-// Pressing a goal focuses the map on it (ADR-0063); "Draw all goals" focuses on every goal in the order of the list. The problems bundled into no goal come last
+// Pressing a goal focuses the map on it (ADR-0063); "Draw all goals" focuses on every goal in the order of the list. The problems bundled into no goal come last.
+// Each card also reads the ledger of one milestone (ADR-0073): the one the milestone filter picks, else the one being planned. Its budget and SP, what it returns and the highest risk
 
 import type { CSSProperties } from 'react';
 import { useStore } from '../state/state';
@@ -11,10 +12,14 @@ import { goalColorIndex } from '../../domain/fixed-values';
 import { GoalPill } from '../blocks/blocks';
 import { Badge, cx, StatusBadge } from '../parts/ui';
 import { Tip } from '../controls/controls';
+import { ledgerOf, planningOn, plannedIn, type LedgerGoal } from '../../domain/levels';
+import { NO_MILESTONE } from '../state/state';
 import { frameGoalOf, mainGoal } from './groups';
 
 export function GoalIndex() {
-  const { m, sel, keepAction, visible, setMapGoal, setMapGoals } = useStore();
+  const { m, sel, keepAction, visible, setMapGoal, setMapGoals, mapMilestone, today } = useStore();
+  const msId = mapMilestone && mapMilestone !== NO_MILESTONE ? mapMilestone : planningOn([...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start)), today, plannedIn(m.d))?.id;
+  const led = msId ? ledgerOf(m.d, msId, m.tree, today) : undefined;
   // The goal holding what is selected (from a list, the panel or the URL) is marked, so it is clear which goal to press to see it
   const at = sel.k === 'root' ? undefined : frameGoalOf(m, 'id' in sel ? sel.id : sel.p) ?? (sel.k === 'goal' ? sel.id : undefined);
   // Each problem and action counts under the goal whose frame holds it: the main goal of its problem
@@ -46,9 +51,10 @@ export function GoalIndex() {
             <li key={g.id} className="grid">
               <button type="button" onClick={() => setMapGoal(g.id)} style={{ '--c': col(goalColorIndex(g)) } as CSSProperties}
                 aria-current={at === g.id || undefined} className={cx('fl-area grid content-start gap-2 rounded-2xl border px-4 py-3 text-left transition-shadow hover:shadow-[0_0_0_2px_var(--ink)]', at === g.id && 'shadow-[0_0_0_2px_var(--ink)]', closed(g.status) && 'opacity-60')}>
-                <span className="flex flex-wrap items-center gap-2"><GoalPill g={g} /><Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge><StatusBadge status={g.status} goal /></span>
+                <span className="flex flex-wrap items-center gap-2"><GoalPill g={g} />{g.kind === 'keep' && <Badge>{L.goalKind[g.kind]}</Badge>}{g.status !== 'open' && <StatusBadge status={g.status} goal />}</span>
                 <span className="text-[15px] font-bold leading-snug [word-break:auto-phrase]">{g.name}</span>
                 <span className="text-[12px] tabular-nums text-ink2">{counts(g.id)}</span>
+                {msId && <InMilestone ms={msId} row={led?.goals.find((x) => x.id === g.id)} />}
               </button>
             </li>
           ))}
@@ -64,5 +70,21 @@ export function GoalIndex() {
         </ul>
       </div>
     </div>
+  );
+}
+
+// What a goal card reads off the ledger of the milestone: the budget and your SP (and the team's), what it returns and the highest risk. Nothing planned says so
+function InMilestone({ ms, row }: { ms: string; row?: LedgerGoal }) {
+  if (!row) return <span className="border-t border-hair pt-2 text-[12px] text-ink2">{L.focus.notIn(ms)}</span>;
+  return (
+    <span className="grid gap-0.5 border-t border-hair pt-2 text-[12px] tabular-nums text-ink2">
+      <span className="text-ink">{ms}{L.fmt.sep}{L.plan.yours(row.sp, row.budget)}{row.teamSp ? `${L.fmt.sep}${L.plan.teamSp(row.teamSp)}` : ''}</span>
+      {(row.returns || row.risk) && (
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          {row.returns && <span className="font-semibold text-ink">{L.plan.returns(L.plan.span(row.returns.min, row.returns.max))}</span>}
+          {row.risk && <Badge strong={row.risk === 'high'}>{L.plan.risk(L.risk[row.risk])}</Badge>}
+        </span>
+      )}
+    </span>
   );
 }

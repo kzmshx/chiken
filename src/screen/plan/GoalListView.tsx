@@ -230,7 +230,7 @@ export function GoalListView() {
                 onMouseLeave={() => setHover(null)}
                 className={cx('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 rounded-xl border bg-surface px-3.5 py-2.5 text-left transition-[opacity,border-color,box-shadow]', g.origin === 'self' ? 'border-solid' : 'border-dashed', active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : g.origin === 'self' ? 'border-axis/70 hover:border-ink' : 'border-ai hover:border-ink', dim(g.id) && 'opacity-50')}
               >
-                <span className="flex flex-wrap items-center gap-1.5"><GoalPill g={g} /><Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>{g.status !== 'open' && <StatusBadge status={g.status} goal />}{g.origin === 'ai' && <AiMark />}</span>
+                <span className="flex flex-wrap items-center gap-1.5"><GoalPill g={g} />{g.kind === 'keep' && <Badge>{L.goalKind[g.kind]}</Badge>}{g.status !== 'open' && <StatusBadge status={g.status} goal />}{g.origin === 'ai' && <AiMark />}</span>
                 <span className="text-[14px] font-semibold leading-[1.5]">{g.name}</span>
                 {g.state && <span className="line-clamp-2 text-[12px] leading-[1.6] text-ink2">{g.state}</span>}
               </button>

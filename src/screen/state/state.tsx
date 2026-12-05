@@ -96,10 +96,13 @@ function readDockOpen(): boolean {
 }
 
 export type DocState = 'yes' | 'no';
+export type Hand = 'self' | 'team';
+// A field of the action filters, left out when counting what each chip of that field would show
+export type ActionField = 'status' | 'kind' | 'doc' | 'hand';
 import { NO_MILESTONE } from '../payload';
 export { NO_MILESTONE };
 // Sort of the problem list (a priority input column. ADR-0035). null is the order by area
-export type PSort = 'strategy' | 'downstream' | 'upstream' | 'sp' | 'unreasoned';
+export type PSort = 'strategy' | 'cost' | 'risk' | 'msSp' | 'sp';
 
 interface Store {
   p: Payload;
@@ -120,6 +123,8 @@ interface Store {
   toggleActionKind: (k: ActionKind) => void;
   docs: Set<DocState>;
   toggleDoc: (d: DocState) => void;
+  hands: Set<Hand>; // Whose hands do the action (ADR-0073)
+  toggleHand: (h: Hand) => void;
   pstatus: Set<string>; // Problem status filter
   togglePStatus: (s: string) => void;
   mapMilestone: string; // The milestone filter of the map scene. Apart from milestone, which is what the plan scene shows
@@ -153,7 +158,8 @@ interface Store {
   setSrcFilter: (id: string | null) => void;
   looseOnly: boolean; // On the insight page, show only insights linked to nothing
   setLooseOnly: (on: boolean) => void;
-  keepAction: (a: Action) => boolean; // Applies the filters (kind, status, whether it has details, milestone, and the problem filters)
+  keepAction: (a: Action) => boolean; // Applies the filters (kind, status, whether it has details, hands, milestone, and the problem filters)
+  keepActionBut: (a: Action, field: ActionField) => boolean; // The same, leaving out one field, so the chips of that field count what they would show
   panel: boolean;
   setPanel: (open: boolean) => void;
   panelWidth: number;
@@ -218,6 +224,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const [origins, setOrigins] = useState<Set<Origin>>(() => new Set<Origin>(['self', 'ai']));
   const [kinds, setActionKinds] = useState<Set<ActionKind>>(() => new Set<ActionKind>(['study', 'try', 'change']));
   const [docs, setDocs] = useState<Set<DocState>>(() => new Set<DocState>(['yes', 'no']));
+  const [hands, setHands] = useState<Set<Hand>>(() => new Set<Hand>(['self', 'team']));
   const [pstatus, setPStatus] = useState<Set<string>>(() => new Set(PSTATUS_SHOWN));
   const [astatus, setAStatus] = useState<Set<string>>(() => new Set(ACTION_STATUS));
   const [mapMilestone, setMapMilestone] = useState('');
@@ -345,7 +352,12 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
   const visible = useCallback((pid: string) => problemKept(pid) && (!problemsPage || !moved || moved.ids.has(pid) === moved.inside), [problemKept, problemsPage, moved]);
 
   // Actions without a problem (directly under a keep goal. ADR-0029) are not hidden by the problem filters
-  const keepAction = useCallback((a: Action) => { const pid = m.problemOf(a); return kinds.has(a.kind) && astatus.has(a.status) && docs.has(a.doc ? 'yes' : 'no') && inMilestone(a) && (pid === undefined || problemKept(pid)); }, [m, kinds, astatus, docs, inMilestone, problemKept]);
+  const keepActionBut = useCallback((a: Action, but?: ActionField) => {
+    const pid = m.problemOf(a);
+    return (but === 'kind' || kinds.has(a.kind)) && (but === 'status' || astatus.has(a.status)) && (but === 'doc' || docs.has(a.doc ? 'yes' : 'no')) && (but === 'hand' || hands.has(a.hand ?? 'self'))
+      && inMilestone(a) && (pid === undefined || problemKept(pid));
+  }, [m, kinds, astatus, docs, hands, inMilestone, problemKept]);
+  const keepAction = useCallback((a: Action) => keepActionBut(a), [keepActionBut]);
 
   // If the selected problem is hidden by a filter change, clear the selection. Not when the data changes (such as archiving a problem in edit mode):
   // keep the detail panel open so it can be undone right there (ADR-0039)
@@ -382,12 +394,13 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     origins, toggleOrigin: (o) => setOrigins((s) => toggle(s, o)),
     kinds, toggleActionKind: (k) => setActionKinds((s) => toggle(s, k)),
     docs, toggleDoc: (d) => setDocs((s) => toggle(s, d)),
+    hands, toggleHand: (h) => setHands((s) => toggle(s, h)),
     pstatus, togglePStatus: (x) => setPStatus((s) => toggle(s, x)),
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
     mapMilestone, setMapMilestone, mapGoals, setMapGoal, addMapGoal, setMapGoals, dropMapGoal,
-    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); setMapMilestone(''); },
+    resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setHands(new Set<Hand>(['self', 'team'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); setMapMilestone(''); },
     grouped, setGrouped, groupBy: mapGoals.length ? 'goal' : groupBy, setGroupBy, lines, setLines, filterDock, setFilterDock, filterOpen, setFilterOpen, filterRoom, folded, toggleFold, setFolded, psort, setPSort,
-    visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,
+    visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, keepActionBut, panel, setPanel, panelWidth, setPanelWidth,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -6,7 +6,7 @@
 import type React from 'react';
 import { useEffect, useRef } from 'react';
 import { CalendarRange, Flag, House, Library, List, ListFilter, Map as MapIcon, Network, Pin, PinOff, Play, Shapes, Sparkles, SquareKanban, X } from 'lucide-react';
-import { mapMode, NO_MILESTONE, pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type DocState, type GroupBy, type Mode, type Scene, type View } from '../state/state';
+import { mapMode, NO_MILESTONE, pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type ActionField, type DocState, type GroupBy, type Hand, type Mode, type Scene, type View } from '../state/state';
 import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../data/source';
 import { L } from '../data/i18n';
 import { cx, FilterSelect, ICON, PageToolbar, Segmented, ToggleChip } from '../parts/ui';
@@ -16,6 +16,8 @@ import { EditBadge } from '../edit/EditControls';
 import { Logo } from '../parts/Logo';
 import { NO_GOAL } from '../state/focus';
 import { PopoverButton, Tip } from '../controls/controls';
+
+const HANDS: Hand[] = ['self', 'team'];
 
 type Opt<T> = { v: T; label: string; title: string; icon: React.ReactNode };
 
@@ -116,9 +118,9 @@ export function ProblemToolbar() {
 
 // How many filters hide something: the number on the filter button
 function useHidden() {
-  const { mode, origins, kinds, docs, pstatus, astatus, mapMilestone } = useStore();
+  const { mode, origins, kinds, docs, hands, pstatus, astatus, mapMilestone } = useStore();
   const actions = pageOf(mode) === 'actions';
-  return (mapMilestone ? 1 : 0) + (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (ACTION_STATUS.length - astatus.size) : 0);
+  return (mapMilestone ? 1 : 0) + (ORIGIN.length - origins.size) + PSTATUS_SHOWN.filter((s) => !pstatus.has(s)).length + (actions ? (ACTION_KIND.length - kinds.size) + (DOC_STATES.length - docs.size) + (HANDS.length - hands.size) + (ACTION_STATUS.length - astatus.size) : 0);
 }
 
 // The filter button of the toolbar. It opens the filters as a popover, or, while they are kept open as a column (ADR-0061), opens and closes the column.
@@ -166,15 +168,15 @@ export function FilterColumn() {
   );
 }
 
-// The filter fields. Problem origin and status and the milestone on every page; action status, kind and whether it has details only on the action page.
-// The milestone narrows the problems on the problem page and the actions on the action page. The same fields show in the popover and in the column
+// The filter fields. Problem origin and status and the milestone on every page; action status, hands, kind and whether it has details only on the action page.
+// The milestone narrows the problems on the problem page and the actions on the action page; a draft milestone says so. The same fields show in the popover and in the column.
+// The count on a chip of the action fields is what it would show under the other filters. Goals are picked on the list of goals and with the chip (ADR-0072, ADR-0074), not here
 function FilterFields({ head }: { head: React.ReactNode }) {
-  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, mapMilestone, setMapMilestone, mapGoals, setMapGoal, resetFilters } = useStore();
+  const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, hands, toggleHand, pstatus, togglePStatus, astatus, toggleAStatus, mapMilestone, setMapMilestone, resetFilters, keepActionBut } = useStore();
   const actions = pageOf(mode) === 'actions';
-  const goals = [...m.d.goals].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
   const milestones = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
   const hidden = useHidden();
-  const visibleActions = m.d.actions;
+  const count = (field: ActionField, test: (a: (typeof m.d.actions)[number]) => boolean) => m.d.actions.filter((a) => keepActionBut(a, field) && test(a)).length;
   // One column as wide as the popover or the column: a long goal name is cut short, never widening the fields past their box
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
@@ -182,12 +184,6 @@ function FilterFields({ head }: { head: React.ReactNode }) {
         <span className="shrink-0 text-[14px] font-semibold text-ink">{L.filter.label}</span>
         {head}
       </div>
-      {goals.length > 0 && (
-        <Group label={L.focus.label}>
-          <FilterSelect full label={L.focus.label} all={L.filter.all(L.focus.label)} value={mapGoals[0] ?? ''} onChange={(v) => setMapGoal(v || null)} options={[...goals.map((g): [string, string] => [g.id, `${g.id} ${g.name}`]), [NO_GOAL, L.group.noGoal]]} />
-          <span className="basis-full text-[12px] text-ink2">{L.focus.note}</span>
-        </Group>
-      )}
       <Group label={L.filter.problemOrigin}>
         {ORIGIN.map((o) => (
           <ToggleChip key={o} icon={o === 'ai' ? <Sparkles size={12} strokeWidth={2} className="text-ink2" /> : undefined} label={L.origin[o]} what={L.filter.problemsWith(L.origin[o])} on={origins.has(o)} count={m.order.filter((r) => r.p.origin === o).length} onClick={() => toggleOrigin(o)} />
@@ -200,7 +196,7 @@ function FilterFields({ head }: { head: React.ReactNode }) {
       </Group>
       {milestones.length > 0 && (
         <Group label={L.filter.milestone}>
-          <FilterSelect full label={L.filter.milestone} all={L.filter.all(L.filter.milestone)} value={mapMilestone} onChange={setMapMilestone} options={[...milestones.map((x): [string, string] => [x.id, x.id]), [NO_MILESTONE, L.filter.noMilestone]]} />
+          <FilterSelect full label={L.filter.milestone} all={L.filter.all(L.filter.milestone)} value={mapMilestone} onChange={setMapMilestone} options={[...milestones.map((x): [string, string] => [x.id, x.draft ? L.filter.draftMilestone(x.id) : x.id]), [NO_MILESTONE, L.filter.noMilestone]]} />
           <span className="basis-full text-[12px] text-ink2">{actions ? L.filter.milestoneActions : L.filter.milestoneProblems}</span>
         </Group>
       )}
@@ -208,17 +204,22 @@ function FilterFields({ head }: { head: React.ReactNode }) {
         <>
           <Group label={L.filter.actionStatus}>
             {ACTION_STATUS.map((s) => (
-              <ToggleChip key={s} label={L.actionStatus[s]} what={L.filter.actionsWith(L.actionStatus[s])} on={astatus.has(s)} count={visibleActions.filter((a) => a.status === s).length} onClick={() => toggleAStatus(s)} />
+              <ToggleChip key={s} label={L.actionStatus[s]} what={L.filter.actionsWith(L.actionStatus[s])} on={astatus.has(s)} count={count('status', (a) => a.status === s)} onClick={() => toggleAStatus(s)} />
+            ))}
+          </Group>
+          <Group label={L.filter.hands}>
+            {HANDS.map((h) => (
+              <ToggleChip key={h} label={L.action.hands[h]} what={L.filter.actionsWith(L.action.hands[h])} on={hands.has(h)} count={count('hand', (a) => (a.hand ?? 'self') === h)} onClick={() => toggleHand(h)} />
             ))}
           </Group>
           <Group label={L.filter.actionKind}>
             {ACTION_KIND.map((k) => (
-              <ToggleChip key={k} label={L.actionKind[k]} what={L.filter.actionsWith(L.actionKind[k])} on={kinds.has(k)} count={visibleActions.filter((a) => a.kind === k).length} onClick={() => toggleActionKind(k)} />
+              <ToggleChip key={k} label={L.actionKind[k]} what={L.filter.actionsWith(L.actionKind[k])} on={kinds.has(k)} count={count('kind', (a) => a.kind === k)} onClick={() => toggleActionKind(k)} />
             ))}
           </Group>
           <Group label={L.filter.doc}>
             {DOC_STATES.map((d) => (
-              <ToggleChip key={d} label={L.doc[d]} what={L.filter.docActions(L.doc[d])} on={docs.has(d)} count={visibleActions.filter((a) => !!a.doc === (d === 'yes')).length} onClick={() => toggleDoc(d)} />
+              <ToggleChip key={d} label={L.doc[d]} what={L.filter.docActions(L.doc[d])} on={docs.has(d)} count={count('doc', (a) => !!a.doc === (d === 'yes'))} onClick={() => toggleDoc(d)} />
             ))}
           </Group>
         </>

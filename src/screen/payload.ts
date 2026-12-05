@@ -6,7 +6,7 @@ import type { KnowledgeBase, Summary } from '../domain/types';
 import type { Lang } from '../domain/fixed-values';
 
 export const FLOW = {
-  action: { w: 264, h: 116 }, // Content: badge row 22 + gap 6 + 3 lines of name 63 + top and bottom padding 20 = 111. A little to spare
+  action: { w: 264, h: 140 }, // Content: badge row 22 + gap 6 + 3 lines of name 63 + gap 6 + plan row 18 (status, hands, milestone, SP. ADR-0073) + top and bottom padding 20 = 135. A little to spare
   problem: { w: 224, h: 148 },
   area: { padTop: 60, pad: 16, gap: 16 }, // The outermost frames (areas, goals). padTop holds their title, the headline of the diagram
   group: { padTop: 40, pad: 12, gap: 12, layerGap: 40 }, // Problem frames (in the action diagram) and the layers inside area frames

@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { ArrowRight, ArrowRightFromLine, CalendarRange, Compass, Library, Map as MapIcon, Play } from 'lucide-react';
 import { useStore, type Mode } from '../state/state';
-import { ledgerOf, milestoneOn, nowOf, plannedIn } from '../../domain/levels';
+import { ledgerOf, milestoneOn, nowOf, plannedIn, planningOn } from '../../domain/levels';
 import { strategyAims } from '../../domain/goal-inputs';
 import { dayOf, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
@@ -88,32 +88,36 @@ function PlanCard() {
 
 function LedgerCard({ goals }: { goals: ReactNode }) {
   const { m, today, setMode, select, setMilestone } = useStore();
-  const on = milestoneOn(m.d.milestones, today, plannedIn(m.d));
-  const ms = on?.milestone ?? [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start)).at(-1)!;
-  const led = ledgerOf(m.d, ms.id, m.tree);
+  // The milestone being planned, as the plan scene opens on (a draft, or the next one in the last month of the current one)
+  const list = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
+  const on = milestoneOn(list, today, plannedIn(m.d));
+  const ms = planningOn(list, today, plannedIn(m.d)) ?? on?.milestone ?? list.at(-1)!;
+  const when = on?.milestone.id === ms.id ? on.when : ms.start > today ? 'next' : undefined;
+  const led = ledgerOf(m.d, ms.id, m.tree, today);
   const open = (gid?: string) => { setMilestone(null); setMode('plan'); if (gid) select({ k: 'goal', id: gid }); };
   return (
-    <Card icon={<CalendarRange {...ICON} />} title={L.nav.plan} to="plan" sub={`${on ? L.plan.on(ms.id, on.when) : ms.id}${L.fmt.sep}${L.plan.range(ms.start, ms.end)}${led.draft ? `${L.fmt.sep}${L.plan.draft}` : ''}`}>
+    <Card icon={<CalendarRange {...ICON} />} title={L.nav.plan} to="plan" sub={`${when ? L.plan.on(ms.id, when) : ms.id}${L.fmt.sep}${L.plan.range(ms.start, ms.end)}${led.draft ? `${L.fmt.sep}${L.plan.draft}` : ''}`}>
       <Stats cells={[
         ...(led.capacity !== undefined ? [[L.plan.capacity, L.plan.sp(led.capacity)] as [string, ReactNode]] : []),
         ...(led.reserve !== undefined ? [[L.plan.reserve, L.plan.sp(led.reserve)] as [string, ReactNode]] : []),
-        [L.plan.allocated, L.plan.sp(led.allocated)],
+        [L.plan.counted, L.plan.sp(led.used)],
+        ...(led.remaining !== undefined ? [[L.plan.remaining, L.plan.sp(led.remaining)] as [string, ReactNode]] : []),
         [L.plan.planned, L.plan.sp(led.sp)],
-        [L.plan.done, L.plan.sp(led.doneSp)],
       ]} />
       {led.capacity !== undefined && led.capacity > 0 && (
         <div className="grid gap-2">
-          <Meter label={led.reserve ? L.plan.reservedAndAllocated : L.plan.allocated} value={led.allocated + (led.reserve ?? 0)} max={led.capacity} />
+          <Meter label={led.reserve ? L.plan.capacityParts : L.plan.counted} value={led.used + (led.reserve ?? 0)} max={led.capacity} />
           <Meter label={L.plan.planned} value={led.sp} done={led.doneSp} max={led.capacity} />
         </div>
       )}
+      {(led.team.sp > 0 || led.team.capacity) && <p className="text-[12px] tabular-nums text-ink2">{L.plan.team}{L.fmt.sep}{L.plan.sp(led.team.sp)}{led.team.capacity ? ` / ${L.plan.teamRoom(L.plan.span(led.team.capacity.min, led.team.capacity.max))}` : ''}{led.team.over ? `${L.fmt.sep}${L.plan.teamOver}` : ''}</p>}
       {led.goals.length > 0 && (
         <ul className="m-0 grid list-none gap-1 p-0">
           {led.goals.map((g) => (
             <li key={g.id}>
               <button type="button" onClick={() => open(g.id)} className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-baseline gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
                 <GoalPill g={m.goalById.get(g.id) ?? g} /><Tip text={m.goalById.get(g.id)?.name} full><span className="truncate">{m.goalById.get(g.id)?.name}</span></Tip>
-                <span className="text-[12px] tabular-nums text-ink2">{L.plan.budgetOf(g.sp, g.budget)}</span>
+                <span className="text-[12px] tabular-nums text-ink2">{L.plan.yours(g.sp, g.budget)}</span>
               </button>
             </li>
           ))}
@@ -130,12 +134,14 @@ function LedgerCard({ goals }: { goals: ReactNode }) {
 function NowCard() {
   const { m, today, setMode } = useStore();
   const n = nowOf(m.d, today, m.tree);
+  const shown = [...n.doing, ...n.ready];
   return (
     <Card icon={<Play {...ICON} />} title={L.nav.now} to="now" sub={n.milestone && L.plan.on(n.milestone.milestone.id, n.milestone.when)}>
       <Stats cells={[[L.now.ready, n.ready.length], [L.now.doing, n.doing.length], [L.now.unrecorded, n.unrecorded.length]]} />
       {(n.ready.length > 0 || n.doing.length > 0) && (
         <div className="grid gap-0.5">
-          {[...n.doing, ...n.ready].slice(0, 4).map((a) => <ActionLine key={a.id} a={a} onOpen={() => setMode('now')} />)}
+          {shown.slice(0, 4).map((a) => <ActionLine key={a.id} a={a} onOpen={() => setMode('now')} />)}
+          {shown.length > 4 && <button type="button" onClick={() => setMode('now')} className="justify-self-start px-2 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.home.more(shown.length - 4)}</button>}
         </div>
       )}
     </Card>
@@ -143,8 +149,7 @@ function NowCard() {
 }
 
 function MapCard() {
-  const { m, setMode, select, setPSort } = useStore();
-  const self = m.order.filter((r) => r.p.origin === 'self').length;
+  const { m, setMode, select } = useStore();
   // Among the priority inputs (ADR-0035), problems with the most later problems. Only open problems
   const top = m.order.filter((r) => r.p.status === 'open' && m.weight(r.p.id).downstream.length > 0)
     .sort((a, b) => m.weight(b.p.id).downstream.length - m.weight(a.p.id).downstream.length || a.p.id.localeCompare(b.p.id)).slice(0, 3);
@@ -156,7 +161,6 @@ function MapCard() {
         ...(m.d.approaches.length ? [[L.noun.approaches, m.d.approaches.length] as [string, ReactNode]] : []),
         [L.noun.actions, m.d.actions.length],
       ]} />
-      <p className="-mt-2 text-[12px] text-ink2">{L.home.origins(m.order.length, self, m.order.length - self)}</p>
       <ul className="m-0 grid list-none gap-1 p-0" aria-label={L.home.byArea}>
         {m.d.areas.map((a, ci) => (
           <li key={a.id}>
@@ -173,7 +177,7 @@ function MapCard() {
           {top.map((r) => {
             const w = m.weight(r.p.id);
             return (
-              <button key={r.p.id} type="button" onClick={() => { setPSort('downstream'); setMode('plist'); select({ k: 'problem', id: r.p.id }); }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
+              <button key={r.p.id} type="button" onClick={() => { setMode('plist'); select({ k: 'problem', id: r.p.id }); }} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-md px-1 py-1 text-left text-[14px] hover:bg-sunken">
                 <CodePill code={r.p.id} ci={r.ci} /><Tip text={r.p.name} full><span className="truncate">{r.p.name}</span></Tip>
                 <span className="inline-flex items-center gap-2 text-[12px] tabular-nums text-ink2">
                   {w.strategy.length > 0 && <Tip text={L.problem.strategyTitle(w.strategy.length)}><span className="inline-flex items-center gap-1 font-semibold text-ink"><Compass size={12} strokeWidth={2} aria-hidden />{w.strategy.length}</span></Tip>}
@@ -194,7 +198,7 @@ function LibraryCard() {
   const recent = [...m.sources].filter((s) => dayOf(s) && m.groupOf(s) !== 'record').sort((a, b) => (b.takenAt ?? b.at ?? '').localeCompare(a.takenAt ?? a.at ?? '')).slice(0, 3);
   return (
     <Card icon={<Library {...ICON} />} title={L.nav.library} to="sources">
-      <Stats cells={[[L.noun.sources, m.sources.length], [L.noun.insights, m.d.insights.length], [L.home.loose, loose]]} />
+      {loose > 0 && <Stats cells={[[L.home.loose, loose]]} />}
       {recent.length > 0 && (
         <div className="grid gap-1">
           <h3 className="text-[12px] font-semibold text-ink2">{L.home.recent}</h3>

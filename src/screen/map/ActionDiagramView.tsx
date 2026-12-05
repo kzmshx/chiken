@@ -9,7 +9,8 @@ import { FileText } from 'lucide-react';
 import { useStore } from '../state/state';
 import { col } from '../data/color';
 import { FLOW, type FlowFrame } from '../payload';
-import { AiMark, Badge, CodePill, cx, IdPill } from '../parts/ui';
+import { AiMark, Badge, CodePill, cx, IdPill, StatusBadge } from '../parts/ui';
+import { isTeam } from '../../domain/levels';
 import { notChosen } from '../blocks/QuestionBlocks';
 import { FramedGraph, type AlsoLine, type GraphEdge, type OutsideLink } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
@@ -113,7 +114,7 @@ export function ActionDiagramView() {
         tabIndex={shown ? 0 : -1}
         style={style}
         className={cx(
-          'grid grid-rows-[auto_1fr] content-start gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
+          'grid grid-rows-[auto_1fr_auto] gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
           a.origin === 'ai' ? 'border-dashed' : 'border-solid',
           active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : focus && chain.has(id) ? 'border-ink' : a.origin === 'ai' ? 'border-ai hover:border-ink' : 'border-axis/70 hover:border-ink',
           dim && !active && (shown ? 'opacity-35' : 'opacity-15'),
@@ -126,7 +127,14 @@ export function ActionDiagramView() {
           {a.origin === 'ai' && <AiMark />}
           {a.doc && <Tip text={L.doc.yes}><span aria-label={L.doc.yes} className="text-ink2"><FileText size={14} strokeWidth={2} /></span></Tip>}
         </span>
-        <Tip text={a.name} full><span className="line-clamp-3 text-[14px] leading-[1.5] [word-break:auto-phrase]">{a.name}</span></Tip>
+        <Tip text={a.name} full><span className="line-clamp-3 self-start text-[14px] leading-[1.5] [word-break:auto-phrase]">{a.name}</span></Tip>
+        {/* What a plan reads off a card (ADR-0073): its status when started, the hands when team members do it, the milestone and the SP */}
+        <span className="flex h-[18px] min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[12px] tabular-nums text-ink2">
+          {a.status !== 'idea' && <StatusBadge status={a.status} />}
+          {isTeam(a) && <span className="shrink-0 rounded-md border border-dashed border-axis px-1.5 leading-4">{L.action.hands.team}</span>}
+          <span className="min-w-0 truncate">{a.milestone ?? L.action.noMilestone}</span>
+          <span className="ml-auto shrink-0 font-semibold text-ink">{a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized}</span>
+        </span>
       </button>
     );
   };
@@ -156,7 +164,7 @@ export function ActionDiagramView() {
   );
 }
 
-// The frame of an approach inside a problem frame: its ID and name (opens the approach) and the sum of SP of the actions in it, as the heading of the action list
+// The frame of an approach inside a problem frame: its ID and name (opens the approach) and the sum of SP of the actions in it the filters keep (the milestone picked, say), as the heading of the action list
 function ApproachFrame({ id, keep, point }: { id: string; keep: (a?: Action) => boolean; point: (id: string) => { onMouseEnter: () => void; onMouseLeave: () => void } }) {
   const { m, select } = useStore();
   const x = m.approachById.get(id);
@@ -165,7 +173,7 @@ function ApproachFrame({ id, keep, point }: { id: string; keep: (a?: Action) => 
   return (
     <div className={cx('size-full rounded-lg border bg-surface/60', x.origin === 'ai' ? 'border-dashed border-ai' : 'border-axis/60', !list.some((a) => keep(a)) && 'opacity-40')}>
       <Tip text={`${x.id} ${x.name}`}><button type="button" onClick={() => select({ k: 'approach', id })} {...point(id)} className="flex w-full min-w-0 items-center gap-2 px-2.5 text-left text-[12px] font-semibold text-ink2 hover:text-ink" style={{ height: FLOW.approach.padTop }}>
-        <IdPill code={x.id} /><span className="min-w-0 truncate">{x.name}</span><span className="ml-auto flex"><SpSum list={list} /></span>
+        <IdPill code={x.id} /><span className="min-w-0 truncate">{x.name}</span><span className="ml-auto flex"><SpSum list={list.filter((a) => keep(a))} /></span>
       </button></Tip>
     </div>
   );
