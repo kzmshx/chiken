@@ -64,11 +64,15 @@ export const goalColorIndex = (g: { id: string; color?: Color }): number => {
 // The size of an action (SP, ADR-0029). 1 SP is about 4 hours, 2 SP about 8 hours, 3 SP about 16 hours. Anything over 3 SP is split
 export const SP = [1, 2, 3] as const;
 export type Sp = (typeof SP)[number];
+// The hours an SP stands for (ADR-0029), used to set the SP spent against the hours a goal returns (ADR-0071)
+export const SP_HOURS: Record<Sp, number> = { 1: 4, 2: 8, 3: 16 };
 // Done and dropped actions and closed problems (resolved, archived) are shown faded (ADR-0015, ADR-0039)
 export const closed = (status: string) => status === 'done' || status === 'dropped' || status === 'resolved' || status === 'archived';
 
 // Origin and author
 export const ORIGIN = ['self', 'ai'] as const;
+// Whose hands do an action (ADR-0071): the user (self) or team members (team). Only self actions use the capacity of a milestone
+export const HAND = ['self', 'team'] as const;
 export const AUTHOR = ['self', 'external', 'ai'] as const;
 export const INSIGHT_KIND = ['fact', 'impression'] as const;
 // The kind of an action, from lightest to deepest: study (gather what a decision needs) → try (a small move in one place) → change (change how the team or production works)
@@ -87,6 +91,7 @@ export type InsightTo = (typeof INSIGHT_TO)[number];
 export const SCENES = ['home', 'plan', 'now', 'map', 'library'] as const;
 export type Scene = (typeof SCENES)[number];
 export type Origin = (typeof ORIGIN)[number];
+export type Hand = (typeof HAND)[number];
 export type Author = (typeof AUTHOR)[number];
 export type InsightKind = (typeof INSIGHT_KIND)[number];
 export type ActionKind = (typeof ACTION_KIND)[number];

@@ -572,6 +572,18 @@ const STEPS: Step[] = [
       return [`${LAYOUT.config}: wrote format: 12`];
     },
   },
+  {
+    from: 12,
+    to: 13,
+    title: 'read a milestone with what it returns, what it keeps back and whose hands do the work (ADR-0071): cost of problems, reserve and draft of milestones, hand of actions. Nothing to move; only the format goes up, so that an older chiken does not read a draft as decided or team work as the user\'s',
+    run(tx, root) {
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 13);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      return [`${LAYOUT.config}: wrote format: 13`];
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

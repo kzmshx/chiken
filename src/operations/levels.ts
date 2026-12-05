@@ -18,27 +18,30 @@ function appendToSection(body: string, h: string, text: string): string {
 }
 
 // With goal, ties it to that goal in the same edit (ADR-0037. Goal links are written to the problem's goals)
-export function newProblem(e: Edit, s: Snapshot, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string } }) {
+export function newProblem(e: Edit, s: Snapshot, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string }; cost?: string }) {
   if (!a.now.length) fail('the current state (now) is required');
+  const cost = e.fieldRules.value('problem', 'cost', a.cost);
+  const bad = e.fieldRules.error('problem', 'cost', cost);
+  if (bad) fail(bad);
   if (a.goal && !s.kb.goals.some((g) => g.id === a.goal!.id)) notFound(`no such goal: ${a.goal.id}`, a.goal.id);
   const id = nextId(s, 'problem');
   const H = s.headings.problem;
-  const file = e.create('problem', id, a.name, { id, area: a.area, origin: a.origin ?? 'ai', goals: a.goal ? [a.goal] : undefined, updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`);
+  const file = e.create('problem', id, a.name, { id, area: a.area, origin: a.origin ?? 'ai', goals: a.goal ? [a.goal] : undefined, cost, updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`);
   return { id, file };
 }
 
 // One main parent (problem, approach or goal). Directly under an approach or a keep goal, no "why it may work" section is written (the approach holds it, or none is needed)
-export function newAction(e: Edit, s: Snapshot, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; sp?: string; milestone?: string; tickets?: string[]; verify?: string; until?: string; why?: string; origin?: string }) {
+export function newAction(e: Edit, s: Snapshot, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; sp?: string; milestone?: string; tickets?: string[]; hand?: string; verify?: string; until?: string; why?: string; origin?: string }) {
   const parents = [a.problem, a.approach, a.goal].filter(Boolean);
   if (parents.length !== 1) fail(`give exactly one of --problem, --approach and --goal (got ${parents.length})`);
   const R = e.fieldRules;
   const sp = R.value('action', 'sp', a.sp);
-  const bad = R.error('action', 'sp', sp) ?? R.error('action', 'milestone', a.milestone) ?? R.error('action', 'tickets', a.tickets);
+  const bad = R.error('action', 'sp', sp) ?? R.error('action', 'milestone', a.milestone) ?? R.error('action', 'tickets', a.tickets) ?? R.error('action', 'hand', a.hand);
   if (bad) fail(bad);
   const id = nextId(s, 'action');
   const H = s.headings.action;
   const why = a.problem || a.why ? `\n## ${H.why}\n\n${a.why ?? ''}\n` : '';
-  const file = e.create('action', id, a.name, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, sp, milestone: a.milestone, tickets: a.tickets?.length ? a.tickets : undefined, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`);
+  const file = e.create('action', id, a.name, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, sp, milestone: a.milestone, tickets: a.tickets?.length ? a.tickets : undefined, hand: a.hand === 'self' ? undefined : a.hand, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`);
   return { id, file };
 }
 

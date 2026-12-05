@@ -6,9 +6,14 @@ import { fail, notFound } from '../runtime/errors';
 
 const SP_NUMBER = /^\d+(\.\d+)?$/;
 
-export function addMilestone(e: Edit, s: Snapshot, a: { id: string; start: string; end: string; capacity?: string }) {
-  const cap = a.capacity === undefined || a.capacity === '' ? undefined : SP_NUMBER.test(a.capacity) ? Number(a.capacity) : fail(`capacity has a wrong value: ${a.capacity} (a number of SP, 0 or more)`);
-  const x = { id: a.id, start: a.start, end: a.end, ...(cap !== undefined ? { capacity: cap } : {}) };
+const spOf = (field: string, v: string | undefined) => (v === undefined || v === '' ? undefined : SP_NUMBER.test(v) ? Number(v) : fail(`${field} has a wrong value: ${v} (a number of SP, 0 or more)`));
+// draft (ADR-0071) is true or nothing: taking the draft removes it
+const draftOf = (v: string) => (v === '' || v === 'false' ? undefined : v === 'true' ? true : fail(`draft has a wrong value: ${v} (true, or false to take the draft)`));
+
+export function addMilestone(e: Edit, s: Snapshot, a: { id: string; start: string; end: string; capacity?: string; reserve?: string; draft?: boolean }) {
+  const cap = spOf('capacity', a.capacity);
+  const reserve = spOf('reserve', a.reserve);
+  const x = { id: a.id, start: a.start, end: a.end, ...(cap !== undefined ? { capacity: cap } : {}), ...(reserve !== undefined ? { reserve } : {}), ...(a.draft ? { draft: true } : {}) };
   const bad = Milestone.safeParse(x);
   if (!bad.success) fail(`a milestone has an id of letters, digits and hyphens (e.g. 2027Q1) and start and end as YYYY-MM-DD: ${x.id} ${x.start} ${x.end}`);
   if (x.start > x.end) fail(`start ${x.start} is after end ${x.end}`);
@@ -19,10 +24,10 @@ export function addMilestone(e: Edit, s: Snapshot, a: { id: string; start: strin
 
 export function setMilestone(e: Edit, s: Snapshot, id: string, field: string, value: string) {
   const cur = s.kb.milestones.find((m) => m.id === id) ?? notFound(`no such milestone: ${id}`, id);
-  if (field !== 'start' && field !== 'end' && field !== 'capacity') fail(`fields you can set on a milestone: start, end, capacity (to change the ID, add a new one and move actions to it)`);
-  // Capacity is a number. Empty removes it
-  const val: string | number | undefined = field !== 'capacity' ? value : value === '' ? undefined : SP_NUMBER.test(value) ? Number(value) : fail(`capacity has a wrong value: ${value} (a number of SP, 0 or more)`);
-  if (field !== 'capacity') {
+  if (!['start', 'end', 'capacity', 'reserve', 'draft'].includes(field)) fail(`fields you can set on a milestone: start, end, capacity, reserve, draft (to change the ID, add a new one and move actions to it)`);
+  // Capacity and reserve are numbers, draft is true. Empty removes them
+  const val: string | number | boolean | undefined = field === 'capacity' || field === 'reserve' ? spOf(field, value) : field === 'draft' ? draftOf(value) : value;
+  if (field === 'start' || field === 'end') {
     const next = { ...cur, [field]: value };
     if (!Milestone.safeParse(next).success) fail(`${field} has a wrong value: ${value} (YYYY-MM-DD)`);
     if (next.start > next.end) fail(`start ${next.start} is after end ${next.end}`);

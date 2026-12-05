@@ -21,6 +21,8 @@ classDiagram
     Start
     End
     Capacity?
+    Kept back?
+    Draft? : yes / no
   }
   class Goal["Goal"] {
     Kind : improve / keep
@@ -44,6 +46,7 @@ classDiagram
     My view? : list
     Why it is a problem?
     Color? : blue / orange / teal / amber / pink / green / violet / red / brown
+    Hours lost a week?
     Groups? : list
   }
   class ProblemLink["Problem link"] {
@@ -134,6 +137,7 @@ classDiagram
     SP estimate?
     Hours spent?
     Tickets? : list
+    Hands? : self / team
     What to verify?
     Done when?
     Groups? : list
@@ -213,6 +217,7 @@ classDiagram
 | Action | Kind | `study` / `try` / `change` | How deep it goes: study (makes material for a decision), try (a small move in one place) or change (changes how the team or production works) |
 | Action | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
 | Action | Status | `idea` / `doing` / `done` / `dropped` | Idea (idea) when not written |
+| Action | Hands | `self` / `team` | The user (self) or team members (team). Only self actions use the capacity (ADR-0071) |
 | Action link | Kind | `pre` | Needed first (pre). Alternatives are the options of a question (ADR-0053) |
 | Source link | Kind | `refer` / `same` | Refers to (refer, has a direction) or the same topic (same, no direction) |
 | Value | Icon | `presentation` / `file-text` / `video` / `podcast` / `book` / `graduation-cap` / `files` / `notebook-pen` / `messages-square` / `users` / `mic` / `monitor-play` / `newspaper` / `scroll-text` / `calendar` / `library` / `layers` / `wrench` / `flask-conical` / `lightbulb` / `globe` / `mail` / `image` / `code` / `circle-help` | The icon of a value list entry (a Lucide name) |
