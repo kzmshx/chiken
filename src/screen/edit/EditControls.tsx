@@ -2,7 +2,7 @@
 // Body sections are not edited on the screen. "Open file" opens the file in the data folder with the OS default editor.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ChevronDown, ExternalLink, Pencil, Plus, X } from 'lucide-react';
+import { ChevronDown, ExternalLink, Pencil, Plus, TriangleAlert, X } from 'lucide-react';
 import { useEdit } from './edit';
 import { useStore } from '../state/state';
 import { L } from '../data/i18n';
@@ -159,7 +159,8 @@ export function InsightTags({ id, targets, chips = true }: { id: string; targets
 // A field to rewrite in place (ADR-0038, ADR-0039). It becomes a field at the same position and in the same type as the view before pressing. No buttons:
 // Enter writes, Esc cancels, and moving out of the field writes. Nothing is written when empty or unchanged (unless force).
 // Pass the same className as the view before pressing. prefix and after stay before and after the field as they are (the "Reason:" prefix, the AI mark)
-export function InlineText({ value, onSave, onClose, label, className, prefix, after, force, hint }: { value: string; onSave: (next: string) => Promise<boolean>; onClose: () => void; label: string; className?: string; prefix?: ReactNode; after?: ReactNode; force?: boolean; hint?: string }) {
+// fail is what to say in the screen's language when a write is refused (a value of the wrong form); without it, the message of the write is shown
+export function InlineText({ value, onSave, onClose, label, className, prefix, after, force, hint, fail }: { value: string; onSave: (next: string) => Promise<boolean>; onClose: () => void; label: string; className?: string; prefix?: ReactNode; after?: ReactNode; force?: boolean; hint?: string; fail?: string }) {
   const e = useEdit();
   const [text, setText] = useState(value);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -176,7 +177,7 @@ export function InlineText({ value, onSave, onClose, label, className, prefix, a
     // A write that failed keeps the text, selected so typing again replaces it instead of adding to it, and says why next to the field
     else { done.current = false; setFailed(true); ref.current?.focus(); ref.current?.select(); }
   };
-  const why = failed && e?.message && !e.message.ok ? e.message.text : undefined;
+  const why = failed && e?.message && !e.message.ok ? fail ?? e.message.text : undefined;
   return (
     <span className={cx(className, 'flex-col')}>
     <label className={cx('flex w-full items-start rounded-md bg-sunken', why && 'shadow-[0_0_0_1.5px_var(--ink)]')}>
@@ -200,7 +201,7 @@ export function InlineText({ value, onSave, onClose, label, className, prefix, a
       />
       {after}
     </label>
-    {why && <span role="alert" className="mt-1 block text-[12px] font-semibold leading-snug text-ink">{why}</span>}
+    {why && <span role="alert" className="mt-1 flex items-start gap-1 text-[12px] font-semibold leading-snug text-wait"><TriangleAlert size={13} strokeWidth={2} className="mt-px shrink-0" aria-hidden />{why}</span>}
     </span>
   );
 }
@@ -220,11 +221,11 @@ export function EditableTitle({ id, name, className }: { id: string; name: strin
 
 // A short text field of the view (ADR-0057). In edit mode pressing it rewrites it in place, as names are; with no value, a dashed entry stands in.
 // Writes run as the CLI's set. An empty text does not write (clearing goes through the CLI). Outside edit mode, only the view
-export function EditableText({ value, label, onSave, children, block, className, entry, hint }: { value?: string; label: string; onSave: (next: string) => Promise<boolean>; children?: ReactNode; block?: boolean; className?: string; entry?: ReactNode; hint?: string }) {
+export function EditableText({ value, label, onSave, children, block, className, entry, hint, fail }: { value?: string; label: string; onSave: (next: string) => Promise<boolean>; children?: ReactNode; block?: boolean; className?: string; entry?: ReactNode; hint?: string; fail?: string }) {
   const e = useEdit();
   const [open, setOpen] = useState(false);
   if (!e) return <>{children}</>;
-  if (open) return <InlineText value={value ?? ''} label={label} hint={hint} onClose={() => setOpen(false)} onSave={onSave} className={cx(block ? 'w-full' : 'inline-flex min-w-[8em]', className)} />;
+  if (open) return <InlineText value={value ?? ''} label={label} hint={hint} fail={fail} onClose={() => setOpen(false)} onSave={onSave} className={cx(block ? 'w-full' : 'inline-flex min-w-[8em]', className)} />;
   return (
     <Tip text={L.edit.change(label)}>
       <button type="button" onClick={() => setOpen(true)} className={cx('rounded-md text-left [font:inherit] hover:bg-sunken focus-visible:bg-sunken', block ? 'block w-full' : 'inline', className)}>

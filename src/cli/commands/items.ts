@@ -7,7 +7,7 @@ import { list, usage, type Args } from '../args';
 import { takeCover, type CoverImage } from '../cover';
 import { notFound } from '../../runtime/errors';
 import { currentList, ofKind, originOf, overlapLines, relOf, writeCmd, type Cmd, type Kind } from '../command';
-import { buildTree, localDate, milestoneLedgers, milestoneOn, problemOfAction, type Ledger, type Range } from '../../domain/levels';
+import { buildTree, ledgerOf, localDate, milestoneLedgers, milestoneOn, problemOfAction, type Ledger, type Range } from '../../domain/levels';
 import { indexInsightLinks } from '../../domain/insight-links';
 import { weighProblems } from '../../domain/priority-inputs';
 import { reviewProblems } from '../../domain/review-inputs';
@@ -133,12 +133,15 @@ export const ITEMS: Record<string, Cmd> = {
       const m = c.v().map;
       const t = buildTree(m);
       const ms = a.flag('milestone');
+      // With a milestone, your SP and the team's are apart, as in the ledger: the budget is taken from your capacity only (ADR-0073)
+      const led = ms ? ledgerOf(m, ms, t) : undefined;
+      const rowOf = (id: string) => led?.goals.find((x) => x.id === id);
       const xs = m.goals.filter((g) => !a.flag('status') || g.status === a.flag('status')).map((g) => ({
         id: g.id, kind: g.kind, status: g.status, origin: g.origin, name: g.name, budget: g.budget ?? {},
-        problems: m.goalLinks.filter((l) => l.goal === g.id).map((l) => l.problem), sp: t.spOf(g.id, ms),
+        problems: m.goalLinks.filter((l) => l.goal === g.id).map((l) => l.problem), sp: led ? rowOf(g.id)?.sp ?? 0 : t.spOf(g.id, ms), ...(led ? { teamSp: rowOf(g.id)?.teamSp ?? 0 } : {}),
         insights: m.insightLinks.filter((l) => l.to === g.id).map((l) => l.insight),
       }));
-      c.out(['# ID  kind  status  origin  SP' + (ms ? `/budget(${ms})` : '') + '  insights  problems  name', ...xs.map((g) => `${g.id}  ${g.kind.padEnd(7)} ${g.status.padEnd(7)} ${g.origin.padEnd(4)}  ${ms ? `${g.sp}/${g.budget[ms] ?? '-'}` : g.sp}  ${g.insights.length}  ${g.problems.join(',') || '-'}  ${g.name}`)].join('\n'), xs);
+      c.out(['# ID  kind  status  origin  SP' + (ms ? `(+team)/budget(${ms})` : '') + '  insights  problems  name', ...xs.map((g) => `${g.id}  ${g.kind.padEnd(7)} ${g.status.padEnd(7)} ${g.origin.padEnd(4)}  ${ms ? `${g.sp}${g.teamSp ? `+${g.teamSp}` : ''}/${g.budget[ms] ?? '-'}` : g.sp}  ${g.insights.length}  ${g.problems.join(',') || '-'}  ${g.name}`)].join('\n'), xs);
     },
   },
   'goal set': setCmd('goal', ['chiken goal set G01 status done', 'chiken goal set G01 budget 2027Q1:12,2027Q2:8']),

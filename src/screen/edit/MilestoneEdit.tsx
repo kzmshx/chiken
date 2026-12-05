@@ -1,4 +1,5 @@
-// Edit mode on the milestone page of the plan scene (story S12). Add a milestone, change the period, capacity, the SP kept back for interrupts and whether it is a draft (ADR-0071), and remove one.
+// Edit mode on the milestone page of the plan scene (story S12). Add a milestone, change the period, capacity, the SP kept back for interrupts and what for, what the team can give (ADR-0073)
+// and whether it is a draft (ADR-0071), and remove one.
 // Writes go through the same commands as the CLI (milestone add, set and rm). Their checks stop bad IDs and dates, start after end,
 // overlaps and removing a milestone that actions or goal budgets use, and the edit toast shows why. Outside edit mode nothing is drawn
 
@@ -15,9 +16,10 @@ import type { Milestone } from '../../domain/types';
 const FIELD = 'min-w-0 rounded-lg border border-hair bg-surface px-2 py-1.5 text-[13px] leading-[1.5] tabular-nums text-ink placeholder:text-ink2 hover:border-axis focus:border-ink focus:outline-none';
 const BTN = 'inline-flex h-7 items-center rounded-lg px-2.5 text-[12px] disabled:opacity-50';
 
-type Values = { id: string; start: string; end: string; capacity: string; reserve: string; draft: boolean };
-const valuesOf = (ms: Milestone): Values => ({ id: ms.id, start: ms.start, end: ms.end, capacity: ms.capacity === undefined ? '' : String(ms.capacity), reserve: ms.reserve === undefined ? '' : String(ms.reserve), draft: !!ms.draft });
-const EMPTY = { capacity: '', reserve: '', draft: false };
+type Values = { id: string; start: string; end: string; capacity: string; reserve: string; reserveNote: string; teamCapacity: string; draft: boolean };
+const valuesOf = (ms: Milestone): Values => ({ id: ms.id, start: ms.start, end: ms.end, capacity: ms.capacity === undefined ? '' : String(ms.capacity), reserve: ms.reserve === undefined ? '' : String(ms.reserve), reserveNote: ms.reserveNote ?? '',
+  teamCapacity: ms.teamCapacity === undefined ? '' : Array.isArray(ms.teamCapacity) ? ms.teamCapacity.join('-') : String(ms.teamCapacity), draft: !!ms.draft });
+const EMPTY = { capacity: '', reserve: '', reserveNote: '', teamCapacity: '', draft: false };
 
 function MilestoneForm({ title, initial, idFixed, ok, onSubmit, onCancel, after }: {
   title: string;
@@ -32,7 +34,7 @@ function MilestoneForm({ title, initial, idFixed, ok, onSubmit, onCancel, after 
   const [v, setV] = useState(initial);
   const set = (k: Exclude<keyof Values, 'draft'>) => (ev: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: ev.target.value });
   const ready = !!(v.id.trim() && v.start && v.end);
-  const submit = async (ev: FormEvent) => { ev.preventDefault(); if (ready) await onSubmit({ ...v, id: v.id.trim(), capacity: v.capacity.trim(), reserve: v.reserve.trim() }); };
+  const submit = async (ev: FormEvent) => { ev.preventDefault(); if (ready) await onSubmit({ ...v, id: v.id.trim(), capacity: v.capacity.trim(), reserve: v.reserve.trim(), reserveNote: v.reserveNote.trim(), teamCapacity: v.teamCapacity.trim() }); };
   const label = (text: string, field: ReactNode) => <label className="grid gap-1 text-[12px] text-ink2">{text}{field}</label>;
   return (
     <form onSubmit={(ev) => void submit(ev)} onKeyDown={(ev) => { if (ev.key === 'Escape' && onCancel) onCancel(); }} className="grid w-[300px] max-w-full gap-2.5">
@@ -46,6 +48,8 @@ function MilestoneForm({ title, initial, idFixed, ok, onSubmit, onCancel, after 
         {label(L.edit.msCapacity, <input inputMode="decimal" autoFocus={idFixed} value={v.capacity} onChange={set('capacity')} placeholder={L.edit.msOptional} className={FIELD} />)}
         {label(L.edit.msReserve, <input inputMode="decimal" value={v.reserve} onChange={set('reserve')} placeholder={L.edit.msOptional} className={FIELD} />)}
       </div>
+      {label(L.edit.msReserveNote, <input value={v.reserveNote} onChange={set('reserveNote')} placeholder={L.edit.msOptional} className={FIELD} />)}
+      {label(L.edit.msTeamCapacity, <input value={v.teamCapacity} onChange={set('teamCapacity')} placeholder={L.edit.msTeamCapacityHint} className={FIELD} />)}
       <label className="flex items-start gap-2 text-[12px] text-ink2"><input type="checkbox" checked={v.draft} onChange={(ev) => setV({ ...v, draft: ev.target.checked })} className="mt-0.5" />{L.edit.msDraft}</label>
       <div className="flex justify-end gap-2">
         {onCancel && <button type="button" onClick={onCancel} className={cx(BTN, 'border border-hair text-ink2 hover:text-ink')}>{L.edit.cancel}</button>}
@@ -61,7 +65,7 @@ function useAdd(onAdded: (id: string) => void) {
   const e = useEdit();
   return async (v: Values, close?: () => void) => {
     if (!e) return;
-    const ok = await e.run(['milestone', 'add', '--id', v.id, '--start', v.start, '--end', v.end, ...(v.capacity ? ['--capacity', v.capacity] : []), ...(v.reserve ? ['--reserve', v.reserve] : []), ...(v.draft ? ['--draft'] : [])]);
+    const ok = await e.run(['milestone', 'add', '--id', v.id, '--start', v.start, '--end', v.end, ...(v.capacity ? ['--capacity', v.capacity] : []), ...(v.reserve ? ['--reserve', v.reserve] : []), ...(v.reserveNote ? ['--reserve-note', v.reserveNote] : []), ...(v.teamCapacity ? ['--team-capacity', v.teamCapacity] : []), ...(v.draft ? ['--draft'] : [])]);
     if (!ok) return;
     close?.();
     onAdded(v.id);
@@ -102,7 +106,7 @@ export function MilestoneRange({ ms, children, onRemoved }: { ms: Milestone; chi
   const save = async (v: Values, close: () => void) => {
     const was = valuesOf(ms);
     // Moving later sets end first and moving earlier sets start first, so the period never runs backwards in between
-    const order: (keyof Values)[] = [...(v.start > was.end ? ['end', 'start'] as const : ['start', 'end'] as const), 'capacity', 'reserve', 'draft'];
+    const order: (keyof Values)[] = [...(v.start > was.end ? ['end', 'start'] as const : ['start', 'end'] as const), 'capacity', 'reserve', 'reserveNote', 'teamCapacity', 'draft'];
     for (const k of order) if (v[k] !== was[k] && !(await e.run(['milestone', 'set', ms.id, k, String(v[k])]))) return;
     close();
   };
@@ -115,7 +119,7 @@ export function MilestoneRange({ ms, children, onRemoved }: { ms: Milestone; chi
     <PopoverButton label={L.edit.changeMilestone(ms.id)} title={L.edit.changeMilestone(ms.id)} button={<span className="inline-flex items-center gap-1.5">{children}<Pencil size={12} className="text-ink2" aria-hidden /></span>} className="inline-flex h-7 items-center rounded-md border border-dashed border-axis px-2 hover:border-ink hover:text-ink aria-expanded:border-ink">
       {(close) => (
         <div className="p-3"><MilestoneForm
-          key={`${ms.id}:${ms.start}:${ms.end}:${ms.capacity ?? ''}:${ms.reserve ?? ''}:${!!ms.draft}`}
+          key={`${ms.id}:${ms.start}:${ms.end}:${ms.capacity ?? ''}:${ms.reserve ?? ''}:${ms.reserveNote ?? ''}:${String(ms.teamCapacity ?? '')}:${!!ms.draft}`}
           title={L.edit.changeMilestone(ms.id)}
           initial={valuesOf(ms)}
           idFixed

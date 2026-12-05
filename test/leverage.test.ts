@@ -206,3 +206,23 @@ test('carry-over the user expects done before a milestone starts is listed apart
   assert.equal(ledgerOf(kb(), '2027Q1').reserveNote, '5 new interrupts, 2 left over');
   assert.match(await run('milestone', 'ls'), /kept back - \(5 new interrupts, 2 left over\)/);
 });
+
+test('a problem written as a risk or as others\' time is not counted as not filled in, a cost of 0 warns, and goal ls and shape keep the two hands and what ends before the milestone apart (ADR-0073)', async (t) => {
+  const d = fixture(t);
+  const { run, json } = inproc(d);
+  await run('problem', 'set', 'P02', 'cost', '8-20');
+  await run('link', '--from', 'G01', '--to', 'P01', '--reason', 'Ownership blocks the release too');
+  let g = (await ledger(d, '2027Q1')).goals.find((x) => x.id === 'G01')!;
+  assert.deepEqual(g.noCost, ['P01']);
+  await run('problem', 'set', 'P01', 'risk', 'high');
+  g = (await ledger(d, '2027Q1')).goals.find((x) => x.id === 'G01')!;
+  assert.deepEqual(g.noCost, []);
+  await run('problem', 'set', 'P01', 'cost', '0');
+  assert.ok(check(readDataFolder(d)).some((f) => f.code === 'zero_cost' && f.id === 'P01'));
+  await run('action', 'set', 'A004', 'hand', 'team');
+  const goals = (await json('goal', 'ls', '--milestone', '2027Q1')) as { id: string; sp: number; teamSp: number }[];
+  const g01 = goals.find((x) => x.id === 'G01')!;
+  assert.deepEqual([g01.sp, g01.teamSp], [1, 2]);
+  assert.match(await run('goal', 'ls', '--milestone', '2027Q1'), /G01 .* 1\+2\/6 /);
+  assert.ok('ending' in (await json('shape', '--milestone', '2027Q1')));
+});

@@ -83,6 +83,7 @@ export function ActionLine({ a, note, onOpen, option = true }: { a: Action; note
           {option && <OptionMark id={a.id} />}
           {a.origin === 'ai' && <AiMark />}
           <HandMark a={a} />
+          {a.due && <span className="text-[12px] tabular-nums text-ink2">{L.plan.due(a.due)}</span>}
         </span>
         <Tip text={a.name} full><span className="mt-0.5 line-clamp-2 block text-[14px] leading-[1.55] [word-break:auto-phrase]">{a.name}</span></Tip>
         {note && <span className="block text-[12px] leading-[1.6] text-ink2">{note}</span>}
