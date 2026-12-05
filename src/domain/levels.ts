@@ -127,7 +127,7 @@ export interface LedgerGoal {
   overBudget?: number; // The user's SP over the budget
   returns?: Range; // Hours a week the team loses to its open problems
   outsideReturns?: Range; // Hours a week people outside the team lose, never added to returns
-  unpriced: string[];
+  noCost: string[];
   overlap: boolean;
   risk?: Risk;
   payback?: Range; // Weeks for the hours of both rows' SP over the returns
@@ -139,7 +139,7 @@ export interface Ledger {
   capacity?: number;
   reserve?: number; // Kept back for interrupts not known yet
   reserveNote?: string;
-  allocated: number; // Sum of the budgets of goals
+  budgets: number; // Sum of the budgets of goals
   used: number; // What counts against the capacity: for each goal the larger of budget and the user's SP, and the user's SP under no goal
   remaining?: number; // Capacity minus reserve and used. Absent without a capacity
   sp: number; // Sum of SP of the actions the user does in it
@@ -184,13 +184,13 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
     return {
       id: g.id, ...(budget !== undefined ? { budget } : {}), sp, teamSp: sum(ts, (a) => a.sp), doneSp: sum(done(xs), (a) => a.sp),
       ...(budget !== undefined && budget > sp ? { budgetLeft: budget - sp } : {}), ...(budget !== undefined && sp > budget ? { overBudget: sp - budget } : {}),
-      ...(returns ? { returns } : {}), ...(outsideReturns ? { outsideReturns } : {}), unpriced: open.filter((p) => p.cost === undefined).map((p) => p.id), overlap: priced.length > 1,
+      ...(returns ? { returns } : {}), ...(outsideReturns ? { outsideReturns } : {}), noCost: open.filter((p) => p.cost === undefined).map((p) => p.id), overlap: priced.length > 1,
       ...(risk ? { risk } : {}), ...(payback ? { payback } : {}),
       waitsOn: [...questions, ...ts.filter((a) => a.status !== 'done' && a.status !== 'dropped').map((a) => a.id)],
       n: xs.length + ts.length,
     };
   }).filter((g) => g.budget !== undefined || g.n > 0).map(({ n: _n, ...g }) => g);
-  const allocated = goals.reduce((n, g) => n + (g.budget ?? 0), 0);
+  const budgets = goals.reduce((n, g) => n + (g.budget ?? 0), 0);
   const outside = acts.filter((a) => !tree.goalOf(a.id));
   const used = goals.reduce((n, g) => n + Math.max(g.budget ?? 0, g.sp), 0) + sum(outside, (a) => a.sp);
   const earlier = new Set(ms ? m.milestones.filter((x) => x.start < ms.start).map((x) => x.id) : []);
@@ -206,7 +206,7 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
     ...(ms?.capacity !== undefined ? { capacity: ms.capacity } : {}),
     ...(ms?.reserve !== undefined ? { reserve: ms.reserve } : {}),
     ...(ms?.reserveNote ? { reserveNote: ms.reserveNote } : {}),
-    allocated, used,
+    budgets, used,
     ...(ms?.capacity !== undefined ? { remaining: ms.capacity - (ms.reserve ?? 0) - used } : {}),
     sp: sum(acts, (a) => a.sp), doneSp: sum(done(acts), (a) => a.sp), actions: acts.map((a) => a.id),
     goals, outside: { sp: sum(outside, (a) => a.sp), actions: outside.map((a) => a.id) },

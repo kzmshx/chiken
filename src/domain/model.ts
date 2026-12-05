@@ -112,7 +112,7 @@ export const Goal = z.object({
   status: GoalStatus.meta({ title: V.status.en, description: 'Open (open) when not written; whether it is worked on now is read from the current milestone (ADR-0074)' }),
   name: z.string().meta({ title: 'Name' }),
   state: z.string().optional().meta({ title: H.goal.state }),
-  budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: V.budget.en, description: 'The SP planned for this goal in each milestone, taken from the capacity of the milestone. Not an estimate of what reaching the goal needs. Without it, nothing is allocated', ref: 'Milestone' }),
+  budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: V.budget.en, description: 'The SP planned for this goal in each milestone, taken from the capacity of the milestone. Not an estimate of what reaching the goal needs. Without it, the goal counts only the SP of your actions (ADR-0073)', ref: 'Milestone' }),
   color: Color.optional().meta({ title: V.color.en, description: 'The color of the goal on the screen (ADR-0055). Without it, the color of its ID' }),
   groups,
 }).meta({ title: T.goal.en, description: T.goal.means });

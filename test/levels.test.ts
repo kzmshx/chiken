@@ -200,8 +200,8 @@ test('the export for the organization leaves out private goals and approaches, a
   const po = payloadOf(fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8'));
   assert.equal(ps.front.home, 'summary');
   assert.equal(po.front.home, 'cover'); // the home of an export narrowed by sources is the cover of the collection
-  assert.equal(ledgerOf(ps.map, '2027Q1').allocated, 10);
-  assert.equal(ledgerOf(po.map, '2027Q1').allocated, 6);
+  assert.equal(ledgerOf(ps.map, '2027Q1').budgets, 10);
+  assert.equal(ledgerOf(po.map, '2027Q1').budgets, 6);
   assert.deepEqual(ledgerOf(po.map, '2027Q1').goals.map((g) => g.id), ['G01']);
 });
 
@@ -289,7 +289,7 @@ test('milestones: add, set and rm keep the formatting of chiken.yaml, milestones
   // ls: SP of actions, and budgets and SP totals of goals
   const ls = await json('milestone', 'ls');
   const q1 = ls.find((x: { id: string }) => x.id === '2027Q1');
-  assert.deepEqual([q1.actions.length, q1.sp, q1.doneSp, q1.allocated, q1.capacity], [3, 4, 0, 6, undefined]);
+  assert.deepEqual([q1.actions.length, q1.sp, q1.doneSp, q1.budgets, q1.capacity], [3, 4, 0, 6, undefined]);
   assert.deepEqual(q1.goals.map((g: { id: string; sp: number; budget?: number }) => `${g.id} ${g.sp}/${g.budget ?? '-'}`), ['G01 3/6', 'G02 1/-']);
   // The current milestone (today is in it) is marked * and current: true; when none is, the next to start is marked > and next: true, never current
   const on = milestoneOn(ls, localDate());
@@ -303,7 +303,7 @@ test('milestones: add, set and rm keep the formatting of chiken.yaml, milestones
   await run('milestone', 'set', '2027Q1', 'capacity', '36');
   await run('action', 'set', 'A004', 'status', 'done');
   const q1b = (await json('milestone', 'ls')).find((x: { id: string }) => x.id === '2027Q1');
-  assert.deepEqual([q1b.capacity, q1b.allocated, q1b.used, q1b.remaining, q1b.doneSp], [36, 6, 7, 29, 2]); // G01 counts its budget 6, G02 its SP 1 (ADR-0073)
+  assert.deepEqual([q1b.capacity, q1b.budgets, q1b.used, q1b.remaining, q1b.doneSp], [36, 6, 7, 29, 2]); // G01 counts its budget 6, G02 its SP 1 (ADR-0073)
   assert.match(fs.readFileSync(y, 'utf8'), /\{id: 2027Q1, start: 2027-01-01, end: 2027-03-31, capacity: 36\}/);
   assert.equal((await cli('milestone', 'set', '2027Q1', 'capacity', 'many')).ok, false);
   await run('milestone', 'set', '2027Q1', 'capacity', '');

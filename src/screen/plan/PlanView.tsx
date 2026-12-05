@@ -151,7 +151,7 @@ function LedgerBand({ led, ms }: { led: Ledger; ms: Milestone }) {
   const tiles: [string, ReactNode, string?][] = [
     ...(cap !== undefined ? [[L.plan.capacity, L.plan.sp(cap)] as [string, ReactNode]] : []),
     ...(led.reserve !== undefined ? [[L.plan.reserve, L.plan.sp(led.reserve), led.reserveNote] as [string, ReactNode, string?]] : []),
-    [L.plan.allocated, L.plan.sp(led.allocated), L.plan.allocatedNote],
+    [L.plan.budgets, L.plan.sp(led.budgets), L.plan.budgetsNote],
     [L.plan.counted, L.plan.sp(led.used), L.plan.countedNote],
     ...(led.remaining !== undefined ? [[L.plan.remaining, L.plan.sp(led.remaining), L.plan.remainingNote] as [string, ReactNode, string]] : []),
     [L.plan.planned, L.plan.sp(led.sp), L.plan.plannedNote],
@@ -322,7 +322,7 @@ function SubList({ title, acts, trail }: { title: string; acts: Action[]; trail?
 // the problems whose hours are not filled in (never read as 0), and what the returns wait on: open questions and team actions not done
 const span = (r: Range) => L.plan.span(r.min, r.max);
 function Returns({ row }: { row: Ledger['goals'][number] }) {
-  if (!row.returns && !row.outsideReturns && !row.risk && !row.unpriced.length && !row.waitsOn.length) return null;
+  if (!row.returns && !row.outsideReturns && !row.risk && !row.noCost.length && !row.waitsOn.length) return null;
   return (
     <span className="grid gap-0.5 text-[12px] tabular-nums text-ink2">
       {(row.returns || row.risk) && (
@@ -333,7 +333,7 @@ function Returns({ row }: { row: Ledger['goals'][number] }) {
       )}
       {row.outsideReturns && <span>{L.plan.others(span(row.outsideReturns))}</span>}
       {row.payback && <span>{L.plan.payback(span(row.payback))}</span>}
-      {row.unpriced.length > 0 && <span className="inline-flex flex-wrap items-center gap-x-1.5">{L.plan.unpriced}{row.unpriced.map((id) => <ProblemCode key={id} id={id} />)}</span>}
+      {row.noCost.length > 0 && <span className="inline-flex flex-wrap items-center gap-x-1.5">{L.plan.noCost}{row.noCost.map((id) => <ProblemCode key={id} id={id} />)}</span>}
       {row.waitsOn.length > 0 && <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-1">{L.plan.waitsOn}{row.waitsOn.map((id) => <ItemCode key={id} id={id} />)}</span>}
     </span>
   );
