@@ -144,3 +144,21 @@ export function rmImage(e: Edit, s: Snapshot, id: string, which: string) {
   e.update(id, (f) => { f.images = rest.length ? rest : undefined; });
   return { id, removed: was[i], images: rest };
 }
+
+// The key points of a source (points in the frontmatter), one per line, replaced as a whole. No lines removes them
+export function setSourcePoints(e: Edit, s: Snapshot, id: string, points: string[]) {
+  if (!e.has(id)) notFound(`no such source: ${id}`, id);
+  if (!s.sourceIds.has(id)) fail(`${id} is not a source`);
+  const xs = points.map((x) => x.replace(/^\s*[-*]\s+/, '').trim()).filter(Boolean);
+  e.update(id, (fm) => { if (xs.length) fm.points = xs; else delete fm.points; });
+  return { id, points: xs };
+}
+
+// The body of a source (the Markdown under the frontmatter), replaced as a whole. The frontmatter, with its insights, stays as it is
+export function setSourceBody(e: Edit, s: Snapshot, id: string, body: string) {
+  if (!e.has(id)) notFound(`no such source: ${id}`, id);
+  if (!s.sourceIds.has(id)) fail(`${id} is not a source`);
+  const text = body.replace(/\s+$/, '');
+  e.update(id, () => {}, { body: () => (text ? `${text}\n` : '') });
+  return { id, chars: text.length };
+}

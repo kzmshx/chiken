@@ -2,20 +2,22 @@
 
 import type { Edit, Fields, Snapshot } from '../store/store';
 import { indexInsightLinks, overlapsOf } from '../domain/insight-links';
-import { editInsight, toId, type ToEntry } from './shared';
+import { editInsight, toEntry, toId, type ToEntry } from './shared';
 import { fail, notFound } from '../runtime/errors';
 
-export function addInsight(e: Edit, s: Snapshot, sid: string, a: { text: string; kind: string; author: string; who?: string; to?: string[]; verify?: string; scope?: string; cite?: string }) {
+// to may carry a reason per target (ADR-0034); a reason of an insight by AI is marked as by AI (ADR-0038)
+export function addInsight(e: Edit, s: Snapshot, sid: string, a: { text: string; kind: string; author: string; who?: string; to?: { id: string; reason?: string }[]; verify?: string; scope?: string; cite?: string }) {
   if (!e.has(sid)) notFound(`no such source: ${sid}`);
   let n = 0;
   e.update(sid, (fm) => {
     const list = (fm.insights as Fields[] | undefined) ?? [];
     n = Math.max(0, ...list.map((x) => Number(x.n) || 0)) + 1;
-    list.push(Object.fromEntries(Object.entries({ n, ...a, to: a.to?.length ? a.to : undefined }).filter(([, x]) => x !== undefined)));
+    const to: ToEntry[] | undefined = a.to?.length ? a.to.map((t) => toEntry(t.id, t.reason, a.author === 'ai' ? 'ai' : undefined)) : undefined;
+    list.push(Object.fromEntries(Object.entries({ n, ...a, to }).filter(([, x]) => x !== undefined)));
     fm.insights = list;
   });
   // Insights of other sources that support the same targets and may say the same (proposed, not stopped)
-  const overlaps = overlapsOf(a.text, sid, a.to ?? [], s.kb.insights, indexInsightLinks(s.kb.insightLinks));
+  const overlaps = overlapsOf(a.text, sid, (a.to ?? []).map((t) => t.id), s.kb.insights, indexInsightLinks(s.kb.insightLinks));
   return { id: `${sid}#${n}`, overlaps };
 }
 

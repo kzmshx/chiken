@@ -1,5 +1,6 @@
 // Commands that add, list, set, rename and remove problems, actions, sources, insights, collections and areas.
 
+import fs from 'node:fs';
 import { fieldHelp, isList, listFields, SETTABLE } from '../../store/markdown-folder/layout';
 import { operations } from '../../operations';
 import type { Edit, Snapshot } from '../../store/store';
@@ -93,6 +94,21 @@ export function groundsOf(v: string | undefined): Ground[] {
   }
   return out.map((g) => (g.reason ? { ...g, reason: g.reason.trim() } : g));
 }
+// --to of insight add: the items an insight supports, each with an optional reason, <item>=<reason> (the same form as --grounds; ADR-0034).
+// A reason may hold commas: a comma starts a new entry only before another ID
+const TARGET_REF = /^\s*((?:G|P|AP|A|Q)\d{2,})\s*(?:=([\s\S]*))?$/;
+export function targetsOf(v: string | undefined): { id: string; reason?: string }[] {
+  const out: { id: string; reason?: string }[] = [];
+  for (const part of (v ?? '').split(',')) {
+    const m = TARGET_REF.exec(part);
+    if (m) out.push({ id: m[1], ...(m[2]?.trim() ? { reason: m[2].trim() } : {}) });
+    else if (out.length && out.at(-1)!.reason !== undefined) out.at(-1)!.reason += `,${part}`;
+    else if (part.trim()) usage(`--to takes items as <ID>, or <ID>=<reason>, separated by commas: ${part.trim()}`);
+  }
+  return out.map((t) => (t.reason ? { ...t, reason: t.reason.trim() } : t));
+}
+// The text of --file: a path, or - for standard input
+const textOf = (f: string) => { try { return fs.readFileSync(f === '-' ? 0 : f, 'utf8'); } catch (err) { return usage(`cannot read ${f}: ${(err as Error).message}`); } };
 const withInsights = <R extends { id: string }>(a: Args, make: (e: Edit, s: Snapshot) => R) => {
   const grounds = groundsOf(a.flag('grounds'));
   const by = a.flag('origin') === 'ai' ? 'ai' as const : undefined;
@@ -235,7 +251,7 @@ export const ITEMS: Record<string, Cmd> = {
   'action rename': renameCmd('action'),
   'action promote': writeCmd({
     usage: '<action> [--name <new name of the action>]',
-    about: 'Turn an action into an approach so that it can be split into PBIs (ADR-0029). The new approach takes over the name, the "why" section, the basis, the problems and the groups. The action keeps its ID, status, links and records and becomes the first PBI under the approach; --name renames it (an owner-named action needs --force). Add the other PBIs with action add --approach. Only an action directly under a problem can be promoted',
+    about: 'Turn an action into an approach so that it can be split into PBIs (ADR-0029). The new approach takes over the name, the "why" section, the basis, the problems and the groups; it is made by AI (origin ai), so it can be renamed without --force while the first PBI keeps the name the owner gave. The action keeps its ID, status, links and records and becomes the first PBI under the approach; --name renames it (an owner-named action needs --force). Add the other PBIs with action add --approach. Only an action directly under a problem can be promoted',
     flags: ['name'],
     max: 1,
     examples: ['chiken action promote A024 --name "Decide the rules for routing DDL"'],
@@ -243,6 +259,18 @@ export const ITEMS: Record<string, Cmd> = {
       const id = a.arg(0, 'action');
       const name = a.flag('name');
       return { op: (e, s) => operations.promote(e, s, ofKind(s, id, 'action'), name, a.has('force')), human: (r) => `promoted: ${r.approach} ${r.approachFile}; ${r.id} is now under it (${r.file})${r.relinked.length ? ` (relinked: ${r.relinked.join(', ')})` : ''}` };
+    },
+  }),
+  'action split': writeCmd({
+    usage: '<action> --name <name of the first step> [--kind study|try|change] [--sp 1|2|3] [--reason …]',
+    about: 'Split the first step off an action that is too big (ADR-0029): add an action (origin ai) under the same parent, in the same milestone and hands, and make it needed first by the action (a pre link, with --reason or a note that it was split off). The action keeps its name, ID, status and origin, so an action named by its owner can be split without --force. Give the action a smaller SP afterwards if the step took part of it',
+    flags: ['name', 'kind', 'sp', 'reason'],
+    max: 1,
+    examples: ['chiken action split A024 --name "List the DDL kinds seen in the last quarter" --sp 1'],
+    write: (a) => {
+      const id = a.arg(0, 'action');
+      const x = { name: a.need('name', 'name of the first step'), kind: a.flag('kind'), sp: a.flag('sp'), reason: a.flag('reason') };
+      return { op: (e, s) => operations.split(e, s, ofKind(s, id, 'action'), x), human: (r) => `created: ${r.id} ${r.file}; ${r.from} needs it first` };
     },
   }),
   'action fold': writeCmd({
@@ -313,6 +341,30 @@ export const ITEMS: Record<string, Cmd> = {
     },
   },
   'source set': setCmd('source', ['chiken source set conf/talk1 takenAt 2026-02-01']),
+  'source points': writeCmd({
+    usage: '<source> --file <path>|-',
+    about: 'Replace the key points of a source (points in the frontmatter) with the lines of a file, one point a line (a leading "- " is dropped; blank lines are skipped). - reads standard input. An empty file removes them',
+    flags: ['file'],
+    max: 1,
+    examples: ['chiken source points conf/talk1 --file /tmp/points.txt'],
+    write: (a) => {
+      const id = a.arg(0, 'source');
+      const lines = textOf(a.need('file', 'path, or - for standard input')).split(/\r?\n/);
+      return { op: (e, s) => operations.setSourcePoints(e, s, id, lines), human: (r) => `${r.id}.points = ${r.points.length} points` };
+    },
+  }),
+  'source body': writeCmd({
+    usage: '<source> --file <path>|-',
+    about: 'Replace the body of a source (the Markdown under the frontmatter) with a file. The frontmatter and its insights stay as they are. - reads standard input. Read the body first (chiken show <source> --text, or the file) and keep what should stay: this rewrites all of it',
+    flags: ['file'],
+    max: 1,
+    examples: ['chiken source body conf/talk1 --file /tmp/body.md'],
+    write: (a) => {
+      const id = a.arg(0, 'source');
+      const body = textOf(a.need('file', 'path, or - for standard input'));
+      return { op: (e, s) => operations.setSourceBody(e, s, id, body), human: (r) => `${r.id}: body rewritten (${r.chars} characters)` };
+    },
+  }),
   'source mv': writeCmd({
     usage: '<source> <new ID>',
     about: 'Change the ID of a source. <collection>/<short name> moves it into that collection\'s folder, a short name alone moves it to items/<year>/. What points at its insights is updated too',
@@ -369,14 +421,14 @@ export const ITEMS: Record<string, Cmd> = {
   },
 
   'insight add': writeCmd({
-    usage: '<source> --text … --kind fact|impression --author self|external|ai [--to <goal|problem|approach|action>,…] [--who …] [--verify …] [--scope …] [--cite …]',
-    about: 'Add an insight. The number n is assigned inside the note; refer to it as <source>#<n>. --to links it to what it supports (add reasons with tag --reason); --scope is the situation it held in, --cite where it is in the source (slide number, time, section). With --to, up to 3 insights of other sources that support the same targets and share a rare word (a name) or nearly the same sentence are listed as overlaps to check; nothing is stopped',
+    usage: '<source> --text … --kind fact|impression --author self|external|ai [--to <item>[=<reason>],…] [--who …] [--verify …] [--scope …] [--cite …]',
+    about: 'Add an insight. The number n is assigned inside the note; refer to it as <source>#<n>. --to links it to what it supports (goals, problems, approaches, actions, questions), each with its reason as <item>=<reason> (a reason may hold commas; a comma starts a new entry only before another ID; the reason of an insight with --author ai is marked as by AI); --scope is the situation it held in, --cite where it is in the source (slide number, time, section). With --to, up to 3 insights of other sources that support the same targets and share a rare word (a name) or nearly the same sentence are listed as overlaps to check; nothing is stopped',
     flags: ['text', 'kind', 'author', 'who', 'to', 'verify', 'scope', 'cite'],
     max: 1,
-    examples: ['chiken insight add conf/talk1 --text "Moving one screen at a time makes it easy to roll back" --kind fact --author external --to P01 --cite "slide 12"'],
+    examples: ['chiken insight add conf/talk1 --text "Moving one screen at a time makes it easy to roll back" --kind fact --author external --to P01 --cite "slide 12"', 'chiken insight add conf/talk1 --text "…" --kind fact --author ai --to "P01=Rolling back one screen is the risk P01 names,G01=It shows the release can be small"'],
     write: (a) => {
       const sid = a.arg(0, 'source ID');
-      const x = { text: a.need('text', 'text'), kind: a.need('kind', 'fact|impression'), author: a.need('author', 'self|external|ai'), who: a.flag('who'), to: list(a.flag('to')), verify: a.flag('verify'), scope: a.flag('scope'), cite: a.flag('cite') };
+      const x = { text: a.need('text', 'text'), kind: a.need('kind', 'fact|impression'), author: a.need('author', 'self|external|ai'), who: a.flag('who'), to: targetsOf(a.flag('to')), verify: a.flag('verify'), scope: a.flag('scope'), cite: a.flag('cite') };
       return { op: (e, s) => operations.addInsight(e, s, sid, x), human: (r) => [`added: ${r.id}`, ...overlapLines(r.overlaps)].join('\n') };
     },
   }),

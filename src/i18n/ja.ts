@@ -48,6 +48,7 @@ export const ja: Catalog = {
   goalUnknownBefore9: '不確定要素',
 
   write: {
+    splitFrom: (id: string) => `${id} から前段として切り出した`,
     foldedFrom: (id: string) => `（もとの ${id}）`,
     selfDrop: '自分',
     hoursSpent: (h: number) => `使った時間: ${h} 時間`,
