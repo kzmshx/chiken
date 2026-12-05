@@ -4,7 +4,7 @@
 // The user presses them on the screen, so an item of the user's own is folded or renamed without the stop the CLI keeps for AI (--force)
 
 import { useState } from 'react';
-import { Ellipsis } from 'lucide-react';
+import { Ellipsis, Trash2 } from 'lucide-react';
 import { useEdit } from './edit';
 import { useStore } from '../state/state';
 import { L } from '../data/i18n';
@@ -60,7 +60,9 @@ function MenuBody({ id, close }: { id: string; close: () => void }) {
     <div className="grid w-[240px] gap-0.5 p-1.5">
       {a && !a.approach && !a.goal && <button type="button" className={ITEM} onClick={() => setStep('promote')}>{L.edit.promote}</button>}
       {a && <button type="button" className={ITEM} onClick={() => setStep('fold')}>{L.edit.fold}</button>}
-      <button type="button" className={cx(ITEM, 'text-ink')} onClick={() => setStep('remove')}>{L.edit.remove(id)}</button>
+      {/* Removing comes last, apart from the others, with its own mark; it still asks before anything goes */}
+      {a && <span aria-hidden className="mx-2 my-1 h-px bg-hair" />}
+      <button type="button" className={cx(ITEM, 'inline-flex items-center gap-2 text-ink')} onClick={() => setStep('remove')}><Trash2 size={14} aria-hidden />{L.edit.remove(id)}</button>
     </div>
   );
   const head = (title: string, pill = true) => <span className="flex items-center gap-1.5 text-[12px] font-semibold text-ink">{pill && <IdPill code={id} />}{title}</span>;

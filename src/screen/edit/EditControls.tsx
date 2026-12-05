@@ -374,5 +374,6 @@ export function EditToast() {
 export function EditBadge() {
   const e = useEdit();
   if (!e) return null;
-  return <span className="rounded-full border border-ink px-2.5 text-[12px] leading-5 text-ink">{L.edit.mode}{e.busy ? L.edit.busy : ''}</span>;
+  // A state, not a switch: filled with a dot, and the tip says what it means
+  return <Tip text={L.edit.modeTitle}><span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 text-[12px] leading-5 text-surface"><span aria-hidden className="size-1.5 rounded-full bg-surface" />{L.edit.mode}{e.busy ? L.edit.busy : ''}</span></Tip>;
 }

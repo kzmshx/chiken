@@ -117,12 +117,13 @@ function LedgerBand({ led }: { led: Ledger }) {
   const cap = led.capacity;
   const reserve = led.reserve ?? 0;
   const over = led.remaining !== undefined && led.remaining < 0 ? -led.remaining : 0;
-  const tiles: [string, ReactNode][] = [
+  // Each figure with what it adds up, under it, where the words alone do not tell two of them apart
+  const tiles: [string, ReactNode, string?][] = [
     ...(cap !== undefined ? [[L.plan.capacity, L.plan.sp(cap)] as [string, ReactNode]] : []),
     ...(led.reserve !== undefined ? [[L.plan.reserve, L.plan.sp(led.reserve)] as [string, ReactNode]] : []),
-    [L.plan.allocated, L.plan.sp(led.allocated)],
-    ...(led.remaining !== undefined ? [[L.plan.remaining, L.plan.sp(led.remaining)] as [string, ReactNode]] : []),
-    [L.plan.planned, L.plan.sp(led.sp)],
+    [L.plan.allocated, L.plan.sp(led.allocated), L.plan.allocatedNote],
+    ...(led.remaining !== undefined ? [[L.plan.remaining, L.plan.sp(led.remaining), L.plan.remainingNote] as [string, ReactNode, string]] : []),
+    [L.plan.planned, L.plan.sp(led.sp), L.plan.plannedNote],
     [L.plan.done, L.plan.sp(led.doneSp)],
     [L.plan.hours, L.plan.hoursOf(led.hours)],
   ];
@@ -130,10 +131,11 @@ function LedgerBand({ led }: { led: Ledger }) {
     <section className={cx('grid gap-4 rounded-2xl border bg-surface px-6 py-5', led.draft ? 'border-dashed border-ai' : 'border-hair')}>
       {led.draft && <p className="flex flex-wrap items-center gap-2 text-[14px]"><Badge>{L.plan.draft}</Badge><span className="text-ink2">{L.plan.draftNote}</span></p>}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-x-6 gap-y-3">
-        {tiles.map(([label, v]) => (
+        {tiles.map(([label, v, note]) => (
           <div key={label}>
             <span className="block text-[12px] text-ink2">{label}</span>
             <b className="block text-[20px] leading-tight tabular-nums">{v}</b>
+            {note && <span className="mt-0.5 block text-[11px] leading-snug text-ink2">{note}</span>}
           </div>
         ))}
       </div>
