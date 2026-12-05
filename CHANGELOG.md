@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.32.0](https://github.com/kzmshx/chiken/compare/v0.31.0...v0.32.0) (2026-12-05)
+
+
+### Features
+
+* **check:** report words an export would stop on when they are written, before the build fails ([#216](https://github.com/kzmshx/chiken/issues/216)) ([7caec15](https://github.com/kzmshx/chiken/commit/7caec159c564aae733ddb38760cf3fe7ff0883f8))
+* **cli:** write a source's points and body, give reasons per target when adding an insight, split off a first step, read the gaps around a goal, and list your actions waiting for the team's ([#214](https://github.com/kzmshx/chiken/issues/214)) ([3f15cd7](https://github.com/kzmshx/chiken/commit/3f15cd73e68d1a2dc12da344517cf08fd31c110a))
+
+
+### Bug Fixes
+
+* **ui:** fill the panel's top bar, scroll wide tables, keep a diagram focused on goals readable, and mark your actions waiting for the team's ([#217](https://github.com/kzmshx/chiken/issues/217)) ([7c26aba](https://github.com/kzmshx/chiken/commit/7c26abab4f91dcc64755b29a9eab545ff385441a))
+
 ## [0.31.0](https://github.com/kzmshx/chiken/compare/v0.30.0...v0.31.0) (2026-12-05)
 
 
