@@ -78,11 +78,29 @@ const rmCmd = (k: Kind): Cmd => writeCmd<{ id: string; touched: string[]; into?:
   },
 });
 const made = (r: { id: string; file: string }) => `created: ${r.id} ${r.file}`;
-// --grounds: insights that ground the new item. Written to the insights' to (ADR-0034. Same notation as chiken tag)
-const withInsights = <R extends { id: string }>(refs: string[] | undefined, make: (e: Edit, s: Snapshot) => R) => (e: Edit, s: Snapshot) => {
-  const r = make(e, s);
-  for (const ref of refs ?? []) operations.tag(e, s, ref, [r.id], [], undefined, [r.id]);
-  return r;
+// --grounds: insights that ground the new item. Written to the insights' to (ADR-0034. Same notation as chiken tag).
+// <insight>=<reason> gives the reason with it, so the link does not add to link_without_reason. A reason may hold commas: a comma starts a new entry only before another <source>#<n>.
+// The reason is by AI when the item is (origin ai), as with tag --by ai (ADR-0038)
+type Ground = { ref: string; reason?: string };
+const INSIGHT_REF = /^\s*([^\s=,#]+#\d+)\s*(?:=([\s\S]*))?$/;
+export function groundsOf(v: string | undefined): Ground[] {
+  const out: Ground[] = [];
+  for (const part of (v ?? '').split(',')) {
+    const m = INSIGHT_REF.exec(part);
+    if (m) out.push({ ref: m[1], ...(m[2]?.trim() ? { reason: m[2].trim() } : {}) });
+    else if (out.length && out.at(-1)!.reason !== undefined) out.at(-1)!.reason += `,${part}`;
+    else if (part.trim()) usage(`--grounds takes insights as <source>#<n>, or <source>#<n>=<reason>, separated by commas: ${part.trim()}`);
+  }
+  return out.map((g) => (g.reason ? { ...g, reason: g.reason.trim() } : g));
+}
+const withInsights = <R extends { id: string }>(a: Args, make: (e: Edit, s: Snapshot) => R) => {
+  const grounds = groundsOf(a.flag('grounds'));
+  const by = a.flag('origin') === 'ai' ? 'ai' as const : undefined;
+  return (e: Edit, s: Snapshot) => {
+    const r = make(e, s);
+    for (const g of grounds) operations.tag(e, s, g.ref, [r.id], [], g.reason, [r.id], g.reason ? by : undefined);
+    return r;
+  };
 };
 
 // What a goal returns, for milestone ls (ADR-0071): the team's hours a week, the weeks to pay back the SP spent, the problems without cost, and a note when the sum may count the same hours twice
@@ -95,13 +113,13 @@ const returnsText = (g: Ledger['goals'][number]) => [
 
 export const ITEMS: Record<string, Cmd> = {
   'goal add': writeCmd({
-    usage: '--name … --kind improve|keep --origin self|ai [--grounds <insight>,…] [--state …]',
+    usage: '--name … --kind improve|keep --origin self|ai [--grounds <insight>[=<reason>],…] [--state …]',
     about: 'Add a goal: the next state that several problems are bound to, drawn when you decide what to start (ADR-0029). improve closes a gap with today; keep holds a good state (only a keep goal can hold actions without a problem). Assigns an ID and writes the "state" section of the body (what is still unknown goes into questions under the goal, ADR-0053). --grounds links the insights it aims for (such as strategy insights) to it in the same write. Bind problems with link --from <goal> --to <problem> --reason …',
     flags: ['name', 'kind', 'origin', 'grounds', 'state'],
     examples: ['chiken goal add --name "Releases need no hand-run DDL" --kind improve --origin self --state "Anyone can release on any day"'],
     write: (a) => {
       const x = { name: a.need('name', 'name'), kind: a.need('kind', 'improve|keep'), state: a.flag('state'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newGoal(e, s, x)), human: made };
+      return { op: withInsights(a, (e, s) => operations.newGoal(e, s, x)), human: made };
     },
   }),
   'goal ls': {
@@ -161,13 +179,13 @@ export const ITEMS: Record<string, Cmd> = {
   'problem rm': rmCmd('problem'),
 
   'approach add': writeCmd({
-    usage: '--name … --problem <problem> --origin self|ai [--grounds <insight>,…] [--also <problem>,…] [--why …]',
+    usage: '--name … --problem <problem> --origin self|ai [--grounds <insight>[=<reason>],…] [--also <problem>,…] [--why …]',
     about: 'Add an approach: a way that should move a problem forward, held as a hypothesis and checked by the actions under it (ADR-0029). Use one when 2 or more actions share it. Assigns an ID and writes the "why" section of the body. Put actions under it with action add --approach or action set <action> approach <approach>',
     flags: ['name', 'problem', 'origin', 'also', 'grounds', 'why'],
     examples: ['chiken approach add --name "Route DDL and run it with short waits and retries" --problem P02 --grounds conf/talk1#2 --origin ai --why "Most locks come from long waits"'],
     write: (a) => {
       const x = { name: a.need('name', 'name'), problem: a.need('problem', 'main problem'), also: list(a.flag('also')), why: a.flag('why'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newApproach(e, s, x)), human: made };
+      return { op: withInsights(a, (e, s) => operations.newApproach(e, s, x)), human: made };
     },
   }),
   'approach ls': {
@@ -186,14 +204,14 @@ export const ITEMS: Record<string, Cmd> = {
   'approach rm': rmCmd('approach'),
 
   'action add': writeCmd({
-    usage: '--name … (--problem <problem> | --approach <approach> | --goal <keep goal>) --kind study|try|change --origin self|ai [--sp 1|2|3] [--milestone <milestone>] [--tickets <ticket>,…] [--hand self|team] [--grounds <insight>,…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
+    usage: '--name … (--problem <problem> | --approach <approach> | --goal <keep goal>) --kind study|try|change --origin self|ai [--sp 1|2|3] [--milestone <milestone>] [--tickets <ticket>,…] [--hand self|team] [--grounds <insight>[=<reason>],…] [--also <problem>,…] [--verify …] [--until …] [--why …]',
     about: 'Add an action: a unit you can start, one PBI of 1 to 3 SP (ADR-0029). Its main parent is one of a problem, an approach, or a keep goal (for work with no problem). Assigns an ID and writes the "verify" (what to find out), "until" (when it is done) and, under a problem, "why" (why it may work) sections of the body. --tickets holds the keys of the tickets in another tool (such as Backlog) it stands for (ADR-0069). --hand team marks work team members do: it can go in a milestone but does not use its capacity (ADR-0071)',
     flags: ['name', 'problem', 'approach', 'goal', 'kind', 'origin', 'also', 'grounds', 'sp', 'milestone', 'tickets', 'hand', 'verify', 'until', 'why'],
-    examples: ['chiken action add --name "Move one screen to the API" --problem P01 --kind try --sp 2 --grounds conf/talk1#1 --origin ai --why "We can start small"', 'chiken action add --name "Renew the license" --goal G02 --kind change --sp 1 --milestone 2027Q1 --origin self'],
+    examples: ['chiken action add --name "Move one screen to the API" --problem P01 --kind try --sp 2 --grounds "conf/talk1#1=The talk moved one screen at a time" --origin ai --why "We can start small"', 'chiken action add --name "Renew the license" --goal G02 --kind change --sp 1 --milestone 2027Q1 --origin self'],
     write: (a) => {
       if ([a.flag('problem'), a.flag('approach'), a.flag('goal')].filter(Boolean).length !== 1) usage('give exactly one of --problem, --approach and --goal');
       const x = { name: a.need('name', 'name'), problem: a.flag('problem'), approach: a.flag('approach'), goal: a.flag('goal'), kind: a.need('kind', 'study|try|change'), also: list(a.flag('also')), sp: a.flag('sp'), milestone: a.flag('milestone'), tickets: list(a.flag('tickets')), hand: a.flag('hand'), verify: a.flag('verify'), until: a.flag('until'), why: a.flag('why'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newAction(e, s, x)), human: made };
+      return { op: withInsights(a, (e, s) => operations.newAction(e, s, x)), human: made };
     },
   }),
   'action ls': {
@@ -236,14 +254,14 @@ export const ITEMS: Record<string, Cmd> = {
   'action rm': rmCmd('action'),
 
   'question add': writeCmd({
-    usage: '--name … (--goal <goal> | --problem <problem> | --approach <approach>) --origin self|ai [--grounds <insight>,…] [--criteria …]',
+    usage: '--name … (--goal <goal> | --problem <problem> | --approach <approach>) --origin self|ai [--grounds <insight>[=<reason>],…] [--criteria …]',
     about: 'Add a question (ADR-0053): what has to be decided or found out to go on. A choice has approaches or actions as its options (set option <question> on each); a question of fact has none. Assigns an ID and writes the "criteria" section of the body. Make what it waits for with link --from <action or question> --to <question> --reason …, and settle it with question set <question> chosen <option>,… (a choice) or status settled (a fact), writing the answer in the body',
     flags: ['name', 'goal', 'problem', 'approach', 'origin', 'grounds', 'criteria'],
     examples: ['chiken question add --name "Where should DDL run?" --problem P02 --origin self --criteria "Runs without anyone watching on release day"'],
     write: (a) => {
       if ([a.flag('goal'), a.flag('problem'), a.flag('approach')].filter(Boolean).length !== 1) usage('give exactly one of --goal, --problem and --approach');
       const x = { name: a.need('name', 'name'), goal: a.flag('goal'), problem: a.flag('problem'), approach: a.flag('approach'), criteria: a.flag('criteria'), origin: originOf(a) };
-      return { op: withInsights(list(a.flag('grounds')), (e, s) => operations.newQuestion(e, s, x)), human: made };
+      return { op: withInsights(a, (e, s) => operations.newQuestion(e, s, x)), human: made };
     },
   }),
   'question ls': {

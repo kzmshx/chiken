@@ -31,7 +31,7 @@ Prefer proposals that serve a part of the strategy with no goal yet, and problem
 
 Write the rows the user takes as commands, one per line, in a file, and check it with `chiken apply <file> --dry-run` first:
 
-- `["goal", "add", "--name", …, "--kind", "improve", "--origin", "ai", "--grounds", "<strategy insight>,…", "--state", …]`. `--grounds` links the strategy insights to the new goal in the same write
+- `["goal", "add", "--name", …, "--kind", "improve", "--origin", "ai", "--grounds", "<strategy insight>,…", "--state", …]`. `--grounds` links the strategy insights to the new goal in the same write; write each with its reason as `<insight>=<reason>` so the link does not count as one without a reason
 - `["question", "add", "--name", …, "--goal", "<goal>", "--origin", "ai"]` for each thing not known yet
 - `["tag", "<strategy insight>", "<goal>", "--reason", …]` for each strategy insight, to write the reason
 - `["link", "--from", "<goal>", "--to", "<problem>", "--reason", …]` for each problem
