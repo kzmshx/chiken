@@ -119,6 +119,25 @@ test('a write reports a counting warning that was there before only when its cou
   assert.ok(root && (await json('show', 'A001')).sp === 2);
 });
 
+test('problem set why writes, rewrites and removes the "why it is a problem" section of the body and leaves the other sections', async (t) => {
+  const { root, run, exec } = inproc(fixture(t));
+  const dir = path.join(root, 'problems');
+  const body = () => fs.readFileSync(path.join(dir, fs.readdirSync(dir).find((f) => f.startsWith('P01'))!), 'utf8');
+  const nowBefore = /## Now[\s\S]*?(?=\n## |$)/.exec(body())![0];
+  await run('problem', 'set', 'P01', 'why', 'Each release waits 2 to 5 hours, 4 releases a week');
+  assert.match(body(), /## Why it is a problem\n\nEach release waits 2 to 5 hours, 4 releases a week\n/);
+  await run('problem', 'set', 'P01', 'why', 'Each release waits 3 hours');
+  assert.equal(body().match(/## Why it is a problem/g)!.length, 1);
+  assert.match(body(), /## Why it is a problem\n\nEach release waits 3 hours\n/);
+  assert.doesNotMatch(body(), /2 to 5 hours/);
+  assert.ok(body().includes(nowBefore));
+  await run('problem', 'set', 'P01', 'why', '');
+  assert.doesNotMatch(body(), /Why it is a problem/);
+  assert.ok(body().includes(nowBefore.trimEnd()));
+  assert.notEqual((await exec('problem', 'set', 'A001', 'why', 'x')).status, 0);
+  assert.notEqual((await exec('action', 'set', 'A001', 'why', 'x')).status, 0);
+});
+
 test('a name with origin self is not changed without --force', async (t) => {
   const { cli } = inproc(fixture(t));
   assert.equal((await cli('rename', 'P01', 'Another name')).ok, false);

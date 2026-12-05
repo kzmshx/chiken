@@ -14,7 +14,7 @@ import { reviewProblems } from '../../domain/review-inputs';
 
 const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
-  about: `Change one frontmatter field. Fields: ${fieldHelp(k)}.${k === 'action' ? ' An action has one main parent: setting problem, approach or goal removes the other two.' : ''}${k === 'question' ? ' A question has one parent: setting goal, problem or approach removes the other two. Setting chosen settles the question; setting status open or dropped clears chosen.' : ''}${k === 'action' || k === 'approach' ? ' option makes it one of the options of a question (ADR-0053).' : ''} List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
+  about: `Change one frontmatter field. Fields: ${fieldHelp(k)}.${k === 'action' ? ' An action has one main parent: setting problem, approach or goal removes the other two.' : ''}${k === 'question' ? ' A question has one parent: setting goal, problem or approach removes the other two. Setting chosen settles the question; setting status open or dropped clears chosen.' : ''}${k === 'action' || k === 'approach' ? ' option makes it one of the options of a question (ADR-0053).' : ''}${k === 'problem' ? ' why <text> is not a field: it rewrites the "why it is a problem" section of the body, where the grounds of cost go (empty removes the section).' : ''} List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
   flags: ['add', 'remove'],
   max: Infinity,
   examples,
@@ -27,9 +27,12 @@ const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCm
     if (a.has('add') && a.has('remove')) usage('--add and --remove cannot be used together');
     if (mode && !asList) usage(`--${mode} works only on list fields (${listFields(k).join(', ')})`);
     if (mode && !list(value).length) usage(`--${mode} needs a value`);
+    // The "why" of a problem is a body section, written whole like a field
+    const why = k === 'problem' && field === 'why';
     return {
       op: (e, s) => {
         ofKind(s, id, k);
+        if (why) return operations.setProblemWhy(e, s, id, value);
         const cur = asList ? currentList(s, k, id, field) : [];
         const next = mode === 'add' ? [...cur, ...list(value).filter((x) => !cur.includes(x))] : mode === 'remove' ? cur.filter((x) => !list(value).includes(x)) : asList ? list(value) : value;
         return operations.set(e, s, id, field, next);
@@ -123,7 +126,7 @@ export const ITEMS: Record<string, Cmd> = {
 
   'problem add': writeCmd({
     usage: '--name … --area <area> --now …(comma-separated) --origin self|ai [--goal <goal> --reason …] [--cost <hours a week>|<lower>-<upper>] [--why …]',
-    about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal. --cost is the hours a week the team loses to it today, a number or a range like 8-20 (ADR-0071); write its grounds in the body',
+    about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal. --cost is the hours a week the team loses to it today, a number or a range like 8-20 (ADR-0071); write its grounds in the "why" section (--why here, or problem set <ID> why … later)',
     flags: ['name', 'area', 'now', 'why', 'origin', 'goal', 'reason', 'cost'],
     examples: ['chiken problem add --name "We cannot choose the release day" --area release --now "We can ship only once a week" --origin self'],
     write: (a) => {
@@ -153,7 +156,7 @@ export const ITEMS: Record<string, Cmd> = {
       c.out(['# ID  area  status  strategy  downstream  upstream  SP(+unsized)  grounds(/all)  origin (AI = AI suggestion)  name', ...rows.map((p) => `${p.id}  ${p.area.padEnd(8)} ${p.status.padEnd(8)} ${String(p.strategy.length).padStart(2)}  ${String(p.downstream.length).padStart(2)}  ${String(p.upstream.length).padStart(2)}  ${`${p.sp}${p.unsized ? `+${p.unsized}` : ''}`.padStart(5)}  ${`${p.grounds.length}/${p.grounds.length + p.unreasoned}`.padStart(7)}  ${p.origin === 'ai' ? 'AI  ' : '    '}${p.name}`)].join('\n'), rows);
     },
   },
-  'problem set': setCmd('problem', ['chiken problem set P03 status resolved', 'chiken problem set P03 cost 8-20', 'chiken problem set P03 groups private']),
+  'problem set': setCmd('problem', ['chiken problem set P03 status resolved', 'chiken problem set P03 cost 8-20', 'chiken problem set P03 why "Each release waits 2 to 5 hours for a hand-run DDL, 4 releases a week"', 'chiken problem set P03 groups private']),
   'problem rename': renameCmd('problem'),
   'problem rm': rmCmd('problem'),
 

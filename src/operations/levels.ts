@@ -17,6 +17,23 @@ function appendToSection(body: string, h: string, text: string): string {
   return `${body.slice(0, m.index)}${m[0].replace(/\s*$/, '')}\n\n${text.trim()}\n${end < body.length ? '\n' : ''}${body.slice(end)}`;
 }
 
+// Rewrites the "## heading" section of the body with text, adding it at the end if missing. Empty text removes the section
+function replaceSection(body: string, h: string, text: string): string {
+  if (!text.trim()) return `${dropSection(body, h).replace(/\s*$/, '')}\n`;
+  const m = new RegExp(`^## ${escRe(h)}\\s*\\n[\\s\\S]*?(?=^## |(?![\\s\\S]))`, 'm').exec(body);
+  if (!m) return `${body.replace(/\s*$/, '')}\n\n## ${h}\n\n${text.trim()}\n`;
+  const end = m.index + m[0].length;
+  return `${body.slice(0, m.index)}## ${h}\n\n${text.trim()}\n${end < body.length ? '\n' : ''}${body.slice(end)}`;
+}
+
+// Writes the "why it is a problem" section of a problem (where the grounds of its cost go), so it can be written and rewritten from the CLI and apply like its fields
+export function setProblemWhy(e: Edit, s: Snapshot, id: string, text: string) {
+  if (!s.kb.problems.some((p) => p.id === id)) notFound(`no such problem: ${id}`, id);
+  const h = s.headings.problem.why;
+  e.update(id, (f) => { f.updated = today(); }, { body: (b) => replaceSection(b, h, text) });
+  return { id, field: 'why', value: text.trim() };
+}
+
 // With goal, ties it to that goal in the same edit (ADR-0037. Goal links are written to the problem's goals)
 export function newProblem(e: Edit, s: Snapshot, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string }; cost?: string }) {
   if (!a.now.length) fail('the current state (now) is required');
