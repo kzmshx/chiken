@@ -1,4 +1,4 @@
-// A problem card. The same on the board and the map. compact is the fixed-height form for the map.
+// A problem card. The same on the board and the map. compact is the fixed-height form for the map; its bottom row stays on one line so the card never overflows its height.
 // The bottom row shows the number of insights and actions and the priority inputs (strategy insights, earlier and later problems. ADR-0035).
 
 import { ArrowRightFromLine, ArrowRightToLine, Compass, Lightbulb, ListChecks } from 'lucide-react';
@@ -41,7 +41,7 @@ export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim
         <StatusBadge status={r.p.status} />
       </span>
       <Tip text={r.p.name} full><span className={cx('text-[14px] font-semibold leading-[1.5] [word-break:auto-phrase]', compact ? 'line-clamp-3 h-[63px] overflow-hidden' : 'line-clamp-3')}>{r.p.name}</span></Tip>
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
+      <span className={cx('flex items-center text-[12px] tabular-nums text-ink2', compact ? 'flex-nowrap gap-x-2.5 overflow-hidden' : 'flex-wrap gap-x-3 gap-y-1')}>
         <Tip text={L.problem.insightsTitle(nh)}><span className="inline-flex items-center gap-1"><Lightbulb size={13} strokeWidth={2} />{compact ? nh : L.count.insights(nh)}</span></Tip>
         <Tip text={L.problem.actionsTitle(nc)}><span className="inline-flex items-center gap-1"><ListChecks size={13} strokeWidth={2} />{compact ? nc : L.count.actions(nc)}</span></Tip>
         {nStrategy > 0 && <Tip text={L.problem.strategyTitle(nStrategy)}><span className="inline-flex items-center gap-1 font-semibold text-ink" aria-label={L.problem.strategyTitle(nStrategy)}><Compass size={13} strokeWidth={2} />{nStrategy}</span></Tip>}

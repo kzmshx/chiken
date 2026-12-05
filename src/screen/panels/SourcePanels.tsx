@@ -13,7 +13,7 @@ import { dayOf, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
 import type { Insight } from '../../domain/types';
 import type { Author, InsightKind, Taken } from '../../domain/fixed-values';
-import { PointList, Title } from './parts';
+import { PanelHead, PointList, Title } from './parts';
 import { Markdown } from './Markdown';
 import type { Model } from '../data/map';
 import { Tip } from '../controls/controls';
@@ -194,8 +194,9 @@ export function InputPanel({ id }: { id: string }) {
   );
   return (
     <>
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-ink2">
+      <PanelHead actions={links.length > 0 && links.map((l) => (
+        <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border border-hair px-2 text-[12px] text-ink2 hover:border-axis hover:text-ink"><ExternalLink size={12} aria-hidden />{l.label}</a>
+      ))}>
           {coll && <span>{coll.name}</span>}
           {['research', 'plan', 'record'].includes(group) ? <span>{L.sourceGroup[group]}</span> : <VocabTag e={mediumOf(m.d.vocab, src.medium)} />}
           {s ? <span className="tabular-nums">{L.fmt.dayTime(s.day, s.time)}</span> : dayOf(src) && <span className="tabular-nums">{dayOf(src)}</span>}
@@ -206,15 +207,7 @@ export function InputPanel({ id }: { id: string }) {
           )}
           <RolePick id={src.id} role={src.role} />
           <GroupsPick id={src.id} kind="source" groups={src.groups} />
-        </div>
-        {links.length > 0 && (
-          <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1.5">
-            {links.map((l) => (
-              <a key={l.url} href={l.url} target="_blank" rel="noreferrer" className="inline-flex h-6 items-center gap-1 rounded-md border border-hair px-2 text-[12px] text-ink2 hover:border-axis hover:text-ink"><ExternalLink size={12} aria-hidden />{l.label}</a>
-            ))}
-          </div>
-        )}
-      </div>
+      </PanelHead>
       <h2 className="mb-1 mt-2 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]">
         <EditableText value={title} label={L.edit.sourceTitle} block onSave={(v) => setSrc('title', v)}>{title}</EditableText>
       </h2>

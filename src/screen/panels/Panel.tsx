@@ -1,7 +1,7 @@
 // The frame of the detail panel. Shows the details of the selection (goal, problem, approach, question, source-problem pair, action, session, source); dragging the left edge resizes it.
 // The detail panel shows only when something is selected (App.tsx)
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import { PanelRightClose, X } from 'lucide-react';
 import { useStore, type Sel } from '../state/state';
@@ -13,6 +13,7 @@ import { ProblemPanel } from './ProblemPanel';
 import { ApproachPanel, GoalPanel } from './LevelPanels';
 import { CellPanel, InputPanel } from './SourcePanels';
 import { QuestionPanel } from './QuestionPanel';
+import { PanelActionsSlot } from './parts';
 
 const SNAP = 16;
 const snap = (w: number, screen: number) => [1 / 3, 1 / 2, 2 / 3].map((f) => Math.round(screen * f)).find((t) => Math.abs(w - t) <= SNAP) ?? w;
@@ -20,6 +21,7 @@ const snap = (w: number, screen: number) => [1 / 3, 1 / 2, 2 / 3].map((f) => Mat
 export function Panel() {
   const { sel, setPanel, select, setPanelWidth } = useStore();
   const ref = useRef<HTMLElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   // When the selection changes, scroll the panel back to the top. When opened pointing at an insight, scroll to that insight
   useEffect(() => {
     const focus = (sel.k === 'problem' || sel.k === 'action') && sel.insight;
@@ -52,11 +54,13 @@ export function Panel() {
         />
       </Tip>
       <aside ref={ref} className="h-full min-h-0 overflow-y-auto bg-surface px-7 pb-10 text-[14px] leading-[1.85]">
-        <div className="sticky top-0 z-10 -mx-7 flex justify-end gap-1 bg-surface/70 px-4 pb-4 pt-3 backdrop-blur-md [mask-image:linear-gradient(to_bottom,black_75%,transparent)]">
+        {/* The actions on the item (PanelHead puts them here), then close and collapse */}
+        <div className="sticky top-0 z-10 -mx-7 flex items-center justify-end gap-1 bg-surface/70 px-4 pb-4 pt-3 backdrop-blur-md [mask-image:linear-gradient(to_bottom,black_75%,transparent)]">
+          <div ref={setSlot} className="mr-2 flex min-w-0 flex-wrap items-center justify-end gap-1 empty:mr-0" />
           <IconButton label={L.panel.close} onClick={() => select({ k: 'root' })}><X {...ICON} /></IconButton>
           <IconButton label={L.panel.collapse} onClick={() => setPanel(false)}><PanelRightClose {...ICON} /></IconButton>
         </div>
-        <Body sel={sel} />
+        <PanelActionsSlot.Provider value={slot}><Body sel={sel} /></PanelActionsSlot.Provider>
       </aside>
     </div>
   );

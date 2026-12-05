@@ -42,7 +42,7 @@ export function Segmented<T extends string>({
           )}
         >
           {o.icon}
-          {squeeze ? <span className="@max-[52rem]:sr-only">{o.label}</span> : o.label}
+          {squeeze ? <span className="@max-[46rem]:sr-only">{o.label}</span> : o.label}
         </button></Tip>
       ))}
     </div>
