@@ -7,23 +7,30 @@ import { useEffect } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { useStore, type PSort } from '../state/state';
 import { ViewBar } from './ViewBar';
-import { AiMark, CodePill, cx, FoldHead, IdPill, StatusBadge } from '../parts/ui';
+import { AiMark, CodePill, cx, FoldHead, IdPill, reveal, ROW_ON, StatusBadge } from '../parts/ui';
 import { mainGoal, useProblemGroups } from './groups';
 import { closed } from '../data/source';
 import { L } from '../data/i18n';
-import type { PRef } from '../data/map';
+import type { Model, PRef } from '../data/map';
 import { Tip } from '../controls/controls';
 
 // When the table is narrow (the detail panel open on a small screen), only SP and grounds stay next to the name, so the name is not cut into a sliver.
 // Strategy, later and earlier are in the detail panel too ("What to weigh for priority"). English headings are long, so the strategy column is wider
 const cols = () => cx('grid grid-cols-[48px_minmax(0,1fr)_64px_64px] items-start gap-x-3', L.lang === 'en' ? '@[640px]:grid-cols-[48px_minmax(0,1fr)_64px_56px_56px_64px_64px]' : '@[640px]:grid-cols-[48px_minmax(0,1fr)_40px_56px_56px_64px_64px]');
+// The problem a question belongs to, directly or through its approach. A question on a goal has none
+function questionProblem(m: Model, id: string): string | null {
+  const q = m.questionById.get(id);
+  return q?.problem ?? (q?.approach ? m.approachById.get(q.approach)?.problem ?? null : null);
+}
+
 const WIDE = (s: PSort) => s === 'strategy' || s === 'downstream' || s === 'upstream';
 
 export function ProblemListView() {
   const { m, sel, folded, toggleFold, setFolded, psort, setPSort, groupBy } = useStore();
-  const focus = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : null;
+  // The row of the selection: the problem itself, or the problem an approach or a question belongs to, so the list shows where it lives
+  const focus = sel.k === 'problem' ? sel.id : sel.k === 'cell' ? sel.p : sel.k === 'approach' ? m.approachById.get(sel.id)?.problem ?? null : sel.k === 'question' ? questionProblem(m, sel.id) : null;
   useEffect(() => {
-    if (focus) document.getElementById(`pl-${focus}`)?.scrollIntoView({ block: 'nearest' });
+    if (focus) reveal(document.getElementById(`pl-${focus}`));
   }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = useProblemGroups({ goal: 'bg:', area: 'ba:' });
   const total = groups.reduce((n, g) => n + g.list.length, 0);
@@ -106,7 +113,7 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
             onClick={() => select({ k: 'problem', id: r.p.id })}
             onMouseEnter={() => setHover(r.p.id)}
             onMouseLeave={() => setHover(null)}
-            className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken', closed(r.p.status) && !active && 'opacity-60')}
+            className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? ROW_ON : 'hover:bg-sunken', closed(r.p.status) && !active && 'opacity-60')}
           >
             <span className="flex h-[22px] items-center"><CodePill code={r.p.id} ci={r.ci} /></span>
             <Tip text={r.p.name} full><span className={cx('line-clamp-2 min-w-0 text-[14px] leading-[22px] [word-break:auto-phrase]', active && 'font-semibold')}>

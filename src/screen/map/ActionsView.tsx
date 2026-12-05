@@ -10,7 +10,7 @@ import { notChosen, OptionMark } from '../blocks/QuestionBlocks';
 import { ViewBar } from './ViewBar';
 import { type PRef } from '../data/map';
 import { useProblemGroups } from './groups';
-import { AiMark, Badge, CodePill, cx, FoldButton, FoldHead, ICON, IdPill, Segmented, StatusBadge } from '../parts/ui';
+import { AiMark, Badge, CodePill, cx, FoldButton, FoldHead, ICON, IdPill, reveal, ROW_ON, Segmented, StatusBadge } from '../parts/ui';
 import { ACTION_STATUS, closed } from '../data/source';
 import { L } from '../data/i18n';
 import type { Action, Approach } from '../../domain/types';
@@ -49,7 +49,7 @@ function NoProblemHead({ list }: { list: Action[] }) {
 function useReveal() {
   const { sel } = useStore();
   useEffect(() => {
-    if (sel.k === 'action') document.getElementById(`ar-${sel.id}`)?.scrollIntoView({ block: 'nearest' });
+    if (sel.k === 'action') reveal(document.getElementById(`ar-${sel.id}`));
   }, [sel]);
 }
 
@@ -277,7 +277,7 @@ function ActionTable({ list, className }: { list: Action[]; className?: string }
             type="button"
             aria-pressed={active}
             onClick={() => select({ k: 'action', id: a.id })}
-            className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? 'bg-sunken' : 'hover:bg-sunken', (closed(a.status) || notChosen(m, a.id)) && !active && 'opacity-60')}
+            className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? ROW_ON : 'hover:bg-sunken', (closed(a.status) || notChosen(m, a.id)) && !active && 'opacity-60')}
           >
             <span className="flex h-[22px] items-center text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
             <span className="flex h-[22px] items-center"><Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge></span>

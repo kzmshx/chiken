@@ -14,7 +14,7 @@ import { Markdown } from './Markdown';
 import { AlsoAdder, ColorPick, EditableText, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
 import { ChildAdder } from '../edit/Drafts';
-import { Badge, BodyTitle, IdPill, StatusBadge } from '../parts/ui';
+import { Badge, IdPill, StatusBadge } from '../parts/ui';
 import { ItemMenu } from '../edit/ItemMenu';
 import { PanelHead, TITLE } from './parts';
 import { Tip } from '../controls/controls';
@@ -53,7 +53,7 @@ export function GoalPanel({ g }: { g: Goal }) {
         <GroupsPick id={g.id} kind="goal" groups={g.groups} />
       </PanelHead>
       <EditableTitle id={g.id} name={g.name} className={TITLE} />
-      {g.state && (<><BodyTitle>{L.sections.goal.state}</BodyTitle><Markdown src={g.state} compact /></>)}
+      {g.state && <Fold id="goal-state" tier="body" title={L.sections.goal.state}><Markdown src={g.state} compact /></Fold>}
       {(main.length > 0 || also.length > 0) && (
         <>
           <Fold id="goal-problems" title={L.fmt.withCount(L.noun.problems, links.length)}>
@@ -133,14 +133,15 @@ export function ApproachPanel({ x }: { x: Approach }) {
         <GroupsPick id={x.id} kind="approach" groups={x.groups} />
       </PanelHead>
       <EditableTitle id={x.id} name={x.name} className={TITLE} />
-      {x.why && (<><BodyTitle>{L.sections.approach.why}</BodyTitle><Markdown src={x.why} compact /></>)}
-      <Fold id="approach-problems" title={L.fmt.withCount(L.noun.problems, 1 + (x.also?.length ?? 0))}>
-      <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">
-        <ProblemLine id={x.problem} badge={x.also?.length ? <Badge>{L.goal.main}</Badge> : undefined} end={<ParentPick id={x.id} kind="approach" parent={x.problem} />} />
-        {(x.also ?? []).map((id) => <ProblemLine key={id} id={id} end={<RemoveButton label={L.edit.removeAlso} onClick={() => void edit?.run(['approach', 'set', x.id, 'also', id, '--remove'])} />} />)}
-      </ul>
-      {edit && <div className="mt-1"><AlsoAdder id={x.id} kind="approach" /></div>}
-      </Fold>
+      {/* Where it belongs first, in the grey box, as on the other panels: its problem and the problems it also moves */}
+      <div className="mb-3 rounded-xl bg-sunken px-2 py-1.5">
+        <ul className="m-0 grid list-none gap-0.5 p-0">
+          <ProblemLine id={x.problem} badge={x.also?.length ? <Badge>{L.goal.main}</Badge> : undefined} end={<ParentPick id={x.id} kind="approach" parent={x.problem} />} />
+          {(x.also ?? []).map((id) => <ProblemLine key={id} id={id} end={<RemoveButton label={L.edit.removeAlso} onClick={() => void edit?.run(['approach', 'set', x.id, 'also', id, '--remove'])} />} />)}
+        </ul>
+        {edit && <div className="mt-1 px-2"><AlsoAdder id={x.id} kind="approach" /></div>}
+      </div>
+      {x.why && <Fold id="approach-why" tier="body" title={L.sections.approach.why}><Markdown src={x.why} compact /></Fold>}
       <QuestionsUnder parent={x.id} fold="approach-questions" />
       <Fold id="approach-actions" title={L.fmt.withCount(L.noun.actions, children.length)}>
       {children.length ? <div className="-mx-2 grid gap-0.5">{children.map((a) => <ActionLine key={a.id} a={a} />)}</div> : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}

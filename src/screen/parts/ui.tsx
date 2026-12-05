@@ -235,3 +235,17 @@ export function ReasonLine({ reason, ai, onEdit }: { reason: string; ai?: boolea
     </button></Tip>
   );
 }
+
+// Brings a row of a list into view when the selection moves to it from elsewhere (the panel, the URL). A row already in view stays where it is, so a click does not move the list;
+// one out of view comes to the middle, away from the sticky heads at the top and bottom
+export function reveal(el: HTMLElement | null) {
+  if (!el) return;
+  let box: HTMLElement | null = el.parentElement;
+  while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+  const r = el.getBoundingClientRect();
+  const b = box?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
+  if (r.top < b.top + 48 || r.bottom > b.bottom - 16) el.scrollIntoView({ block: 'center' });
+}
+
+// The look of the selected row of a table: the grey of hover and a bar at its left edge, which still shows in dark where the grey is faint
+export const ROW_ON = 'bg-sunken shadow-[inset_3px_0_0_var(--ink)]';
