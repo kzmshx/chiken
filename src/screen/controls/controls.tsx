@@ -32,7 +32,7 @@ export function Locale({ children }: { children: ReactNode }) {
   return <I18nProvider locale={L.lang === 'en' ? 'en-US' : 'ja-JP'}>{children}</I18nProvider>;
 }
 
-const POPOVER = 'z-40 rounded-xl border border-hair bg-surface shadow-[0_8px_24px_var(--ring)] outline-none';
+const POPOVER = 'z-40 rounded-xl border border-[var(--popline)] bg-surface shadow-[0_8px_24px_var(--ring)] outline-none';
 // Long names (goals, problems) wrap inside the list instead of widening it past the popover that holds the picker
 const LIST = 'max-h-72 min-w-(--trigger-width) max-w-[320px] overflow-auto p-1 outline-none';
 const ITEM = 'flex cursor-default items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-[13px] leading-snug text-ink outline-none data-[focused]:bg-sunken data-[disabled]:text-ink2 data-[disabled]:opacity-60';

@@ -190,7 +190,7 @@ export const en = {
     pin: 'Keep open at the side',
     pinTitle: 'Keep the filters open in a column at the left, to change them while looking at the map',
     unpin: 'Back to a popup',
-    noRoom: 'No room for the column here',
+    noRoom: 'Shown here instead of the column while the details are open',
     close: 'Close the filters',
     open: 'Open the filters',
   },
@@ -526,6 +526,7 @@ export const en = {
     unsort: 'Back to areas',
   },
   actions: {
+    direct: 'Actions in no approach',
     empty: 'No actions match these filters. Reset the filters above to see them.',
     boardBy: 'Board columns',
     byProblem: 'By problem',

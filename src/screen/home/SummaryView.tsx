@@ -24,7 +24,7 @@ export function SummaryView() {
           <h1 className="text-[24px] font-bold leading-snug">{p.front.map}</h1>
           {m.d.lead && <p className="mt-2 max-w-[860px] text-[14px] leading-[1.85] text-ink2">{m.d.lead}</p>}
         </header>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(440px,1fr))] items-start gap-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(440px,1fr))] items-stretch gap-4">
           <PlanCard />
           {m.d.actions.length > 0 && <NowCard />}
           <MapCard />
