@@ -11,7 +11,7 @@ import { ActionLine } from '../blocks/ActionRow';
 import { ChildAdder } from '../edit/Drafts';
 import { ApLink, Bullets, Fold, GLink, InsightsBehind } from '../blocks/blocks';
 import { notChosen, OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
-import { ColorPick, EditableTitle, FoundPick, GroupsPick, OpenFile, OriginPick, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../edit/EditControls';
+import { ColorPick, EditableText, EditableTitle, FoundPick, GroupsPick, OpenFile, OriginPick, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../edit/EditControls';
 import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
 import { ItemMenu } from '../edit/ItemMenu';
 import { TITLE } from './parts';
@@ -49,6 +49,23 @@ function Links({ pid }: { pid: string }) {
   );
 }
 
+// The hours a week the team loses to the problem (ADR-0071), a number or a range written as 8-20. Not filled in is shown as such, never as 0
+function Cost({ pid }: { pid: string }) {
+  const { m } = useStore();
+  const edit = useEdit();
+  const c = m.problems.get(pid)?.p.cost;
+  const shown = c === undefined ? undefined : Array.isArray(c) ? L.plan.span(c[0], c[1]) : L.plan.span(c, c);
+  if (c === undefined && !edit) return null;
+  return (
+    <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-[14px] tabular-nums">
+      {c !== undefined && <span className="text-[12px] font-semibold text-ink2">{L.problem.cost}</span>}
+      <EditableText value={c === undefined ? undefined : Array.isArray(c) ? c.join('-') : String(c)} label={L.problem.cost} onSave={(v) => (edit ? edit.run(['problem', 'set', pid, 'cost', v.trim()]) : Promise.resolve(false))}>
+        {shown !== undefined ? L.problem.costValue(shown) : <span className="text-ink2">{L.problem.noCost}</span>}
+      </EditableText>
+    </p>
+  );
+}
+
 // Priority inputs (ADR-0035). Counts in one row; strategy insights with their reasons, later problems by ID
 function Weigh({ pid }: { pid: string }) {
   const { m, select } = useStore();
@@ -70,6 +87,7 @@ function Weigh({ pid }: { pid: string }) {
           </div>
         ))}
       </div>
+      <Cost pid={pid} />
       {w.strategy.length > 0 && (
         <ul className="m-0 mt-3 grid list-none gap-2 p-0">
           {w.strategy.map((l) => (

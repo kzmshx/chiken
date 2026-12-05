@@ -1,5 +1,5 @@
 // The now scene (ADR-0031). In the current milestone: what can start now, what cannot start yet, the questions that can be decided (ADR-0053), in progress, and done without a result record.
-// Which bucket is decided by nowOf in src/domain/levels.ts. Cards show which problem or goal they are under, and the prerequisites they wait for
+// Which bucket is decided by nowOf in src/domain/levels.ts. A draft milestone (ADR-0071) offers nothing, and says so. Cards show which problem or goal they are under, and the prerequisites they wait for
 
 import type { ReactNode } from 'react';
 import { useStore } from '../state/state';
@@ -16,7 +16,9 @@ export function NowView() {
   return (
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-6">
       <div className="mx-auto grid max-w-[1200px] gap-8">
-        {ms ? (
+        {ms && n.milestone?.milestone.draft ? (
+          <p className="rounded-xl border border-dashed border-ai p-6 text-center text-[14px] text-ink2">{L.now.draft(n.milestone.milestone.id)}</p>
+        ) : ms ? (
           <>
             <Group title={L.now.ready} note={L.now.readyNote(ms)} list={n.ready} />
             <Group title={L.now.blocked} note={L.now.blockedNote(ms)} list={n.blocked} waiting />

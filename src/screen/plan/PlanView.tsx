@@ -1,16 +1,17 @@
 // The milestone page of the plan scene (ADR-0031, ADR-0036). Pick a milestone (the current one by default); a band shows capacity, allocation to goals, what is left, and SP planned, SP done and hours spent.
-// Below it, a column per goal with the budget and planned SP, the actions in it (grouped by approach or problem), and candidates not in yet. Last, the column outside goals.
+// Below it, a column per goal with the budget and planned SP, what it returns (ADR-0071), the actions in it (grouped by approach or problem), and candidates not in yet.
+// Then the column outside goals, team members' work (not in the capacity) and the carry-over from earlier milestones. A draft milestone says so in the band.
 // The ledger is read only from ledgerOf in src/domain/levels.ts, giving the same numbers as the check and the CLI (milestone ls). Exports handed to others compute it on the data after exclusion
 
 import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
 import { useStore } from '../state/state';
 import type { Action, Goal, Milestone } from '../../domain/types';
-import { ledgerOf, milestoneOn, plannedIn, type Ledger, type MilestoneOn } from '../../domain/levels';
+import { isTeam, ledgerOf, milestoneOn, plannedIn, type Ledger, type MilestoneOn, type Range } from '../../domain/levels';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, GLink, PageSwitch, PLink } from '../blocks/blocks';
-import { Badge, cx, ICON, IconButton, PageToolbar, StatusBadge } from '../parts/ui';
+import { Badge, CodePill, cx, ICON, IconButton, PageToolbar, StatusBadge } from '../parts/ui';
 import { Choice, Tip } from '../controls/controls';
 import { FirstMilestone, MilestoneAdder, MilestoneRange } from '../edit/MilestoneEdit';
 
@@ -49,7 +50,7 @@ export function PlanView() {
             <h2 className="mb-3 text-[16px] font-bold">{L.plan.goals}</h2>
             {led.goals.length ? (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] items-start gap-4">
-                {led.goals.map((row) => <GoalColumn key={row.id} g={m.goalById.get(row.id)!} msId={ms.id} sp={row.sp} doneSp={row.doneSp} budget={row.budget} />)}
+                {led.goals.map((row) => <GoalColumn key={row.id} g={m.goalById.get(row.id)!} msId={ms.id} sp={row.sp} doneSp={row.doneSp} budget={row.budget} row={row} />)}
               </div>
             ) : <p className="rounded-xl border border-dashed border-axis p-6 text-center text-[14px] text-ink2">{L.plan.noGoals}</p>}
           </section>
@@ -62,6 +63,8 @@ export function PlanView() {
               </div>
             </section>
           )}
+          <ActionSection title={L.plan.team} note={L.plan.teamNote} sp={led.team.sp} ids={led.team.actions} />
+          <ActionSection title={L.plan.carryOver} note={L.plan.carryOverNote} sp={led.carryOver.sp} ids={led.carryOver.actions} />
           {others.length > 0 && (
             <section>
               <h2 className="mb-3 text-[16px] font-bold">{L.plan.otherGoals}</h2>
@@ -92,12 +95,29 @@ function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]
   );
 }
 
-// The band of capacity, allocation, what is left, and planned SP. Without capacity, only the numbers
+// A section of actions apart from the goal columns: team members' work and the carry-over (ADR-0071). Nothing when empty
+function ActionSection({ title, note, sp, ids }: { title: string; note: string; sp: number; ids: string[] }) {
+  const { m } = useStore();
+  if (!ids.length) return null;
+  return (
+    <section>
+      <h2 className="mb-1 text-[16px] font-bold">{title}<span className="ml-2 text-[12px] font-normal tabular-nums text-ink2">{L.plan.sp(sp)}</span></h2>
+      <p className="mb-3 text-[12px] text-ink2">{note}</p>
+      <div className="rounded-2xl border border-hair bg-surface p-3">
+        <Grouped actions={ids.map((id) => m.actionById.get(id)!).filter(Boolean)} />
+      </div>
+    </section>
+  );
+}
+
+// The band of capacity, what is kept back for interrupts, allocation, what is left, and planned SP. Without capacity, only the numbers
 function LedgerBand({ led }: { led: Ledger }) {
   const cap = led.capacity;
-  const over = cap !== undefined && led.allocated > cap ? led.allocated - cap : 0;
+  const reserve = led.reserve ?? 0;
+  const over = led.remaining !== undefined && led.remaining < 0 ? -led.remaining : 0;
   const tiles: [string, ReactNode][] = [
     ...(cap !== undefined ? [[L.plan.capacity, L.plan.sp(cap)] as [string, ReactNode]] : []),
+    ...(led.reserve !== undefined ? [[L.plan.reserve, L.plan.sp(led.reserve)] as [string, ReactNode]] : []),
     [L.plan.allocated, L.plan.sp(led.allocated)],
     ...(led.remaining !== undefined ? [[L.plan.remaining, L.plan.sp(led.remaining)] as [string, ReactNode]] : []),
     [L.plan.planned, L.plan.sp(led.sp)],
@@ -105,7 +125,8 @@ function LedgerBand({ led }: { led: Ledger }) {
     [L.plan.hours, L.plan.hoursOf(led.hours)],
   ];
   return (
-    <section className="grid gap-4 rounded-2xl border border-hair bg-surface px-6 py-5">
+    <section className={cx('grid gap-4 rounded-2xl border bg-surface px-6 py-5', led.draft ? 'border-dashed border-ai' : 'border-hair')}>
+      {led.draft && <p className="flex flex-wrap items-center gap-2 text-[14px]"><Badge>{L.plan.draft}</Badge><span className="text-ink2">{L.plan.draftNote}</span></p>}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-x-6 gap-y-3">
         {tiles.map(([label, v]) => (
           <div key={label}>
@@ -116,7 +137,7 @@ function LedgerBand({ led }: { led: Ledger }) {
       </div>
       {cap !== undefined && cap > 0 ? (
         <div className="grid gap-2">
-          <Meter label={L.plan.allocated} value={led.allocated} max={cap} />
+          <Meter label={reserve > 0 ? L.plan.reservedAndAllocated : L.plan.allocated} value={led.allocated + reserve} max={cap} />
           <Meter label={L.plan.planned} value={led.sp} done={led.doneSp} max={cap} />
         </div>
       ) : cap === undefined ? <p className="text-[12px] text-ink2">{L.plan.noCapacity}</p> : null}
@@ -140,9 +161,10 @@ export function Meter({ label, value, max, done, compact }: { label: string; val
   );
 }
 
-function GoalColumn({ g, msId, sp, doneSp, budget, muted }: { g: Goal; msId: string; sp: number; doneSp: number; budget?: number; muted?: boolean }) {
+function GoalColumn({ g, msId, sp, doneSp, budget, muted, row }: { g: Goal; msId: string; sp: number; doneSp: number; budget?: number; muted?: boolean; row?: Ledger['goals'][number] }) {
   const { m, sel } = useStore();
-  const acts = m.d.actions.filter((a) => a.milestone === msId && m.tree.goalOf(a.id) === g.id);
+  // Team members' work is listed apart (ADR-0071)
+  const acts = m.d.actions.filter((a) => a.milestone === msId && m.tree.goalOf(a.id) === g.id && !isTeam(a));
   const cands = m.tree.actionsUnder(g.id).filter((a) => !a.milestone && OPEN.has(a.status));
   const active = sel.k === 'goal' && sel.id === g.id;
   return (
@@ -155,6 +177,7 @@ function GoalColumn({ g, msId, sp, doneSp, budget, muted }: { g: Goal; msId: str
         <span className="text-[15px] font-bold leading-snug"><GLink id={g.id} className="flex w-full" /></span>
         <span className="text-[12px] tabular-nums text-ink2">{L.plan.budgetOf(sp, budget)}{doneSp > 0 ? `${L.fmt.sep}${L.plan.done} ${doneSp}` : ''}</span>
         {budget !== undefined && budget > 0 && <Meter label={L.plan.budget} value={sp} done={doneSp} max={budget} compact />}
+        {row && <Returns row={row} />}
       </header>
       {acts.length > 0 && (
         <div className="grid gap-1">
@@ -171,6 +194,27 @@ function GoalColumn({ g, msId, sp, doneSp, budget, muted }: { g: Goal; msId: str
       {!acts.length && !cands.length && <p className="px-2 text-[12px] text-ink2">{L.plan.none}</p>}
     </article>
   );
+}
+
+// What a goal returns (ADR-0071): the team's hours a week its open problems lose, the weeks to pay back the SP spent on it, and the problems whose hours are not filled in (never read as 0)
+const span = (r: Range) => L.plan.span(r.min, r.max);
+function Returns({ row }: { row: Ledger['goals'][number] }) {
+  if (!row.returns && !row.unpriced.length) return null;
+  return (
+    <span className="grid gap-0.5 text-[12px] tabular-nums text-ink2">
+      {row.returns && <Tip text={row.overlap ? L.plan.overlap : undefined}><span className="font-semibold text-ink">{L.plan.returns(span(row.returns))}{row.overlap ? ' *' : ''}</span></Tip>}
+      {row.payback && <span>{L.plan.payback(span(row.payback))}</span>}
+      {row.unpriced.length > 0 && <span className="inline-flex flex-wrap items-center gap-x-1.5">{L.plan.unpriced}{row.unpriced.map((id) => <ProblemCode key={id} id={id} />)}</span>}
+    </span>
+  );
+}
+
+// The ID of a problem, its name in the tip. Opens the problem, where its hours lost can be written
+function ProblemCode({ id }: { id: string }) {
+  const { m, select } = useStore();
+  const r = m.problems.get(id);
+  if (!r) return null;
+  return <Tip text={r.p.name}><button type="button" onClick={() => select({ k: 'problem', id })} className="hover:opacity-80"><CodePill code={id} ci={r.ci} /></button></Tip>;
 }
 
 // Actions grouped by approach or problem. Those directly under a keep goal come first without a heading

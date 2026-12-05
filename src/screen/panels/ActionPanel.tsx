@@ -35,7 +35,7 @@ function wikiLinks(md: string): string {
   return md.replace(/(?<!!)\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => label ?? target.split('/').pop() ?? target);
 }
 
-// Size and milestone (ADR-0029) can be picked right from their displayed values. Hours are written with the result record, so they are only shown here
+// Size, milestone (ADR-0029) and whose hands do it (ADR-0071) can be picked right from their displayed values. Hours are written with the result record, so they are only shown here
 const NONE = '-';
 function PlanPicks({ a }: { a: Action }) {
   const { m } = useStore();
@@ -48,6 +48,10 @@ function PlanPicks({ a }: { a: Action }) {
       {m.d.milestones.length > 0 && (<>{L.fmt.sep}<Pick label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, L.action.noMilestone], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'milestone', v === NONE ? '' : v])}>
         {a.milestone ?? L.action.noMilestone}
       </Pick></>)}
+      {L.fmt.sep}
+      <Pick label={L.action.hand} value={a.hand ?? 'self'} options={[['self', L.action.hands.self], ['team', L.action.hands.team]]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'hand', v === 'self' ? '' : v])}>
+        {L.action.hands[a.hand ?? 'self']}
+      </Pick>
       {L.fmt.sep}
       <EditableText value={a.hours === undefined ? undefined : String(a.hours)} label={L.plan.hours} onSave={(v) => edit ? edit.run(['action', 'set', a.id, 'hours', v]) : Promise.resolve(false)}>{a.hours !== undefined && L.plan.hoursOf(a.hours)}</EditableText>
     </span>
@@ -118,8 +122,8 @@ export function ActionPanel({ a }: { a: Action }) {
         <dd className="m-0 flex items-start gap-1"><GLink id={a.goal} /><ParentPick id={a.id} kind="action" parent={a.goal} /></dd></>)}
         {!a.goal && m.tree.goalOf(a.id) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
         <dd className="m-0"><GLink id={m.tree.goalOf(a.id)!} /></dd></>)}
-        {(a.sp !== undefined || a.milestone || a.hours !== undefined || edit) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.plan}</dt>
-        <dd className="m-0 text-[14px] tabular-nums">{edit ? <PlanPicks a={a} /> : [a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized, a.milestone, a.hours !== undefined ? L.plan.hoursOf(a.hours) : undefined].filter(Boolean).join(L.fmt.sep)}</dd></>)}
+        {(a.sp !== undefined || a.milestone || a.hours !== undefined || a.hand === 'team' || edit) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.plan}</dt>
+        <dd className="m-0 text-[14px] tabular-nums">{edit ? <PlanPicks a={a} /> : [a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized, a.milestone, a.hand === 'team' ? L.action.hands.team : undefined, a.hours !== undefined ? L.plan.hoursOf(a.hours) : undefined].filter(Boolean).join(L.fmt.sep)}</dd></>)}
         {a.also?.length || edit ? (
           <>
             <dt className="text-[12px] font-semibold text-ink2">{L.action.also}</dt>
