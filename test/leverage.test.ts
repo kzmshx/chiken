@@ -48,6 +48,9 @@ test('a milestone keeps SP back for interrupts, and team work goes in it without
   l = (await json('milestone', 'ls'))[0];
   assert.deepEqual([l.sp, l.team, l.actions.includes('A005')], [3, { sp: 1, actions: ['A005'] }, false]);
   assert.match(await run('milestone', 'ls'), /team \(not in the capacity\) {2}SP 1 {2}A005/);
+  // shape reads the team's work apart from the user's
+  const s = await json('shape', '--milestone', '2027Q1');
+  assert.deepEqual([s.team, s.unsized.includes('A005'), s.big.includes('A005')], [['A005'], false, false]);
   await run('milestone', 'set', '2027Q1', 'capacity', '8');
   assert.ok(check(readDataFolder(d)).some((f) => f.code === 'over_capacity' && /less the 3 SP kept back/.test(f.msg)));
   assert.match(await run('dump'), /A005 \[[^\]]*team/);
