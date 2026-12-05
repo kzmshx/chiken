@@ -21,6 +21,7 @@ export const ja: Catalog = {
   goalKind: { improve: '改善', keep: '維持' },
   color: { blue: '青', orange: '橙', teal: '青緑', amber: '黄土', pink: '桃', green: '緑', violet: '紫', red: '赤', brown: '茶' },
   origin: { self: '自分が感じている', ai: 'AI の提案' },
+  risk: { high: '高', medium: '中', low: '低' },
   author: { self: '自分', external: '登壇・資料・記事', ai: 'AI の提案' },
   insightKind: { fact: '事実', impression: '所感' },
   actionKind: { study: '調べる', try: '試す', change: '変える' },

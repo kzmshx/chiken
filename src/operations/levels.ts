@@ -35,15 +35,20 @@ export function setProblemWhy(e: Edit, s: Snapshot, id: string, text: string) {
 }
 
 // With goal, ties it to that goal in the same edit (ADR-0037. Goal links are written to the problem's goals)
-export function newProblem(e: Edit, s: Snapshot, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string }; cost?: string }) {
+export function newProblem(e: Edit, s: Snapshot, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string }; cost?: string; outsideCost?: string; risk?: string }) {
   if (!a.now.length) fail('the current state (now) is required');
-  const cost = e.fieldRules.value('problem', 'cost', a.cost);
-  const bad = e.fieldRules.error('problem', 'cost', cost);
-  if (bad) fail(bad);
+  const value = (f: 'cost' | 'outsideCost' | 'risk', v: string | undefined) => {
+    const x = e.fieldRules.value('problem', f, v);
+    const bad = e.fieldRules.error('problem', f, x);
+    return bad ? fail(bad) : x;
+  };
+  const cost = value('cost', a.cost);
+  const outsideCost = value('outsideCost', a.outsideCost);
+  const risk = value('risk', a.risk);
   if (a.goal && !s.kb.goals.some((g) => g.id === a.goal!.id)) notFound(`no such goal: ${a.goal.id}`, a.goal.id);
   const id = nextId(s, 'problem');
   const H = s.headings.problem;
-  const file = e.create('problem', id, a.name, { id, area: a.area, origin: a.origin ?? 'ai', goals: a.goal ? [a.goal] : undefined, cost, updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`);
+  const file = e.create('problem', id, a.name, { id, area: a.area, origin: a.origin ?? 'ai', goals: a.goal ? [a.goal] : undefined, cost, outsideCost, risk, updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`);
   return { id, file };
 }
 

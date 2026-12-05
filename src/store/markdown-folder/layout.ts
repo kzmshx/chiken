@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from '../../domain/fixed-values';
 import { ja } from '../../i18n/ja';
 import { en } from '../../i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, Cost, GoalKind, GoalStatus, Group, Hand, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, Cost, Day, GoalKind, GoalStatus, Group, Hand, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, Risk, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -82,7 +82,8 @@ export const GoalFile = z.object({
 
 export const ProblemFile = z.object({
   id: z.string(), area: z.string(), origin: Origin, status: ProblemStatus.optional(), color: Color.optional(), goals: z.array(z.object({ id: z.string(), reason: z.string() })).optional().meta({ description: 'The goals that bundle it, and why it stands in the way of each. The first is the main goal' }),
-  before: link(LinkKind), cost: Cost.optional().meta({ description: 'The hours a week the team loses to it today, a number or [lower, upper] (ADR-0071)' }), groups, found: z.string().optional(), updated: z.string().optional(),
+  before: link(LinkKind), cost: Cost.optional().meta({ description: 'The hours a week the team loses to it today, a number or [lower, upper] (ADR-0071)' }),
+  outsideCost: Cost.optional().meta({ description: 'The hours a week people outside the team lose to it, a number or [lower, upper], never added to cost (ADR-0073)' }), risk: Risk.optional().meta({ description: 'How bad the incidents it lets happen are: high, medium or low (ADR-0073)' }), groups, found: z.string().optional(), updated: z.string().optional(),
 }).meta({ title: 'frontmatter of a problem note' });
 
 export const ApproachFile = z.object({
@@ -98,6 +99,7 @@ export const ActionFile = z.object({
   sp: Sp.optional(), hours: Hours.optional(), milestone: MilestoneId.optional(),
   tickets: z.array(TicketId).optional().meta({ description: 'The tickets in another tool this action stands for (ADR-0069)', hint: 'ticket keys, comma-separated, e.g. INF-5768' }),
   hand: Hand.optional().meta({ description: 'Whose hands do it: self (the default) or team. Only self uses the capacity (ADR-0071)' }),
+  due: Day.optional().meta({ description: 'The day the user expects it done; carry-over expected done before the next milestone starts is listed apart (ADR-0073)' }),
   groups, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an action note' });
 
@@ -151,9 +153,9 @@ const SHAPES = { goal: GoalFile.shape, problem: ProblemFile.shape, approach: App
 export type SetKind = keyof typeof SHAPES;
 export const SETTABLE = {
   goal: ['kind', 'origin', 'status', 'budget', 'color', 'groups'],
-  problem: ['area', 'origin', 'status', 'color', 'cost', 'groups', 'found'],
+  problem: ['area', 'origin', 'status', 'color', 'cost', 'outsideCost', 'risk', 'groups', 'found'],
   approach: ['origin', 'problem', 'also', 'option', 'groups'],
-  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'hours', 'milestone', 'tickets', 'hand', 'groups'],
+  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'hours', 'milestone', 'tickets', 'hand', 'due', 'groups'],
   question: ['origin', 'status', 'goal', 'problem', 'approach', 'chosen', 'groups'],
   source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take', 'role'],
   insight: ['kind', 'author', 'text', 'who', 'verify', 'scope', 'cite', 'groups'],

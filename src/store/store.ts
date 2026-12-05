@@ -69,7 +69,7 @@ export interface Edit {
   putImage(id: string, n: number, data: Uint8Array, ext: string): string;
   removeImage(rel: string): void;
   addMilestone(m: MilestoneFields): void;
-  setMilestone(id: string, field: string, value: string | number | boolean | undefined): void;
+  setMilestone(id: string, field: string, value: string | number | [number, number] | boolean | undefined): void;
   removeMilestone(id: string): void;
   addArea(a: AreaFields): string;
 }

@@ -185,7 +185,7 @@ export function readDataFolder(root: string): DataFolder {
   };
   // Milestones (ADR-0029). The check validates the shape against the data definition
   if (Array.isArray(config.milestones)) for (const x of config.milestones) unknownKeys(x, 'milestone', `${LAYOUT.config} milestones ${x.id}`, issues);
-  const milestones: Milestone[] = (Array.isArray(config.milestones) ? config.milestones : []).map((x) => ({ id: String(x.id), start: String(x.start), end: String(x.end), ...(x.capacity !== undefined && x.capacity !== null ? { capacity: x.capacity as number } : {}), ...(x.reserve !== undefined && x.reserve !== null ? { reserve: x.reserve as number } : {}), ...(x.draft === true ? { draft: true } : {}) }));
+  const milestones: Milestone[] = (Array.isArray(config.milestones) ? config.milestones : []).map((x) => ({ id: String(x.id), start: String(x.start), end: String(x.end), ...(x.capacity !== undefined && x.capacity !== null ? { capacity: x.capacity as number } : {}), ...(x.reserve !== undefined && x.reserve !== null ? { reserve: x.reserve as number } : {}), ...(x.draft === true ? { draft: true } : {}), ...(typeof x.reserveNote === 'string' && x.reserveNote ? { reserveNote: x.reserveNote } : {}), ...(x.teamCapacity !== undefined && x.teamCapacity !== null ? { teamCapacity: x.teamCapacity as Milestone['teamCapacity'] } : {}) }));
   // The URLs of tickets in another tool, per prefix of the ID (ADR-0069)
   const ticketUrls: Record<string, string> = config.tickets && typeof config.tickets === 'object' && !Array.isArray(config.tickets) ? Object.fromEntries(Object.entries(config.tickets as Record<string, unknown>).map(([k, v]) => [k, String(v)])) : {};
 
@@ -230,6 +230,8 @@ export function readDataFolder(root: string): DataFolder {
     const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bullets(section(body, HP.now)) ?? [] };
     if (fm.color !== undefined) p.color = String(fm.color) as Problem['color'];
     if (fm.cost !== undefined && fm.cost !== null) p.cost = fm.cost as Problem['cost'];
+    if (fm.outsideCost !== undefined && fm.outsideCost !== null) p.outsideCost = fm.outsideCost as Problem['outsideCost'];
+    if (fm.risk !== undefined && fm.risk !== null) p.risk = String(fm.risk) as Problem['risk'];
     const pg = arr(fm.groups);
     if (pg?.length) p.groups = pg;
     const concern = bullets(section(body, HP.concern));
@@ -286,6 +288,7 @@ export function readDataFolder(root: string): DataFolder {
     const tickets = arr(fm.tickets);
     if (tickets?.length) a.tickets = tickets;
     if (fm.hand !== undefined) a.hand = String(fm.hand) as Action['hand'];
+    if (fm.due !== undefined && fm.due !== null) a.due = fm.due instanceof Date ? fm.due.toISOString().slice(0, 10) : String(fm.due);
     if (fm.option !== undefined) a.option = String(fm.option);
     const also = arr(fm.also);
     if (also) a.also = also;

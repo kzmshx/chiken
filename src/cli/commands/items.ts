@@ -107,8 +107,11 @@ const withInsights = <R extends { id: string }>(a: Args, make: (e: Edit, s: Snap
 const range = (r: Range) => (r.min === r.max ? `${r.min}` : `${r.min}-${r.max}`);
 const returnsText = (g: Ledger['goals'][number]) => [
   g.returns ? `  returns ${range(g.returns)} team h/week${g.overlap ? ' (problems may overlap)' : ''}` : '',
+  g.outsideReturns ? `  others lose ${range(g.outsideReturns)} h/week` : '',
+  g.risk ? `  risk ${g.risk}` : '',
   g.payback ? `  pays back in ${range(g.payback)} weeks` : '',
   g.unpriced.length ? `  no cost: ${g.unpriced.join(',')}` : '',
+  g.waitsOn.length ? `  returns wait on ${g.waitsOn.join(',')}` : '',
 ].join('');
 
 export const ITEMS: Record<string, Cmd> = {
@@ -143,13 +146,13 @@ export const ITEMS: Record<string, Cmd> = {
   'goal rm': rmCmd('goal'),
 
   'problem add': writeCmd({
-    usage: '--name … --area <area> --now …(comma-separated) --origin self|ai [--goal <goal> --reason …] [--cost <hours a week>|<lower>-<upper>] [--why …]',
-    about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal. --cost is the hours a week the team loses to it today, a number or a range like 8-20 (ADR-0071); write its grounds in the "why" section (--why here, or problem set <ID> why … later)',
-    flags: ['name', 'area', 'now', 'why', 'origin', 'goal', 'reason', 'cost'],
+    usage: '--name … --area <area> --now …(comma-separated) --origin self|ai [--goal <goal> --reason …] [--cost <hours a week>|<lower>-<upper>] [--outside-cost <hours a week>|<lower>-<upper>] [--risk high|medium|low] [--why …]',
+    about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal. --cost is the hours a week the team loses to it today, a number or a range like 8-20 (ADR-0071); --outside-cost is the hours a week people outside the team lose, kept apart; --risk is how bad the incidents it lets happen are (ADR-0073). Write their grounds in --why',
+    flags: ['name', 'area', 'now', 'why', 'origin', 'goal', 'reason', 'cost', 'outside-cost', 'risk'],
     examples: ['chiken problem add --name "We cannot choose the release day" --area release --now "We can ship only once a week" --origin self'],
     write: (a) => {
       const goal = a.flag('goal');
-      const x = { name: a.need('name', 'name'), area: a.need('area', 'area'), now: list(a.need('now', 'current state; comma-separated')), why: a.flag('why'), origin: originOf(a), goal: goal ? { id: goal, reason: a.need('reason', 'why the problem stands in the way of the goal') } : undefined, cost: a.flag('cost') };
+      const x = { name: a.need('name', 'name'), area: a.need('area', 'area'), now: list(a.need('now', 'current state; comma-separated')), why: a.flag('why'), origin: originOf(a), goal: goal ? { id: goal, reason: a.need('reason', 'why the problem stands in the way of the goal') } : undefined, cost: a.flag('cost'), outsideCost: a.flag('outside-cost'), risk: a.flag('risk') };
       return { op: (e, s) => operations.newProblem(e, s, x), human: made };
     },
   }),
@@ -430,44 +433,43 @@ export const ITEMS: Record<string, Cmd> = {
     },
   },
   'milestone add': writeCmd({
-    usage: '--id <ID> --start <YYYY-MM-DD> --end <YYYY-MM-DD> [--capacity <SP>] [--reserve <SP>] [--draft]',
-    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. --capacity is the SP you can use in it; budgets given to goals are taken from it, and the check warns when they go over. Put actions into it with action set <action> milestone <ID>, and give goals a budget with goal set <goal> budget <ID>:<SP> (a goal without a budget takes nothing). --reserve keeps SP of the capacity back for interrupts not known yet (at most the capacity; without a capacity the check warns), and --draft marks it as a draft not taken yet: its actions are shown as a draft and not offered to start (ADR-0071). Keeps the comments and layout of chiken.yaml; the form of the ID, the dates and start before end are checked before writing',
-    flags: ['id', 'start', 'end', 'capacity', 'reserve', 'draft'],
-    examples: ['chiken milestone add --id 2027Q1 --start 2027-01-01 --end 2027-03-31 --capacity 45 --reserve 7 --draft'],
+    usage: '--id <ID> --start <YYYY-MM-DD> --end <YYYY-MM-DD> [--capacity <SP>] [--reserve <SP> [--reserve-note …]] [--team-capacity <SP>|<lower>-<upper>] [--draft]',
+    about: 'Add a milestone (a period that actions go into, such as a quarter; ADR-0029) to milestones in chiken.yaml. --capacity is the SP you can use in it; budgets given to goals are taken from it, and the check warns when they go over. Put actions into it with action set <action> milestone <ID>, and give goals a budget with goal set <goal> budget <ID>:<SP> (a goal without a budget takes nothing). --reserve keeps SP of the capacity back for interrupts not known yet (at most the capacity; without a capacity the check warns), and --draft marks it as a draft not taken yet: its actions are shown as a draft and not offered to start (ADR-0071). --reserve-note says what the reserve is kept for, and --team-capacity is the SP the team can give to this map in it, a number or a range, which the actions with hand team are compared with (ADR-0073). Keeps the comments and layout of chiken.yaml; the form of the ID, the dates and start before end are checked before writing',
+    flags: ['id', 'start', 'end', 'capacity', 'reserve', 'reserve-note', 'team-capacity', 'draft'],
+    examples: ['chiken milestone add --id 2027Q1 --start 2027-01-01 --end 2027-03-31 --capacity 45 --reserve 7 --team-capacity 15-40 --draft'],
     write: (a) => {
-      const x = { id: a.need('id', 'ID of letters, digits and hyphens, e.g. 2027Q1'), start: a.need('start', 'YYYY-MM-DD'), end: a.need('end', 'YYYY-MM-DD'), capacity: a.flag('capacity'), reserve: a.flag('reserve'), draft: a.has('draft') };
-      return { op: (e, s) => operations.addMilestone(e, s, x), human: (r) => `added: ${r.id} ${r.start}..${r.end}${r.capacity !== undefined ? ` capacity ${r.capacity}` : ''}${r.reserve !== undefined ? ` reserve ${r.reserve}` : ''}${r.draft ? ' (draft)' : ''}` };
+      const x = { id: a.need('id', 'ID of letters, digits and hyphens, e.g. 2027Q1'), start: a.need('start', 'YYYY-MM-DD'), end: a.need('end', 'YYYY-MM-DD'), capacity: a.flag('capacity'), reserve: a.flag('reserve'), reserveNote: a.flag('reserve-note'), teamCapacity: a.flag('team-capacity'), draft: a.has('draft') };
+      return { op: (e, s) => operations.addMilestone(e, s, x), human: (r) => `added: ${r.id} ${r.start}..${r.end}${r.capacity !== undefined ? ` capacity ${r.capacity}` : ''}${r.reserve !== undefined ? ` reserve ${r.reserve}` : ''}${r.teamCapacity !== undefined ? ` team ${Array.isArray(r.teamCapacity) ? r.teamCapacity.join('-') : r.teamCapacity}` : ''}${r.draft ? ' (draft)' : ''}` };
     },
   }),
   'milestone ls': {
     usage: '',
-    about: 'List milestones by start date: the period, whether it is the current one (today is in it; marked *) or, when none is, the next to start (marked >), whether it is a draft, the capacity, the SP kept back for interrupts, the budgets allocated to goals and what remains, the SP of the actions you do in it (and how much is done), the hours (only when some action has them), each goal\'s SP against its budget with what it returns (the team\'s hours a week its problems lose, the weeks to pay back, the problems without cost), the SP of actions under no goal, the actions team members do (not in the capacity), and the actions left in earlier milestones (carry-over, ADR-0071). A budget is a plan, not what a goal needs to be achieved; only allocations over the capacity are warned by the check',
+    about: 'List milestones by start date: the period, whether it is the current one (today is in it; marked *) or, when none is, the next to start (marked >), whether it is a draft, the capacity, the SP kept back for interrupts (and what for), the budgets allocated to goals, what counts against the capacity (for each goal the larger of its budget and your SP, and your SP under no goal) and what remains, the SP of the actions you do in it (and how much is done), each goal\'s SP of your hands and the team\'s against its budget with what it returns (the team\'s hours a week its problems lose, the hours others lose, the highest risk, the weeks the SP of both takes to pay back, the problems without cost, and what the returns wait on: open questions and team actions not done), the SP of actions under no goal, the actions team members do against the team\'s room, the actions left in earlier milestones (carry-over) and those expected done before it starts (ending) (ADR-0071, ADR-0073). A budget is a placeholder until actions are sized; the check warns when what counts goes over the capacity or the team\'s work over its room',
     run: (_a, c) => {
       const m = c.v().map;
       const on = milestoneOn(m.milestones, localDate());
       const xs = milestoneLedgers(m, localDate());
-      // Hours are shown only where some action has them: a column of 0 reads as a measure nobody keeps
-      const hours = m.actions.some((a) => a.hours !== undefined);
       const line = (x: (typeof xs)[number]) => [
         `${x.id}${x.current ? '*' : 'next' in x ? '>' : ' '} ${x.start}..${x.end}${x.draft ? '  (draft)' : ''}`,
-        `  capacity ${x.capacity ?? '-'}  kept back ${x.reserve ?? '-'}  allocated ${x.allocated}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  your SP ${x.sp} (done ${x.doneSp})${hours ? `  hours ${x.hours}` : ''}`,
-        ...x.goals.map((g) => `  ${g.id}  SP ${g.sp} (done ${g.doneSp}) / budget ${g.budget ?? '-'}${returnsText(g)}`),
+        `  capacity ${x.capacity ?? '-'}  kept back ${x.reserve ?? '-'}${x.reserveNote ? ` (${x.reserveNote})` : ''}  allocated ${x.allocated}  counted ${x.used}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  your SP ${x.sp} (done ${x.doneSp})${x.hours ? `  hours ${x.hours}` : ''}`,
+        ...x.goals.map((g) => `  ${g.id}  SP ${g.sp} (done ${g.doneSp})${g.teamSp ? ` + team ${g.teamSp}` : ''} / budget ${g.budget ?? '-'}${g.budgetLeft ? ` (${g.budgetLeft} unused)` : ''}${returnsText(g)}`),
         ...(x.outside.actions.length ? [`  no goal  SP ${x.outside.sp}  ${x.outside.actions.join(' ')}`] : []),
-        ...(x.team.actions.length ? [`  team (not in the capacity)  SP ${x.team.sp}  ${x.team.actions.join(' ')}`] : []),
+        ...(x.team.actions.length || x.team.capacity ? [`  team (not in the capacity)  SP ${x.team.sp}${x.team.capacity ? ` / room ${range(x.team.capacity)}${x.team.over ? ' (over)' : x.team.tight ? ' (fits only near the upper end)' : ''}` : ''}  ${x.team.actions.join(' ')}`] : []),
         ...(x.carryOver.actions.length ? [`  carry-over from earlier milestones  SP ${x.carryOver.sp}  ${x.carryOver.actions.join(' ')}`] : []),
+        ...(x.ending.actions.length ? [`  expected done before it starts  SP ${x.ending.sp}  ${x.ending.actions.join(' ')}`] : []),
       ].join('\n');
       const note = on && (on.when === 'now' ? '(* is the current milestone)' : '(> is the next milestone to start; none contains today)');
       c.out([...xs.map(line), ...(note ? [note] : [])].join('\n'), xs);
     },
   },
   'milestone set': writeCmd({
-    usage: '<ID> start|end|capacity|reserve|draft <value>',
-    about: 'Change the start or end (YYYY-MM-DD), the capacity or the SP kept back for interrupts (reserve, at most the capacity; empty removes them) of a milestone, or mark it as a draft (draft true) and take the draft (draft false) (ADR-0071)',
+    usage: '<ID> start|end|capacity|reserve|reserveNote|teamCapacity|draft <value>',
+    about: 'Change the start or end (YYYY-MM-DD), the capacity or the SP kept back for interrupts (reserve, at most the capacity) and what for (reserveNote), the SP the team can give to this map, a number or a range (teamCapacity, ADR-0073), of a milestone (empty removes them), or mark it as a draft (draft true) and take the draft (draft false) (ADR-0071)',
     max: 3,
-    examples: ['chiken milestone set 2027Q1 capacity 36', 'chiken milestone set 2027Q1 reserve 7', 'chiken milestone set 2027Q1 draft false', 'chiken milestone set 2027Q1 end 2027-03-31'],
+    examples: ['chiken milestone set 2027Q1 capacity 36', 'chiken milestone set 2027Q1 reserve 7', 'chiken milestone set 2027Q1 reserveNote "5 new interrupts, 2 left from Q4"', 'chiken milestone set 2027Q1 teamCapacity 15-40', 'chiken milestone set 2027Q1 draft false'],
     write: (a) => {
       const id = a.arg(0, 'milestone');
-      const field = a.arg(1, 'start|end|capacity|reserve|draft');
+      const field = a.arg(1, 'start|end|capacity|reserve|reserveNote|teamCapacity|draft');
       const value = a.rest(2);
       return { op: (e, s) => operations.setMilestone(e, s, id, field, value), human: (r) => `${r.id}.${r.field} = ${r.value ?? '(removed)'}` };
     },
