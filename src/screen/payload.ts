@@ -13,6 +13,7 @@ export const FLOW = {
   approach: { padTop: 36, pad: 10 }, // Approach frames inside problem frames (ADR-0062). padTop holds the name and the sum of SP
   rootGap: 72, // Between the outermost frames, wide enough to tell them apart from the gaps inside a frame
   rootPad: 24,
+  readable: 0.75, // The smallest zoom a diagram focused on goals is fitted at: the 14px names of the cards stay at 10px or larger. Focused frames wrap into rows that fit the screen at it
 } as const;
 
 export interface FlowFrame {

@@ -14,7 +14,8 @@ type Link = { from: string; to: string };
 
 const pad = (top: number, side: number) => `[top=${top},left=${side},bottom=${side},right=${side}]`;
 const packed = (aspect: string, gap: number, p: string) => ({ 'elk.algorithm': 'rectpacking', 'elk.aspectRatio': aspect, 'elk.spacing.nodeNode': String(gap), 'elk.padding': p });
-const layered = (p: string, aspect = '2.2') => ({
+// The default aspect ratio is that of problem frames in the action diagram: about square, so goal frames are narrow and full enough to fit the screen at the readable zoom (ADR-0075)
+const layered = (p: string, aspect = '1.2') => ({
   'elk.algorithm': 'layered', 'elk.direction': 'RIGHT', 'elk.separateConnectedComponents': 'true', 'elk.aspectRatio': aspect,
   'elk.spacing.nodeNode': String(FLOW.group.gap), 'elk.spacing.componentComponent': String(FLOW.group.gap),
   'elk.layered.spacing.nodeNodeBetweenLayers': String(FLOW.group.layerGap), 'elk.layered.spacing.edgeNodeBetweenLayers': '12',

@@ -2,7 +2,7 @@
 // By goal, goals come in ID order and a problem is under its main goal only; problems bundled into no goal come last.
 // Shared by the problem list, the action list and board (each with its own fold keys), and the goal frames of the diagrams
 
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useStore } from '../state/state';
 import { cx, Dot } from '../parts/ui';
 import { GoalPill } from '../blocks/blocks';
@@ -99,14 +99,31 @@ export function MilestoneEmpty({ milestone }: { milestone: string }) {
   return <div className="grid h-full place-items-center text-[14px] text-ink2">{L.graph.milestoneEmpty(milestone === NO_MILESTONE ? L.filter.noMilestone : milestone)}</div>;
 }
 
-// The layout a diagram draws: the whole, or the frames of the focused goals alone (ADR-0063, ADR-0065). empty when none of them has a frame (nothing bundled into them yet)
+// The width the diagram is fitted to (the window less the margins the fit leaves), rounded down to steps of 80px so a resize lays the frames out again only now and then.
+// The detail panel narrows the diagram, but opening it does not move the frames under the item just pressed
+const useScreenWidth = () => {
+  const of = () => Math.floor((window.innerWidth - 16) / 80) * 80;
+  const [w, setW] = useState(of);
+  useEffect(() => {
+    const on = () => setW(of());
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return w;
+};
+
+// The layout a diagram draws: the whole, or the frames of the focused goals alone (ADR-0063, ADR-0065), in rows that fit the screen
+// at the readable zoom, placed so the frames that links join sit near each other (ADR-0075). empty when none of them has a frame (nothing bundled into them yet)
 export function useFocusedLayout(base: FlowLayout | undefined): { layout: FlowLayout | undefined; empty: boolean } {
-  const { mapGoals } = useStore();
+  const { m, mapGoals } = useStore();
+  const screen = useScreenWidth();
+  // The links drawn between cards: of actions, and the order links of problems (similar structure has no line)
+  const links = useMemo(() => [...m.d.actionLinks.map((l) => ({ from: l.from, to: l.to })), ...m.d.problemLinks.filter((l) => l.kind !== 'same').map((l) => ({ from: l.up, to: l.down }))], [m]);
   return useMemo(() => {
     if (!base || !mapGoals.length) return { layout: base, empty: false };
-    const f = focusLayout(base, mapGoals);
+    const f = focusLayout(base, mapGoals, links, screen);
     return f ? { layout: f, empty: false } : { layout: undefined, empty: true };
-  }, [base, mapGoals]);
+  }, [base, mapGoals, links, screen]);
 }
 
 // What a diagram shows in place of the map when the focused goal has nothing in it

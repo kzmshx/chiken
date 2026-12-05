@@ -7,7 +7,7 @@ import { REPO } from './helpers';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { flowLayouts } from '../src/export/flow';
 import { problemOfAction } from '../src/domain/levels';
-import { FOCUS_ROW_GAP, FOCUS_SIDE, focusLayout } from '../src/screen/state/focus';
+import { FOCUS_ROW_GAP, FOCUS_SIDE, focusLayout, focusRoom } from '../src/screen/state/focus';
 
 type FlowLayout = Awaited<ReturnType<typeof flowLayouts>>['actionsByGoal'];
 type FlowFrame = FlowLayout['frames'][number];
@@ -89,17 +89,33 @@ test('focusing on several goals puts their frames in rows in the given order, ap
   }
 });
 
-test('many goals wrap into rows so the whole keeps about the shape of a screen, instead of one row too wide to read', () => {
+test('focused frames wrap into rows that fit the screen at the readable zoom, as full as they can be (ADR-0075)', () => {
   const frame = (i: number) => ({ kind: 'goal', id: `G${i}`, x: i * 1000, y: 0, w: 400, h: 300 });
   const layout = { width: 11000, height: 300, card: { w: 200, h: 60 }, frames: Array.from({ length: 11 }, (_, i) => frame(i)), cards: {}, routes: {} } as unknown as FlowLayout;
-  const f = focusLayout(layout, layout.frames.map((x) => x.id))!;
-  const rows = new Set(f.frames.map((x) => x.y));
-  assert.ok(rows.size >= 3, `${rows.size} rows`);
-  assert.ok(f.width / f.height < 3, `width ${f.width} over height ${f.height}`);
+  const screen = 1600;
+  const f = focusLayout(layout, layout.frames.map((x) => x.id), [], screen)!;
+  const room = focusRoom(screen);
+  assert.ok(f.width <= room, `width ${f.width} fits ${room}`);
+  const slot = 400 + FOCUS_SIDE * 2;
+  assert.equal(new Set(f.frames.map((x) => x.y)).size, Math.ceil(11 / Math.floor(room / slot)), 'rows as full as fits');
   for (const g of f.frames) assert.ok(g.x + g.w <= f.width && g.y + g.h <= f.height, `${g.id} fits`);
-  // Tall frames stay side by side, where a row fits the screen better than a column
-  const wide = { ...layout, frames: layout.frames.map((x) => ({ ...x, w: 300, h: 800 })) } as FlowLayout;
-  assert.equal(new Set(focusLayout(wide, ['G0', 'G1'])!.frames.map((x) => x.y)).size, 1);
+  // A frame wider than the screen at that zoom sits alone in its row
+  const wide = { ...layout, frames: layout.frames.map((x, i) => ({ ...x, w: i === 0 ? 3000 : 400 })) } as FlowLayout;
+  const w = focusLayout(wide, ['G0', 'G1'], [], screen)!;
+  assert.equal(new Set(w.frames.map((x) => x.y)).size, 2);
+});
+
+test('frames that links join leave the order they were added in when that shortens the lines between them, and keep it otherwise (ADR-0075)', () => {
+  // Three frames in a row; cards at the left and right ends of each. A links to C: added A, B, C, the line runs over B
+  const frames = ['A', 'B', 'C'].map((id, i) => ({ kind: 'goal', id, x: i * 1000, y: 0, w: 600, h: 200 }));
+  const cards = Object.fromEntries(frames.flatMap((g) => [[`${g.id}l`, { x: g.x + 10, y: 10 }], [`${g.id}r`, { x: g.x + 390, y: 10 }]]));
+  const layout = { width: 3000, height: 200, card: { w: 200, h: 60 }, frames, cards, routes: {} } as unknown as FlowLayout;
+  const order = (l: FlowLayout) => l.frames.filter((x) => x.kind === 'goal').sort((a, b) => a.y - b.y || a.x - b.x).map((x) => x.id);
+  assert.deepEqual(order(focusLayout(layout, ['A', 'B', 'C'], [], 4000)!), ['A', 'B', 'C'], 'no links: the order they were added in');
+  const linked = focusLayout(layout, ['A', 'B', 'C'], [{ from: 'Ar', to: 'Cl' }], 4000)!;
+  const o = order(linked);
+  assert.equal(Math.abs(o.indexOf('A') - o.indexOf('C')), 1, `A next to C: ${o.join(' ')}`);
+  for (const g of linked.frames) assert.ok(g.x + g.w <= linked.width, `${g.id} fits`);
 });
 
 test('each milestone, and what no milestone has, is laid out again with only what the milestone filter keeps (ADR-0068)', async () => {
