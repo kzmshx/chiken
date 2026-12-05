@@ -54,8 +54,8 @@ export function Panel() {
         />
       </Tip>
       <aside ref={ref} className="h-full min-h-0 overflow-y-auto bg-surface px-7 pb-10 text-[14px] leading-[1.85]">
-        {/* The actions on the item (PanelHead puts them here), then close and collapse */}
-        <div className="sticky top-0 z-10 -mx-7 flex items-center justify-end gap-1 bg-surface/70 px-4 pb-4 pt-3 backdrop-blur-md [mask-image:linear-gradient(to_bottom,black_75%,transparent)]">
+        {/* The actions on the item (PanelHead puts them here), then close and collapse. Filled, not blurred: text under a blur showed through as a shadow */}
+        <div className="sticky top-0 z-10 -mx-7 flex items-center justify-end gap-1 bg-surface px-4 pb-3 pt-3">
           <div ref={setSlot} className="mr-2 flex min-w-0 flex-wrap items-center justify-end gap-1 empty:mr-0" />
           <IconButton label={L.panel.close} onClick={() => select({ k: 'root' })}><X {...ICON} /></IconButton>
           <IconButton label={L.panel.collapse} onClick={() => setPanel(false)}><PanelRightClose {...ICON} /></IconButton>

@@ -9,7 +9,8 @@ export type View = { x: number; y: number; k: number };
 const MIN = 0.1;
 const MAX = 2;
 
-export function usePanZoom(width: number) {
+// floor is the smallest zoom the diagram is fitted at. A diagram focused on goals keeps its cards readable and scrolls sideways instead of shrinking to fit
+export function usePanZoom(width: number, floor = MIN) {
   const box = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null); // The content that moves. During a gesture, only its transform is rewritten, bypassing React
   const [view, setViewState] = useState<View>({ x: 0, y: 0, k: 1 });
@@ -28,9 +29,9 @@ export function usePanZoom(width: number) {
   const fit = useCallback(() => {
     const el = box.current;
     if (!el) return;
-    const k = Math.min(1, Math.max(MIN, (el.clientWidth - 16) / width));
-    setView({ k, x: Math.max(0, (el.clientWidth - width * k) / 2), y: 0 }, true);
-  }, [width, setView]);
+    const k = Math.min(1, Math.max(floor, (el.clientWidth - 16) / width));
+    setView({ k, x: Math.max(8, (el.clientWidth - width * k) / 2), y: 0 }, true);
+  }, [width, floor, setView]);
   // The diagram fits again when its width changes (frames added to or taken off a focus, ADR-0065). The zoom before that is kept for a moment,
   // so revealing the selected item right after (the item whose goal was just added) shows it at the zoom it was read at, not at the fitted one
   const mounted = useRef(false);
