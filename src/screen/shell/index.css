@@ -20,6 +20,8 @@
   --page: #f6f6f4;
   --surface: #ffffff;
   --sunken: #efefec;
+  /* The edge of popovers and menus. In dark it is stronger, so a list opened over a popover shows where it ends */
+  --popline: #e3e3e0;
   --ink: #1a1a1a;
   --ink2: #5d5d5b;
   --hair: #e3e3e0;
@@ -39,7 +41,8 @@
     color-scheme: dark;
     --page: #121212;
     --surface: #1c1c1c;
-    --sunken: #171717;
+    --sunken: #242424;
+    --popline: #4d4d4d;
     --ink: #e8e8e6;
     --ink2: #a6a6a3;
     --hair: #303030;
@@ -55,7 +58,8 @@
     color-scheme: dark;
     --page: #121212;
     --surface: #1c1c1c;
-    --sunken: #171717;
+    --sunken: #242424;
+    --popline: #4d4d4d;
     --ink: #e8e8e6;
     --ink2: #a6a6a3;
     --hair: #303030;
