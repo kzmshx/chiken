@@ -101,16 +101,17 @@ function LedgerCard({ goals }: { goals: ReactNode }) {
   const led = ledgerOf(m.d, ms.id, m.tree);
   const open = (gid?: string) => { setMilestone(null); setMode('plan'); if (gid) select({ k: 'goal', id: gid }); };
   return (
-    <Card icon={<CalendarRange {...ICON} />} title={L.nav.plan} to="plan" sub={`${on ? L.plan.on(ms.id, on.when) : ms.id}${L.fmt.sep}${L.plan.range(ms.start, ms.end)}`}>
+    <Card icon={<CalendarRange {...ICON} />} title={L.nav.plan} to="plan" sub={`${on ? L.plan.on(ms.id, on.when) : ms.id}${L.fmt.sep}${L.plan.range(ms.start, ms.end)}${led.draft ? `${L.fmt.sep}${L.plan.draft}` : ''}`}>
       <Stats cells={[
         ...(led.capacity !== undefined ? [[L.plan.capacity, L.plan.sp(led.capacity)] as [string, ReactNode]] : []),
+        ...(led.reserve !== undefined ? [[L.plan.reserve, L.plan.sp(led.reserve)] as [string, ReactNode]] : []),
         [L.plan.allocated, L.plan.sp(led.allocated)],
         [L.plan.planned, L.plan.sp(led.sp)],
         [L.plan.done, L.plan.sp(led.doneSp)],
       ]} />
       {led.capacity !== undefined && led.capacity > 0 && (
         <div className="grid gap-2">
-          <Meter label={L.plan.allocated} value={led.allocated} max={led.capacity} />
+          <Meter label={led.reserve ? L.plan.reservedAndAllocated : L.plan.allocated} value={led.allocated + (led.reserve ?? 0)} max={led.capacity} />
           <Meter label={L.plan.planned} value={led.sp} done={led.doneSp} max={led.capacity} />
         </div>
       )}
