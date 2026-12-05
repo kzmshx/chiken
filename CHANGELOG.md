@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.30.0](https://github.com/kzmshx/chiken/compare/v0.29.0...v0.30.0) (2026-12-05)
+
+
+### Features
+
+* read a milestone with what it returns, what it keeps back and whose hands do the work (format 13) ([#193](https://github.com/kzmshx/chiken/issues/193)) ([97675a4](https://github.com/kzmshx/chiken/commit/97675a45046b28d64011e5a99ed5f4939be32c20))
+* **screen:** open the action map at a list of goals and draw the goals chosen (ADR-0072) ([#203](https://github.com/kzmshx/chiken/issues/203)) ([13ecd96](https://github.com/kzmshx/chiken/commit/13ecd96466976dfea51907035ae61504a8efcd44))
+* **screen:** show what a goal returns, what is kept back, team work, carry-over and drafts on the plan ([#195](https://github.com/kzmshx/chiken/issues/195)) ([b2e578e](https://github.com/kzmshx/chiken/commit/b2e578e9074676f9530d20d199270a989af660c5))
+
+
+### Bug Fixes
+
+* **screen:** head the actions in no approach, show each insight target once, and make dark boxes, popovers and filter chips easier to tell apart ([#202](https://github.com/kzmshx/chiken/issues/202)) ([174731f](https://github.com/kzmshx/chiken/commit/174731fb53952afe265139d299c575d95210c492))
+* **screen:** keep the detail panel head on one line of labels with its actions in the top bar, one default panel width, and stop cards and tables folding mid-word ([#198](https://github.com/kzmshx/chiken/issues/198)) ([241520d](https://github.com/kzmshx/chiken/commit/241520d44e6a10616443dc21d3505f85ffadc264))
+* **screen:** keep the filter popover inside its frame next to the detail panel, and shoot opened popovers, menus and forms ([#196](https://github.com/kzmshx/chiken/issues/196)) ([7971e4b](https://github.com/kzmshx/chiken/commit/7971e4b82270a9c9ba92a45a84aeb190d669ff04))
+* **screen:** one shape for the detail panels, and lists that show where the selection lives ([#199](https://github.com/kzmshx/chiken/issues/199)) ([2a18020](https://github.com/kzmshx/chiken/commit/2a18020c263086cc2971091146b0d202eea9bb22))
+* **screen:** open the filter popover toward the view so it stays off the detail panel, and shoot the milestone select ([#197](https://github.com/kzmshx/chiken/issues/197)) ([3a0e40b](https://github.com/kzmshx/chiken/commit/3a0e40b8eda160552ae57b2c718697238822e4d0))
+* **screen:** put in progress first on the now scene, fold goals without work on the plan, and choose frames off beside by goal and by area on the problem map ([#200](https://github.com/kzmshx/chiken/issues/200)) ([7682e6c](https://github.com/kzmshx/chiken/commit/7682e6cd98ca7914229633ca0fa428f63bbcee2e))
+* **screen:** say what the figures add up, show edit mode as a state, set removing apart, and label size, milestone, hands and hours ([#201](https://github.com/kzmshx/chiken/issues/201)) ([a30ca2d](https://github.com/kzmshx/chiken/commit/a30ca2d5d484e4e927e8e912b03e54b0330d558c))
+
 ## [0.29.0](https://github.com/kzmshx/chiken/compare/v0.28.0...v0.29.0) (2026-12-04)
 
 
