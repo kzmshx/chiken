@@ -10,7 +10,7 @@ import { check } from '../src/store/markdown-folder/file-check';
 import { ledgerOf, nowOf, planningOn } from '../src/domain/levels';
 import { fixture, inproc } from './helpers';
 
-type Row = { id: string; sp: number; returns?: { min: number; max: number }; unpriced: string[]; overlap: boolean; payback?: { min: number; max: number } };
+type Row = { id: string; sp: number; returns?: { min: number; max: number }; noCost: string[]; overlap: boolean; payback?: { min: number; max: number } };
 const ledger = async (d: string, id: string) => ((await inproc(d).json('milestone', 'ls')) as { id: string; goals: Row[] }[]).find((x) => x.id === id)!;
 
 test('a problem holds the hours a week it loses as a number or a range, and a goal returns their sum with the weeks to pay back its SP; problems without cost are named, not read as 0', async (t) => {
@@ -20,13 +20,13 @@ test('a problem holds the hours a week it loses as a number or a range, and a go
   assert.match(fs.readFileSync(path.join(d, 'problems', fs.readdirSync(path.join(d, 'problems')).find((f) => f.startsWith('P02'))!), 'utf8'), /^cost:\n {2}- 8\n {2}- 20$|^cost: \[ ?8, 20 ?\]$/m);
   let g = (await ledger(d, '2027Q1')).goals.find((x) => x.id === 'G01')!;
   // A004 (2 SP, about 8 hours) and A003 (1 SP, about 4 hours) over 8 to 20 hours a week
-  assert.deepEqual([g.returns, g.overlap, g.unpriced, g.payback], [{ min: 8, max: 20 }, false, [], { min: 0.6, max: 1.5 }]);
+  assert.deepEqual([g.returns, g.overlap, g.noCost, g.payback], [{ min: 8, max: 20 }, false, [], { min: 0.6, max: 1.5 }]);
   await run('link', '--from', 'G01', '--to', 'P01', '--reason', 'Ownership blocks the release too');
   g = (await ledger(d, '2027Q1')).goals.find((x) => x.id === 'G01')!;
-  assert.deepEqual(g.unpriced, ['P01']);
+  assert.deepEqual(g.noCost, ['P01']);
   await run('problem', 'set', 'P01', 'cost', '4');
   g = (await ledger(d, '2027Q1')).goals.find((x) => x.id === 'G01')!;
-  assert.deepEqual([g.returns, g.overlap, g.unpriced], [{ min: 12, max: 24 }, true, []]);
+  assert.deepEqual([g.returns, g.overlap, g.noCost], [{ min: 12, max: 24 }, true, []]);
   assert.match(await run('milestone', 'ls'), /G01 {2}SP 3 \(done 0\) \/ budget 6 \(3 unused\) {2}returns 12-24 team h\/week \(problems may overlap\) {2}pays back in 0\.5-1 weeks/);
   // A resolved problem loses no time any more
   await run('problem', 'set', 'P01', 'status', 'resolved');
@@ -43,7 +43,7 @@ test('a milestone keeps SP back for interrupts, and team work goes in it without
   await run('milestone', 'set', '2027Q1', 'reserve', '3');
   let l = (await json('milestone', 'ls'))[0];
   // 10 less 3 kept back, the budget of 6 for G01 (above its 3 SP) and the 1 SP of G02, which has no budget
-  assert.deepEqual([l.reserve, l.allocated, l.used, l.remaining, l.sp], [3, 6, 7, 0, 4]);
+  assert.deepEqual([l.reserve, l.budgets, l.used, l.remaining, l.sp], [3, 6, 7, 0, 4]);
   await run('action', 'set', 'A005', 'hand', 'team');
   l = (await json('milestone', 'ls'))[0];
   assert.deepEqual([l.sp, l.team, l.actions.includes('A005')], [3, { sp: 1, actions: ['A005'] }, false]);

@@ -110,7 +110,7 @@ const returnsText = (g: Ledger['goals'][number]) => [
   g.outsideReturns ? `  others lose ${range(g.outsideReturns)} h/week` : '',
   g.risk ? `  risk ${g.risk}` : '',
   g.payback ? `  pays back in ${range(g.payback)} weeks` : '',
-  g.unpriced.length ? `  no cost: ${g.unpriced.join(',')}` : '',
+  g.noCost.length ? `  hours lost not filled in: ${g.noCost.join(',')}` : '',
   g.waitsOn.length ? `  returns wait on ${g.waitsOn.join(',')}` : '',
 ].join('');
 
@@ -444,14 +444,14 @@ export const ITEMS: Record<string, Cmd> = {
   }),
   'milestone ls': {
     usage: '',
-    about: 'List milestones by start date: the period, whether it is the current one (today is in it; marked *) or, when none is, the next to start (marked >), whether it is a draft, the capacity, the SP kept back for interrupts (and what for), the budgets allocated to goals, what counts against the capacity (for each goal the larger of its budget and your SP, and your SP under no goal) and what remains, the SP of the actions you do in it (and how much is done), each goal\'s SP of your hands and the team\'s against its budget with what it returns (the team\'s hours a week its problems lose, the hours others lose, the highest risk, the weeks the SP of both takes to pay back, the problems without cost, and what the returns wait on: open questions and team actions not done), the SP of actions under no goal, the actions team members do against the team\'s room, the actions left in earlier milestones (carry-over) and those expected done before it starts (ending) (ADR-0071, ADR-0073). A budget is a placeholder until actions are sized; the check warns when what counts goes over the capacity or the team\'s work over its room',
+    about: 'List milestones by start date: the period, whether it is the current one (today is in it; marked *) or, when none is, the next to start (marked >), whether it is a draft, the capacity, the SP kept back for interrupts (and what for), the budgets of goals added up, what counts against the capacity (for each goal the larger of its budget and your SP, and your SP under no goal) and what remains, the SP of the actions you do in it (and how much is done), each goal\'s SP of your hands and the team\'s against its budget with what it returns (the team\'s hours a week its problems lose, the hours others lose, the highest risk, the weeks the SP of both takes to pay back, the problems without cost, and what the returns wait on: open questions and team actions not done), the SP of actions under no goal, the actions team members do against the team\'s room, the actions left in earlier milestones (carry-over) and those expected done before it starts (ending) (ADR-0071, ADR-0073). A budget is a placeholder until actions are sized; the check warns when what counts goes over the capacity or the team\'s work over its room',
     run: (_a, c) => {
       const m = c.v().map;
       const on = milestoneOn(m.milestones, localDate());
       const xs = milestoneLedgers(m, localDate());
       const line = (x: (typeof xs)[number]) => [
         `${x.id}${x.current ? '*' : 'next' in x ? '>' : ' '} ${x.start}..${x.end}${x.draft ? '  (draft)' : ''}`,
-        `  capacity ${x.capacity ?? '-'}  kept back ${x.reserve ?? '-'}${x.reserveNote ? ` (${x.reserveNote})` : ''}  allocated ${x.allocated}  counted ${x.used}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  your SP ${x.sp} (done ${x.doneSp})`,
+        `  capacity ${x.capacity ?? '-'}  kept back ${x.reserve ?? '-'}${x.reserveNote ? ` (${x.reserveNote})` : ''}  budgets ${x.budgets}  counted ${x.used}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  your SP ${x.sp} (done ${x.doneSp})`,
         ...x.goals.map((g) => `  ${g.id}  SP ${g.sp} (done ${g.doneSp})${g.teamSp ? ` + team ${g.teamSp}` : ''} / budget ${g.budget ?? '-'}${g.budgetLeft ? ` (${g.budgetLeft} unused)` : ''}${returnsText(g)}`),
         ...(x.outside.actions.length ? [`  no goal  SP ${x.outside.sp}  ${x.outside.actions.join(' ')}`] : []),
         ...(x.team.actions.length || x.team.capacity ? [`  team (not in the capacity)  SP ${x.team.sp}${x.team.capacity ? ` / room ${range(x.team.capacity)}${x.team.over ? ' (over)' : x.team.tight ? ' (fits only near the upper end)' : ''}` : ''}  ${x.team.actions.join(' ')}`] : []),
