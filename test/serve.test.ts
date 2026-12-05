@@ -63,3 +63,25 @@ test('serve --view opens the screen for viewing only and refuses writes', async 
     stop();
   }
 });
+
+test('the server bumps the version of the data when the CLI writes to the data folder, so an open screen reads it again', async (t) => {
+  const d = fixture(t);
+  const { argv } = runner(d);
+  const { run } = inproc(d);
+  const { base, token, stop } = await start(argv, ['--view']);
+  try {
+    const headers = { 'x-chiken-token': token };
+    const loaded = await fetch(`${base}/api/payload`, { headers });
+    const at = Number(loaded.headers.get('x-chiken-data'));
+    assert.ok(at > 0);
+    const dataOf = async () => ((await (await fetch(`${base}/api/version`, { headers })).json()) as { data: number }).data;
+    assert.equal(await dataOf(), at);
+    await run('problem', 'set', 'P02', 'groups', 'draft');
+    let now = at;
+    for (let i = 0; i < 40 && now === at; i++) { await new Promise((ok) => setTimeout(ok, 100)); now = await dataOf(); }
+    assert.ok(now > at, 'the data version did not change after a write by the CLI');
+    assert.equal(Number((await fetch(`${base}/api/payload`, { headers })).headers.get('x-chiken-data')), now);
+  } finally {
+    stop();
+  }
+});

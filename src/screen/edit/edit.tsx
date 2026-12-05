@@ -1,7 +1,7 @@
-// The machinery of edit mode (chiken serve). Reads data from the server, requests writes, and reloads after them.
+// The machinery of edit mode (chiken serve). Reads data from the server, requests writes, and reloads after them and when the data folder changes outside the screen.
 // Not used in exported HTML (__EDIT__ is false).
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Payload } from '../payload';
 import { L } from '../data/i18n';
 
@@ -27,11 +27,15 @@ export function EditRoot({ children }: { children: (p: Payload) => ReactNode }) 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Edit['message']>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // The version of the data the screen shows (the server bumps it when the data folder changes)
+  const shown = useRef<number | null>(null);
   const load = useCallback(async () => {
     try {
       const r = await fetch('/api/payload', { headers });
       if (!r.ok) throw new Error(`${r.status} ${(await r.json().catch(() => ({}))).error ?? ''}`);
+      const at = Number(r.headers.get('x-chiken-data'));
       setP(await r.json());
+      if (at) shown.current = at;
     } catch (e) {
       setFailed((e as Error).message);
     }
@@ -40,18 +44,25 @@ export function EditRoot({ children }: { children: (p: Payload) => ReactNode }) 
   // Signals the screenshot tool (tools/dev/shots.ts) waits for. data-ready goes up once data is read, data-busy is set during writes
   useEffect(() => { if (p) { const el = document.documentElement; el.dataset.ready = String(Number(el.dataset.ready ?? 0) + 1); } }, [p]);
   useEffect(() => { document.documentElement.toggleAttribute('data-busy', busy); }, [busy]);
-  // With serve --watch, reload when the screen is rebuilt
+  // Read the data again when the data folder changed (a CLI or an editor wrote it while the screen was open). With serve --watch, also reload when the screen is rebuilt
   useEffect(() => {
-    if (!document.querySelector('meta[name="chiken-watch"]')) return;
+    const watch = !!document.querySelector('meta[name="chiken-watch"]');
     let first: number | null = null;
+    let loading = false;
     const t = window.setInterval(async () => {
-      const v = await fetch('/api/version', { headers }).then((r) => r.json() as Promise<{ version: number }>).then((x) => x.version).catch(() => null);
-      if (v === null) return;
-      if (first === null) first = v;
-      else if (v !== first) location.reload();
-    }, 700);
+      const v = await fetch('/api/version', { headers }).then((r) => r.json() as Promise<{ version: number; data?: number }>).catch(() => null);
+      if (!v) return;
+      if (watch) {
+        if (first === null) first = v.version;
+        else if (v.version !== first) location.reload();
+      }
+      if (v.data !== undefined && shown.current !== null && v.data !== shown.current && !loading && !document.documentElement.hasAttribute('data-busy')) {
+        loading = true;
+        try { await load(); } finally { loading = false; }
+      }
+    }, watch ? 700 : 1500);
     return () => window.clearInterval(t);
-  }, []);
+  }, [load]);
   const exec = useCallback(async (argv: string[]) => {
     setBusy(true);
     try {
