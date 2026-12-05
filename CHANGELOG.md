@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.31.0](https://github.com/kzmshx/chiken/compare/v0.30.0...v0.31.0) (2026-12-05)
+
+
+### Features
+
+* **cli:** name IDs in apply, write a problem's why, read team work apart in shape, carry ledgers in dump, and fix planning papercuts ([#206](https://github.com/kzmshx/chiken/issues/206)) ([a6ca785](https://github.com/kzmshx/chiken/commit/a6ca785964a27d845cb2336215a666105f4c1f8a))
+* read a milestone in two rows and drop what no decision uses (format 14) ([#208](https://github.com/kzmshx/chiken/issues/208)) ([0b3bd7d](https://github.com/kzmshx/chiken/commit/0b3bd7da03b9659ddcac00c71cb04a98aee8a6f3))
+* **ui:** read the plan in two rows of hands, by goal, with the chains of prerequisites (ADR-0073) ([#209](https://github.com/kzmshx/chiken/issues/209)) ([d367c14](https://github.com/kzmshx/chiken/commit/d367c1453dfc07e192506d38543edfdc1b419d56))
+* **ui:** show what a plan weighs on the map, lists, goal cards and home, and drop what no decision uses (ADR-0073, ADR-0074) ([#210](https://github.com/kzmshx/chiken/issues/210)) ([db6519f](https://github.com/kzmshx/chiken/commit/db6519fb7d2d9c0541edda6a1f36b7ebeb00431c))
+
+
+### Bug Fixes
+
+* **screen:** stop silent write failures, open the plan at the milestone being planned, and fix layout breaks found dogfooding 0.30.0 ([#205](https://github.com/kzmshx/chiken/issues/205)) ([fca8ff1](https://github.com/kzmshx/chiken/commit/fca8ff13fe5ccf76847f895b5719d884f141dc00))
+* write the new fields on the screen, read prerequisites one chain a row, and keep both hands apart where SP meets a budget ([#212](https://github.com/kzmshx/chiken/issues/212)) ([a10b16f](https://github.com/kzmshx/chiken/commit/a10b16fb92398e43b9dcc6e723f05cb394ab4a6c))
+
+
+### Refactoring
+
+* call one thing by one name: budget, hours lost and returns, not filled in (ADR-0074) ([#211](https://github.com/kzmshx/chiken/issues/211)) ([375bb45](https://github.com/kzmshx/chiken/commit/375bb4563c9c5faec96d9d3ec22641f47e9ea721))
+
 ## [0.30.0](https://github.com/kzmshx/chiken/compare/v0.29.0...v0.30.0) (2026-12-05)
 
 
