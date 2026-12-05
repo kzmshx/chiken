@@ -38,7 +38,6 @@ The name of the checks is also the name of whom the export is for. A text writte
 
 - The description on the home: `lead` of the export
 - The description of an area: `sumFor: {<name>: …}` of the area in `areas.md`
-- Where to start: `for: {<name>: [...]}` in the frontmatter of `priority.md`
 
 ## Export and check
 

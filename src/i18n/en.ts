@@ -42,6 +42,8 @@ export const en = {
     foldedFrom: (id: string) => ` (was ${id})`,
     // The word chiken migrate adds to drop in the team rules when moving org out of chiken.yaml (format 0 → 1), as the old org audience did
     selfDrop: 'myself',
+    // The line chiken migrate writes into the body of an action when it removes hours (format 13 → 14, ADR-0074)
+    hoursSpent: (h: number) => `Hours spent: ${h}`,
   },
 
   // ---- Scaffold (chiken init) ----
@@ -275,8 +277,6 @@ export const en = {
     reserve: 'Kept back for interrupts',
     reservedAndAllocated: 'Kept back and allocated',
     done: 'Done SP',
-    hours: 'Hours spent',
-    hoursOf: (h: number) => `${h} h`,
     sp: (n: number) => `${n} SP`,
     noCapacity: 'No capacity set. Set one to see what is left after the allocations',
     noCapacityEdit: 'No capacity set. Press the period above to set one and see what is left after the allocations',
@@ -409,7 +409,7 @@ export const en = {
     sp: 'Estimate (SP)',
     milestone: 'Milestone',
     noMilestone: 'none',
-    plan: 'Size, milestone, hands and hours spent',
+    plan: 'Size, milestone and hands',
     hand: 'Hands',
     hands: { self: 'You', team: 'Team members' } as Record<string, string>,
     basisCount: 'Number of basis insights',
@@ -489,7 +489,6 @@ export const en = {
     recent: 'Recent sources',
     origins: (n: number, self: number, ai: number) => `Of ${plural(n, 'problem', 'problems')}, ${self} ${self === 1 ? 'is' : 'are'} mine and ${ai} ${ai === 1 ? 'is an AI suggestion' : 'are AI suggestions'}.`,
     byArea: 'Problems by area',
-    priority: 'Where to start (AI suggestion)',
     loose: 'Insights not linked to anything',
     // Follows the bold count
     looseText: (n: number) => ` ${n === 1 ? 'insight supports' : 'insights support'} no goal, problem, approach or action yet. ${n === 1 ? 'It may be' : 'They may be'} the seed of a new problem, or a link not made yet.`,
@@ -498,8 +497,7 @@ export const en = {
     weighTop: 'Problems with the most after them',
     aims: 'Strategy insights',
     aimsWithoutGoal: 'Strategy with no goal yet',
-    goalIdeas: 'Goal ideas',
-    goalsDoing: 'Goals in progress',
+    goalsOpen: 'Open goals',
     openGoals: 'See them on the goal page',
     weighTopNote: 'Opens the problem list sorted by the problems after each, largest first',
   },
@@ -722,7 +720,6 @@ export const en = {
     notChosen: 'not chosen',
     waitsFor: 'Waits for',
     sp: 'Estimate (SP)',
-    hours: 'Hours spent',
     milestone: 'Milestone',
     spSum: (sp: number) => `${sp} SP`,
     weigh: 'What to weigh for priority',
@@ -737,7 +734,6 @@ export const en = {
       'The same content is also here as one file per session, problem and action (sessions/, problems/, actions/) and as structured data (data/map.json, shaped by data/schema.json)',
     ],
     problems: 'Problems',
-    priority: 'Where to start (AI suggestion)',
     aims: 'Strategy and goals',
     aimsLead: 'For each insight from a strategy source, the goals it is linked to as a reason to aim for them, and the problems it is linked to that are bound to no goal.',
     aimGoal: 'Goal',

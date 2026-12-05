@@ -38,9 +38,9 @@ function wikiLinks(md: string): string {
   return md.replace(/(?<!!)\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => label ?? target.split('/').pop() ?? target);
 }
 
-// Size, milestone (ADR-0029) and whose hands do it (ADR-0071) can be picked right from their displayed values. Hours are written with the result record, so they are only shown here
+// Size, milestone (ADR-0029) and whose hands do it (ADR-0071) can be picked right from their displayed values
 const NONE = '-';
-// Size, milestone, hands and hours spent, each under its own label, so a value such as "none" says what it is about
+// Size, milestone and hands, each under its own label, so a value such as "none" says what it is about
 function PlanPicks({ a }: { a: Action }) {
   const { m } = useStore();
   const edit = useEdit();
@@ -53,7 +53,6 @@ function PlanPicks({ a }: { a: Action }) {
       {cell(L.action.sp, edit ? <Pick label={L.action.sp} value={a.sp === undefined ? NONE : String(a.sp)} options={[[NONE, L.plan.unsized], ['1', L.plan.sp(1)], ['2', L.plan.sp(2)], ['3', L.plan.sp(3)]]} onChange={(v) => void edit.run(['action', 'set', a.id, 'sp', v === NONE ? '' : v])}>{sp}</Pick> : sp)}
       {(m.d.milestones.length > 0 || a.milestone) && cell(L.action.milestone, edit ? <Pick label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, L.action.noMilestone], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void edit.run(['action', 'set', a.id, 'milestone', v === NONE ? '' : v])}>{ms}</Pick> : ms)}
       {cell(L.action.hand, edit ? <Pick label={L.action.hand} value={a.hand ?? 'self'} options={[['self', L.action.hands.self], ['team', L.action.hands.team]]} onChange={(v) => void edit.run(['action', 'set', a.id, 'hand', v === 'self' ? '' : v])}>{hand}</Pick> : hand)}
-      {(edit || a.hours !== undefined) && cell(L.plan.hours, <EditableText value={a.hours === undefined ? undefined : String(a.hours)} label={L.plan.hours} onSave={(v) => edit ? edit.run(['action', 'set', a.id, 'hours', v]) : Promise.resolve(false)}>{a.hours !== undefined && L.plan.hoursOf(a.hours)}</EditableText>)}
     </span>
   );
 }

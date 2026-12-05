@@ -1,6 +1,6 @@
 // The tree of levels (ADR-0029). Reads goal → problem → approach → action as one tree followed through main parents.
 // The way to read the tree lives only here, so that the rules (src/domain/rules.ts), the report (src/export/report.ts) and the screen (src/) give the same answer.
-// SP and hours add up along the tree of main parents. "Also" (also, and the goals of a problem from the second on) does not add.
+// SP adds up along the tree of main parents. "Also" (also, and the goals of a problem from the second on) does not add.
 // Questions (ADR-0053) hang on the tree but are not part of it: the options a settled question did not choose add no SP and are not offered to start.
 // This goes into the screen bundle, so it does not import zod
 
@@ -123,7 +123,6 @@ export interface LedgerGoal {
   sp: number; // The user's SP in the milestone
   teamSp: number; // The team's SP in the milestone
   doneSp: number;
-  hours: number;
   budgetLeft?: number; // Budget over the user's SP (often work moved to the team)
   overBudget?: number; // The user's SP over the budget
   returns?: Range; // Hours a week the team loses to its open problems
@@ -145,7 +144,6 @@ export interface Ledger {
   remaining?: number; // Capacity minus reserve and used. Absent without a capacity
   sp: number; // Sum of SP of the actions the user does in it
   doneSp: number; // Of those, the done ones
-  hours: number;
   actions: string[];
   goals: LedgerGoal[];
   outside: { sp: number; actions: string[] }; // The user's actions not under any goal
@@ -184,7 +182,7 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
     const sp = sum(xs, (a) => a.sp);
     const budget = g.budget?.[msId];
     return {
-      id: g.id, ...(budget !== undefined ? { budget } : {}), sp, teamSp: sum(ts, (a) => a.sp), doneSp: sum(done(xs), (a) => a.sp), hours: sum(xs, (a) => a.hours),
+      id: g.id, ...(budget !== undefined ? { budget } : {}), sp, teamSp: sum(ts, (a) => a.sp), doneSp: sum(done(xs), (a) => a.sp),
       ...(budget !== undefined && budget > sp ? { budgetLeft: budget - sp } : {}), ...(budget !== undefined && sp > budget ? { overBudget: sp - budget } : {}),
       ...(returns ? { returns } : {}), ...(outsideReturns ? { outsideReturns } : {}), unpriced: open.filter((p) => p.cost === undefined).map((p) => p.id), overlap: priced.length > 1,
       ...(risk ? { risk } : {}), ...(payback ? { payback } : {}),
@@ -210,7 +208,7 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
     ...(ms?.reserveNote ? { reserveNote: ms.reserveNote } : {}),
     allocated, used,
     ...(ms?.capacity !== undefined ? { remaining: ms.capacity - (ms.reserve ?? 0) - used } : {}),
-    sp: sum(acts, (a) => a.sp), doneSp: sum(done(acts), (a) => a.sp), hours: sum(acts, (a) => a.hours), actions: acts.map((a) => a.id),
+    sp: sum(acts, (a) => a.sp), doneSp: sum(done(acts), (a) => a.sp), actions: acts.map((a) => a.id),
     goals, outside: { sp: sum(outside, (a) => a.sp), actions: outside.map((a) => a.id) },
     team: { sp: teamSp, actions: team.map((a) => a.id), ...(room ? { capacity: room } : {}), ...(room && teamSp > room.max ? { over: true as const } : {}), ...(room && teamSp > room.min && teamSp <= room.max ? { tight: true as const } : {}) },
     carryOver: { sp: sum(carry, (a) => a.sp), actions: carry.map((a) => a.id) },
@@ -366,10 +364,9 @@ export interface Tree {
   problemOf(a: Action): string | undefined;
   // The goal reached by following the tree
   goalOf(id: string): string | undefined;
-  // SP and hours added up along the tree of main parents. With milestone, only the actions in that milestone are added.
-  // SP leaves out the options not chosen (ADR-0053); hours keep them, since the hours were spent
+  // SP added up along the tree of main parents. With milestone, only the actions in that milestone are added.
+  // The options not chosen are left out (ADR-0053)
   spOf(id: string, milestone?: string): number;
-  hoursOf(id: string, milestone?: string): number;
   approachStatus(id: string): ActionStatus;
   // Questions (ADR-0053)
   optionState(id: string): OptionState | undefined;
@@ -419,7 +416,7 @@ export function buildTree(m: TreeInput): Tree {
     if (up === 'notChosen') return 'notChosen';
     return own(id) ?? up;
   };
-  const sum = (id: string, f: (a: Action) => number | undefined, ms?: string, all = true) => under(id).filter((a) => (!ms || a.milestone === ms) && (all || optionState(a.id) !== 'notChosen')).reduce((n, a) => n + (f(a) ?? 0), 0);
+  const sum = (id: string, f: (a: Action) => number | undefined, ms?: string) => under(id).filter((a) => (!ms || a.milestone === ms) && optionState(a.id) !== 'notChosen').reduce((n, a) => n + (f(a) ?? 0), 0);
   return {
     parentOf: (id) => parent.get(id),
     childrenOf: (id) => children.get(id) ?? [],
@@ -430,8 +427,7 @@ export function buildTree(m: TreeInput): Tree {
       for (let i = 0; x && i < 5; i++) { if (levelOf(x) === 'goal') return x; x = parent.get(x); }
       return undefined;
     },
-    spOf: (id, ms) => sum(id, (a) => a.sp, ms, false),
-    hoursOf: (id, ms) => sum(id, (a) => a.hours, ms),
+    spOf: (id, ms) => sum(id, (a) => a.sp, ms),
     approachStatus: (id) => derivedStatus((children.get(id) ?? []).map((c) => actionById.get(c)).filter((a): a is Action => !!a)),
     optionState,
     optionsOf: (q) => options.get(q) ?? [],

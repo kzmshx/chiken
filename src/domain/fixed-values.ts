@@ -37,13 +37,13 @@ export const MEDIUM_ICON: Record<Medium, Icon> = {
 export const COLLECTION_ICON: Record<CollectionKind, Icon> = { event: 'calendar', series: 'layers', book: 'library' };
 export const OTHER_ICON: Icon = 'circle-help';
 
-// Status (ADR-0015, ADR-0029). Only what a person decides is written. Actions and goals without it are ideas (idea),
-// problems without it are open (open). A problem that no longer feels like one is resolved (resolved), and one no longer followed is archived (archived, ADR-0039). Approaches have no status and take it from the actions under them (src/domain/levels.ts)
+// Status (ADR-0015, ADR-0029). Only what a person decides is written. Actions without it are ideas (idea),
+// problems and goals without it are open (open). A goal is done or dropped; whether it is worked on now is read from the current milestone, not written (ADR-0074). A problem that no longer feels like one is resolved (resolved), and one no longer followed is archived (archived, ADR-0039). Approaches have no status and take it from the actions under them (src/domain/levels.ts)
 export const ACTION_STATUS = ['idea', 'doing', 'done', 'dropped'] as const;
-export const GOAL_STATUS = ACTION_STATUS;
+export const GOAL_STATUS = ['open', 'done', 'dropped'] as const;
 export const PROBLEM_STATUS = ['open', 'resolved', 'archived'] as const;
 export type ActionStatus = (typeof ACTION_STATUS)[number];
-export type GoalStatus = ActionStatus;
+export type GoalStatus = (typeof GOAL_STATUS)[number];
 export type ProblemStatus = (typeof PROBLEM_STATUS)[number];
 // The status of a question (ADR-0053): open (not decided yet), settled (decided or found out) or dropped (no longer asked). Without it, open
 export const QUESTION_STATUS = ['open', 'settled', 'dropped'] as const;
@@ -144,8 +144,7 @@ export const VALUE_NAMES = {
   actionStatus: { idea: 'Idea', doing: 'In progress', done: 'Done', dropped: 'Dropped' } satisfies Labels<ActionStatus>,
   problemStatus: { open: 'Open', resolved: 'Resolved', archived: 'Archived' } satisfies Labels<ProblemStatus>,
   questionStatus: { open: 'Open', settled: 'Settled', dropped: 'Dropped' } satisfies Labels<QuestionStatus>,
-  // A goal takes the same status values as an action and only changes the display names (ADR-0029)
-  goalStatus: { idea: 'Idea', doing: 'In progress', done: 'Achieved', dropped: 'Dropped' } satisfies Labels<GoalStatus>,
+  goalStatus: { open: 'Open', done: 'Achieved', dropped: 'Dropped' } satisfies Labels<GoalStatus>,
   goalKind: { improve: 'Improve', keep: 'Keep' } satisfies Labels<GoalKind>,
   color: { blue: 'Blue', orange: 'Orange', teal: 'Teal', amber: 'Amber', pink: 'Pink', green: 'Green', violet: 'Violet', red: 'Red', brown: 'Brown' } satisfies Labels<Color>,
   origin: { self: 'Mine', ai: 'AI suggestion' } satisfies Labels<Origin>,

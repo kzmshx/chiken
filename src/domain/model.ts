@@ -109,7 +109,7 @@ export const Goal = z.object({
   id: GoalId,
   kind: GoalKind.meta({ title: 'Kind' }),
   origin: Origin.meta({ title: V.origin.en }),
-  status: GoalStatus.meta({ title: V.status.en, description: 'Idea (idea) when not written' }),
+  status: GoalStatus.meta({ title: V.status.en, description: 'Open (open) when not written; whether it is worked on now is read from the current milestone (ADR-0074)' }),
   name: z.string().meta({ title: 'Name' }),
   state: z.string().optional().meta({ title: H.goal.state }),
   budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: V.budget.en, description: 'The SP planned for this goal in each milestone, taken from the capacity of the milestone. Not an estimate of what reaching the goal needs. Without it, nothing is allocated', ref: 'Milestone' }),
@@ -260,7 +260,6 @@ export const Action = z.object({
   also: z.array(ProblemId).optional().meta({ title: 'Also moves', ref: 'Problem' }),
   option: QuestionId.optional().meta({ title: TERMS.links.option.en, description: 'The question this action is an option of (ADR-0053)', ref: 'Question' }),
   sp: Sp.optional().meta({ title: 'SP estimate' }),
-  hours: Hours.optional().meta({ title: 'Hours spent' }),
   milestone: MilestoneId.optional().meta({ title: T.milestone.en, ref: 'Milestone' }),
   tickets: z.array(TicketId).optional().meta({ title: 'Tickets', description: 'The tickets in another tool (such as Backlog) this action stands for (ADR-0069). Only the IDs: their status is read from that tool' }),
   hand: Hand.optional().meta({ title: V.hand.en, description: V.hand.means }),
@@ -304,15 +303,9 @@ export const Vocab = z.object({
   collection: z.array(VocabEntry),
 }).meta({ title: V.vocab.en, description: 'The core values first, then the added values in the order written' });
 
-// AI's view of where to start (priority.md). What the order links tell is shown by the screen from the data, so this holds what order cannot express (urgency and so on) (ADR-0035)
-export const PriorityNote = z.object({
-  text: z.array(z.string()),
-});
-
 export const KnowledgeBase = z.object({
   title: z.string(),
   lead: z.string(),
-  priorityNote: PriorityNote.optional().meta({ description: 'Where to start (an AI proposal)' }),
   contexts: z.array(Context),
   areas: z.array(Area),
   milestones: z.array(Milestone),

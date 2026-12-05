@@ -27,7 +27,6 @@ test('tree: the level comes from the ID, main parents are followed, and SP and h
   assert.equal(tree.spOf('G01'), 3);
   assert.equal(tree.spOf('G01', '2027Q1'), 3);
   assert.equal(tree.spOf('G01', '2027Q2'), 0);
-  assert.equal(tree.hoursOf('AP01'), 3);
   assert.equal(tree.approachStatus('AP01'), 'doing');
 });
 
@@ -120,13 +119,12 @@ test('add goals and approaches to bundle problems and actions, change main paren
   // Estimates and milestones. Values over 3 SP and missing milestones are stopped before writing
   await run('action', 'set', 'A001', 'sp', '3');
   assert.equal((await cli('action', 'set', 'A001', 'sp', '5')).ok, false);
-  assert.equal((await cli('action', 'set', 'A001', 'hours', 'many')).ok, false);
-  await run('action', 'set', 'A001', 'hours', '2.5');
+  // Hours spent are kept by the tracker, not here (ADR-0074)
+  assert.match((await cli('action', 'set', 'A001', 'hours', '2.5')).out, /fields you can set on A001/);
   assert.equal((await cli('action', 'set', 'A001', 'milestone', '2030Q9')).ok, false); // the check stops it and rolls back
   await run('action', 'set', 'A001', 'milestone', '2027Q2');
   const sa = await json('show', 'A001');
   assert.equal(sa.sp, 3);
-  assert.equal(sa.hours, 2.5);
   assert.equal(sa.approach, 'AP02');
   // The budget of a goal
   await run('goal', 'set', 'G01', 'budget', '2027Q1:6,2027Q2:4');
@@ -173,7 +171,7 @@ test('check: number of main parents, keep goals, milestones, budgets and capacit
   assert.ok(codes(d).includes('over_capacity'));
   // When a goal is reached, actions in progress under it are reported
   edit('problems', 'P02', (s) => s.replace('status: resolved\n', ''));
-  edit('goals', 'G01', (s) => s.replace('status: doing', 'status: done'));
+  edit('goals', 'G01', (s) => s.replace('origin: self\n', 'origin: self\nstatus: done\n'));
   assert.ok(codes(d).includes('active_under_closed A004'));
 });
 
@@ -291,7 +289,7 @@ test('milestones: add, set and rm keep the formatting of chiken.yaml, milestones
   // ls: SP of actions, and budgets and SP totals of goals
   const ls = await json('milestone', 'ls');
   const q1 = ls.find((x: { id: string }) => x.id === '2027Q1');
-  assert.deepEqual([q1.actions.length, q1.sp, q1.doneSp, q1.hours, q1.allocated, q1.capacity], [3, 4, 0, 3, 6, undefined]);
+  assert.deepEqual([q1.actions.length, q1.sp, q1.doneSp, q1.allocated, q1.capacity], [3, 4, 0, 6, undefined]);
   assert.deepEqual(q1.goals.map((g: { id: string; sp: number; budget?: number }) => `${g.id} ${g.sp}/${g.budget ?? '-'}`), ['G01 3/6', 'G02 1/-']);
   // The current milestone (today is in it) is marked * and current: true; when none is, the next to start is marked > and next: true, never current
   const on = milestoneOn(ls, localDate());

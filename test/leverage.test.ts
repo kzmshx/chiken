@@ -168,7 +168,7 @@ test('the ledger reads the team row against the team room, keeps team actions on
   assert.deepEqual([g('G01').sp, g('G01').teamSp, g('G01').payback, g('G01').waitsOn], [1, 2, { min: 0.6, max: 1.5 }, ['Q01', 'A004']]);
   // A goal with only team actions is still in the milestone
   assert.deepEqual([g('G02').sp, g('G02').teamSp], [0, 1]);
-  await run('milestone', 'set', '2027Q1', 'teamCapacity', '2〜5');
+  await run('milestone', 'set', '2027Q1', 'teamCapacity', '2\u301c5');
   l = (await json('milestone', 'ls'))[0];
   assert.deepEqual([l.team.sp, l.team.capacity, l.team.tight, l.team.over], [3, { min: 2, max: 5 }, true, undefined]);
   assert.match(await run('milestone', 'ls'), /team \(not in the capacity\) {2}SP 3 \/ room 2-5 \(fits only near the upper end\)/);

@@ -6,7 +6,7 @@
 // the two hands is listed on its own: the team's actions that wait for the user's (handoffs), and budgets left over the user's SP (often because the work went to the team).
 // Open questions with no input under goals with SP in the milestone are listed too: SP is planned on a goal whose way is still undecided and nothing is set to decide it
 
-import { buildTree, heldBy, isTeam, ledgerOf, parentOfQuestion, prerequisites, type HeldReason } from './levels';
+import { buildTree, heldBy, isTeam, ledgerOf, localDate, parentOfQuestion, prerequisites, type HeldReason } from './levels';
 import type { Action, KnowledgeBase } from './types';
 
 export interface Shape {
@@ -26,7 +26,7 @@ export interface Shape {
   openQuestions: { id: string; goal: string; milestones: string[] }[];
 }
 
-export function shapeOf(m: KnowledgeBase, milestone?: string): Shape {
+export function shapeOf(m: KnowledgeBase, milestone?: string, today = localDate()): Shape {
   const tree = buildTree(m);
   const held = heldBy(m, tree);
   const pre = prerequisites(m, tree);
@@ -37,14 +37,13 @@ export function shapeOf(m: KnowledgeBase, milestone?: string): Shape {
   const team = all.filter(isTeam);
   const inScope = new Set(scope.map((a) => a.id));
   const milestones = milestone ? [milestone] : m.milestones.map((x) => x.id);
-  const ledgers = milestones.map((ms) => ledgerOf(m, ms, tree));
+  const ledgers = milestones.map((ms) => ledgerOf(m, ms, tree, today));
   const overBudget = ledgers.flatMap((l) => l.goals
     .filter((g) => g.budget !== undefined && g.sp > g.budget)
     .map((g) => ({ goal: g.id, milestone: l.id, budget: g.budget!, sp: g.sp })));
-  const teamSp = (goal: string, ms: string) => m.actions.filter((a) => isTeam(a) && a.milestone === ms && tree.optionState(a.id) !== 'notChosen' && tree.goalOf(a.id) === goal).reduce((n, a) => n + (a.sp ?? 0), 0);
   const budgetOverSp = ledgers.flatMap((l) => l.goals
-    .filter((g) => g.budget !== undefined && g.budget > g.sp)
-    .map((g) => ({ goal: g.id, milestone: l.id, budget: g.budget!, sp: g.sp, teamSp: teamSp(g.id, l.id) })));
+    .filter((g) => g.budgetLeft)
+    .map((g) => ({ goal: g.id, milestone: l.id, budget: g.budget!, sp: g.sp, teamSp: g.teamSp })));
   // The goals a question is under: its goal, or the goals its problem (or its approach's problem) is bound to
   const goalsOfQuestion = (q: { goal?: string; problem?: string; approach?: string }) => {
     if (q.goal) return [q.goal];
@@ -62,7 +61,7 @@ export function shapeOf(m: KnowledgeBase, milestone?: string): Shape {
   return {
     ...(milestone ? { milestone } : {}),
     ...(milestone && m.milestones.find((x) => x.id === milestone)?.draft ? { draft: true as const } : {}),
-    carryOver: milestone ? ledgerOf(m, milestone, tree).carryOver.actions : [],
+    carryOver: milestone ? ledgers[0].carryOver.actions : [],
     overBudget,
     held: scope.filter((a) => a.status === 'idea').map((a) => ({ id: a.id, reasons: held(a) })).filter((x) => x.reasons.length > 0),
     unsized: scope.filter((a) => a.sp === undefined).map((a) => a.id),

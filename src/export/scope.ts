@@ -144,7 +144,6 @@ export function narrow(v: DataFolder, e: ExportConf, checks: Checks | undefined,
   return structuredClone({
     title: e.title,
     lead: e.lead ?? src.lead,
-    priorityNote: src.priorityNote && { text: (shownTo?.priority ?? src.priorityNote.text).map(fix) },
     contexts: src.contexts.map((c) => ({ ...c, name: fix(c.name), sum: c.sum && fix(c.sum) })),
     areas: src.areas.filter((a) => problems.some((p) => p.area === a.id)).map((a) => ({ ...a, sum: fix(shownTo?.areaSum[a.id] ?? a.sum) })),
     milestones: src.milestones,

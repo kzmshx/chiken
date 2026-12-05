@@ -126,8 +126,8 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'goal ls': {
-    usage: '[--status idea|doing|done|dropped] [--milestone <milestone>]',
-    about: 'List goals with their problems, the insights linked to them as reasons to aim for them, and the SP of the actions under them (summed along the main parents). A goal with status idea is a proposal; the user decides by setting it to doing. --milestone sums only the actions in that milestone and shows its budget',
+    usage: '[--status open|done|dropped] [--milestone <milestone>]',
+    about: 'List goals with their problems, the insights linked to them as reasons to aim for them, and the SP of the actions under them (summed along the main parents). A goal is open until it is done or dropped; whether it is worked on now is read from the milestone (ADR-0074). --milestone sums only the actions in that milestone and shows its budget',
     flags: ['status', 'milestone'],
     run: (a, c) => {
       const m = c.v().map;
@@ -135,13 +135,13 @@ export const ITEMS: Record<string, Cmd> = {
       const ms = a.flag('milestone');
       const xs = m.goals.filter((g) => !a.flag('status') || g.status === a.flag('status')).map((g) => ({
         id: g.id, kind: g.kind, status: g.status, origin: g.origin, name: g.name, budget: g.budget ?? {},
-        problems: m.goalLinks.filter((l) => l.goal === g.id).map((l) => l.problem), sp: t.spOf(g.id, ms), hours: t.hoursOf(g.id, ms),
+        problems: m.goalLinks.filter((l) => l.goal === g.id).map((l) => l.problem), sp: t.spOf(g.id, ms),
         insights: m.insightLinks.filter((l) => l.to === g.id).map((l) => l.insight),
       }));
       c.out(['# ID  kind  status  origin  SP' + (ms ? `/budget(${ms})` : '') + '  insights  problems  name', ...xs.map((g) => `${g.id}  ${g.kind.padEnd(7)} ${g.status.padEnd(7)} ${g.origin.padEnd(4)}  ${ms ? `${g.sp}/${g.budget[ms] ?? '-'}` : g.sp}  ${g.insights.length}  ${g.problems.join(',') || '-'}  ${g.name}`)].join('\n'), xs);
     },
   },
-  'goal set': setCmd('goal', ['chiken goal set G01 status doing', 'chiken goal set G01 budget 2027Q1:12,2027Q2:8']),
+  'goal set': setCmd('goal', ['chiken goal set G01 status done', 'chiken goal set G01 budget 2027Q1:12,2027Q2:8']),
   'goal rename': renameCmd('goal'),
   'goal rm': rmCmd('goal'),
 
@@ -225,7 +225,7 @@ export const ITEMS: Record<string, Cmd> = {
       const m = c.v().map;
       const t = buildTree(m);
       const xs = m.actions.filter((x) => (!a.flag('problem') || t.problemOf(x) === a.flag('problem')) && (!a.flag('approach') || x.approach === a.flag('approach')) && (!a.flag('goal') || t.goalOf(x.id) === a.flag('goal')) && (!a.flag('milestone') || x.milestone === a.flag('milestone')) && (!a.flag('kind') || x.kind === a.flag('kind')) && (!a.flag('status') || x.status === a.flag('status')));
-      c.out(['# ID  parent  kind  status  SP  milestone  detailed  name', ...xs.map((x) => `${x.id}  ${(x.approach ?? x.problem ?? x.goal ?? '-').padEnd(5)} ${x.kind.padEnd(6)} ${x.status.padEnd(8)} ${x.sp ?? '-'}  ${(x.milestone ?? '-').padEnd(7)} ${x.doc ? 'yes ' : '    '}${x.name}`)].join('\n'), xs.map(({ id, problem, approach, goal, kind, origin, status, name, also, sp, hours, milestone, doc }) => ({ id, problem: problemOfAction(m.approaches, { problem, approach }), approach, goal, kind, origin, status, name, also, sp, hours, milestone, detailed: !!doc })));
+      c.out(['# ID  parent  kind  status  SP  milestone  detailed  name', ...xs.map((x) => `${x.id}  ${(x.approach ?? x.problem ?? x.goal ?? '-').padEnd(5)} ${x.kind.padEnd(6)} ${x.status.padEnd(8)} ${x.sp ?? '-'}  ${(x.milestone ?? '-').padEnd(7)} ${x.doc ? 'yes ' : '    '}${x.name}`)].join('\n'), xs.map(({ id, problem, approach, goal, kind, origin, status, name, also, sp, milestone, doc }) => ({ id, problem: problemOfAction(m.approaches, { problem, approach }), approach, goal, kind, origin, status, name, also, sp, milestone, detailed: !!doc })));
     },
   },
   'action set': setCmd('action', ['chiken action set A012 status doing', 'chiken action set A012 sp 2', 'chiken action set A012 approach AP01', 'chiken action set A012 tickets INF-5768 --add', 'chiken action set A012 hand team']),
@@ -451,7 +451,7 @@ export const ITEMS: Record<string, Cmd> = {
       const xs = milestoneLedgers(m, localDate());
       const line = (x: (typeof xs)[number]) => [
         `${x.id}${x.current ? '*' : 'next' in x ? '>' : ' '} ${x.start}..${x.end}${x.draft ? '  (draft)' : ''}`,
-        `  capacity ${x.capacity ?? '-'}  kept back ${x.reserve ?? '-'}${x.reserveNote ? ` (${x.reserveNote})` : ''}  allocated ${x.allocated}  counted ${x.used}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  your SP ${x.sp} (done ${x.doneSp})${x.hours ? `  hours ${x.hours}` : ''}`,
+        `  capacity ${x.capacity ?? '-'}  kept back ${x.reserve ?? '-'}${x.reserveNote ? ` (${x.reserveNote})` : ''}  allocated ${x.allocated}  counted ${x.used}  remaining ${x.remaining ?? '-'}  actions ${x.actions.length}  your SP ${x.sp} (done ${x.doneSp})`,
         ...x.goals.map((g) => `  ${g.id}  SP ${g.sp} (done ${g.doneSp})${g.teamSp ? ` + team ${g.teamSp}` : ''} / budget ${g.budget ?? '-'}${g.budgetLeft ? ` (${g.budgetLeft} unused)` : ''}${returnsText(g)}`),
         ...(x.outside.actions.length ? [`  no goal  SP ${x.outside.sp}  ${x.outside.actions.join(' ')}`] : []),
         ...(x.team.actions.length || x.team.capacity ? [`  team (not in the capacity)  SP ${x.team.sp}${x.team.capacity ? ` / room ${range(x.team.capacity)}${x.team.over ? ' (over)' : x.team.tight ? ' (fits only near the upper end)' : ''}` : ''}  ${x.team.actions.join(' ')}`] : []),

@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from '../../domain/fixed-values';
 import { ja } from '../../i18n/ja';
 import { en } from '../../i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, Cost, Day, GoalKind, GoalStatus, Group, Hand, Hours, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, Risk, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, Cost, Day, GoalKind, GoalStatus, Group, Hand, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, Risk, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -68,11 +68,6 @@ export const ConfigFile = z.object({
 const ContextEntry = z.object({ id: z.string(), name: z.string(), sum: z.string().optional() });
 const AreaEntry = z.object({ id: z.string(), name: z.string(), context: z.string().optional(), sum: z.string(), sumFor: z.record(z.string(), z.string()).optional().meta({ description: 'The summary shown instead in exports for a name of checks, such as team (ADR-0060)' }) });
 export const AreasFile = z.object({ contexts: z.array(ContextEntry).optional(), areas: z.array(AreaEntry) }).meta({ title: 'frontmatter of areas.md' });
-// AI's view of where to start (ADR-0035). for keeps the view shown instead in exports for a name of checks (ADR-0060)
-export const PriorityFile = z.object({
-  text: strs,
-  for: z.record(z.string(), z.array(z.string())).optional().meta({ description: 'The view shown instead in exports for a name of checks, such as team (ADR-0060)' }),
-}).meta({ title: 'frontmatter of priority.md' });
 
 const link = <K extends z.ZodType>(kind: K) => z.array(z.object({ id: z.string(), kind, reason: z.string() })).optional();
 
@@ -96,7 +91,7 @@ export const ActionFile = z.object({
   id: z.string(), kind: ActionKind, origin: Origin, status: ActionStatus.optional(),
   problem: z.string().optional(), approach: z.string().optional(), goal: z.string().optional(), also: strs, needs: link(ActionLinkKind),
   option: z.string().optional().meta({ description: 'The question this action is an option of (ADR-0053)' }),
-  sp: Sp.optional(), hours: Hours.optional(), milestone: MilestoneId.optional(),
+  sp: Sp.optional(), milestone: MilestoneId.optional(),
   tickets: z.array(TicketId).optional().meta({ description: 'The tickets in another tool this action stands for (ADR-0069)', hint: 'ticket keys, comma-separated, e.g. INF-5768' }),
   hand: Hand.optional().meta({ description: 'Whose hands do it: self (the default) or team. Only self uses the capacity (ADR-0071)' }),
   due: Day.optional().meta({ description: 'The day the user expects it done; carry-over expected done before the next milestone starts is listed apart (ADR-0073)' }),
@@ -138,7 +133,7 @@ export const SourceFile = z.object({
 // The field names check uses
 const keysOf = (o: z.ZodObject) => Object.keys(o.shape);
 export const KEYS = {
-  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), goalSections: keysOf(GoalSectionsFile), problemSections: keysOf(ProblemSectionsFile), approachSections: keysOf(ApproachSectionsFile), actionSections: keysOf(ActionSectionsFile), questionSections: keysOf(QuestionSectionsFile), milestone: keysOf(Milestone), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), checks: keysOf(Checks), areas: keysOf(AreasFile), priority: keysOf(PriorityFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
+  config: keysOf(ConfigFile), sections: keysOf(SectionsFile), goalSections: keysOf(GoalSectionsFile), problemSections: keysOf(ProblemSectionsFile), approachSections: keysOf(ApproachSectionsFile), actionSections: keysOf(ActionSectionsFile), questionSections: keysOf(QuestionSectionsFile), milestone: keysOf(Milestone), vocab: keysOf(VocabFile), vocabEntry: keysOf(VocabEntryFile), export: keysOf(Export), checks: keysOf(Checks), areas: keysOf(AreasFile), context: keysOf(ContextEntry), area: keysOf(AreaEntry),
   goal: keysOf(GoalFile), problem: keysOf(ProblemFile), approach: keysOf(ApproachFile), action: keysOf(ActionFile), question: keysOf(QuestionFile), collection: keysOf(CollectionFile), source: keysOf(SourceFile), insight: keysOf(InsightEntry),
 };
 
@@ -155,7 +150,7 @@ export const SETTABLE = {
   goal: ['kind', 'origin', 'status', 'budget', 'color', 'groups'],
   problem: ['area', 'origin', 'status', 'color', 'cost', 'outsideCost', 'risk', 'groups', 'found'],
   approach: ['origin', 'problem', 'also', 'option', 'groups'],
-  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'hours', 'milestone', 'tickets', 'hand', 'due', 'groups'],
+  action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'milestone', 'tickets', 'hand', 'due', 'groups'],
   question: ['origin', 'status', 'goal', 'problem', 'approach', 'chosen', 'groups'],
   source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take', 'role'],
   insight: ['kind', 'author', 'text', 'who', 'verify', 'scope', 'cite', 'groups'],
@@ -174,7 +169,7 @@ export const settable = (k: SetKind, f: string) => (SETTABLE[k] as readonly stri
 export const isList = (k: SetKind, f: string) => def(fieldOf(k, f)).type === 'array';
 export const listFields = (k: SetKind) => SETTABLE[k].filter((f) => isList(k, f));
 
-// Turns a string value from the CLI into the value written to the file. Number fields (sp, hours) become numbers, and key-value fields (budget) are built from comma-separated "key:number".
+// Turns a string value from the CLI into the value written to the file. Number fields (sp) become numbers, and key-value fields (budget) are built from comma-separated "key:number".
 // A value that cannot be read is returned as is, for fieldError to report
 export type FieldValue = string | string[] | number | [number, number] | Record<string, number> | undefined;
 export function fieldValue(k: SetKind, f: string, value: string | string[] | undefined): FieldValue {
