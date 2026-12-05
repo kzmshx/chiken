@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.33.0](https://github.com/kzmshx/chiken/compare/v0.32.0...v0.33.0) (2026-12-05)
+
+
+### Features
+
+* count your hands only, dropping the hands of actions and the team's row of the ledger (ADR-0076, format 15) ([#220](https://github.com/kzmshx/chiken/issues/220)) ([1518373](https://github.com/kzmshx/chiken/commit/1518373cb70615789e8e6f10ae63a221e1dfd2a7))
+* **map:** place focused goal frames to fit the screen at a readable zoom, near the goals they link to, with narrower problem frames (ADR-0075) ([#218](https://github.com/kzmshx/chiken/issues/218)) ([47fa55e](https://github.com/kzmshx/chiken/commit/47fa55e7ab565eeae11ff0c24ad39e2e30afd945))
+
 ## [0.32.0](https://github.com/kzmshx/chiken/compare/v0.31.0...v0.32.0) (2026-12-05)
 
 
