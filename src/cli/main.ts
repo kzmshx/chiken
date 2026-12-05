@@ -6,13 +6,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PACKAGE, REPO } from '../runtime/paths';
-import type { CheckResult, Finding } from '../store/markdown-folder/file-check';
+import { addCheck, type CheckResult, type Finding } from '../store/markdown-folder/file-check';
+import { forbiddenWords } from '../export/forbid-check';
 import { ChikenError, EXIT, type ErrorCode } from '../runtime/errors';
 import { LAYOUT, readDataFolder } from '../store/markdown-folder/read';
 import { transact } from '../store/markdown-folder/transaction';
 import { FolderEdit } from '../store/markdown-folder/folder-edit';
 import { Args, GLOBAL, parseWords, usage, type Flags } from './args';
 import { isWrite, type Change, type Cmd, type Ctx, type Executed, type Planned } from './command';
+
+// Every check run from the CLI (and edit mode, which it starts) also reports the words an export would stop on, before the build does
+addCheck(forbiddenWords);
 import { CMDS, NOUNS, helpFor, resolve } from './commands';
 
 // Version of the JSON envelope. Bumped only when the shape breaks (2: show gives action links as before/after like problems. ADR-0027. 3: an action's problem is no longer required. ADR-0029)

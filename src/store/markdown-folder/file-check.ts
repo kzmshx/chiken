@@ -13,6 +13,11 @@ import { PACKAGE } from '../../runtime/paths';
 export type { Finding };
 export interface CheckResult { ok: boolean; findings: Finding[] }
 
+// Checks a part that cannot be imported here adds to every check (writes, chiken check, edit mode): the CLI adds the words an export would stop on,
+// which only the export code can work out (src/export/forbid-check.ts). Kept as a list so the store does not depend on the export
+const extra: ((v: DataFolder) => Finding[])[] = [];
+export const addCheck = (fn: (v: DataFolder) => Finding[]) => { if (!extra.includes(fn)) extra.push(fn); };
+
 export function check(v: DataFolder): Finding[] {
   const f: Finding[] = [];
   const err = (code: string, msg: string, id?: string) => f.push({ level: 'error', code, msg, ...(id ? { id } : {}) });
@@ -37,6 +42,7 @@ export function check(v: DataFolder): Finding[] {
     for (const g of [...(e.include ?? []), ...(e.exclude ?? [])]) if (!used.has(g)) warn('unused_group', `export ${e.name}: nothing has the group ${g} (check the spelling)`);
   }
   f.push(...ruleFindings(v.map, new Set(v.sourceOf.keys()), headingsOf(v.config)));
+  for (const fn of extra) f.push(...fn(v));
   return f;
 }
 
