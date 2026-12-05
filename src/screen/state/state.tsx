@@ -126,6 +126,7 @@ interface Store {
   mapGoals: string[]; // The goals the map scene is focused on, in the order they were added (NO_GOAL for problems bundled into no goal), or none for all (ADR-0063, ADR-0065). Kept in the URL
   setMapGoal: (id: string | null) => void; // Focuses on this goal alone, or on none. Focusing groups by goal; grouping by area lets go of the focus
   addMapGoal: (id: string) => void; // Adds a goal to the right of those focused on (ADR-0065)
+  setMapGoals: (ids: string[]) => void; // Focuses on these goals in this order ("Draw all goals" on the list of goals, ADR-0072)
   dropMapGoal: (id: string) => void; // Takes one goal out of those focused on
   setMapMilestone: (id: string) => void;
   astatus: Set<string>; // Action status filter
@@ -313,6 +314,10 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     setGroupByRaw('goal');
   }, [goalOk]);
   const dropMapGoal = useCallback((id: string) => setMapGoalsRaw((cur) => cur.filter((g) => g !== id)), []);
+  const setMapGoals = useCallback((ids: string[]) => {
+    setMapGoalsRaw(goalsOk(ids));
+    setGroupByRaw('goal');
+  }, [goalsOk]);
 
   // Filter by source (when coming from "Related problems" on a collection cover). With a collection or source ID, show only problems with insights from it
   const [srcFilter, setSrcFilter] = useState<string | null>(null);
@@ -378,7 +383,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     docs, toggleDoc: (d) => setDocs((s) => toggle(s, d)),
     pstatus, togglePStatus: (x) => setPStatus((s) => toggle(s, x)),
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
-    mapMilestone, setMapMilestone, mapGoals, setMapGoal, addMapGoal, dropMapGoal,
+    mapMilestone, setMapMilestone, mapGoals, setMapGoal, addMapGoal, setMapGoals, dropMapGoal,
     resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); setMapMilestone(''); },
     grouped, setGrouped, groupBy: mapGoals.length ? 'goal' : groupBy, setGroupBy, lines, setLines, filterDock, setFilterDock, filterOpen, setFilterOpen, filterRoom, folded, toggleFold, setFolded, psort, setPSort,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, panel, setPanel, panelWidth, setPanelWidth,

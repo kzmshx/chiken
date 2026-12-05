@@ -79,5 +79,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0069](0069-let-an-action-hold-the-tickets-of-another-tool.md) | Let an action hold the tickets of another tool | accepted | 2026-12-05 | Domain, Markdown folder, CLI, Detail panel |
 | [ADR-0070](0070-answer-the-questions-of-planning-a-milestone-at-once.md) | Answer the questions of planning a milestone at once | accepted | 2026-12-05 | Domain, CLI |
 | [ADR-0071](0071-read-a-milestone-with-what-it-returns-what-it-keeps-back-and-whose-hands.md) | Read a milestone with what it returns, what it keeps back and whose hands do the work | accepted | 2026-12-05 | Domain, Markdown folder, CLI, Plan scene, Detail panel |
+| [ADR-0072](0072-open-the-action-map-at-a-list-of-goals.md) | Open the action map at a list of goals | accepted | 2026-12-05 | Map scene, Screen state |
 
 <!-- adr-index:end -->
