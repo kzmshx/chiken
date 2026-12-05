@@ -14,7 +14,7 @@ import { levelOf } from '../../domain/levels';
 import { useEdit } from '../edit/edit';
 import { Badge, BodyTitle, cx, IdPill, StatusBadge } from '../parts/ui';
 import { ItemMenu } from '../edit/ItemMenu';
-import { TITLE } from './parts';
+import { PanelHead, TITLE } from './parts';
 
 export function QuestionPanel({ q }: { q: Question }) {
   const { m, select } = useStore();
@@ -31,16 +31,14 @@ export function QuestionPanel({ q }: { q: Question }) {
   const finished = (id: string) => m.questionById.get(id)?.status === 'settled' || m.actionById.get(id)?.status === 'done';
   return (
     <>
-      <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
+      <PanelHead actions={<><OpenFile id={q.id} /><ItemMenu id={q.id} /></>}>
         <IdPill code={q.id} />
         <Pick label={L.edit.status} value={q.status} options={Object.entries(L.questionStatus) as [Question['status'], string][]} onChange={(v) => void edit?.run(['question', 'set', q.id, 'status', v])}>
           <StatusBadge status={q.status} question />
         </Pick>
         <OriginPick id={q.id} kind="question" origin={q.origin} />
         <GroupsPick id={q.id} kind="question" groups={q.groups} />
-        <OpenFile id={q.id} />
-        <ItemMenu id={q.id} />
-      </div>
+      </PanelHead>
       <EditableTitle id={q.id} name={q.name} className={TITLE} />
       <div className="mb-3 flex items-start gap-1 rounded-xl bg-sunken px-4 py-2.5">
         <div className="min-w-0 flex-1">

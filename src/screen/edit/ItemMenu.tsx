@@ -33,7 +33,7 @@ export function ItemMenu({ id }: { id: string }) {
   const e = useEdit();
   if (!e || !kindOf(id)) return null;
   return (
-    <PopoverButton label={L.edit.more} title={L.edit.more} button={<><Ellipsis size={14} aria-hidden /><span className="sr-only">{L.edit.more}</span></>} className="inline-grid size-6 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink aria-expanded:bg-sunken aria-expanded:text-ink">
+    <PopoverButton label={L.edit.more} title={L.edit.more} placement="bottom end" button={<><Ellipsis size={14} aria-hidden /><span className="sr-only">{L.edit.more}</span></>} className="inline-grid size-6 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink aria-expanded:bg-sunken aria-expanded:text-ink">
       {(close) => <MenuBody id={id} close={close} />}
     </PopoverButton>
   );

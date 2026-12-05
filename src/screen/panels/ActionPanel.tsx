@@ -3,6 +3,7 @@
 // with the basis insights and links to other actions. An action with details uses the note body; otherwise it is built from the heading fields.
 
 import { ItemMenu } from '../edit/ItemMenu';
+import { PanelHead } from './parts';
 import { useStore } from '../state/state';
 import type { Action, ActionLink } from '../../domain/types';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
@@ -94,7 +95,7 @@ export function ActionPanel({ a }: { a: Action }) {
   };
   return (
     <>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+      <PanelHead actions={<><OpenFile id={a.id} /><ItemMenu id={a.id} /></>}>
         <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
         <Pick label={L.edit.kind} value={a.kind} options={Object.entries(L.actionKind)} onChange={(v) => void edit?.run(['action', 'set', a.id, 'kind', v])}>
           <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
@@ -105,9 +106,7 @@ export function ActionPanel({ a }: { a: Action }) {
         <OptionMark id={a.id} link />
         <OriginPick id={a.id} kind="action" origin={a.origin} />
         <GroupsPick id={a.id} kind="action" groups={a.groups} />
-        <OpenFile id={a.id} />
-        <ItemMenu id={a.id} />
-      </div>
+      </PanelHead>
       <EditableTitle id={a.id} name={a.name} className="mb-4 text-[20px] font-bold leading-snug [text-wrap:balance] [word-break:auto-phrase]" />
       <dl className="m-0 grid grid-cols-[minmax(0,1fr)] gap-y-1 rounded-xl bg-sunken px-4 py-3 [&>dd]:mb-2 [&>dd:last-child]:mb-0">
         {/* The one parent of an action (ADR-0029): picking a goal, problem or approach next to the current one removes the other two (ADR-0057) */}

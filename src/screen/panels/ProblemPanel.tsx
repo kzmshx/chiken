@@ -14,7 +14,7 @@ import { notChosen, OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks'
 import { ColorPick, EditableText, EditableTitle, FoundPick, GroupsPick, OpenFile, OriginPick, Pick, ProblemLinkAdder, ProblemStatusPick, RemoveButton } from '../edit/EditControls';
 import { AiMark, Badge, BodyTitle, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
 import { ItemMenu } from '../edit/ItemMenu';
-import { TITLE } from './parts';
+import { PanelHead, TITLE } from './parts';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Tip } from '../controls/controls';
 
@@ -186,7 +186,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
   const foundName = found && (found.session ? m.sessions.get(found.session)?.name : undefined) || found?.title || found?.label;
   return (
     <>
-      <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
+      <PanelHead actions={<><OpenFile id={pr.id} /><ItemMenu id={pr.id} /></>}>
         <ColorPick id={pr.id} kind="problem" color={pr.color} fallback={L.edit.colorOfArea}><CodePill code={pr.id} ci={r.ci} /></ColorPick>
         <Pick label={L.edit.area} value={r.area.id} options={m.d.areas.map((a) => [a.id, a.name])} onChange={(v) => void edit?.run(['problem', 'set', pr.id, 'area', v])}>
           <span className="inline-flex items-center gap-1.5"><Dot ci={r.ai} className="size-2.5 rounded-[3px]" />{r.area.name}</span>
@@ -194,9 +194,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
         <OriginPick id={pr.id} kind="problem" origin={pr.origin} />
         <ProblemStatusPick id={pr.id} status={pr.status}><StatusBadge status={pr.status} always={!!edit} /></ProblemStatusPick>
         <GroupsPick id={pr.id} kind="problem" groups={pr.groups} />
-        <OpenFile id={pr.id} />
-        <ItemMenu id={pr.id} />
-      </div>
+      </PanelHead>
       <EditableTitle id={pr.id} name={pr.name} className={TITLE} />
       {scene !== 'map' && (
         <button type="button" onClick={() => setMode('plist')} className="-mt-2 mb-3 text-[12px] text-ink2 underline decoration-axis underline-offset-4 hover:text-ink">{L.problem.openList}</button>

@@ -169,7 +169,7 @@ export function GoalListView() {
       {/* While dragging, the control hint floats over the top of the page, so the columns do not move */}
       {reaching && <p className="pointer-events-none absolute left-6 top-1 z-10 m-0 rounded-md bg-ink px-2 py-0.5 text-[12px] font-semibold text-surface">{L.edit.reachHint}</p>}
       {/* The gaps between the columns hold the lines. When narrow (such as with the detail panel open) they and the columns shrink before the page scrolls sideways */}
-      <div ref={box} className="relative grid min-w-[680px] grid-cols-[repeat(3,minmax(200px,1fr))] gap-x-10 @min-[60rem]:gap-x-[64px]">
+      <div ref={box} className="relative grid min-w-[590px] grid-cols-[repeat(3,minmax(170px,1fr))] gap-x-10 @min-[60rem]:gap-x-[64px]">
         {/* The lines are drawn behind the cards of the strategy and goal columns (their wrappers are positioned and come later) */}
         <svg className="pointer-events-none absolute inset-0 size-full overflow-visible" aria-hidden>
           {lines.map((l) => {

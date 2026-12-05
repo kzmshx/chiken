@@ -113,7 +113,11 @@ const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const OPENERS: Record<string, (page: Page) => Promise<void>> = {
   // Keeps the filters as a column (ADR-0061). With the detail panel open there is no room, and the filter button falls back to a popover
   side: async (page) => { await page.evaluate(() => { localStorage.setItem('chiken.filterDock', 'side'); localStorage.setItem('chiken.filterOpen', '1'); }); await page.reload(); await settle(page); },
-  filter: (page) => page.getByRole('button', { name: new RegExp(`^${esc(C.filter.label)}`) }).first().click(),
+  // While the filters are kept open as a column the button opens and closes the column: leave it open there
+  filter: async (page) => {
+    const b = page.getByRole('button', { name: new RegExp(`^${esc(C.filter.label)}`) }).first();
+    if (await b.getAttribute('aria-pressed') !== 'true') await b.click();
+  },
   goal: (page) => page.getByRole('dialog').getByRole('button', { name: new RegExp(esc(C.focus.label)) }).first().click(),
   // The select, not the tab of the same name
   milestone: (page) => page.getByRole('button', { name: new RegExp(esc(C.plan.milestone)) }).and(page.locator('[aria-haspopup]')).first().click(),
@@ -196,6 +200,8 @@ async function main() {
           await settle(page);
           opened = !!what;
           try { await open(page, what); } catch (e) { errors.push(`${scheme} ${width} ${target}: could not open ${what}: ${(e as Error).message.split('\n')[0]}`); }
+          // The pointer of the last click stays where it was; move it off, so a hover does not look like a second selected tab
+          if (!what) await page.mouse.move(width - 1, 0);
           const f = path.join(out, `${scheme}-${width}-${name}.png`);
           await page.screenshot({ path: f });
           shots.push([name, f]);

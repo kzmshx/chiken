@@ -16,7 +16,7 @@ import { useEdit } from '../edit/edit';
 import { ChildAdder } from '../edit/Drafts';
 import { Badge, BodyTitle, IdPill, StatusBadge } from '../parts/ui';
 import { ItemMenu } from '../edit/ItemMenu';
-import { TITLE } from './parts';
+import { PanelHead, TITLE } from './parts';
 import { Tip } from '../controls/controls';
 
 
@@ -32,7 +32,16 @@ export function GoalPanel({ g }: { g: Goal }) {
   const rows = m.d.milestones.map((ms) => ({ ms, row: ledgerOf(m.d, ms.id, m.tree).goals.find((x) => x.id === g.id) })).filter((x) => x.row || edit);
   return (
     <>
-      <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
+      <PanelHead actions={<>
+        {/* Focuses the map scene on this goal (ADR-0063). From another scene, it opens the action map */}
+        {!(onMap && mapGoals.length === 1 && mapGoals[0] === g.id) && (
+          <Tip text={L.focus.openTitle}><button type="button" onClick={() => { setMapGoal(g.id); if (!onMap) setMode('adiagram'); }} className="inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-md border border-hair px-2 text-[12px] text-ink2 hover:border-axis hover:text-ink">
+            <MapIcon size={12} aria-hidden />{L.focus.open}
+          </button></Tip>
+        )}
+        <OpenFile id={g.id} />
+        <ItemMenu id={g.id} />
+      </>}>
         <ColorPick id={g.id} kind="goal" color={g.color} fallback={L.edit.colorOfId}><GoalPill g={g} /></ColorPick>
         <Pick label={L.edit.kind} value={g.kind} options={Object.entries(L.goalKind)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'kind', v])}>
           <Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>
@@ -42,15 +51,7 @@ export function GoalPanel({ g }: { g: Goal }) {
         </Pick>
         <OriginPick id={g.id} kind="goal" origin={g.origin} />
         <GroupsPick id={g.id} kind="goal" groups={g.groups} />
-        <OpenFile id={g.id} />
-        <ItemMenu id={g.id} />
-        {/* Focuses the map scene on this goal (ADR-0063). From another scene, it opens the action map */}
-        {!(onMap && mapGoals.length === 1 && mapGoals[0] === g.id) && (
-          <Tip text={L.focus.openTitle}><button type="button" onClick={() => { setMapGoal(g.id); if (!onMap) setMode('adiagram'); }} className="ml-auto inline-flex h-6 items-center gap-1 rounded-md border border-hair px-2 text-[12px] text-ink2 hover:border-axis hover:text-ink">
-            <MapIcon size={12} aria-hidden />{L.focus.open}
-          </button></Tip>
-        )}
-      </div>
+      </PanelHead>
       <EditableTitle id={g.id} name={g.name} className={TITLE} />
       {g.state && (<><BodyTitle>{L.sections.goal.state}</BodyTitle><Markdown src={g.state} compact /></>)}
       {(main.length > 0 || also.length > 0) && (
@@ -124,15 +125,13 @@ export function ApproachPanel({ x }: { x: Approach }) {
   const status = m.tree.approachStatus(x.id);
   return (
     <>
-      <div className="mb-1 flex flex-wrap items-center gap-2 text-[12px] text-ink2">
+      <PanelHead actions={<><OpenFile id={x.id} /><ItemMenu id={x.id} /></>}>
         <IdPill code={x.id} />
         <Tip text={L.approach.status}><span><StatusBadge status={status} /></span></Tip>
         <OptionMark id={x.id} link />
         <OriginPick id={x.id} kind="approach" origin={x.origin} />
         <GroupsPick id={x.id} kind="approach" groups={x.groups} />
-        <OpenFile id={x.id} />
-        <ItemMenu id={x.id} />
-      </div>
+      </PanelHead>
       <EditableTitle id={x.id} name={x.name} className={TITLE} />
       {x.why && (<><BodyTitle>{L.sections.approach.why}</BodyTitle><Markdown src={x.why} compact /></>)}
       <Fold id="approach-problems" title={L.fmt.withCount(L.noun.problems, 1 + (x.also?.length ?? 0))}>

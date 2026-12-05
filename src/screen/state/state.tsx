@@ -41,10 +41,10 @@ export type Sel =
 const MODES: Mode[] = ['home', 'plan', 'now', 'sources', 'insights', 'goals', 'plist', 'pdiagram', 'alist', 'aboard', 'adiagram'];
 const W_KEY = 'chiken.panelWidths';
 
-// Default width of the detail panel. Wide for actions, whose Markdown details are read; narrower for problems and sessions, which are scanned as lists
-const W_DEFAULT: Record<Page, number> = { home: 0.32, plan: 0.38, now: 0.38, sources: 0.36, insights: 0.32, goals: 0.38, problems: 0.38, actions: 0.42 };
+// Default width of the detail panel, the same on every page so the panel and its controls stay where the hand knows them.
+// A width dragged by the user is still kept per page
 const W_MIN = 320;
-const defaultWidth = (pg: Page) => Math.round(Math.min(Math.max(window.innerWidth * W_DEFAULT[pg], W_MIN), 760));
+const defaultWidth = (_pg: Page) => Math.round(Math.min(Math.max(window.innerWidth * 0.36, 360), 600));
 const G_KEY = 'chiken.grouped';
 const BY_KEY = 'chiken.groupBy';
 const LINES_KEY = 'chiken.lines';
