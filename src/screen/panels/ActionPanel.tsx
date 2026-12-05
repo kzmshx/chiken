@@ -2,6 +2,7 @@
 // Draws Markdown in a fixed shape (what to verify, done when, why it may work, prerequisites, steps, diagrams),
 // with the basis insights and links to other actions. An action with details uses the note body; otherwise it is built from the heading fields.
 
+import type { ReactNode } from 'react';
 import { ItemMenu } from '../edit/ItemMenu';
 import { PanelHead } from './parts';
 import { useStore } from '../state/state';
@@ -38,23 +39,20 @@ function wikiLinks(md: string): string {
 
 // Size, milestone (ADR-0029) and whose hands do it (ADR-0071) can be picked right from their displayed values. Hours are written with the result record, so they are only shown here
 const NONE = '-';
+// Size, milestone, hands and hours spent, each under its own label, so a value such as "none" says what it is about
 function PlanPicks({ a }: { a: Action }) {
   const { m } = useStore();
   const edit = useEdit();
+  const cell = (label: string, v: ReactNode) => <span className="grid min-w-0 content-start gap-0.5"><span className="text-[11px] text-ink2">{label}</span><span className="min-w-0">{v}</span></span>;
+  const sp = a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized;
+  const ms = a.milestone ?? L.action.noMilestone;
+  const hand = L.action.hands[a.hand ?? 'self'];
   return (
-    <span className="inline-flex flex-wrap items-center gap-x-1">
-      <Pick label={L.action.sp} value={a.sp === undefined ? NONE : String(a.sp)} options={[[NONE, L.plan.unsized], ['1', L.plan.sp(1)], ['2', L.plan.sp(2)], ['3', L.plan.sp(3)]]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'sp', v === NONE ? '' : v])}>
-        {a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized}
-      </Pick>
-      {m.d.milestones.length > 0 && (<>{L.fmt.sep}<Pick label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, L.action.noMilestone], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'milestone', v === NONE ? '' : v])}>
-        {a.milestone ?? L.action.noMilestone}
-      </Pick></>)}
-      {L.fmt.sep}
-      <Pick label={L.action.hand} value={a.hand ?? 'self'} options={[['self', L.action.hands.self], ['team', L.action.hands.team]]} onChange={(v) => void edit?.run(['action', 'set', a.id, 'hand', v === 'self' ? '' : v])}>
-        {L.action.hands[a.hand ?? 'self']}
-      </Pick>
-      {L.fmt.sep}
-      <EditableText value={a.hours === undefined ? undefined : String(a.hours)} label={L.plan.hours} onSave={(v) => edit ? edit.run(['action', 'set', a.id, 'hours', v]) : Promise.resolve(false)}>{a.hours !== undefined && L.plan.hoursOf(a.hours)}</EditableText>
+    <span className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-x-3 gap-y-2">
+      {cell(L.action.sp, edit ? <Pick label={L.action.sp} value={a.sp === undefined ? NONE : String(a.sp)} options={[[NONE, L.plan.unsized], ['1', L.plan.sp(1)], ['2', L.plan.sp(2)], ['3', L.plan.sp(3)]]} onChange={(v) => void edit.run(['action', 'set', a.id, 'sp', v === NONE ? '' : v])}>{sp}</Pick> : sp)}
+      {(m.d.milestones.length > 0 || a.milestone) && cell(L.action.milestone, edit ? <Pick label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, L.action.noMilestone], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void edit.run(['action', 'set', a.id, 'milestone', v === NONE ? '' : v])}>{ms}</Pick> : ms)}
+      {cell(L.action.hand, edit ? <Pick label={L.action.hand} value={a.hand ?? 'self'} options={[['self', L.action.hands.self], ['team', L.action.hands.team]]} onChange={(v) => void edit.run(['action', 'set', a.id, 'hand', v === 'self' ? '' : v])}>{hand}</Pick> : hand)}
+      {(edit || a.hours !== undefined) && cell(L.plan.hours, <EditableText value={a.hours === undefined ? undefined : String(a.hours)} label={L.plan.hours} onSave={(v) => edit ? edit.run(['action', 'set', a.id, 'hours', v]) : Promise.resolve(false)}>{a.hours !== undefined && L.plan.hoursOf(a.hours)}</EditableText>)}
     </span>
   );
 }
@@ -121,8 +119,8 @@ export function ActionPanel({ a }: { a: Action }) {
         <dd className="m-0 flex items-start gap-1"><GLink id={a.goal} /><ParentPick id={a.id} kind="action" parent={a.goal} /></dd></>)}
         {!a.goal && m.tree.goalOf(a.id) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
         <dd className="m-0"><GLink id={m.tree.goalOf(a.id)!} /></dd></>)}
-        {(a.sp !== undefined || a.milestone || a.hours !== undefined || a.hand === 'team' || edit) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.plan}</dt>
-        <dd className="m-0 text-[14px] tabular-nums">{edit ? <PlanPicks a={a} /> : [a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized, a.milestone, a.hand === 'team' ? L.action.hands.team : undefined, a.hours !== undefined ? L.plan.hoursOf(a.hours) : undefined].filter(Boolean).join(L.fmt.sep)}</dd></>)}
+        <dt className="sr-only">{L.action.plan}</dt>
+        <dd className="m-0 text-[14px] tabular-nums"><PlanPicks a={a} /></dd>
         {a.also?.length || edit ? (
           <>
             <dt className="text-[12px] font-semibold text-ink2">{L.action.also}</dt>

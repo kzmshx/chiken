@@ -202,6 +202,8 @@ async function main() {
           try { await open(page, what); } catch (e) { errors.push(`${scheme} ${width} ${target}: could not open ${what}: ${(e as Error).message.split('\n')[0]}`); }
           // The pointer of the last click stays where it was; move it off, so a hover does not look like a second selected tab
           if (!what) await page.mouse.move(width - 1, 0);
+          // Let transitions end (the pill of the scene slides to the new one), so no shot catches two scenes half selected
+          await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running'), undefined, { timeout: 2000 }).catch(() => {});
           const f = path.join(out, `${scheme}-${width}-${name}.png`);
           await page.screenshot({ path: f });
           shots.push([name, f]);

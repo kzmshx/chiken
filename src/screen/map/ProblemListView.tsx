@@ -44,7 +44,7 @@ export function ProblemListView() {
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-4">
       <div className="mx-auto grid max-w-[980px] gap-8">
         <ViewBar
-          count={<span className="text-[12px] tabular-nums text-ink2">{L.fmt.count(total)}</span>}
+          count={<span className="flex min-w-0 flex-wrap items-baseline gap-x-3 text-[12px] tabular-nums text-ink2"><span>{L.fmt.count(total)}</span><span className="min-w-0 truncate">{L.plist.legend}</span></span>}
           onFold={psort ? undefined : () => setFolded(groupBy === 'goal' ? 'bg:' : 'ba:', groups.map((g) => g.key))}
           onOpen={psort ? undefined : () => setFolded(groupBy === 'goal' ? 'bg:' : 'ba:', [])}
           foldLabel={groupBy === 'goal' ? L.fold.byGoal : L.fold.byArea}
