@@ -148,15 +148,15 @@ export function ActionLinkAdder({ id }: { id: string }) {
 
 // Link an insight to a problem, or unlink it
 // What an insight supports (ADR-0034). Links to any model can be removed. Only problems can be added here (other targets and reasons are linked with the CLI's tag)
-export function InsightTags({ id, targets }: { id: string; targets: string[] }) {
+export function InsightTags({ id, targets, chips = true }: { id: string; targets: string[]; chips?: boolean }) {
   const e = useEdit();
   const { m } = useStore();
   if (!e) return null;
   const has = new Set(targets);
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-dashed border-axis pt-2">
-      <span className="text-[12px] text-ink2">{L.edit.tagged}</span>
-      {targets.map((p) => (
+      {chips && <span className="text-[12px] text-ink2">{L.edit.tagged}</span>}
+      {chips && targets.map((p) => (
         <span key={p} className="inline-flex h-6 items-center rounded-md border border-hair pl-1.5 text-[12px] tabular-nums">
           {p}<RemoveButton label={L.edit.untag(p)} onClick={() => void e.run(['untag', id, p])} />
         </span>

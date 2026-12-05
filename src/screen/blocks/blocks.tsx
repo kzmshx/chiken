@@ -222,7 +222,8 @@ function InsightItem({ i, on, withTargets, inSource, target, link, onRemove }: {
         <p className="mt-2 border-l-2 border-hair pl-3 text-[12px] leading-[1.7] text-ink2">{L.insight.verifyLine(i.verify)}</p>
       )}
       {withTargets && <InsightTargets i={i} />}
-      {__EDIT__ && <InsightTags id={i.id} targets={m.links.targets(i.id)} />}
+      {/* With the targets listed above, edit mode adds × to each there and only the field to add one here, so no target shows twice */}
+      {__EDIT__ && <InsightTags id={i.id} targets={m.links.targets(i.id)} chips={!withTargets} />}
     </li>
   );
 }
@@ -230,6 +231,7 @@ function InsightItem({ i, on, withTargets, inSource, target, link, onRemove }: {
 // What an insight supports (link targets). One row per target model, with the heading from the model (ADR-0034). The reason shows on hover
 function InsightTargets({ i }: { i: Insight }) {
   const { m, select } = useStore();
+  const edit = useEdit();
   const rows = INSIGHT_TO.map((to) => [to, m.links.from(i.id, to)] as const).filter(([, ls]) => ls.length);
   if (!rows.length) return null;
   const name = (id: string) => m.goalById.get(id)?.name ?? m.problems.get(id)?.p.name ?? m.approachById.get(id)?.name ?? m.actionById.get(id)?.name ?? m.questionById.get(id)?.name ?? '';
@@ -244,7 +246,7 @@ function InsightTargets({ i }: { i: Insight }) {
             <Tip key={l.to} text={l.reason ?? name(l.to)}><button type="button" onClick={() => select(to === 'Problem' || to === 'Action' ? { k: kOf[to], id: l.to, insight: i.id } : { k: kOf[to], id: l.to })} className="inline-flex max-w-full items-center gap-1.5 text-left text-[12px] text-ink2 hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">
               {r ? <CodePill code={l.to} ci={r.ci} /> : <IdPill code={l.to} />}<span className="truncate">{name(l.to)}</span>
             </button></Tip>
-          ); })}
+          ); }).map((b, k) => (edit ? <span key={k} className="inline-flex max-w-full items-center">{b}<RemoveButton label={L.edit.untag(ls[k].to)} onClick={() => void edit.run(['untag', i.id, ls[k].to])} /></span> : b))}
           </div>
         </div>
       ))}

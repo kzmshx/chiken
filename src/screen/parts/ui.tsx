@@ -50,6 +50,7 @@ export function Segmented<T extends string>({
 }
 
 // what is the word for what the tooltip shows ("A problem I feel", etc.). Defaults to label
+// A filter chip. Off is the empty box and the dashed border (a struck label read as "not available"); a chip with nothing behind it (count 0) is faint
 export function ToggleChip({ on, label, what = label, count, onClick, icon }: { on: boolean; label: string; what?: string; count: number; onClick: () => void; icon?: ReactNode }) {
   return (
     <Tip text={on ? L.filter.shown(what) : L.filter.hidden(what)}><button
@@ -59,13 +60,14 @@ export function ToggleChip({ on, label, what = label, count, onClick, icon }: { 
       className={cx(
         'inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[10px] border pl-1.5 pr-2.5 text-[12px] transition-colors',
         on ? 'border-axis bg-surface text-ink' : 'border-dashed border-hair bg-transparent text-ink2',
+        count === 0 && 'opacity-50',
       )}
     >
       <span className={cx('grid size-4 place-items-center rounded-[5px] border-[1.5px]', on ? 'border-ink bg-ink text-surface' : 'border-ink2')}>
         {on && <Check size={10} strokeWidth={3} />}
       </span>
       {icon}
-      <span className={on ? '' : 'line-through decoration-axis'}>{label}</span>
+      <span>{label}</span>
       <span className="tabular-nums text-ink2">{count}</span>
     </button></Tip>
   );

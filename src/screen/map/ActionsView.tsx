@@ -110,6 +110,17 @@ function ApproachHead({ x, list }: { x: Approach; list: Action[] }) {
   );
 }
 
+// The heading of the actions directly under a problem, shown after its approaches, so they do not read as part of the last approach
+function DirectHead({ list }: { list: Action[] }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2 text-[14px] font-semibold leading-[1.5] text-ink2">
+      <span>{L.actions.direct}</span>
+      <Counts list={list} />
+      <SpSum list={list} />
+    </div>
+  );
+}
+
 // The sum of SP of the actions shown, with done SP and the number without SP. Options a settled question did not choose add none (ADR-0053)
 export function SpSum({ list }: { list: Action[] }) {
   const { m } = useStore();
@@ -150,7 +161,7 @@ export function ActionListView() {
                             {pa.approaches.map(({ x, actions: as }) => (
                               <div key={x.id} className="grid gap-1.5"><ApproachHead x={x} list={as} /><ActionTable list={as} /></div>
                             ))}
-                            {pa.direct.length > 0 && <ActionTable list={pa.direct} />}
+                            {pa.direct.length > 0 && <div className="grid gap-1.5">{pa.approaches.length > 0 && <DirectHead list={pa.direct} />}<ActionTable list={pa.direct} /></div>}
                           </div>
                         )}
                       </div>
@@ -207,7 +218,7 @@ export function ActionBoardView() {
                             {pa.approaches.map(({ x, actions: as }) => (
                               <div key={x.id} className="grid gap-2"><ApproachHead x={x} list={as} /><div className={LANE}>{as.map((a) => <ActionRow key={a.id} a={a} />)}</div></div>
                             ))}
-                            {pa.direct.length > 0 && <div className={LANE}>{pa.direct.map((a) => <ActionRow key={a.id} a={a} />)}</div>}
+                            {pa.direct.length > 0 && <div className="grid gap-2">{pa.approaches.length > 0 && <DirectHead list={pa.direct} />}<div className={LANE}>{pa.direct.map((a) => <ActionRow key={a.id} a={a} />)}</div></div>}
                           </div>
                         )}
                       </div>
