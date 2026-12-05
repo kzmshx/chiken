@@ -39,8 +39,8 @@ export interface DataFolder {
   textsFor: Record<string, TextsFor>; // Name of checks → the texts shown instead in exports for it (ADR-0060)
 }
 
-// The texts kept next to the usual ones for whom an export is for (ADR-0060): sumFor in areas.md and for in priority.md
-export interface TextsFor { areaSum: Record<string, string>; priority?: string[] }
+// The texts kept next to the usual ones for whom an export is for (ADR-0060): sumFor in areas.md
+export interface TextsFor { areaSum: Record<string, string> }
 
 // Base of wiki link ([[path]]) paths. Set by linkBase in chiken.yaml (relative to the data folder); defaults to the folder above the data folder.
 // Does not depend on editor-specific settings folders
@@ -72,7 +72,7 @@ export interface Issue { level: 'error' | 'warn'; code: string; msg: string }
 const SENSITIVE = ['groups', 'include', 'exclude', 'checks'];
 // Fields commonly used by other note tools (Obsidian and others). chiken leaves them untouched and does not report them
 const PASSTHROUGH = ['tags', 'aliases', 'summary', 'date', 'created', 'cssclasses', 'publish'];
-const NOTE_KINDS = ['goal', 'problem', 'approach', 'action', 'question', 'collection', 'source', 'priority'];
+const NOTE_KINDS = ['goal', 'problem', 'approach', 'action', 'question', 'collection', 'source'];
 // Whether a spelling is close to a visibility field (one character changed, missing or swapped)
 function nearSensitive(k: string): string | undefined {
   const d = (a: string, b: string) => {
@@ -185,7 +185,7 @@ export function readDataFolder(root: string): DataFolder {
   };
   // Milestones (ADR-0029). The check validates the shape against the data definition
   if (Array.isArray(config.milestones)) for (const x of config.milestones) unknownKeys(x, 'milestone', `${LAYOUT.config} milestones ${x.id}`, issues);
-  const milestones: Milestone[] = (Array.isArray(config.milestones) ? config.milestones : []).map((x) => ({ id: String(x.id), start: String(x.start), end: String(x.end), ...(x.capacity !== undefined && x.capacity !== null ? { capacity: x.capacity as number } : {}), ...(x.reserve !== undefined && x.reserve !== null ? { reserve: x.reserve as number } : {}), ...(x.draft === true ? { draft: true } : {}) }));
+  const milestones: Milestone[] = (Array.isArray(config.milestones) ? config.milestones : []).map((x) => ({ id: String(x.id), start: String(x.start), end: String(x.end), ...(x.capacity !== undefined && x.capacity !== null ? { capacity: x.capacity as number } : {}), ...(x.reserve !== undefined && x.reserve !== null ? { reserve: x.reserve as number } : {}), ...(x.draft === true ? { draft: true } : {}), ...(typeof x.reserveNote === 'string' && x.reserveNote ? { reserveNote: x.reserveNote } : {}), ...(x.teamCapacity !== undefined && x.teamCapacity !== null ? { teamCapacity: x.teamCapacity as Milestone['teamCapacity'] } : {}) }));
   // The URLs of tickets in another tool, per prefix of the ID (ADR-0069)
   const ticketUrls: Record<string, string> = config.tickets && typeof config.tickets === 'object' && !Array.isArray(config.tickets) ? Object.fromEntries(Object.entries(config.tickets as Record<string, unknown>).map(([k, v]) => [k, String(v)])) : {};
 
@@ -208,7 +208,7 @@ export function readDataFolder(root: string): DataFolder {
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     unknownKeys(fm, 'goal', rel(f), issues);
-    const g: Goal = { id, kind: fm.kind as Goal['kind'], origin: fm.origin as Goal['origin'], status: (fm.status ?? 'idea') as Goal['status'], name: title(body) };
+    const g: Goal = { id, kind: fm.kind as Goal['kind'], origin: fm.origin as Goal['origin'], status: (fm.status ?? 'open') as Goal['status'], name: title(body) };
     const state = section(body, HG.state);
     if (state) g.state = state;
     if (fm.color !== undefined) g.color = String(fm.color) as Goal['color'];
@@ -230,6 +230,8 @@ export function readDataFolder(root: string): DataFolder {
     const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bullets(section(body, HP.now)) ?? [] };
     if (fm.color !== undefined) p.color = String(fm.color) as Problem['color'];
     if (fm.cost !== undefined && fm.cost !== null) p.cost = fm.cost as Problem['cost'];
+    if (fm.outsideCost !== undefined && fm.outsideCost !== null) p.outsideCost = fm.outsideCost as Problem['outsideCost'];
+    if (fm.risk !== undefined && fm.risk !== null) p.risk = String(fm.risk) as Problem['risk'];
     const pg = arr(fm.groups);
     if (pg?.length) p.groups = pg;
     const concern = bullets(section(body, HP.concern));
@@ -281,11 +283,11 @@ export function readDataFolder(root: string): DataFolder {
     if (fm.approach !== undefined) a.approach = String(fm.approach);
     if (fm.goal !== undefined) a.goal = String(fm.goal);
     if (fm.sp !== undefined) a.sp = fm.sp as Action['sp'];
-    if (fm.hours !== undefined) a.hours = fm.hours as number;
     if (fm.milestone !== undefined) a.milestone = String(fm.milestone);
     const tickets = arr(fm.tickets);
     if (tickets?.length) a.tickets = tickets;
     if (fm.hand !== undefined) a.hand = String(fm.hand) as Action['hand'];
+    if (fm.due !== undefined && fm.due !== null) a.due = fm.due instanceof Date ? fm.due.toISOString().slice(0, 10) : String(fm.due);
     if (fm.option !== undefined) a.option = String(fm.option);
     const also = arr(fm.also);
     if (also) a.also = also;
@@ -474,15 +476,11 @@ export function readDataFolder(root: string): DataFolder {
     }
   }
 
-  const prio = fs.existsSync(path.join(root, LAYOUT.priority)) ? readMd(path.join(root, LAYOUT.priority)).fm : undefined;
-  if (prio) {
-    unknownKeys(prio, 'priority', LAYOUT.priority, issues);
-    for (const [n, t] of Object.entries((prio.for as Record<string, unknown> | undefined) ?? {})) textsOf(n).priority = arr(t) ?? [];
-  }
+  // priority.md is no longer read (ADR-0074): where to start is worked out from the links. Said once, and deleting it is left to the user
+  if (fs.existsSync(path.join(root, LAYOUT.priority))) issues.push({ level: 'warn', code: 'priority_unread', msg: `${LAYOUT.priority} is no longer read: the home scene shows only where to start as worked out from the links of problems (ADR-0074). Delete it when you no longer need it` });
   const map: KnowledgeBase = {
     title: config.title,
     lead: config.lead,
-    priorityNote: prio ? { text: arr(prio.text) ?? [] } : undefined,
     contexts, areas, milestones, ticketUrls, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, sourceLinks, vocab,
   };
   return { root, config, collections, map, issues, sourceOf, files, textsFor };

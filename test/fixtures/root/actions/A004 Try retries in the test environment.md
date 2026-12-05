@@ -5,7 +5,6 @@ origin: ai
 status: doing
 approach: AP01
 sp: 2
-hours: 3
 milestone: 2027Q1
 updated: 2026-01-10
 ---

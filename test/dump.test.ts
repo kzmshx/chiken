@@ -47,15 +47,7 @@ test('dump carries the ledger of each milestone, the same as milestone ls --json
   await run('action', 'set', 'A005', 'hand', 'team');
   const ms = (await json('dump')).milestones;
   assert.deepEqual(ms, await json('milestone', 'ls'));
-  assert.deepEqual([ms[0].remaining, ms[0].team.actions, ms[0].goals.map((g: { id: string }) => g.id)], [4, ['A005'], ['G01']]);
-});
-
-test('milestone ls prints hours only when some action has them', async (t) => {
-  const d = fixture(t);
-  const { run } = inproc(d);
-  assert.match(await run('milestone', 'ls'), /your SP \d+ \(done \d+\) {2}hours 3/);
-  await run('action', 'set', 'A004', 'hours', '');
-  assert.doesNotMatch(await run('milestone', 'ls'), /hours/);
+  assert.deepEqual([ms[0].remaining, ms[0].team.actions, ms[0].goals.map((g: { id: string }) => g.id)], [4, ['A005'], ['G01', 'G02']]); // a goal with only team actions is in the milestone (ADR-0073)
 });
 
 test('texts of the body come only with --text, and sources, sessions and insights with their links only with --insights', async (t) => {
@@ -82,7 +74,7 @@ test('texts of the body come only with --text, and sources, sessions and insight
 test('without --json, dump prints the tree one line per item, with questions under their parent and items with no parent at the end', async (t) => {
   const { run } = inproc(fixture(t));
   const lines = (await run('dump')).trimEnd().split('\n');
-  assert.equal(lines[0], 'G01 [improve,doing,self] No manual DDL at release');
+  assert.equal(lines[0], 'G01 [improve,open,self] No manual DDL at release');
   assert.ok(lines.includes('  Q01 [open,self] How short can the lock waits be? inputs=A003'));
   assert.ok(lines.includes('    Q02 [settled,ai] How to run DDL on large tables? options=AP01(chosen),A002'));
   assert.ok(lines.includes('      A004 [try,doing,ai,sp 2,2027Q1] Try retries in the test environment'));

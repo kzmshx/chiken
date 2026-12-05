@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { check } from '../src/store/markdown-folder/file-check';
-import { nowOf, planningOn } from '../src/domain/levels';
+import { ledgerOf, nowOf, planningOn } from '../src/domain/levels';
 import { fixture, inproc } from './helpers';
 
 type Row = { id: string; sp: number; returns?: { min: number; max: number }; unpriced: string[]; overlap: boolean; payback?: { min: number; max: number } };
@@ -27,7 +27,7 @@ test('a problem holds the hours a week it loses as a number or a range, and a go
   await run('problem', 'set', 'P01', 'cost', '4');
   g = (await ledger(d, '2027Q1')).goals.find((x) => x.id === 'G01')!;
   assert.deepEqual([g.returns, g.overlap, g.unpriced], [{ min: 12, max: 24 }, true, []]);
-  assert.match(await run('milestone', 'ls'), /G01 {2}SP 3 \(done 0\) \/ budget 6 {2}returns 12-24 team h\/week \(problems may overlap\) {2}pays back in 0\.5-1 weeks/);
+  assert.match(await run('milestone', 'ls'), /G01 {2}SP 3 \(done 0\) \/ budget 6 \(3 unused\) {2}returns 12-24 team h\/week \(problems may overlap\) {2}pays back in 0\.5-1 weeks/);
   // A resolved problem loses no time any more
   await run('problem', 'set', 'P01', 'status', 'resolved');
   assert.deepEqual((await ledger(d, '2027Q1')).goals.find((x) => x.id === 'G01')!.returns, { min: 8, max: 20 });
@@ -42,8 +42,8 @@ test('a milestone keeps SP back for interrupts, and team work goes in it without
   await run('milestone', 'set', '2027Q1', 'capacity', '10');
   await run('milestone', 'set', '2027Q1', 'reserve', '3');
   let l = (await json('milestone', 'ls'))[0];
-  // 10 less 3 kept back and the budget of 6 for G01
-  assert.deepEqual([l.reserve, l.allocated, l.remaining, l.sp], [3, 6, 1, 4]);
+  // 10 less 3 kept back, the budget of 6 for G01 (above its 3 SP) and the 1 SP of G02, which has no budget
+  assert.deepEqual([l.reserve, l.allocated, l.used, l.remaining, l.sp], [3, 6, 7, 0, 4]);
   await run('action', 'set', 'A005', 'hand', 'team');
   l = (await json('milestone', 'ls'))[0];
   assert.deepEqual([l.sp, l.team, l.actions.includes('A005')], [3, { sp: 1, actions: ['A005'] }, false]);
@@ -154,4 +154,55 @@ test('the plan scene opens at the milestone being planned: a draft not ended, el
   assert.equal(planningOn([{ ...ms[0] }, { ...ms[1], draft: true }], '2026-10-02')?.id, '2027Q1');
   // A draft that has ended is not the one being planned
   assert.equal(planningOn([{ ...ms[0], draft: true }, ms[1]], '2027-02-01')?.id, '2027Q1');
+});
+
+test('the ledger reads the team row against the team room, keeps team actions on their goal and counts their SP in the payback (ADR-0073)', async (t) => {
+  const d = fixture(t);
+  const { run, json } = inproc(d);
+  await run('problem', 'set', 'P02', 'cost', '8-20');
+  await run('action', 'set', 'A004', 'hand', 'team');
+  await run('action', 'set', 'A005', 'hand', 'team');
+  let l = (await json('milestone', 'ls'))[0];
+  const g = (id: string) => l.goals.find((x: { id: string }) => x.id === id);
+  // A004 (2 SP) moved to the team stays on G01, and still counts in its payback
+  assert.deepEqual([g('G01').sp, g('G01').teamSp, g('G01').payback, g('G01').waitsOn], [1, 2, { min: 0.6, max: 1.5 }, ['Q01', 'A004']]);
+  // A goal with only team actions is still in the milestone
+  assert.deepEqual([g('G02').sp, g('G02').teamSp], [0, 1]);
+  await run('milestone', 'set', '2027Q1', 'teamCapacity', '2\u301c5');
+  l = (await json('milestone', 'ls'))[0];
+  assert.deepEqual([l.team.sp, l.team.capacity, l.team.tight, l.team.over], [3, { min: 2, max: 5 }, true, undefined]);
+  assert.match(await run('milestone', 'ls'), /team \(not in the capacity\) {2}SP 3 \/ room 2-5 \(fits only near the upper end\)/);
+  await run('milestone', 'set', '2027Q1', 'teamCapacity', '2');
+  assert.ok(check(readDataFolder(d)).some((f) => f.code === 'over_team_capacity'));
+  assert.match(fs.readFileSync(path.join(d, 'chiken.yaml'), 'utf8'), /id: 2027Q1.*teamCapacity: 2/);
+});
+
+test('a problem holds the hours others lose apart from the team\'s, and its risk; a goal shows the highest risk of its problems (ADR-0073)', async (t) => {
+  const d = fixture(t);
+  const { run, json, exec } = inproc(d);
+  await run('problem', 'set', 'P02', 'cost', '8');
+  await run('problem', 'set', 'P02', 'outsideCost', '1-3');
+  await run('problem', 'set', 'P02', 'risk', 'medium');
+  await run('link', '--from', 'G01', '--to', 'P01', '--reason', 'Ownership blocks the release too');
+  await run('problem', 'set', 'P01', 'risk', 'high');
+  const g = (await json('milestone', 'ls'))[0].goals.find((x: { id: string }) => x.id === 'G01');
+  assert.deepEqual([g.returns, g.outsideReturns, g.risk], [{ min: 8, max: 8 }, { min: 1, max: 3 }, 'high']);
+  assert.match(await run('milestone', 'ls'), /returns 8 team h\/week {2}others lose 1-3 h\/week {2}risk high/);
+  assert.notEqual((await exec('problem', 'set', 'P01', 'risk', 'severe')).status, 0);
+  const p = (await json('problem', 'add', '--name', 'Locks stop the release', '--area', 'arch', '--now', 'Locks', '--origin', 'ai', '--outside-cost', '2', '--risk', 'low')).id;
+  assert.deepEqual([readDataFolder(d).map.problems.find((x) => x.id === p)!.outsideCost, readDataFolder(d).map.problems.find((x) => x.id === p)!.risk], [2, 'low']);
+});
+
+test('carry-over the user expects done before a milestone starts is listed apart until the day passes, and the reserve says what it is for (ADR-0073)', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  await run('action', 'set', 'A003', 'due', '2027-03-20');
+  await run('milestone', 'set', '2027Q1', 'reserveNote', '5 new interrupts, 2 left over');
+  const kb = () => readDataFolder(d).map;
+  let l = ledgerOf(kb(), '2027Q2', undefined, '2027-03-01');
+  assert.ok(l.ending.actions.includes('A003') && !l.carryOver.actions.includes('A003'));
+  l = ledgerOf(kb(), '2027Q2', undefined, '2027-03-25');
+  assert.ok(!l.ending.actions.includes('A003') && l.carryOver.actions.includes('A003'));
+  assert.equal(ledgerOf(kb(), '2027Q1').reserveNote, '5 new interrupts, 2 left over');
+  assert.match(await run('milestone', 'ls'), /kept back - \(5 new interrupts, 2 left over\)/);
 });

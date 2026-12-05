@@ -28,11 +28,14 @@ export function set(e: Edit, s: Snapshot, id: string, field: string, value: stri
   // chosen is written only on a settled question: choosing settles it, and opening or dropping it clears what was chosen
   const choosing = kk === 'question' && field === 'chosen' && Array.isArray(val) && val.length > 0;
   const unsettling = kk === 'question' && field === 'status' && val !== 'settled';
+  // An open goal is written as no status (ADR-0074)
+  const opening = kk === 'goal' && field === 'status' && val === 'open';
   touch(e, s, id, (fm) => {
     if (moving) for (const f of parents) if (f !== field) delete fm[f];
     fm[field] = Array.isArray(val) ? (val.length ? val : undefined) : val === '' ? undefined : val;
     if (choosing) fm.status = 'settled';
     if (unsettling) delete fm.chosen;
+    if (opening) delete fm.status;
   });
   return { id, field, value: val };
 }

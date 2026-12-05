@@ -1,11 +1,11 @@
 // The tree of levels (ADR-0029). Reads goal → problem → approach → action as one tree followed through main parents.
 // The way to read the tree lives only here, so that the rules (src/domain/rules.ts), the report (src/export/report.ts) and the screen (src/) give the same answer.
-// SP and hours add up along the tree of main parents. "Also" (also, and the goals of a problem from the second on) does not add.
+// SP adds up along the tree of main parents. "Also" (also, and the goals of a problem from the second on) does not add.
 // Questions (ADR-0053) hang on the tree but are not part of it: the options a settled question did not choose add no SP and are not offered to start.
 // This goes into the screen bundle, so it does not import zod
 
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Question, QuestionLink, Source } from './types';
-import { SP_HOURS, type ActionStatus } from './fixed-values';
+import { SP_HOURS, type ActionStatus, type Risk } from './fixed-values';
 
 export type Level = 'goal' | 'problem' | 'approach' | 'action';
 // A question is not a level of the tree, but its ID has a shape of its own too
@@ -108,34 +108,56 @@ export function suggestMilestone(ms: Milestone[], today: string): { id: string; 
   return { id: '', start: d.toISOString().slice(0, 10), end: '' };
 }
 
-// The ledger of a milestone (ADR-0029, ADR-0071). What is left of the capacity after the SP kept back for interrupts and the budgets of goals,
-// and the SP, done SP and hours of the actions the user does in it. A budget is a plan, not what reaching the goal needs, so SP over the budget of a goal is not an error.
-// Actions outside goals (under problems not bundled into a goal) also use the capacity. Actions team members do (hand: team) use none of it and are counted apart.
-// Each goal also shows what it returns: the sum of the hours a week its open problems lose (cost), the problems without cost (never read as 0),
-// whether the sum adds two or more (the problems may count the same hours twice), and the weeks the SP spent on it takes to pay back.
-// Carry-over is the actions in milestones that start before this one and are neither done nor dropped, whether or not those have ended
+// The ledger of a milestone (ADR-0029, ADR-0071, ADR-0073), in two rows: the user's hands against the capacity, and the team's hands against the team's room.
+// What remains is the capacity less the SP kept back for interrupts, for each goal the larger of its budget and the user's SP in it (a budget is a placeholder
+// until actions are sized), and the user's SP under no goal. Actions team members do (hand: team) use none of the capacity; they are summed per goal and against teamCapacity.
+// Each goal also shows what it returns: the sum of the hours a week its open problems lose to the team (cost) and, apart, to people outside it (outsideCost),
+// the problems without cost (never read as 0), whether the sum adds two or more (the problems may count the same hours twice), the highest risk of its problems,
+// the weeks the SP of both rows takes to pay back, and what its returns wait on (open questions under it, team actions in it not done).
+// Carry-over is the actions in milestones that start before this one and are neither done nor dropped, whether or not those have ended; those the user expects
+// done (due) before this one starts are listed apart as ending, until the day has passed (today)
 export interface Range { min: number; max: number }
+export interface LedgerGoal {
+  id: string;
+  budget?: number;
+  sp: number; // The user's SP in the milestone
+  teamSp: number; // The team's SP in the milestone
+  doneSp: number;
+  budgetLeft?: number; // Budget over the user's SP (often work moved to the team)
+  overBudget?: number; // The user's SP over the budget
+  returns?: Range; // Hours a week the team loses to its open problems
+  outsideReturns?: Range; // Hours a week people outside the team lose, never added to returns
+  unpriced: string[];
+  overlap: boolean;
+  risk?: Risk;
+  payback?: Range; // Weeks for the hours of both rows' SP over the returns
+  waitsOn: string[]; // Open questions under the goal and team actions in it not done
+}
 export interface Ledger {
   id: string;
   draft?: true; // Laid out but not taken yet
   capacity?: number;
   reserve?: number; // Kept back for interrupts not known yet
+  reserveNote?: string;
   allocated: number; // Sum of the budgets of goals
-  remaining?: number; // Capacity minus reserve and allocated. Absent without a capacity
+  used: number; // What counts against the capacity: for each goal the larger of budget and the user's SP, and the user's SP under no goal
+  remaining?: number; // Capacity minus reserve and used. Absent without a capacity
   sp: number; // Sum of SP of the actions the user does in it
   doneSp: number; // Of those, the done ones
-  hours: number;
   actions: string[];
-  goals: { id: string; budget?: number; sp: number; doneSp: number; hours: number; returns?: Range; unpriced: string[]; overlap: boolean; payback?: Range }[];
-  outside: { sp: number; actions: string[] }; // Actions not under any goal
-  team: { sp: number; actions: string[] }; // Actions team members do, not counted against the capacity
-  carryOver: { sp: number; actions: string[] }; // Actions left in earlier milestones (SP of the user's only)
+  goals: LedgerGoal[];
+  outside: { sp: number; actions: string[] }; // The user's actions not under any goal
+  team: { sp: number; actions: string[]; capacity?: Range; over?: true; tight?: true }; // over: above the upper end of the team's room; tight: above its lower end
+  carryOver: { sp: number; actions: string[] }; // Actions left in earlier milestones that may come here (the user's only)
+  ending: { sp: number; actions: string[] }; // Left in earlier milestones, expected done before this one starts
 }
 // A cost as a range (ADR-0071)
 export const costRange = (c: number | [number, number]): Range => (Array.isArray(c) ? { min: c[0], max: c[1] } : { min: c, max: c });
 export const isTeam = (a: Pick<Action, 'hand'>) => a.hand === 'team';
 const round1 = (n: number) => Math.round(n * 10) / 10;
-export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: string, tree = buildTree(m)): Ledger {
+const RISK_ORDER: Risk[] = ['high', 'medium', 'low'];
+const sumRange = (rs: Range[]): Range | undefined => (rs.length ? { min: rs.reduce((n, r) => n + r.min, 0), max: rs.reduce((n, r) => n + r.max, 0) } : undefined);
+export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: string, tree = buildTree(m), today?: string): Ledger {
   const ms = m.milestones.find((x) => x.id === msId);
   // An option not chosen uses none of the capacity, even if it was put in the milestone before the question was settled
   const counted = (a: Action) => tree.optionState(a.id) !== 'notChosen';
@@ -144,33 +166,53 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
   const team = inMs.filter(isTeam);
   const sum = (xs: Action[], f: (a: Action) => number | undefined) => xs.reduce((n, a) => n + (f(a) ?? 0), 0);
   const done = (xs: Action[]) => xs.filter((a) => a.status === 'done');
+  const hoursOf = (xs: Action[]) => sum(xs, (a) => (a.sp !== undefined ? SP_HOURS[a.sp] : undefined));
   const problems = new Map(m.problems.map((p) => [p.id, p]));
   const goals = m.goals.map((g) => {
     const xs = acts.filter((a) => tree.goalOf(a.id) === g.id);
+    const ts = team.filter((a) => tree.goalOf(a.id) === g.id);
     const open = [...new Set(m.goalLinks.filter((l) => l.goal === g.id).map((l) => l.problem))].map((id) => problems.get(id)).filter((p): p is Problem => !!p && p.status !== 'resolved' && p.status !== 'archived');
     const priced = open.filter((p) => p.cost !== undefined).map((p) => costRange(p.cost!));
-    const returns = priced.length ? { min: priced.reduce((n, r) => n + r.min, 0), max: priced.reduce((n, r) => n + r.max, 0) } : undefined;
-    const spent = sum(xs, (a) => (a.sp !== undefined ? SP_HOURS[a.sp] : undefined));
+    const returns = sumRange(priced);
+    const outsideReturns = sumRange(open.filter((p) => p.outsideCost !== undefined).map((p) => costRange(p.outsideCost!)));
+    const spent = hoursOf(xs) + hoursOf(ts);
     const payback = returns && returns.min > 0 && spent > 0 ? { min: round1(spent / returns.max), max: round1(spent / returns.min) } : undefined;
+    const risk = RISK_ORDER.find((r) => open.some((p) => p.risk === r));
+    const questions = (m.questions ?? []).filter((q) => q.status === 'open' && tree.goalOf(parentOfQuestion(q) ?? '') === g.id).map((q) => q.id);
+    const sp = sum(xs, (a) => a.sp);
+    const budget = g.budget?.[msId];
     return {
-      id: g.id, ...(g.budget?.[msId] !== undefined ? { budget: g.budget[msId] } : {}), sp: sum(xs, (a) => a.sp), doneSp: sum(done(xs), (a) => a.sp), hours: sum(xs, (a) => a.hours),
-      ...(returns ? { returns } : {}), unpriced: open.filter((p) => p.cost === undefined).map((p) => p.id), overlap: priced.length > 1, ...(payback ? { payback } : {}), n: xs.length,
+      id: g.id, ...(budget !== undefined ? { budget } : {}), sp, teamSp: sum(ts, (a) => a.sp), doneSp: sum(done(xs), (a) => a.sp),
+      ...(budget !== undefined && budget > sp ? { budgetLeft: budget - sp } : {}), ...(budget !== undefined && sp > budget ? { overBudget: sp - budget } : {}),
+      ...(returns ? { returns } : {}), ...(outsideReturns ? { outsideReturns } : {}), unpriced: open.filter((p) => p.cost === undefined).map((p) => p.id), overlap: priced.length > 1,
+      ...(risk ? { risk } : {}), ...(payback ? { payback } : {}),
+      waitsOn: [...questions, ...ts.filter((a) => a.status !== 'done' && a.status !== 'dropped').map((a) => a.id)],
+      n: xs.length + ts.length,
     };
   }).filter((g) => g.budget !== undefined || g.n > 0).map(({ n: _n, ...g }) => g);
   const allocated = goals.reduce((n, g) => n + (g.budget ?? 0), 0);
   const outside = acts.filter((a) => !tree.goalOf(a.id));
+  const used = goals.reduce((n, g) => n + Math.max(g.budget ?? 0, g.sp), 0) + sum(outside, (a) => a.sp);
   const earlier = new Set(ms ? m.milestones.filter((x) => x.start < ms.start).map((x) => x.id) : []);
   const left = m.actions.filter((a) => a.milestone !== undefined && earlier.has(a.milestone) && (a.status === 'idea' || a.status === 'doing') && counted(a) && !isTeam(a));
+  // Expected done before this milestone starts, and the day has not passed yet
+  const ending = left.filter((a) => a.due !== undefined && ms !== undefined && a.due < ms.start && (today === undefined || today <= a.due));
+  const carry = left.filter((a) => !ending.includes(a));
+  const teamSp = sum(team, (a) => a.sp);
+  const room = ms?.teamCapacity !== undefined ? costRange(ms.teamCapacity) : undefined;
   return {
     id: msId,
     ...(ms?.draft ? { draft: true as const } : {}),
     ...(ms?.capacity !== undefined ? { capacity: ms.capacity } : {}),
     ...(ms?.reserve !== undefined ? { reserve: ms.reserve } : {}),
-    ...(ms?.capacity !== undefined ? { remaining: ms.capacity - (ms.reserve ?? 0) - allocated } : {}),
-    allocated, sp: sum(acts, (a) => a.sp), doneSp: sum(done(acts), (a) => a.sp), hours: sum(acts, (a) => a.hours), actions: acts.map((a) => a.id),
+    ...(ms?.reserveNote ? { reserveNote: ms.reserveNote } : {}),
+    allocated, used,
+    ...(ms?.capacity !== undefined ? { remaining: ms.capacity - (ms.reserve ?? 0) - used } : {}),
+    sp: sum(acts, (a) => a.sp), doneSp: sum(done(acts), (a) => a.sp), actions: acts.map((a) => a.id),
     goals, outside: { sp: sum(outside, (a) => a.sp), actions: outside.map((a) => a.id) },
-    team: { sp: sum(team, (a) => a.sp), actions: team.map((a) => a.id) },
-    carryOver: { sp: sum(left, (a) => a.sp), actions: left.map((a) => a.id) },
+    team: { sp: teamSp, actions: team.map((a) => a.id), ...(room ? { capacity: room } : {}), ...(room && teamSp > room.max ? { over: true as const } : {}), ...(room && teamSp > room.min && teamSp <= room.max ? { tight: true as const } : {}) },
+    carryOver: { sp: sum(carry, (a) => a.sp), actions: carry.map((a) => a.id) },
+    ending: { sp: sum(ending, (a) => a.sp), actions: ending.map((a) => a.id) },
   };
 }
 
@@ -179,7 +221,7 @@ export function milestoneLedgers(m: TreeInput & { milestones: Milestone[] }, tod
   const on = milestoneOn(m.milestones, today);
   return [...m.milestones].sort((a, b) => a.start.localeCompare(b.start)).map((ms) => {
     const at = on?.milestone.id === ms.id ? on.when : undefined;
-    return { ...ms, current: at === 'now', ...(at === 'next' ? { next: true as const } : {}), ...ledgerOf(m, ms.id, tree) };
+    return { ...ms, current: at === 'now', ...(at === 'next' ? { next: true as const } : {}), ...ledgerOf(m, ms.id, tree, today) };
   });
 }
 
@@ -322,10 +364,9 @@ export interface Tree {
   problemOf(a: Action): string | undefined;
   // The goal reached by following the tree
   goalOf(id: string): string | undefined;
-  // SP and hours added up along the tree of main parents. With milestone, only the actions in that milestone are added.
-  // SP leaves out the options not chosen (ADR-0053); hours keep them, since the hours were spent
+  // SP added up along the tree of main parents. With milestone, only the actions in that milestone are added.
+  // The options not chosen are left out (ADR-0053)
   spOf(id: string, milestone?: string): number;
-  hoursOf(id: string, milestone?: string): number;
   approachStatus(id: string): ActionStatus;
   // Questions (ADR-0053)
   optionState(id: string): OptionState | undefined;
@@ -375,7 +416,7 @@ export function buildTree(m: TreeInput): Tree {
     if (up === 'notChosen') return 'notChosen';
     return own(id) ?? up;
   };
-  const sum = (id: string, f: (a: Action) => number | undefined, ms?: string, all = true) => under(id).filter((a) => (!ms || a.milestone === ms) && (all || optionState(a.id) !== 'notChosen')).reduce((n, a) => n + (f(a) ?? 0), 0);
+  const sum = (id: string, f: (a: Action) => number | undefined, ms?: string) => under(id).filter((a) => (!ms || a.milestone === ms) && optionState(a.id) !== 'notChosen').reduce((n, a) => n + (f(a) ?? 0), 0);
   return {
     parentOf: (id) => parent.get(id),
     childrenOf: (id) => children.get(id) ?? [],
@@ -386,8 +427,7 @@ export function buildTree(m: TreeInput): Tree {
       for (let i = 0; x && i < 5; i++) { if (levelOf(x) === 'goal') return x; x = parent.get(x); }
       return undefined;
     },
-    spOf: (id, ms) => sum(id, (a) => a.sp, ms, false),
-    hoursOf: (id, ms) => sum(id, (a) => a.hours, ms),
+    spOf: (id, ms) => sum(id, (a) => a.sp, ms),
     approachStatus: (id) => derivedStatus((children.get(id) ?? []).map((c) => actionById.get(c)).filter((a): a is Action => !!a)),
     optionState,
     optionsOf: (q) => options.get(q) ?? [],

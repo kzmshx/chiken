@@ -6,7 +6,7 @@
 // hint describes the expected form in the error messages of the CLI and check (on values with a fixed form)
 
 import { z } from 'zod';
-import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, HAND, ORIGIN, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
+import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, HAND, ORIGIN, RISK, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
 import { TERMS } from './glossary';
 
 // Descriptions go into the docs and the JSON Schema, so the display names are the English names of the values
@@ -39,6 +39,7 @@ const groups = z.array(Group).optional().meta({ title: V.groups.en });
 
 // Origin: something the user feels (self) or an AI proposal (ai)
 export const Origin = z.enum(ORIGIN).meta({ description: 'The user (self) or an AI proposal (ai)' });
+export const Risk = z.enum(RISK).meta({ description: described(VALUE_NAMES.risk) });
 export const Hand = z.enum(HAND).meta({ description: 'The user (self) or team members (team). Only self actions use the capacity (ADR-0071)' });
 export const LinkKind = z.enum(LINK_KIND).meta({ description: 'A prerequisite (pre), makes it easier (ease) or similar structure (same)' });
 export const ActionKind = z.enum(ACTION_KIND).meta({ description: 'How deep it goes: study (makes material for a decision), try (a small move in one place) or change (changes how the team or production works)' });
@@ -59,7 +60,9 @@ export const Sp = z.union([z.literal(1), z.literal(2), z.literal(3)]).meta({ des
 export const Hours = z.number().min(0).meta({ description: 'A number, 0 or more', hint: 'a number of hours, 0 or more' });
 // The hours a week the team loses to a problem today (ADR-0071): one number, or a range from the lower to the upper estimate
 export const Cost = z.union([Hours, z.tuple([Hours, Hours]).refine(([a, b]) => a <= b, 'the lower estimate comes first')]).meta({ description: 'Hours a week: a number, or a range [lower, upper]', hint: 'hours a week, a number or a range like 8-20' });
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((x) => !Number.isNaN(Date.parse(x))).meta({ hint: 'YYYY-MM-DD' });
+// SP the team can give in a milestone (ADR-0073): one number, or a range, since what members can give swings with interrupts
+export const SpRange = z.union([z.number().min(0), z.tuple([z.number().min(0), z.number().min(0)]).refine(([a, b]) => a <= b, 'the lower estimate comes first')]).meta({ description: 'SP: a number, or a range [lower, upper]', hint: 'SP, a number or a range like 15-40' });
+export const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((x) => !Number.isNaN(Date.parse(x))).meta({ hint: 'YYYY-MM-DD' });
 export const CoreMedium = z.enum(MEDIUM).meta({ description: described(VALUE_NAMES.medium) });
 export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `A core medium (${Object.entries(VALUE_NAMES.medium).map(([k, v]) => `${v} ${k}`).join(', ')}) or one added in vocab of chiken.yaml`, hint: 'lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml' });
 export const Taken = z.enum(TAKEN).meta({ description: described(VALUE_NAMES.taken) });
@@ -98,13 +101,15 @@ export const Milestone = z.object({
   capacity: z.number().min(0).optional().meta({ title: V.capacity.en, description: 'The SP that can be used in the period. The budgets of goals are taken from it', hint: 'a number of SP, 0 or more' }),
   reserve: z.number().min(0).optional().meta({ title: V.reserve.en, description: V.reserve.means, hint: 'a number of SP, 0 or more' }),
   draft: z.boolean().optional().meta({ title: V.draft.en, description: V.draft.means }),
+  reserveNote: z.string().optional().meta({ title: V.reserveNote.en, description: V.reserveNote.means }),
+  teamCapacity: SpRange.optional().meta({ title: V.teamCapacity.en, description: V.teamCapacity.means }),
 }).meta({ title: T.milestone.en, description: T.milestone.means });
 
 export const Goal = z.object({
   id: GoalId,
   kind: GoalKind.meta({ title: 'Kind' }),
   origin: Origin.meta({ title: V.origin.en }),
-  status: GoalStatus.meta({ title: V.status.en, description: 'Idea (idea) when not written' }),
+  status: GoalStatus.meta({ title: V.status.en, description: 'Open (open) when not written; whether it is worked on now is read from the current milestone (ADR-0074)' }),
   name: z.string().meta({ title: 'Name' }),
   state: z.string().optional().meta({ title: H.goal.state }),
   budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: V.budget.en, description: 'The SP planned for this goal in each milestone, taken from the capacity of the milestone. Not an estimate of what reaching the goal needs. Without it, nothing is allocated', ref: 'Milestone' }),
@@ -125,6 +130,8 @@ export const Problem = z.object({
   found: SourceId.optional().meta({ title: TERMS.links.found.en, ref: 'Source' }),
   color: Color.optional().meta({ title: V.color.en, description: 'The color of the problem on the screen (ADR-0055). Without it, the color of its area' }),
   cost: Cost.optional().meta({ title: V.cost.en, description: V.cost.means }),
+  outsideCost: Cost.optional().meta({ title: V.outsideCost.en, description: V.outsideCost.means }),
+  risk: Risk.optional().meta({ title: V.risk.en, description: V.risk.means }),
   groups,
 }).meta({ title: T.problem.en, description: T.problem.means });
 
@@ -253,10 +260,10 @@ export const Action = z.object({
   also: z.array(ProblemId).optional().meta({ title: 'Also moves', ref: 'Problem' }),
   option: QuestionId.optional().meta({ title: TERMS.links.option.en, description: 'The question this action is an option of (ADR-0053)', ref: 'Question' }),
   sp: Sp.optional().meta({ title: 'SP estimate' }),
-  hours: Hours.optional().meta({ title: 'Hours spent' }),
   milestone: MilestoneId.optional().meta({ title: T.milestone.en, ref: 'Milestone' }),
   tickets: z.array(TicketId).optional().meta({ title: 'Tickets', description: 'The tickets in another tool (such as Backlog) this action stands for (ADR-0069). Only the IDs: their status is read from that tool' }),
   hand: Hand.optional().meta({ title: V.hand.en, description: V.hand.means }),
+  due: Day.optional().meta({ title: V.due.en, description: V.due.means }),
   verify: z.string().optional().meta({ title: H.action.verify }),
   until: z.string().optional().meta({ title: H.action.until }),
   groups,
@@ -296,15 +303,9 @@ export const Vocab = z.object({
   collection: z.array(VocabEntry),
 }).meta({ title: V.vocab.en, description: 'The core values first, then the added values in the order written' });
 
-// AI's view of where to start (priority.md). What the order links tell is shown by the screen from the data, so this holds what order cannot express (urgency and so on) (ADR-0035)
-export const PriorityNote = z.object({
-  text: z.array(z.string()),
-});
-
 export const KnowledgeBase = z.object({
   title: z.string(),
   lead: z.string(),
-  priorityNote: PriorityNote.optional().meta({ description: 'Where to start (an AI proposal)' }),
   contexts: z.array(Context),
   areas: z.array(Area),
   milestones: z.array(Milestone),

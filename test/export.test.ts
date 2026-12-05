@@ -30,19 +30,20 @@ test('exports are built, and an export with checks and groups leaves out insight
 
 test('an export for a name of checks shows the texts kept for it next to the usual ones, and its own lead; the others show the usual ones (ADR-0060)', async (t) => {
   const { root, cli } = inproc(fixture(t));
-  fs.writeFileSync(path.join(root, 'priority.md'), '---\ntext: [Start with P01]\nfor:\n  team: [Start with P01 together]\n---\n');
   assert.ok((await cli('build')).ok);
   const self = fs.readFileSync(path.join(root, 'exports', 'all-self.html'), 'utf8');
   const team = fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8');
-  for (const [usual, kept] of [['How screens and the API are split.', 'How the team splits screens and the API.'], ['Start with P01"', 'Start with P01 together'], ['A small data folder used in CI.', 'The export handed to the team, for tests.']]) {
+  for (const [usual, kept] of [['How screens and the API are split.', 'How the team splits screens and the API.'], ['A small data folder used in CI.', 'The export handed to the team, for tests.']]) {
     assert.ok(self.includes(usual), usual);
     assert.ok(!self.includes(kept), kept);
     assert.ok(team.includes(kept), kept);
   }
   assert.ok(!team.includes('How screens and the API are split.'));
-  // An unknown field in priority.md is reported
-  fs.writeFileSync(path.join(root, 'priority.md'), '---\ntext: [Start with P01]\nfr: {team: [x]}\n---\n');
-  assert.match((await cli('check')).out, /priority\.md: unknown field fr/);
+  // priority.md is no longer read or shown (ADR-0074); the check says so once
+  fs.writeFileSync(path.join(root, 'priority.md'), '---\ntext: [Start with P01]\nfor:\n  team: [Start with P01 together]\n---\n');
+  assert.ok((await cli('build')).ok);
+  assert.ok(!fs.readFileSync(path.join(root, 'exports', 'conf-team.html'), 'utf8').includes('Start with P01'));
+  assert.equal([...(await cli('check')).out.matchAll(/priority\.md is no longer read/g)].length, 1);
 });
 
 test('forbidden words stop the export only when they are in the data, not in the code of the screen (such as the catalogs)', async (t) => {

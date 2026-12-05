@@ -1,6 +1,6 @@
 // The goal page (story S01, ADR-0036). A page of the plan scene: strategy -> goal -> problem in 3 full-width columns, with lines for the links.
 // - Strategy: insights of strategy sources (role: strategy). Press to show the full text
-// - Goal: in status order (idea -> in progress -> achieved -> dropped). Press for the detail panel
+// - Goal: in status order (open -> achieved -> dropped). Press for the detail panel
 // - Problem: problems bundled into goals (goal order) -> problems linked only to a strategy -> other problems (folded). Problems bundled into no goal get a mark
 // Lines for strategy -> goal (insight links) and goal -> problem (goal links) are always drawn. Links from a strategy directly to a problem are drawn dashed only when the strategy card is hovered or opened.
 // Only what links to the hovered card is darkened. Columns are never narrower than 240px; if short, scroll sideways. Line coordinates come from the drawn card positions (column heights depend on content, so not decided at build time)
@@ -55,11 +55,11 @@ export function GoalListView() {
   const aimIx = new Map(aims.map((a, i) => [a.insight, i]));
   const firstAim = (gid: string) => Math.min(...m.d.insightLinks.filter((l) => l.to === gid && aimIx.has(l.insight)).map((l) => aimIx.get(l.insight)!), Infinity);
   const goals = [...m.d.goals].sort((a, b) => GOAL_STATUS.indexOf(a.status) - GOAL_STATUS.indexOf(b.status) || firstAim(a.id) - firstAim(b.id) || a.id.localeCompare(b.id));
-  // The new goal drop and draft card go where the goal will land (among idea goals, at the position of that strategy's order. Its ID is the largest, so after goals of the same strategy)
+  // The new goal drop and draft card go where the goal will land (among open goals, at the position of that strategy's order. Its ID is the largest, so after goals of the same strategy)
   const newFrom = draft ?? (reaching?.kind === 'aim' ? reaching.from : null);
   const slot = newFrom === null ? -1 : (() => {
     const k = aimIx.get(newFrom) ?? Infinity;
-    const i = goals.findIndex((g) => g.status !== 'idea' || firstAim(g.id) > k);
+    const i = goals.findIndex((g) => g.status !== 'open' || firstAim(g.id) > k);
     return i < 0 ? goals.length : i;
   })();
   // Problems: bundled into goals (goal order) -> linked only to a strategy (strategy order) -> others
@@ -230,7 +230,7 @@ export function GoalListView() {
                 onMouseLeave={() => setHover(null)}
                 className={cx('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5 rounded-xl border bg-surface px-3.5 py-2.5 text-left transition-[opacity,border-color,box-shadow]', g.origin === 'self' ? 'border-solid' : 'border-dashed', active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : g.origin === 'self' ? 'border-axis/70 hover:border-ink' : 'border-ai hover:border-ink', dim(g.id) && 'opacity-50')}
               >
-                <span className="flex flex-wrap items-center gap-1.5"><GoalPill g={g} /><Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>{g.status === 'idea' ? <Badge dashed>{L.goalStatus.idea}</Badge> : <StatusBadge status={g.status} goal />}{g.origin === 'ai' && <AiMark />}</span>
+                <span className="flex flex-wrap items-center gap-1.5"><GoalPill g={g} /><Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>{g.status !== 'open' && <StatusBadge status={g.status} goal />}{g.origin === 'ai' && <AiMark />}</span>
                 <span className="text-[14px] font-semibold leading-[1.5]">{g.name}</span>
                 {g.state && <span className="line-clamp-2 text-[12px] leading-[1.6] text-ink2">{g.state}</span>}
               </button>

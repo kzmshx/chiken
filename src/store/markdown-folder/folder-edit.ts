@@ -170,7 +170,7 @@ export class FolderEdit implements Edit {
       (seq as YAML.YAMLSeq).add(node);
     });
   }
-  setMilestone(id: string, field: string, value: string | number | boolean | undefined) {
+  setMilestone(id: string, field: string, value: string | number | [number, number] | boolean | undefined) {
     this.editConfig((doc) => {
       const seq = doc.get('milestones') as YAML.YAMLSeq;
       const node = seq.items.find((n) => YAML.isMap(n) && String(n.get('id')) === id) as YAML.YAMLMap;
