@@ -47,7 +47,7 @@ test('dump carries the ledger of each milestone, the same as milestone ls --json
   await run('action', 'set', 'A005', 'hand', 'team');
   const ms = (await json('dump')).milestones;
   assert.deepEqual(ms, await json('milestone', 'ls'));
-  assert.deepEqual([ms[0].remaining, ms[0].team.actions, ms[0].goals.map((g: { id: string }) => g.id)], [4, ['A005'], ['G01']]);
+  assert.deepEqual([ms[0].remaining, ms[0].team.actions, ms[0].goals.map((g: { id: string }) => g.id)], [4, ['A005'], ['G01', 'G02']]); // a goal with only team actions is in the milestone (ADR-0073)
 });
 
 test('milestone ls prints hours only when some action has them', async (t) => {

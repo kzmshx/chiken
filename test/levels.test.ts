@@ -305,7 +305,7 @@ test('milestones: add, set and rm keep the formatting of chiken.yaml, milestones
   await run('milestone', 'set', '2027Q1', 'capacity', '36');
   await run('action', 'set', 'A004', 'status', 'done');
   const q1b = (await json('milestone', 'ls')).find((x: { id: string }) => x.id === '2027Q1');
-  assert.deepEqual([q1b.capacity, q1b.allocated, q1b.remaining, q1b.doneSp], [36, 6, 30, 2]);
+  assert.deepEqual([q1b.capacity, q1b.allocated, q1b.used, q1b.remaining, q1b.doneSp], [36, 6, 7, 29, 2]); // G01 counts its budget 6, G02 its SP 1 (ADR-0073)
   assert.match(fs.readFileSync(y, 'utf8'), /\{id: 2027Q1, start: 2027-01-01, end: 2027-03-31, capacity: 36\}/);
   assert.equal((await cli('milestone', 'set', '2027Q1', 'capacity', 'many')).ok, false);
   await run('milestone', 'set', '2027Q1', 'capacity', '');
