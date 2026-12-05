@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { catalogOf } from '../../i18n';
-import { CURRENT_FORMAT, formatOf } from './format';
+import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { LAYOUT, mdFiles } from './read';
 import type { Tx } from './transaction';
 import { editFm, editFmDoc, keyOf, newMd, parseMd, yamlText } from './frontmatter';
@@ -588,7 +588,7 @@ const STEPS: Step[] = [
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {
   const from = formatOf(YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')));
-  if (from > CURRENT_FORMAT) throw new Error(`this data folder has format ${from}, newer than this chiken reads (format ${CURRENT_FORMAT}); upgrade chiken`);
+  if (from > CURRENT_FORMAT) throw new Error(tooNew(from));
   const changes: string[] = [];
   let v = from;
   for (const s of STEPS) if (s.from === v) { changes.push(`# ${s.from} → ${s.to}: ${s.title}`, ...s.run(tx, root, o)); v = s.to; }

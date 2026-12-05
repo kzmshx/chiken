@@ -275,3 +275,15 @@ test('migration from format 11 to 12 and 12 to 13 writes only the format, so tha
     assert.equal(after.replace(/^# yaml-language-server:[^\n]*\n/, ''), before.replace(new RegExp(`^format: ${from}`, 'm'), 'format: 13'));
   }
 });
+
+test('a data folder newer than this chiken says how to upgrade with npm and with a version pinned by mise', async (t) => {
+  const d = fixture(t);
+  const yaml = path.join(d, 'chiken.yaml');
+  fs.writeFileSync(yaml, fs.readFileSync(yaml, 'utf8').replace(/^format: \d+$/m, 'format: 999'));
+  const { exec } = inproc(d);
+  for (const cmd of [['check'], ['migrate']]) {
+    const r = await exec(...cmd);
+    assert.notEqual(r.status, 0);
+    assert.match(`${r.out}${r.err}`, /format 999, newer than this chiken.*npm install -g @kzmshx\/chiken@latest.*with mise, raise the version/);
+  }
+});
