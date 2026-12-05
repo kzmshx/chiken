@@ -31,19 +31,23 @@ export const frameGoalOf = (m: Model, id: string): string | undefined => {
 
 // The title of an outermost frame of a diagram (an area or a goal). It is the headline of the diagram, so it is larger than the names on the cards.
 // note is a smaller line with the counts in the frame. In a wide frame it follows the name, which wraps to two lines before it is cut.
-// A frame about one card wide (w) has no room for both on a line, so the name takes one line and the note goes under it
+// A frame about one card wide (w) has no room for both on a line: the note goes under the mark, and the name, a step smaller, wraps to two lines beside them
 const NARROW = 400;
 function FrameTitle({ mark, name, note, w, muted }: { mark?: ReactNode; name: string; note?: string; w: number; muted?: boolean }) {
   const noteEl = note && <span className="shrink-0 whitespace-nowrap text-[14px] font-medium tabular-nums text-ink2">{note}</span>;
-  const stacked = !!note && w < NARROW;
+  if (note && w < NARROW) return (
+    <div className="flex min-w-0 items-center gap-x-2.5 px-5 font-bold" style={{ height: FLOW.area.padTop }}>
+      <div className="grid shrink-0 justify-items-start gap-0.5">{mark}<span className="whitespace-nowrap text-[12px] font-medium tabular-nums text-ink2">{note}</span></div>
+      <Tip text={name}><span className={cx('min-w-0 line-clamp-2 break-words text-[16px] leading-[1.25] [word-break:auto-phrase]', muted && 'text-ink2')}>{name}</span></Tip>
+    </div>
+  );
   return (
-    <div className={cx('flex min-w-0 gap-x-2.5 px-5 text-[20px] font-bold leading-tight', stacked ? 'flex-col justify-center gap-y-0.5' : 'items-center')} style={{ height: FLOW.area.padTop }}>
+    <div className="flex min-w-0 items-center gap-x-2.5 px-5 text-[20px] font-bold leading-tight" style={{ height: FLOW.area.padTop }}>
       <div className="flex min-w-0 items-center gap-2.5">
         {mark}
-        <span className={cx('min-w-0', stacked ? 'truncate' : 'line-clamp-2 break-words', muted && 'text-ink2')}>{name}</span>
-        {!stacked && noteEl && <span className="ml-1 flex">{noteEl}</span>}
+        <span className={cx('min-w-0 line-clamp-2 break-words', muted && 'text-ink2')}>{name}</span>
+        {noteEl && <span className="ml-1 flex">{noteEl}</span>}
       </div>
-      {stacked && noteEl}
     </div>
   );
 }

@@ -45,7 +45,7 @@ export function SummaryView() {
 function Card({ icon, title, to, sub, children }: { icon: ReactNode; title: string; to: Mode; sub?: ReactNode; children: ReactNode }) {
   const { setMode } = useStore();
   return (
-    <section className="grid gap-4 rounded-2xl border border-hair bg-surface px-6 py-5">
+    <section className="grid content-start gap-4 rounded-2xl border border-hair bg-surface px-6 py-5">
       <header className="flex items-baseline gap-3">
         <Tip text={L.home.open(title)}><button type="button" onClick={() => setMode(to)} className="group inline-flex items-center gap-2 text-[16px] font-bold">
           {icon}{title}<ArrowRight size={14} strokeWidth={2} className="text-ink2 transition-transform group-hover:translate-x-0.5" aria-hidden />

@@ -43,8 +43,8 @@ function MilestoneForm({ title, initial, idFixed, ok, onSubmit, onCancel, after 
         {label(L.edit.msEnd, <input type="date" value={v.end} onChange={set('end')} className={FIELD} />)}
       </div>
       <div className="grid grid-cols-2 items-end gap-2">
-        {label(L.edit.msCapacity, <input inputMode="decimal" autoFocus={idFixed} value={v.capacity} onChange={set('capacity')} className={FIELD} />)}
-        {label(L.edit.msReserve, <input inputMode="decimal" value={v.reserve} onChange={set('reserve')} className={FIELD} />)}
+        {label(L.edit.msCapacity, <input inputMode="decimal" autoFocus={idFixed} value={v.capacity} onChange={set('capacity')} placeholder={L.edit.msOptional} className={FIELD} />)}
+        {label(L.edit.msReserve, <input inputMode="decimal" value={v.reserve} onChange={set('reserve')} placeholder={L.edit.msOptional} className={FIELD} />)}
       </div>
       <label className="flex items-start gap-2 text-[12px] text-ink2"><input type="checkbox" checked={v.draft} onChange={(ev) => setV({ ...v, draft: ev.target.checked })} className="mt-0.5" />{L.edit.msDraft}</label>
       <div className="flex justify-end gap-2">

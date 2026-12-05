@@ -298,14 +298,15 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     setSel(s);
     if (s.k !== 'root') setPanel(true);
   }, []);
-  // Focusing on a goal groups by goal and selects the goal, so its detail panel shows what is bound to it from other goals too
+  // Focusing on a goal groups by goal. With the detail panel showing something, the goal is selected, so the panel shows what is bound to it from other goals too.
+  // With nothing selected, nothing is: the panel would open and the map shrink until its cards cannot be read, right when the user came to look at it
   const setMapGoal = useCallback((id: string | null) => {
     const g = goalOk(id);
     setMapGoalsRaw(g ? [g] : []);
     if (!g) return;
     setGroupByRaw('goal');
-    if (m.goalById.has(g)) select({ k: 'goal', id: g });
-  }, [goalOk, m, select]);
+    if (m.goalById.has(g)) setSel((cur) => (cur.k === 'root' ? cur : { k: 'goal', id: g }));
+  }, [goalOk, m]);
   // Adding a goal keeps the selection: it is added when a mark of an item in that goal is pressed, and the item is selected
   const addMapGoal = useCallback((id: string) => {
     const g = goalOk(id);
