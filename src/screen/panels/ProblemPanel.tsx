@@ -59,7 +59,7 @@ function Cost({ pid }: { pid: string }) {
   return (
     <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-[14px] tabular-nums">
       {c !== undefined && <span className="text-[12px] font-semibold text-ink2">{L.problem.cost}</span>}
-      <EditableText value={c === undefined ? undefined : Array.isArray(c) ? c.join('-') : String(c)} label={L.problem.cost} onSave={(v) => (edit ? edit.run(['problem', 'set', pid, 'cost', v.trim()]) : Promise.resolve(false))}>
+      <EditableText value={c === undefined ? undefined : Array.isArray(c) ? c.join('-') : String(c)} label={L.problem.cost} hint={L.problem.costHint} onSave={(v) => (edit ? edit.run(['problem', 'set', pid, 'cost', v.trim()]) : Promise.resolve(false))}>
         {shown !== undefined ? L.problem.costValue(shown) : <span className="text-ink2">{L.problem.noCost}</span>}
       </EditableText>
     </p>

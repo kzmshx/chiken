@@ -65,6 +65,22 @@ export function milestoneOn(ms: Milestone[], today: string, planned?: (id: strin
   return upcoming[0] && { milestone: upcoming[0], when: 'next' };
 }
 
+// The milestone being planned, where the plan scene opens: a draft not ended yet (ADR-0071); else, in the last month of the current milestone, the next one,
+// since the next quarter is laid out before the current one ends; else the milestone of milestoneOn
+const PLANNING_DAYS = 31;
+export function planningOn(ms: Milestone[], today: string, planned?: (id: string) => boolean): Milestone | undefined {
+  const sorted = [...ms].sort((a, b) => a.start.localeCompare(b.start));
+  const draft = sorted.find((m) => m.draft && m.end >= today);
+  if (draft) return draft;
+  const on = milestoneOn(sorted, today, planned);
+  if (on?.when === 'now') {
+    const next = sorted.find((m) => m.start > on.milestone.end);
+    const left = (Date.parse(on.milestone.end) - Date.parse(today)) / 86_400_000;
+    if (next && left < PLANNING_DAYS) return next;
+  }
+  return on?.milestone;
+}
+
 // Whether something is planned in a milestone: an action put in it, or a goal with a budget in it
 export const plannedIn = (m: Pick<TreeInput, 'actions' | 'goals'>) => {
   const ids = new Set([...m.actions.map((a) => a.milestone), ...m.goals.flatMap((g) => Object.entries(g.budget ?? {}).filter(([, sp]) => sp > 0).map(([id]) => id))]);

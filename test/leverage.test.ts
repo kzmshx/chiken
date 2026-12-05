@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { check } from '../src/store/markdown-folder/file-check';
-import { nowOf } from '../src/domain/levels';
+import { nowOf, planningOn } from '../src/domain/levels';
 import { fixture, inproc } from './helpers';
 
 type Row = { id: string; sp: number; returns?: { min: number; max: number }; unpriced: string[]; overlap: boolean; payback?: { min: number; max: number } };
@@ -104,4 +104,16 @@ test('add commands take cost and hand, and the check stops values of the wrong s
   const file = path.join(d, 'actions', fs.readdirSync(path.join(d, 'actions')).find((f) => f.startsWith(a))!);
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('hand: team', 'hand: members'));
   assert.ok(check(readDataFolder(d)).some((f) => f.level === 'error'));
+});
+
+test('the plan scene opens at the milestone being planned: a draft not ended, else the next one in the last month of the current one', () => {
+  const ms = [
+    { id: '2026Q4', start: '2026-10-01', end: '2026-12-31' },
+    { id: '2027Q1', start: '2027-01-01', end: '2027-03-31' },
+  ];
+  assert.equal(planningOn(ms, '2026-11-15')?.id, '2026Q4');
+  assert.equal(planningOn(ms, '2026-12-05')?.id, '2027Q1');
+  assert.equal(planningOn([{ ...ms[0] }, { ...ms[1], draft: true }], '2026-10-02')?.id, '2027Q1');
+  // A draft that has ended is not the one being planned
+  assert.equal(planningOn([{ ...ms[0], draft: true }, ms[1]], '2027-02-01')?.id, '2027Q1');
 });

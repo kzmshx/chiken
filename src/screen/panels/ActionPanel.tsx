@@ -7,6 +7,7 @@ import { ItemMenu } from '../edit/ItemMenu';
 import { PanelHead } from './parts';
 import { useStore } from '../state/state';
 import type { Action, ActionLink } from '../../domain/types';
+import { heldBy } from '../../domain/levels';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Markdown, splitSections } from './Markdown';
 import { ApLink, Fold, GLink, InsightList, InsightsBehind, PLink } from '../blocks/blocks';
@@ -119,6 +120,7 @@ export function ActionPanel({ a }: { a: Action }) {
         <dd className="m-0 flex items-start gap-1"><GLink id={a.goal} /><ParentPick id={a.id} kind="action" parent={a.goal} /></dd></>)}
         {!a.goal && m.tree.goalOf(a.id) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
         <dd className="m-0"><GLink id={m.tree.goalOf(a.id)!} /></dd></>)}
+        <Held a={a} />
         <dt className="sr-only">{L.action.plan}</dt>
         <dd className="m-0 text-[14px] tabular-nums"><PlanPicks a={a} /></dd>
         {a.also?.length || edit ? (
@@ -174,6 +176,32 @@ export function ActionPanel({ a }: { a: Action }) {
         </Fold>
       )}
       <InsightsBehind target={a.id} to="Action" />
+    </>
+  );
+}
+
+// Why an idea cannot start yet, all in one place: actions and approaches needed first that are not done, the open question it is an option of, or no SP.
+// The links below show only actions linked directly, so an option waiting for its question read as having nothing before it
+function Held({ a }: { a: Action }) {
+  const { m, select } = useStore();
+  if (a.status !== 'idea') return null;
+  const reasons = heldBy(m.d, m.tree)(a);
+  if (!reasons.length) return null;
+  const go = (k: 'action' | 'approach' | 'question', id: string) => (
+    <button type="button" onClick={() => select({ k, id })} className="font-semibold tabular-nums underline decoration-axis underline-offset-4 hover:text-ink">{id}</button>
+  );
+  return (
+    <>
+      <dt className="text-[12px] font-semibold text-ink2">{L.action.held}</dt>
+      <dd className="m-0 grid gap-0.5 text-[14px]">
+        {reasons.map((r, i) => (
+          <span key={i}>
+            {r.kind === 'noSp' ? L.action.heldNoSp
+              : r.kind === 'question' ? <>{go('question', r.id)} {L.action.heldQuestion}</>
+                : <>{go(r.kind === 'pre' ? 'action' : 'approach', r.id)} {L.action.heldPre(L.actionStatus[r.status])}</>}
+          </span>
+        ))}
+      </dd>
     </>
   );
 }
