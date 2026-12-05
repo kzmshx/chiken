@@ -179,8 +179,8 @@ export function fieldValue(k: SetKind, f: string, value: string | string[] | und
   if (value === undefined || value === '' || Array.isArray(value)) return value;
   const t = def(fieldOf(k, f)).type;
   if ((t === 'number' || t === 'union') && /^\d+(\.\d+)?$/.test(value.trim())) return Number(value.trim());
-  // A range (cost, ADR-0071): lower-upper
-  const range = /^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/.exec(value.trim());
+  // A range (cost, ADR-0071): lower-upper. People also type the range with a wave dash, a fullwidth tilde, a tilde or a dash, so those read the same as a hyphen
+  const range = /^(\d+(?:\.\d+)?)\s*[-~\u301c\uff5e\u2013\u2014]\s*(\d+(?:\.\d+)?)$/.exec(value.trim());
   if (t === 'union' && range) return [Number(range[1]), Number(range[2])];
   if (t === 'record') {
     const pairs = value.split(',').map((x) => x.trim()).filter(Boolean).map((x) => /^([^:\s]+)\s*:\s*(\d+(?:\.\d+)?)$/.exec(x));
@@ -193,11 +193,14 @@ export function fieldValue(k: SetKind, f: string, value: string | string[] | und
 export function fieldError(k: SetKind, f: string, value: FieldValue): string | undefined {
   if (value === undefined || value === '' || (Array.isArray(value) && !value.length)) return undefined;
   const s = fieldOf(k, f);
-  if (s.safeParse(value).success) return undefined;
+  const parsed = s.safeParse(value);
+  if (parsed.success) return undefined;
   const one = def(s).type === 'array' ? def(s).element! : s;
   const d = def(one);
   if (d.type === 'enum') return `${f} must be one of: ${Object.keys(d.entries!).join(', ')}`;
-  const hint = metaOf(rawOf(k, f)).hint ?? metaOf(one).hint;
+  // A rule of the model (such as the lower estimate of a range coming first) says more than the general hint
+  const custom = parsed.error.issues.find((i) => i.code === 'custom')?.message;
+  const hint = custom ?? metaOf(rawOf(k, f)).hint ?? metaOf(one).hint;
   const shown = Array.isArray(value) ? value.join(typeof value[0] === 'number' ? '-' : ',') : typeof value === 'object' ? Object.entries(value).map(([a, b]) => `${a}:${b}`).join(',') : String(value);
   return `${f} has a wrong value: ${shown}${hint ? ` (${hint})` : ''}`;
 }

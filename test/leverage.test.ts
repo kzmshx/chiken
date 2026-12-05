@@ -105,3 +105,38 @@ test('add commands take cost and hand, and the check stops values of the wrong s
   fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('hand: team', 'hand: members'));
   assert.ok(check(readDataFolder(d)).some((f) => f.level === 'error'));
 });
+
+test('a range of cost may be written with a wave dash, a tilde or a dash, with or without spaces, and the lower estimate still comes first', async (t) => {
+  const d = fixture(t);
+  const { run, exec, json } = inproc(d);
+  const cost = () => readDataFolder(d).map.problems.find((x) => x.id === 'P02')!.cost;
+  for (const v of ['3〜9', '3～9', '3~9', '3 – 9', '3—9', '3 - 9']) {
+    await run('problem', 'set', 'P02', 'cost', '1');
+    await run('problem', 'set', 'P02', 'cost', v);
+    assert.deepEqual(cost(), [3, 9], v);
+  }
+  const back = await exec('problem', 'set', 'P02', 'cost', '9〜3');
+  assert.notEqual(back.status, 0);
+  assert.match(`${back.out}${back.err}`, /lower estimate comes first/);
+  const p = (await json('problem', 'add', '--name', 'Builds wait for a runner', '--area', 'arch', '--now', 'Builds wait', '--origin', 'ai', '--cost', '2～6')).id;
+  assert.deepEqual(readDataFolder(d).map.problems.find((x) => x.id === p)!.cost, [2, 6]);
+});
+
+test('a milestone cannot keep back more SP than its capacity, and a reserve without a capacity is told', async (t) => {
+  const d = fixture(t);
+  const { run, exec } = inproc(d);
+  await run('milestone', 'set', '2027Q1', 'capacity', '10');
+  const over = await exec('milestone', 'set', '2027Q1', 'reserve', '11');
+  assert.notEqual(over.status, 0);
+  assert.match(`${over.out}${over.err}`, /more than the capacity of 2027Q1/);
+  await run('milestone', 'set', '2027Q1', 'reserve', '10');
+  assert.notEqual((await exec('milestone', 'set', '2027Q1', 'capacity', '9')).status, 0);
+  assert.notEqual((await exec('milestone', 'add', '--id', '2027Q3', '--start', '2027-07-01', '--end', '2027-09-30', '--capacity', '4', '--reserve', '5')).status, 0);
+  // Written by hand, the check stops it as an error
+  const yaml = path.join(d, 'chiken.yaml');
+  fs.writeFileSync(yaml, fs.readFileSync(yaml, 'utf8').replace('reserve: 10', 'reserve: 12'));
+  assert.ok(check(readDataFolder(d)).some((f) => f.level === 'error' && f.code === 'reserve_over_capacity'));
+  fs.writeFileSync(yaml, fs.readFileSync(yaml, 'utf8').replace('reserve: 12', 'reserve: 2'));
+  await run('milestone', 'set', '2027Q1', 'capacity', '');
+  assert.ok(check(readDataFolder(d)).some((f) => f.level === 'warn' && f.code === 'reserve_without_capacity'));
+});
