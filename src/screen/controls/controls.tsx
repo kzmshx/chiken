@@ -129,7 +129,8 @@ export function PopoverButton({ label, title, button, className, placement = 'bo
       <ButtonTip text={title}>
         <Button className={join('outline-none data-[focus-visible]:shadow-[0_0_0_2px_var(--ink)]', className)}>{button}</Button>
       </ButtonTip>
-      <Popover placement={placement} offset={8} className={POPOVER}>
+      {/* React Aria caps the height to the room below the button; scroll inside so the bottom of a tall form stays reachable on a short window */}
+      <Popover placement={placement} offset={8} className={join(POPOVER, 'overflow-y-auto overscroll-contain')}>
         <Dialog aria-label={label} className="outline-none">{typeof children === 'function' ? ({ close }) => children(close) : children}</Dialog>
       </Popover>
     </DialogTrigger>
@@ -155,7 +156,7 @@ export function Overlay({ label, onClose, children, className }: { label: string
 const TIP = 'z-50 max-w-80 whitespace-pre-line rounded-lg border border-hair bg-surface px-2 py-1 text-[12px] leading-[1.5] text-ink shadow-[0_4px_12px_var(--ring)] outline-none';
 const TIP_DELAY = 400;
 const CONTROL = new Set(['button', 'a', 'summary', 'input', 'select']);
-type TipChild = ReactElement<{ ref?: unknown; onPointerEnter?: (e: PointerEvent) => void; onPointerLeave?: (e: PointerEvent) => void; children?: ReactNode }>;
+type TipChild = ReactElement<{ ref?: unknown; onPointerEnter?: (e: PointerEvent) => void; onPointerLeave?: (e: PointerEvent) => void; onPointerDown?: (e: PointerEvent) => void; children?: ReactNode }>;
 
 export function Tip({ text, full, children }: { text: ReactNode; full?: boolean; children: TipChild }) {
   if (text === undefined || text === null || text === '') return children;
@@ -181,6 +182,9 @@ function ButtonTip({ text, children }: { text?: ReactNode; children: ReactElemen
   );
 }
 
+// Whether the text of an element is cut by line-clamp or truncate, here or in the element it wraps
+const cut = (el: HTMLElement | null): boolean => !!el && [el, ...el.querySelectorAll<HTMLElement>('*')].some((x) => x.scrollHeight > x.clientHeight + 1 || x.scrollWidth > x.clientWidth + 1);
+
 function HoverTip({ text, full, children }: { text: ReactNode; full?: boolean; children: TipChild }) {
   const ref = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
@@ -201,7 +205,15 @@ function HoverTip({ text, full, children }: { text: ReactNode; full?: boolean; c
           p.onPointerEnter?.(e);
           if (e.pointerType !== 'mouse') return;
           window.clearTimeout(timer.current);
+          // A tip with the full text of a name says nothing new while the name is not cut
+          if (full && !cut(ref.current)) return;
           timer.current = window.setTimeout(() => setOpen(true), TIP_DELAY);
+        },
+        // Pressing changes what is under the pointer (a scene opens, the map pans) without the pointer leaving, so the tip would stay where it was
+        onPointerDown: (e: PointerEvent) => {
+          p.onPointerDown?.(e);
+          window.clearTimeout(timer.current);
+          setOpen(false);
         },
         onPointerLeave: (e: PointerEvent) => {
           p.onPointerLeave?.(e);

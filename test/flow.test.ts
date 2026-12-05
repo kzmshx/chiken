@@ -7,7 +7,7 @@ import { REPO } from './helpers';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { flowLayouts } from '../src/export/flow';
 import { problemOfAction } from '../src/domain/levels';
-import { FOCUS_SIDE, focusLayout } from '../src/screen/state/focus';
+import { FOCUS_ROW_GAP, FOCUS_SIDE, focusLayout } from '../src/screen/state/focus';
 
 type FlowLayout = Awaited<ReturnType<typeof flowLayouts>>['actionsByGoal'];
 type FlowFrame = FlowLayout['frames'][number];
@@ -63,7 +63,7 @@ test('focusing on a goal keeps the frame of that goal alone, with what is inside
   assert.equal(focusLayout(flows.actionsByGoal, ['G-none']), null);
 });
 
-test('focusing on several goals puts their frames in a row in the given order, apart, each keeping what is inside it (ADR-0065)', async () => {
+test('focusing on several goals puts their frames in rows in the given order, apart, each keeping what is inside it (ADR-0065)', async () => {
   const d = readDataFolder(path.join(REPO, 'test', 'fixtures', 'root')).map;
   const flows = await flowLayouts(d);
   for (const layout of [flows.actionsByGoal, flows.problemsByGoal] as FlowLayout[]) {
@@ -72,7 +72,11 @@ test('focusing on several goals puts their frames in a row in the given order, a
     const f = focusLayout(layout, [...ids, 'G-none'])!;
     const goals = f.frames.filter((x) => x.kind === 'goal');
     assert.deepEqual(goals.map((x) => x.id), ids, 'in the given order, skipping goals without a frame');
-    for (let i = 1; i < goals.length; i++) assert.ok(goals[i].x >= goals[i - 1].x + goals[i - 1].w + FOCUS_SIDE * 2, `${goals[i].id} leaves room for the marks after ${goals[i - 1].id}`);
+    for (let i = 1; i < goals.length; i++) {
+      const [a, b] = [goals[i - 1], goals[i]];
+      if (b.y === a.y) assert.ok(b.x >= a.x + a.w + FOCUS_SIDE * 2, `${b.id} leaves room for the marks after ${a.id}`);
+      else assert.ok(b.x === FOCUS_SIDE && b.y >= a.y + a.h + FOCUS_ROW_GAP, `${b.id} starts a row below ${a.id}`);
+    }
     for (const g of goals) assert.ok(g.x + g.w <= f.width && g.y + g.h <= f.height, `${g.id} fits`);
     const { w, h } = layout.card;
     for (const g of goals) {
@@ -83,6 +87,19 @@ test('focusing on several goals puts their frames in a row in the given order, a
       }
     }
   }
+});
+
+test('many goals wrap into rows so the whole keeps about the shape of a screen, instead of one row too wide to read', () => {
+  const frame = (i: number) => ({ kind: 'goal', id: `G${i}`, x: i * 1000, y: 0, w: 400, h: 300 });
+  const layout = { width: 11000, height: 300, card: { w: 200, h: 60 }, frames: Array.from({ length: 11 }, (_, i) => frame(i)), cards: {}, routes: {} } as unknown as FlowLayout;
+  const f = focusLayout(layout, layout.frames.map((x) => x.id))!;
+  const rows = new Set(f.frames.map((x) => x.y));
+  assert.ok(rows.size >= 3, `${rows.size} rows`);
+  assert.ok(f.width / f.height < 3, `width ${f.width} over height ${f.height}`);
+  for (const g of f.frames) assert.ok(g.x + g.w <= f.width && g.y + g.h <= f.height, `${g.id} fits`);
+  // Tall frames stay side by side, where a row fits the screen better than a column
+  const wide = { ...layout, frames: layout.frames.map((x) => ({ ...x, w: 300, h: 800 })) } as FlowLayout;
+  assert.equal(new Set(focusLayout(wide, ['G0', 'G1'])!.frames.map((x) => x.y)).size, 1);
 });
 
 test('each milestone, and what no milestone has, is laid out again with only what the milestone filter keeps (ADR-0068)', async () => {

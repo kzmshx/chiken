@@ -1,13 +1,13 @@
-// The milestone page of the plan scene (ADR-0031, ADR-0036). Pick a milestone (the current one by default); a band shows capacity, allocation to goals, what is left, and SP planned, SP done and hours spent.
+// The milestone page of the plan scene (ADR-0031, ADR-0036). Pick a milestone (by default the one being planned: a draft, or the next one in the last month of the current one); a band shows capacity, allocation to goals, what is left, and SP planned, SP done and hours spent.
 // Below it, a column per goal with the budget and planned SP, what it returns (ADR-0071), the actions in it (grouped by approach or problem), and candidates not in yet.
-// Then the column outside goals, team members' work (not in the capacity) and the carry-over from earlier milestones. A draft milestone says so in the band.
+// Then the column outside goals, team members' work (not in the capacity) and the carry-over from earlier milestones. A draft milestone says so in the band, with a button to take it; each carry-over action can be moved here or dropped.
 // The ledger is read only from ledgerOf in src/domain/levels.ts, giving the same numbers as the check and the CLI (milestone ls). Exports handed to others compute it on the data after exclusion
 
 import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
 import { useStore } from '../state/state';
 import type { Action, Goal, Milestone } from '../../domain/types';
-import { isTeam, ledgerOf, milestoneOn, plannedIn, type Ledger, type MilestoneOn, type Range } from '../../domain/levels';
+import { isTeam, ledgerOf, milestoneOn, plannedIn, planningOn, type Ledger, type MilestoneOn, type Range } from '../../domain/levels';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, GLink, PageSwitch, PLink } from '../blocks/blocks';
@@ -22,7 +22,7 @@ export function PlanView() {
   const { m, today, milestone, setMilestone } = useStore();
   const list = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
   const cur = milestoneOn(list, today, plannedIn(m.d));
-  const ms = list.find((x) => x.id === milestone) ?? cur?.milestone ?? list[list.length - 1];
+  const ms = list.find((x) => x.id === milestone) ?? planningOn(list, today, plannedIn(m.d)) ?? list[list.length - 1];
   if (!ms) return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
       <PageToolbar><PageSwitch /></PageToolbar>
@@ -46,7 +46,7 @@ export function PlanView() {
       </PageToolbar>
       <div className="min-h-0 overflow-y-auto px-8 pb-16 pt-6">
         <div className="mx-auto grid max-w-[1200px] gap-8">
-          <LedgerBand led={led} />
+          <LedgerBand led={led} ms={ms} />
           <section>
             <h2 className="mb-3 text-[16px] font-bold">{L.plan.goals}</h2>
             {led.goals.length ? (
@@ -65,7 +65,7 @@ export function PlanView() {
             </section>
           )}
           <ActionSection title={L.plan.team} note={L.plan.teamNote} sp={led.team.sp} ids={led.team.actions} />
-          <ActionSection title={L.plan.carryOver} note={L.plan.carryOverNote} sp={led.carryOver.sp} ids={led.carryOver.actions} />
+          <ActionSection title={L.plan.carryOver} note={L.plan.carryOverNote} sp={led.carryOver.sp} ids={led.carryOver.actions} trail={(a) => <CarryButtons a={a} msId={ms.id} />} />
           {others.length > 0 && (
             <section>
               <h2 className="mb-3 text-[14px] font-semibold text-ink2">{L.plan.otherGoals}</h2>
@@ -97,7 +97,7 @@ function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]
 }
 
 // A section of actions apart from the goal columns: team members' work and the carry-over (ADR-0071). Nothing when empty
-function ActionSection({ title, note, sp, ids }: { title: string; note: string; sp: number; ids: string[] }) {
+function ActionSection({ title, note, sp, ids, trail }: { title: string; note: string; sp: number; ids: string[]; trail?: (a: Action) => ReactNode }) {
   const { m } = useStore();
   if (!ids.length) return null;
   return (
@@ -105,14 +105,27 @@ function ActionSection({ title, note, sp, ids }: { title: string; note: string; 
       <h2 className="mb-1 text-[16px] font-bold">{title}<span className="ml-2 text-[12px] font-normal tabular-nums text-ink2">{L.plan.sp(sp)}</span></h2>
       <p className="mb-3 text-[12px] text-ink2">{note}</p>
       <div className="rounded-2xl border border-hair bg-surface p-3">
-        <Grouped actions={ids.map((id) => m.actionById.get(id)!).filter(Boolean)} />
+        <Grouped actions={ids.map((id) => m.actionById.get(id)!).filter(Boolean)} trail={trail} />
       </div>
     </section>
   );
 }
 
+// What the carry-over note offers, on each action left in an earlier milestone: move it here, or drop it. Only in edit mode
+function CarryButtons({ a, msId }: { a: Action; msId: string }) {
+  const edit = useEdit();
+  if (!edit) return null;
+  const btn = 'h-6 shrink-0 rounded-md border border-hair px-2 text-[12px] text-ink2 hover:border-axis hover:text-ink disabled:opacity-50';
+  return (
+    <span className="inline-flex shrink-0 gap-1">
+      <button type="button" disabled={edit.busy} onClick={() => void edit.run(['action', 'set', a.id, 'milestone', msId])} className={btn}>{L.plan.moveHere}</button>
+      <button type="button" disabled={edit.busy} onClick={() => void edit.run(['action', 'set', a.id, 'status', 'dropped'])} className={btn}>{L.plan.drop}</button>
+    </span>
+  );
+}
+
 // The band of capacity, what is kept back for interrupts, allocation, what is left, and planned SP. Without capacity, only the numbers
-function LedgerBand({ led }: { led: Ledger }) {
+function LedgerBand({ led, ms }: { led: Ledger; ms: Milestone }) {
   const edit = useEdit();
   const cap = led.capacity;
   const reserve = led.reserve ?? 0;
@@ -129,7 +142,12 @@ function LedgerBand({ led }: { led: Ledger }) {
   ];
   return (
     <section className={cx('grid gap-4 rounded-2xl border bg-surface px-6 py-5', led.draft ? 'border-dashed border-ai' : 'border-hair')}>
-      {led.draft && <p className="flex flex-wrap items-center gap-2 text-[14px]"><Badge>{L.plan.draft}</Badge><span className="text-ink2">{L.plan.draftNote}</span></p>}
+      {led.draft && (
+        <p className="flex flex-wrap items-center gap-2 text-[14px]">
+          <Badge>{L.plan.draft}</Badge><span className="text-ink2">{L.plan.draftNote}</span>
+          {edit && <button type="button" disabled={edit.busy} onClick={() => void edit.run(['milestone', 'set', ms.id, 'draft', 'false'])} className="ml-auto h-7 rounded-lg bg-ink px-3 text-[13px] font-semibold text-surface hover:opacity-90 disabled:opacity-50">{L.plan.take}</button>}
+        </p>
+      )}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-x-6 gap-y-3">
         {tiles.map(([label, v, note]) => (
           <div key={label}>
@@ -234,7 +252,7 @@ function ProblemCode({ id }: { id: string }) {
 }
 
 // Actions grouped by approach or problem. Those directly under a keep goal come first without a heading
-function Grouped({ actions }: { actions: Action[] }) {
+function Grouped({ actions, trail }: { actions: Action[]; trail?: (a: Action) => ReactNode }) {
   const { m } = useStore();
   const keyOf = (a: Action) => a.approach ?? m.problemOf(a) ?? '';
   const keys = [...new Set(actions.map(keyOf))].sort((a, b) => (a === '' ? -1 : b === '' ? 1 : 0));
@@ -244,7 +262,9 @@ function Grouped({ actions }: { actions: Action[] }) {
         <div key={k || '_'} className="grid gap-0.5">
           {k && <GroupHead id={k} />}
           <div className={cx('grid gap-0.5', k && 'ml-2 border-l-2 border-hair pl-1')}>
-            {actions.filter((a) => keyOf(a) === k).map((a) => <ActionLine key={a.id} a={a} />)}
+            {actions.filter((a) => keyOf(a) === k).map((a) => (trail
+              ? <div key={a.id} className="flex items-center gap-2"><div className="min-w-0 flex-1"><ActionLine a={a} /></div>{trail(a)}</div>
+              : <ActionLine key={a.id} a={a} />))}
           </div>
         </div>
       ))}

@@ -18,7 +18,7 @@ export function IconButton({ children, onClick, label, className, pressed, disab
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={cx('grid size-7 shrink-0 place-items-center rounded-lg border transition-colors disabled:opacity-40', pressed ? 'border-ink bg-ink text-surface' : 'border-hair bg-surface text-ink2 hover:border-axis hover:text-ink', className)}
+      className={cx('grid size-7 shrink-0 place-items-center rounded-lg border transition-colors disabled:pointer-events-none disabled:border-hair disabled:bg-transparent disabled:text-ink2 disabled:opacity-40', pressed ? 'border-ink bg-ink text-surface' : 'border-hair bg-surface text-ink2 hover:border-axis hover:text-ink', className)}
     >
       {children}
     </button></Tip>
@@ -246,7 +246,9 @@ export function reveal(el: HTMLElement | null) {
   while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
   const r = el.getBoundingClientRect();
   const b = box?.getBoundingClientRect() ?? { top: 0, bottom: window.innerHeight };
-  if (r.top < b.top + 48 || r.bottom > b.bottom - 16) el.scrollIntoView({ block: 'center' });
+  if (r.top >= b.top + 48 && r.bottom <= b.bottom - 16) return;
+  // Scroll only the list that holds the row. scrollIntoView also scrolls the page itself, which pushes the top bar out of the window
+  if (box) box.scrollBy({ top: r.top + r.height / 2 - (b.top + b.bottom) / 2 });
 }
 
 // The look of the selected row of a table: the grey of hover and a bar at its left edge, which still shows in dark where the grey is faint

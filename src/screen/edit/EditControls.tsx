@@ -169,11 +169,12 @@ export function InsightTags({ id, targets, chips = true }: { id: string; targets
 // A field to rewrite in place (ADR-0038, ADR-0039). It becomes a field at the same position and in the same type as the view before pressing. No buttons:
 // Enter writes, Esc cancels, and moving out of the field writes. Nothing is written when empty or unchanged (unless force).
 // Pass the same className as the view before pressing. prefix and after stay before and after the field as they are (the "Reason:" prefix, the AI mark)
-export function InlineText({ value, onSave, onClose, label, className, prefix, after, force }: { value: string; onSave: (next: string) => Promise<boolean>; onClose: () => void; label: string; className?: string; prefix?: ReactNode; after?: ReactNode; force?: boolean }) {
+export function InlineText({ value, onSave, onClose, label, className, prefix, after, force, hint }: { value: string; onSave: (next: string) => Promise<boolean>; onClose: () => void; label: string; className?: string; prefix?: ReactNode; after?: ReactNode; force?: boolean; hint?: string }) {
   const e = useEdit();
   const [text, setText] = useState(value);
   const ref = useRef<HTMLTextAreaElement>(null);
   const done = useRef(false); // So the blur after Enter or Esc does not write again
+  const [failed, setFailed] = useState(false);
   // Fit the height to the content, starting at the same height as before pressing
   useLayoutEffect(() => { const t = ref.current; if (t) { t.style.height = '0'; t.style.height = `${t.scrollHeight}px`; } }, [text]);
   const finish = async (write: boolean) => {
@@ -182,10 +183,13 @@ export function InlineText({ value, onSave, onClose, label, className, prefix, a
     const next = text.trim();
     if (!write || !next || (next === value && !force)) { onClose(); return; }
     if (await onSave(next)) onClose();
-    else { done.current = false; ref.current?.focus(); }
+    // A write that failed keeps the text, selected so typing again replaces it instead of adding to it, and says why next to the field
+    else { done.current = false; setFailed(true); ref.current?.focus(); ref.current?.select(); }
   };
+  const why = failed && e?.message && !e.message.ok ? e.message.text : undefined;
   return (
-    <label className={cx(className, 'flex items-start rounded-md bg-sunken')}>
+    <span className={cx(className, 'flex-col')}>
+    <label className={cx('flex w-full items-start rounded-md bg-sunken', why && 'shadow-[0_0_0_1.5px_var(--ink)]')}>
       {prefix && <span className="shrink-0 whitespace-pre">{prefix}</span>}
       <textarea
         ref={ref}
@@ -194,9 +198,9 @@ export function InlineText({ value, onSave, onClose, label, className, prefix, a
         value={text}
         disabled={e?.busy}
         aria-label={label}
-        placeholder={label}
+        placeholder={hint ?? label}
         onFocus={(ev) => { const t = ev.currentTarget; t.setSelectionRange(t.value.length, t.value.length); }}
-        onChange={(ev) => setText(ev.target.value)}
+        onChange={(ev) => { setText(ev.target.value); setFailed(false); }}
         onKeyDown={(ev) => {
           if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); void finish(false); }
           if (ev.key === 'Enter' && !ev.nativeEvent.isComposing) { ev.preventDefault(); void finish(true); }
@@ -206,6 +210,8 @@ export function InlineText({ value, onSave, onClose, label, className, prefix, a
       />
       {after}
     </label>
+    {why && <span role="alert" className="mt-1 block text-[12px] font-semibold leading-snug text-ink">{why}</span>}
+    </span>
   );
 }
 
@@ -224,11 +230,11 @@ export function EditableTitle({ id, name, className }: { id: string; name: strin
 
 // A short text field of the view (ADR-0057). In edit mode pressing it rewrites it in place, as names are; with no value, a dashed entry stands in.
 // Writes run as the CLI's set. An empty text does not write (clearing goes through the CLI). Outside edit mode, only the view
-export function EditableText({ value, label, onSave, children, block, className, entry }: { value?: string; label: string; onSave: (next: string) => Promise<boolean>; children?: ReactNode; block?: boolean; className?: string; entry?: ReactNode }) {
+export function EditableText({ value, label, onSave, children, block, className, entry, hint }: { value?: string; label: string; onSave: (next: string) => Promise<boolean>; children?: ReactNode; block?: boolean; className?: string; entry?: ReactNode; hint?: string }) {
   const e = useEdit();
   const [open, setOpen] = useState(false);
   if (!e) return <>{children}</>;
-  if (open) return <InlineText value={value ?? ''} label={label} onClose={() => setOpen(false)} onSave={onSave} className={cx(block ? 'w-full' : 'inline-flex min-w-[8em]', className)} />;
+  if (open) return <InlineText value={value ?? ''} label={label} hint={hint} onClose={() => setOpen(false)} onSave={onSave} className={cx(block ? 'w-full' : 'inline-flex min-w-[8em]', className)} />;
   return (
     <Tip text={L.edit.change(label)}>
       <button type="button" onClick={() => setOpen(true)} className={cx('rounded-md text-left [font:inherit] hover:bg-sunken focus-visible:bg-sunken', block ? 'block w-full' : 'inline', className)}>

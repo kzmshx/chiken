@@ -71,7 +71,9 @@
     --s5: #ec7bad; --s6: #3fae4f; --s7: #9a87f2; --s8: #ef6667; --s9: #c39a52;
 }
 
+/* The screen is a fixed frame; every scene scrolls inside it. Without hidden, scrollIntoView and focus can scroll the page itself and push the top bar out */
 html, body, #root { height: 100%; }
+html, body { overflow: hidden; }
 body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; word-break: auto-phrase; }
 /* Avoid lines with a single character left in text */
 p, li, h1, h2, h3, dd { text-wrap: pretty; }
