@@ -84,5 +84,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0074](0074-drop-what-no-decision-uses.md) | Drop what no decision uses | accepted | 2026-12-05 | Domain, Markdown folder, Export, CLI, Home, Plan scene, Map scene, Detail panel, Words of the screen and the report |
 | [ADR-0075](0075-place-focused-goal-frames-to-fit-the-screen-at-a-readable-zoom.md) | Place focused goal frames to fit the screen at a readable zoom | accepted | 2026-12-06 | Export, Screen state, Map scene, Diagram frame |
 | [ADR-0076](0076-count-your-hands-only.md) | Count your hands only | accepted | 2026-12-06 | Domain, Markdown folder, CLI, Plan scene, Map scene, Detail panel, Home, Words of the screen and the report |
+| [ADR-0077](0077-leave-out-unset-values-on-cards-and-say-not-set-in-panels.md) | Leave out unset values on cards and say "not set" in panels | accepted | 2026-12-06 | Map scene, Plan scene, Now scene, Detail panel, Shared blocks, Words of the screen and the report |
 
 <!-- adr-index:end -->

@@ -130,8 +130,8 @@ export function ActionDiagramView() {
         {/* What a plan reads off a card (ADR-0073): its status when started, the milestone and the SP */}
         <span className="flex h-[18px] min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[12px] tabular-nums text-ink2">
           {a.status !== 'idea' && <StatusBadge status={a.status} />}
-          <span className="min-w-0 truncate">{a.milestone ?? L.action.noMilestone}</span>
-          <span className="ml-auto shrink-0 font-semibold text-ink">{a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized}</span>
+          {a.milestone && <span className="min-w-0 truncate">{a.milestone}</span>}
+          {a.sp !== undefined && <span className="ml-auto shrink-0 font-semibold text-ink">{L.plan.sp(a.sp)}</span>}
         </span>
       </button>
     );

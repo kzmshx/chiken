@@ -92,7 +92,7 @@ export function GoalPanel({ g }: { g: Goal }) {
                 <tr key={ms.id} className="border-t border-hair">
                   <td className="py-1.5 pr-3">{ms.id}</td>
                   <td className="py-1.5 pr-3 text-right">
-                    <EditableText value={row?.budget === undefined ? undefined : String(row.budget)} label={`${L.plan.budget} ${ms.id}`} entry={<span className="inline-flex h-6 items-center rounded-md border border-dashed border-axis px-2 text-ink2">-</span>} onSave={(v) => edit ? edit.run(['goal', 'set', g.id, 'budget', Object.entries({ ...g.budget, [ms.id]: v }).map(([k, n]) => `${k}:${n}`).join(',')]) : Promise.resolve(false)}>{row?.budget ?? '-'}</EditableText>
+                    <EditableText value={row?.budget === undefined ? undefined : String(row.budget)} label={`${L.plan.budget} ${ms.id}`} entry={<span className="inline-flex h-6 items-center rounded-md border border-dashed border-axis px-2 text-ink2">{L.unset}</span>} onSave={(v) => edit ? edit.run(['goal', 'set', g.id, 'budget', Object.entries({ ...g.budget, [ms.id]: v }).map(([k, n]) => `${k}:${n}`).join(',')]) : Promise.resolve(false)}>{row?.budget ?? <span className="text-ink2">{L.unset}</span>}</EditableText>
                   </td>
                   <td className="py-1.5 pr-3 text-right">{row?.sp ?? 0}</td>
                   <td className="py-1.5 text-right">{row?.doneSp ?? 0}</td>
