@@ -127,16 +127,6 @@ export function QuestionNeedsAdder({ id }: { id: string }) {
   return <LinkAdder label={L.edit.addQuestionNeeds} options={options} kinds={[['pre', L.actionLinkKind.pre]]} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 
-// The source a problem was found in (ADR-0057). Picked by searching the sources; cleared with the remove button next to it
-export function FoundPick({ id }: { id: string }) {
-  const e = useEdit();
-  const { m } = useStore();
-  if (!e) return null;
-  return (
-    <SearchPick label={L.edit.found} placeholder={L.edit.foundPlaceholder} options={m.sources.map((s): [string, string] => [s.id, `${s.title ?? s.label}`])} onPick={(v) => void e.run(['problem', 'set', id, 'found', v])} disabled={e.busy} className="w-full max-w-[320px]" />
-  );
-}
-
 // Add an action needed first to an action
 export function ActionLinkAdder({ id }: { id: string }) {
   const e = useEdit();

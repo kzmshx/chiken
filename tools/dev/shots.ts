@@ -9,7 +9,7 @@
 //   pnpm shots --lang ja                         shoot the copy of the example data in another language (lang in its chiken.yaml)
 //   pnpm shots --filters side                    shoot the map scene with the filters kept open as a column (ADR-0061)
 //   pnpm shots --group-by area                   shoot the map scene grouped by area (ADR-0051)
-//   pnpm shots --only 'adiagram:A001!filter+goal'  open things after the page settles: filter (the filter popover), goal (its goal list),
+//   pnpm shots --only 'adiagram:A001!filter+ms'    open things after the page settles: filter (the filter popover), ms (its milestone list),
 //                                                milestone (the milestone list of the plan), msform (the milestone form, edit mode), more (the item menu, edit mode),
 //                                                side (keep the filters as a column first, so the filter button falls back to a popover beside the detail panel).
 //                                                The default run opens them too, with and without the detail panel, since popovers break where the panel takes the room
@@ -89,7 +89,7 @@ async function targets(): Promise<[string, string][]> {
   const picked: [string, string | undefined][] = [['goal', g && `goals:${g}`], ['problem', p && `plist:${p}`], ['approach', ap && `plist:${ap}`], ['action', a && `alist:${a}`], ['source', s && `sources:${s}`], ['question', q && `plist:${q}`]];
   // Opened popovers, menus and forms, with and without the detail panel (the panel narrows the room they open in)
   const opened: [string, string | undefined | false][] = [
-    ['adiagram-filter', 'adiagram!filter'], ['adiagram-panel-filter', a && `adiagram:${a}!filter+goal`], ['adiagram-focus-panel-sidefilter', g && `adiagram@${g}:${g}!side+filter`], ['plist-panel-filter', p && `plist:${p}!filter`],
+    ['adiagram-filter', 'adiagram!filter'], ['adiagram-panel-filter', a && `adiagram:${a}!filter+ms`], ['adiagram-focus-panel-sidefilter', g && `adiagram@${g}:${g}!side+filter`], ['plist-panel-filter', p && `plist:${p}!filter`],
     ['plan-milestone', 'plan!milestone'], ['plan-msform', edit && 'plan!msform'], ['alist-panel-more', edit && a && `alist:${a}!more`],
   ];
   const all = [...pages, ...picked.filter((x): x is [string, string] => !!x[1]), ...opened.filter((x): x is [string, string] => !!x[1])];
@@ -118,14 +118,14 @@ const OPENERS: Record<string, (page: Page) => Promise<void>> = {
     const b = page.getByRole('button', { name: new RegExp(`^${esc(C.filter.label)}`) }).first();
     if (await b.getAttribute('aria-pressed') !== 'true') await b.click();
   },
-  goal: (page) => page.getByRole('dialog').getByRole('button', { name: new RegExp(esc(C.focus.label)) }).first().click(),
+  ms: (page) => page.getByRole('dialog').getByRole('button', { name: new RegExp(esc(C.filter.milestone)) }).first().click(),
   // The select, not the tab of the same name
   milestone: (page) => page.getByRole('button', { name: new RegExp(esc(C.plan.milestone)) }).and(page.locator('[aria-haspopup]')).first().click(),
   // The period of the milestone opens its form
   msform: (page) => page.getByRole('button', { name: /\d{4}-\d{2}-\d{2}/ }).first().click(),
   more: (page) => page.getByRole('button', { name: C.edit.more, exact: true }).first().click(),
 };
-// Opens what comes after ! in the target, one after another (filter+goal)
+// Opens what comes after ! in the target, one after another (filter+ms)
 async function open(page: Page, what: string | undefined) {
   for (const o of what?.split('+').filter(Boolean) ?? []) {
     const f = OPENERS[o];
