@@ -179,13 +179,15 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     const ok = isQuestionId(l.from) ? Q.has(l.from) : A.has(l.from);
     if (!ok) err('missing_ref', `${l.to}: needs lists a missing action or question: ${l.from}`, l.to);
   }
-  // Report when the milestone capacity minus what is kept back for interrupts and the goals' allocations goes negative (ADR-0071). SP of a goal exceeding its allocation is only listed as a gap from the plan
+  // Report when what counts against the capacity of a milestone (for each goal the larger of its budget and the user's SP, and the user's SP under no goal)
+  // goes over the capacity less what is kept back for interrupts (ADR-0071, ADR-0073), and when the team's actions go over the team's room
   for (const x of m.milestones) {
     const l = ledgerOf(m, x.id, tree);
     // Keeping back more than there is cannot be a plan, so it is an error; a reserve with no capacity to take it from is kept but says nothing, so it is told
     if (x.reserve !== undefined && x.capacity !== undefined && x.reserve > x.capacity) err('reserve_over_capacity', `milestone ${x.id}: ${x.reserve} SP kept back for interrupts is more than its capacity of ${x.capacity} (chiken milestone set ${x.id} reserve <SP>)`);
     if (x.reserve !== undefined && x.capacity === undefined) warn('reserve_without_capacity', `milestone ${x.id} keeps ${x.reserve} SP back for interrupts but has no capacity to take it from (chiken milestone set ${x.id} capacity <SP>)`);
-    if (l.remaining !== undefined && l.remaining < 0) f.push({ level: 'warn', code: 'over_capacity', msg: `milestone ${x.id}: goals are allocated ${l.allocated} SP, over its capacity of ${l.capacity}${l.reserve ? ` less the ${l.reserve} SP kept back for interrupts` : ''} (${l.goals.filter((g) => g.budget).map((g) => `${g.id} ${g.budget}`).join(', ')})`, tally: { of: `over_capacity:${x.id}`, n: -l.remaining } });
+    if (l.remaining !== undefined && l.remaining < 0) f.push({ level: 'warn', code: 'over_capacity', msg: `milestone ${x.id}: ${l.used} SP counts against its capacity of ${l.capacity}${l.reserve ? ` less the ${l.reserve} SP kept back for interrupts` : ''} (${[...l.goals.filter((g) => g.budget || g.sp).map((g) => `${g.id} ${Math.max(g.budget ?? 0, g.sp)}`), ...(l.outside.sp ? [`no goal ${l.outside.sp}`] : [])].join(', ')})`, tally: { of: `over_capacity:${x.id}`, n: -l.remaining } });
+    if (l.team.over) warn('over_team_capacity', `milestone ${x.id}: the team's actions add up to ${l.team.sp} SP, over the team's room of ${l.team.capacity!.min === l.team.capacity!.max ? l.team.capacity!.max : `${l.team.capacity!.min}-${l.team.capacity!.max}`} SP`);
   }
   // Result records (ADR-0015). Only notes (records) point to actions
   for (const s of m.sources) {

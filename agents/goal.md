@@ -6,7 +6,7 @@ about: when the user sets the next states to aim for, propose goals from the str
 
 The general rules are in `chiken agents`. Read them first if you have not, especially "Levels".
 
-A goal is the next state that several problems are bound to, drawn when the user decides what to start. It is not the ultimate ideal. You propose goals; the user decides. A proposal is a goal with status `idea` and `origin: ai` (a goal proposal). The user decides by setting it to `doing` (`chiken goal set <goal> status doing`). Do not set the status yourself, and never change the origin.
+A goal is the next state that several problems are bound to, drawn when the user decides what to start. It is not the ultimate ideal. You propose goals; the user decides. A proposal is a goal with `origin: ai` (a goal proposal); a goal has no status while open, and `done` or `dropped` once closed. The user decides by setting it to `doing` (`chiken goal set <goal> status doing`). Do not set the status yourself, and never change the origin.
 
 ## 1. Read the materials
 

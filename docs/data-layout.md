@@ -10,7 +10,6 @@ A data folder is a Markdown folder with a fixed structure. It can live anywhere 
 <data folder>/
 ├── chiken.yaml                settings
 ├── areas.md                   contexts (context) and areas (area)
-├── priority.md                AI suggestion of where to start (optional)
 ├── goals/                     goals (one file each. Optional)
 │   └── G01 No manual DDL at release.md
 ├── problems/                  problems (one file each)
@@ -80,19 +79,9 @@ areas:                    # areas: categories of problems. The order is the orde
 ---
 ```
 
-### priority.md (optional)
+### priority.md (no longer read)
 
-Shows `text` in the home summary as "Where to start (AI suggestion)". Do not write what can be read from the order of problems (such as the number of later problems). The screen, `chiken problem ls` and the report work that out from the links ([ADR-0035](adr/0035-work-out-priority-inputs-from-links-and-mark-strategy-sources.md)). Write here what links cannot express, such as urgency or the view of AI.
-
-```yaml
----
-text:                     # sentences to show on the screen
-  - P02 is causing incidents, so look at it first regardless of order.
-for:                      # sentences shown instead in exports whose checks have this name (optional. ADR-0060)
-  team:
-    - P02 is causing incidents, so the team looks at it first.
----
-```
+From format 14, `priority.md` is not read: the home scene, `chiken problem ls` and the report show only where to start as worked out from the links of problems ([ADR-0074](adr/0074-drop-what-no-decision-uses.md)). `chiken check` says so once while the file is there; delete it when you no longer need it.
 
 ### Levels
 
@@ -114,7 +103,7 @@ Questions ([ADR-0053](adr/0053-hold-forks-as-questions-and-fold-alternatives-and
 id: G01
 kind: improve             # improve (close the gap with now) / keep (keep a good state as it is)
 origin: self
-status: doing             # idea (proposal) / doing (in progress) / done (reached) / dropped (dropped). Without it, idea
+status: done              # done (reached) / dropped (dropped). Without it, open. Whether it is worked on now is read from the current milestone (ADR-0074)
 budget: {2027Q1: 12}      # budget per milestone (SP. Optional). How much is planned for this goal, taken from the capacity of the milestone. Without it, nothing is allocated
 color: teal               # the color on the screen (optional. blue / orange / teal / amber / pink / green / violet / red / brown, ADR-0055). Without it, the color of the ID (G01 is blue, G02 orange, and on)
 groups: [private]
@@ -128,7 +117,7 @@ updated: 2027-01-05
 
 - Draw a goal when deciding what to start, bundling some problems. Do not draw one per problem. Write links to outside documents (such as objective documents) in the body
 - What is still unknown about reaching the goal is written as questions under the goal (see Questions), not in the body
-- A person decides the status, regardless of points used or milestones. Even when the budget is used up, a goal not reached stays in progress and continues into the next quarter. The points spent on a goal are seen as the sum of the SP and hours of the actions under it
+- A person writes the status only when closing the goal (reached or dropped), regardless of points used or milestones. Even when the budget is used up, a goal not reached stays open and continues into the next quarter. The points spent on a goal are seen as the sum of the SP of the actions under it; the hours spent are kept by the tracker
 - Actions without a problem in between can be put only directly under a keep goal, and only when the trigger is decided from outside (a deadline, a request, a fixed allocation) and no reason is needed to choose what to do
 
 ### Problems (problems/)
@@ -145,6 +134,8 @@ before:                   # problems before this one (links of order are written
   - {id: P01, kind: ease, reason: Splitting the API makes it easier to decide who owns each table}   # pre (a prerequisite) / ease (makes it easier) / same (similar structure)
 color: red                # the color on the screen (optional. The same names as goals, ADR-0055). Without it, the color of the area
 cost: [8, 20]             # the hours a week the team loses to it today (optional. A number, or a range [lower, upper]. ADR-0071). Write the grounds in the body. Without it, not filled in (never read as 0)
+outsideCost: 30           # the hours a week people outside the team lose to it (optional. Same form as cost. ADR-0073). Summed apart, never added to cost
+risk: high                # how bad the incidents it lets happen are (optional. high / medium / low. ADR-0073). Write what happened and how often in the body. Not put on one scale with hours
 groups: [private]         # groups (optional. Lowercase English letters, digits and hyphens). Narrowed by include and exclude of exports
 found: conf/talk1         # the source where it was noticed (optional)
 updated: 2026-01-10
@@ -205,10 +196,10 @@ needs:                    # actions needed first (optional)
   - {id: A001, kind: pre, reason: Decide first how to build the test environment}   # pre (needed first)
 option: Q01               # the question this action is an option of (optional)
 sp: 2                     # estimate (optional). 1, 2 or 3 (about 4, 8 or 16 hours)
-hours: 6.5                # hours spent (optional)
 milestone: 2027Q1         # the milestone it goes into (optional. An ID of milestones in chiken.yaml)
 tickets: [INF-5768]       # the tickets in another tool this action stands for (optional. ADR-0069). Only the keys; the status is read from that tool
 hand: team                # whose hands do it (optional. self / team, default self. ADR-0071). Only self actions use the capacity of the milestone
+due: 2027-01-20           # the day the user expects it done (optional. ADR-0073). Carry-over due before a later milestone starts is listed apart there until the day passes
 groups: [private]         # groups (optional)
 updated: 2026-01-10
 ---
@@ -328,13 +319,13 @@ title: Insights seen from problems   # the title of the data folder
 lead: …
 linkBase: ..                     # the base of the paths of wiki links ([[path]]). Relative to the data folder, default one above the data folder
 checks:                          # named checks of exports handed to others (ADR-0011, ADR-0060). Pointed to by checks of exports
-  team:                          # the name is also whom the export is for: sumFor of areas and for in priority.md are kept under it
+  team:                          # the name is also whom the export is for: sumFor of areas is kept under it
     replace:                     # words to replace, as [from, to]. Starting with (?i) makes it a regular expression
       - [(?i)(?<!\w)me\b, an attendee]
     drop: [my own]               # words whose sentence is left out (insights, session text, key points), such as a word that marks a personal note
     forbid: [private/, file://]  # words whose sentence is left out, and that stop the export if one still remains in the HTML, data or report, such as a private path or a personal name
 milestones:                      # the periods actions go into (optional. ADR-0029). ID and start and end days. Changed with chiken milestone add, set and rm
-  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31, capacity: 36, reserve: 6}   # capacity: the upper limit of SP that can be used in the period (optional). Budgets of goals are taken from here. reserve: SP kept back for interrupts not known yet (optional. ADR-0071)
+  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31, capacity: 36, reserve: 6, reserveNote: 4 new interrupts and 2 left from Q4, teamCapacity: [15, 40]}   # capacity: the upper limit of SP that can be used in the period (optional). Budgets of goals are taken from here. reserve: SP kept back for interrupts not known yet (optional. ADR-0071), reserveNote: what it is kept for (optional). teamCapacity: the SP the team can give to this map in it, a number or a range [lower, upper] (optional. ADR-0073); the team's actions are compared with it, not with capacity
   - {id: 2027Q2, start: 2027-04-01, end: 2027-06-30, draft: true}   # draft: laid out but not taken yet (optional. ADR-0071). Its actions are shown as a draft and not offered to start; taking it is removing draft
 tickets:                         # the URL of a ticket in another tool per prefix of its key, the part before the first hyphen (optional. ADR-0069). {id} stands for the whole key
   INF: https://example.backlog.jp/view/{id}
@@ -525,8 +516,10 @@ Warnings (only reported):
 - Actions in a milestone whose prerequisites not done, followed through, are in no milestone or in one that starts later (`pre_outside_milestone`, [ADR-0070](adr/0070-answer-the-questions-of-planning-a-milestone-at-once.md)). Deep chains and pre links another chain already makes are not warnings: `chiken shape` lists them
 - The same ticket of another tool held by two or more actions (`ticket_shared`, [ADR-0069](adr/0069-let-an-action-hold-the-tickets-of-another-tool.md))
 - Actions in progress under resolved or archived problems, or under reached or dropped goals (`active_under_closed`)
-- Milestones whose capacity (`capacity`) minus the SP kept back (`reserve`) and the budgets of goals is negative (`over_capacity`). Budgets are a plan, so neither goals with no budget nor goals whose SP exceeds the budget are reported
-- Milestones that keep SP back (`reserve`) but have no capacity to take it from (`reserve_without_capacity`)
+- Milestones whose capacity (`capacity`) minus the SP kept back (`reserve`) and what counts against it is negative (`over_capacity`). What counts is, for each goal, the larger of its budget and the user's SP in it, and the user's SP under no goal ([ADR-0073](adr/0073-read-a-milestone-in-two-rows-the-users-hands-and-the-teams.md)): a budget is a placeholder until actions are sized
+- Milestones that keep back more than their capacity (`reserve_over_capacity`, an error), and those that keep SP back (`reserve`) but have no capacity to take it from (`reserve_without_capacity`)
+- Milestones whose team actions (`hand: team`) add up to more than the upper end of `teamCapacity` (`over_team_capacity`)
+- `priority.md`, which is no longer read (`priority_unread`, once)
 - Insights not linked to anything
 - The number of insight links without a reason (`link_without_reason`)
 - Groups in `include` or `exclude` of an export that no item has (a misspelling)
@@ -583,6 +576,7 @@ updated: 2026-01-12
 - From 10 to 11, splits what an export shows from how it is checked ([ADR-0060](adr/0060-keep-texts-for-an-audience-next-to-the-texts-and-name-the-checks.md)). Renames `rules` of `chiken.yaml` to `checks` and `rules` of exports to `checks`, in place. The texts that were in a rule set move next to the texts they stand in for: `lead` to each export that pointed to it, `areaSum` to `sumFor.<name>` of the areas in `areas.md`, and `priorityText` to `for.<name>` in `priority.md`. What is left in the set are `replace`, `drop` and `forbid`. The exports look the same. A text with nowhere to go (a lead no export pointed to, an area not in `areas.md`, `priorityText` without `priority.md`, which was not shown) is named in the output
 - From 11 to 12, lets actions hold the tickets of another tool they stand for (`tickets` of actions and of `chiken.yaml`, [ADR-0069](adr/0069-let-an-action-hold-the-tickets-of-another-tool.md)). Only the format is rewritten
 - From 12 to 13, lets a milestone be read with what it returns, what it keeps back and whose hands do the work (`cost` of problems, `reserve` and `draft` of milestones, `hand` of actions, [ADR-0071](adr/0071-read-a-milestone-with-what-it-returns-what-it-keeps-back-and-whose-hands.md)). Only the format is rewritten, so that an older chiken does not read a draft as decided or team work as the user's
+- From 13 to 14, reads a milestone in two rows, the user's hands and the team's (`teamCapacity` and `reserveNote` of milestones, `outsideCost` and `risk` of problems, `due` of actions, [ADR-0073](adr/0073-read-a-milestone-in-two-rows-the-users-hands-and-the-teams.md)), and drops what no decision uses ([ADR-0074](adr/0074-drop-what-no-decision-uses.md)): moves `hours` of actions into their body as a line, and removes `idea` and `doing` from goals (a goal without status is open). `priority.md` is no longer read and is left for the user to delete
 
 ## History
 

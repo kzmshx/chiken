@@ -10,7 +10,7 @@ import { dayOf, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
 import { VocabTag } from '../blocks/VocabIcon';
-import { Bullets, GoalPill } from '../blocks/blocks';
+import { GoalPill } from '../blocks/blocks';
 import { CodePill, Dot, ICON } from '../parts/ui';
 import { Meter } from '../plan/PlanView';
 import { Tip } from '../controls/controls';
@@ -30,12 +30,6 @@ export function SummaryView() {
           <MapCard />
           {m.sources.length > 0 && <LibraryCard />}
         </div>
-        {m.d.priorityNote && (
-          <section>
-            <h2 className="mb-3 text-[16px] font-bold">{L.home.priority}</h2>
-            <div className="rounded-2xl border border-dashed border-axis px-6 py-4 text-[14px] leading-[1.85]"><Bullets list={m.d.priorityNote.text} /></div>
-          </section>
-        )}
       </div>
     </div>
   );
@@ -75,12 +69,10 @@ function Stats({ cells }: { cells: [string, ReactNode][] }) {
 function PlanCard() {
   const { m, setMode } = useStore();
   const aims = strategyAims(m.d);
-  const idea = m.d.goals.filter((g) => g.status === 'idea').length;
   const goalStats = (
     <Stats cells={[
       ...(aims.length ? [[L.home.aims, aims.length] as [string, ReactNode], [L.home.aimsWithoutGoal, aims.filter((a) => !a.goals.length).length] as [string, ReactNode]] : []),
-      [L.home.goalIdeas, idea],
-      [L.home.goalsDoing, m.d.goals.filter((g) => g.status === 'doing').length],
+      [L.home.goalsOpen, m.d.goals.filter((g) => g.status === 'open').length],
     ]} />
   );
   if (!m.d.milestones.length) {

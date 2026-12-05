@@ -138,7 +138,6 @@ function LedgerBand({ led, ms }: { led: Ledger; ms: Milestone }) {
     ...(led.remaining !== undefined ? [[L.plan.remaining, L.plan.sp(led.remaining), L.plan.remainingNote] as [string, ReactNode, string]] : []),
     [L.plan.planned, L.plan.sp(led.sp), L.plan.plannedNote],
     [L.plan.done, L.plan.sp(led.doneSp)],
-    [L.plan.hours, L.plan.hoursOf(led.hours)],
   ];
   return (
     <section className={cx('grid gap-4 rounded-2xl border bg-surface px-6 py-5', led.draft ? 'border-dashed border-ai' : 'border-hair')}>

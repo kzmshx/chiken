@@ -2,7 +2,6 @@
 id: G01
 kind: improve
 origin: self
-status: doing
 budget: {2027Q1: 6}
 updated: 2026-01-10
 ---

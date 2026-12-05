@@ -37,13 +37,13 @@ export const MEDIUM_ICON: Record<Medium, Icon> = {
 export const COLLECTION_ICON: Record<CollectionKind, Icon> = { event: 'calendar', series: 'layers', book: 'library' };
 export const OTHER_ICON: Icon = 'circle-help';
 
-// Status (ADR-0015, ADR-0029). Only what a person decides is written. Actions and goals without it are ideas (idea),
-// problems without it are open (open). A problem that no longer feels like one is resolved (resolved), and one no longer followed is archived (archived, ADR-0039). Approaches have no status and take it from the actions under them (src/domain/levels.ts)
+// Status (ADR-0015, ADR-0029). Only what a person decides is written. Actions without it are ideas (idea),
+// problems and goals without it are open (open). A goal is done or dropped; whether it is worked on now is read from the current milestone, not written (ADR-0074). A problem that no longer feels like one is resolved (resolved), and one no longer followed is archived (archived, ADR-0039). Approaches have no status and take it from the actions under them (src/domain/levels.ts)
 export const ACTION_STATUS = ['idea', 'doing', 'done', 'dropped'] as const;
-export const GOAL_STATUS = ACTION_STATUS;
+export const GOAL_STATUS = ['open', 'done', 'dropped'] as const;
 export const PROBLEM_STATUS = ['open', 'resolved', 'archived'] as const;
 export type ActionStatus = (typeof ACTION_STATUS)[number];
-export type GoalStatus = ActionStatus;
+export type GoalStatus = (typeof GOAL_STATUS)[number];
 export type ProblemStatus = (typeof PROBLEM_STATUS)[number];
 // The status of a question (ADR-0053): open (not decided yet), settled (decided or found out) or dropped (no longer asked). Without it, open
 export const QUESTION_STATUS = ['open', 'settled', 'dropped'] as const;
@@ -74,6 +74,8 @@ export const ORIGIN = ['self', 'ai'] as const;
 // Whose hands do an action (ADR-0071): the user (self) or team members (team). Only self actions use the capacity of a milestone
 export const HAND = ['self', 'team'] as const;
 export const AUTHOR = ['self', 'external', 'ai'] as const;
+// How bad the incidents a problem lets happen are (ADR-0073), kept apart from the hours it loses
+export const RISK = ['high', 'medium', 'low'] as const;
 export const INSIGHT_KIND = ['fact', 'impression'] as const;
 // The kind of an action, from lightest to deepest: study (gather what a decision needs) → try (a small move in one place) → change (change how the team or production works)
 export const ACTION_KIND = ['study', 'try', 'change'] as const;
@@ -92,6 +94,7 @@ export const SCENES = ['home', 'plan', 'now', 'map', 'library'] as const;
 export type Scene = (typeof SCENES)[number];
 export type Origin = (typeof ORIGIN)[number];
 export type Hand = (typeof HAND)[number];
+export type Risk = (typeof RISK)[number];
 export type Author = (typeof AUTHOR)[number];
 export type InsightKind = (typeof INSIGHT_KIND)[number];
 export type ActionKind = (typeof ACTION_KIND)[number];
@@ -141,11 +144,11 @@ export const VALUE_NAMES = {
   actionStatus: { idea: 'Idea', doing: 'In progress', done: 'Done', dropped: 'Dropped' } satisfies Labels<ActionStatus>,
   problemStatus: { open: 'Open', resolved: 'Resolved', archived: 'Archived' } satisfies Labels<ProblemStatus>,
   questionStatus: { open: 'Open', settled: 'Settled', dropped: 'Dropped' } satisfies Labels<QuestionStatus>,
-  // A goal takes the same status values as an action and only changes the display names (ADR-0029)
-  goalStatus: { idea: 'Idea', doing: 'In progress', done: 'Achieved', dropped: 'Dropped' } satisfies Labels<GoalStatus>,
+  goalStatus: { open: 'Open', done: 'Achieved', dropped: 'Dropped' } satisfies Labels<GoalStatus>,
   goalKind: { improve: 'Improve', keep: 'Keep' } satisfies Labels<GoalKind>,
   color: { blue: 'Blue', orange: 'Orange', teal: 'Teal', amber: 'Amber', pink: 'Pink', green: 'Green', violet: 'Violet', red: 'Red', brown: 'Brown' } satisfies Labels<Color>,
   origin: { self: 'Mine', ai: 'AI suggestion' } satisfies Labels<Origin>,
+  risk: { high: 'High', medium: 'Medium', low: 'Low' } satisfies Labels<Risk>,
   author: { self: 'Me', external: 'Speaker or source', ai: 'AI suggestion' } satisfies Labels<Author>,
   insightKind: { fact: 'Fact', impression: 'Impression' } satisfies Labels<InsightKind>,
   actionKind: { study: 'Study', try: 'Try', change: 'Change' } satisfies Labels<ActionKind>,

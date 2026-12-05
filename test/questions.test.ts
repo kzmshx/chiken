@@ -26,11 +26,9 @@ test('a settled question takes its chosen options; the others are not chosen, ad
   assert.deepEqual(tree.questionsOf('G01').map((q) => q.id), ['Q01']);
   // SP of an option not chosen does not add up; its hours still do
   await run('action', 'set', 'A002', 'sp', '2');
-  await run('action', 'set', 'A002', 'hours', '1.5');
   m = read();
   tree = buildTree(m);
   assert.equal(tree.spOf('P02'), 3);
-  assert.equal(tree.hoursOf('P02'), 4.5);
   // Opening the question again clears chosen: both options add up, and the actions under its options wait on the now scene
   assert.match(await run('question', 'set', 'Q02', 'status', 'open'), /Q02\.status = open/);
   assert.doesNotMatch(fs.readFileSync(fileOf(d, 'questions', 'Q02'), 'utf8'), /^chosen:/m);

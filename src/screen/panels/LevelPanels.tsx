@@ -46,7 +46,7 @@ export function GoalPanel({ g }: { g: Goal }) {
         <Pick label={L.edit.kind} value={g.kind} options={Object.entries(L.goalKind)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'kind', v])}>
           <Badge strong={g.kind === 'improve'}>{L.goalKind[g.kind]}</Badge>
         </Pick>
-        <Pick label={L.edit.status} value={g.status} options={Object.entries(L.goalStatus)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'status', v === 'idea' ? '' : v])}>
+        <Pick label={L.edit.status} value={g.status} options={Object.entries(L.goalStatus)} onChange={(v) => void edit?.run(['goal', 'set', g.id, 'status', v === 'open' ? '' : v])}>
           <StatusBadge status={g.status} goal always={!!edit} />
         </Pick>
         <OriginPick id={g.id} kind="goal" origin={g.origin} />
@@ -81,8 +81,7 @@ export function GoalPanel({ g }: { g: Goal }) {
                 <th className="py-1 pr-3 font-semibold">{L.plan.milestone}</th>
                 <th className="py-1 pr-3 text-right font-semibold">{L.plan.budget}</th>
                 <th className="py-1 pr-3 text-right font-semibold">{L.plan.planned}</th>
-                <th className="py-1 pr-3 text-right font-semibold">{L.plan.done}</th>
-                <th className="py-1 text-right font-semibold">{L.plan.hours}</th>
+                <th className="py-1 text-right font-semibold">{L.plan.done}</th>
               </tr>
             </thead>
             <tbody>
@@ -93,8 +92,7 @@ export function GoalPanel({ g }: { g: Goal }) {
                     <EditableText value={row?.budget === undefined ? undefined : String(row.budget)} label={`${L.plan.budget} ${ms.id}`} entry={<span className="inline-flex h-6 items-center rounded-md border border-dashed border-axis px-2 text-ink2">-</span>} onSave={(v) => edit ? edit.run(['goal', 'set', g.id, 'budget', Object.entries({ ...g.budget, [ms.id]: v }).map(([k, n]) => `${k}:${n}`).join(',')]) : Promise.resolve(false)}>{row?.budget ?? '-'}</EditableText>
                   </td>
                   <td className="py-1.5 pr-3 text-right">{row?.sp ?? 0}</td>
-                  <td className="py-1.5 pr-3 text-right">{row?.doneSp ?? 0}</td>
-                  <td className="py-1.5 text-right">{row?.hours ?? 0}</td>
+                  <td className="py-1.5 text-right">{row?.doneSp ?? 0}</td>
                 </tr>
               ))}
             </tbody>

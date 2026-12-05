@@ -166,7 +166,7 @@ export const stories: Story[] = [
     when: 'When seeing how far each {Problem}, {Approach} and {Action} under a {Goal} has come',
     sees: ['Goal', 'Problem', 'Approach', 'Action'],
     groupBy: 'Goal',
-    weighs: ['Action.status', 'Action.sp', 'Action.hours', 'Problem.status', 'Question.status'],
+    weighs: ['Action.status', 'Action.sp', 'Problem.status', 'Question.status'],
     needs: ['S05'],
     scene: 'plan',
     avoid: ['ActionLink'],

@@ -584,6 +584,39 @@ const STEPS: Step[] = [
       return [`${LAYOUT.config}: wrote format: 13`];
     },
   },
+  {
+    from: 13,
+    to: 14,
+    title: 'read a milestone in two rows (ADR-0073: teamCapacity and reserveNote of milestones, outsideCost and risk of problems, due of actions) and drop what no decision uses (ADR-0074): move hours of actions into their body as a line, and remove idea and doing from goals (a goal without status is open). priority.md is no longer read; it is left for you to delete',
+    run(tx, root) {
+      const done: string[] = [];
+      const rel = (f: string) => path.relative(root, f);
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      const config = doc.toJS() as { writtenIn?: unknown; lang?: unknown };
+      const c = catalogOf(config.writtenIn ?? config.lang);
+      doc.set('format', 14);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      done.push(`${LAYOUT.config}: wrote format: 14`);
+      for (const f of mdFiles(path.join(root, LAYOUT.actions))) {
+        const h = parseMd(tx.read(f), f).fm.hours;
+        if (h === undefined) continue;
+        editFm(tx, f, (x) => { delete x.hours; }, { body: (b) => `${b.replace(/\s*$/, '')}\n\n${c.write.hoursSpent(Number(h))}\n` });
+        done.push(`${rel(f)}: moved hours: ${h} into the body`);
+      }
+      for (const f of mdFiles(path.join(root, LAYOUT.goals))) {
+        let was: unknown;
+        if (editFm(tx, f, (fm) => {
+          if (fm.status !== 'idea' && fm.status !== 'doing') return false;
+          was = fm.status;
+          delete fm.status;
+          return true;
+        })) done.push(`${rel(f)}: removed status: ${was} (an open goal has no status; whether it is worked on now is read from the current milestone)`);
+      }
+      if (fs.existsSync(path.join(root, LAYOUT.priority))) done.push(`${LAYOUT.priority}: no longer read (kept; delete it when you no longer need it)`);
+      return done;
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {
