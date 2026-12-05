@@ -86,7 +86,7 @@ export const LINKS: Record<string, Cmd> = {
   },
   search: {
     usage: '<words>',
-    about: 'Search the names and text of goals, problems, approaches, actions, questions and insights',
+    about: 'Search the names and text of goals, problems, approaches, actions, questions and insights, and the titles of sources',
     max: Infinity,
     run: (a, c) => {
       const q = (a.rest(0) || usage('words to search for are required')).toLowerCase();
@@ -99,6 +99,9 @@ export const LINKS: Record<string, Cmd> = {
         ...m.problems.filter((p) => hit(p.name) || p.now.some(hit) || hit(p.why)).map((p) => ({ type: 'problem', id: p.id, text: p.name })),
         ...m.actions.filter((x) => hit(x.name) || hit(x.verify) || hit(x.why)).map((x) => ({ type: 'action', id: x.id, text: x.name })),
         ...m.insights.filter((i) => hit(i.text)).map((i) => ({ type: 'insight', id: i.id, text: i.text })),
+        // Sources by their title and name (a talk, an article), so a source can be found to add insights to it
+        // (the title of a talk is on its session)
+        ...m.sources.map((x) => ({ x, title: x.title ?? m.sessions.find((y) => y.id === x.id)?.title })).filter(({ x, title }) => hit(title) || hit(x.label)).map(({ x, title }) => ({ type: 'source', id: x.id, text: title ?? x.label })),
       ];
       c.out(res.map((r) => `${r.type.padEnd(8)} ${r.id.padEnd(24)} ${r.text.slice(0, 70)}`).join('\n') || 'nothing found', res);
     },
