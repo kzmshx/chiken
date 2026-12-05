@@ -132,7 +132,7 @@ function FilterMenu() {
       {(close) => (
         <div className="w-[360px] p-4">
           <FilterFields head={filterDock === 'side'
-            ? <span className="text-[12px] text-ink2">{L.filter.noRoom}</span>
+            ? <span className="min-w-0 text-right text-[12px] text-ink2">{L.filter.noRoom}</span>
             : <Tip text={L.filter.pinTitle}><button type="button" onClick={() => { close(); setFilterDock('side'); setFilterOpen(true); }} className={HEAD_BUTTON}><Pin size={14} aria-hidden />{L.filter.pin}</button></Tip>} />
         </div>
       )}
@@ -166,15 +166,16 @@ function FilterFields({ head }: { head: React.ReactNode }) {
   const milestones = [...m.d.milestones].sort((a, b) => a.start.localeCompare(b.start));
   const hidden = useHidden();
   const visibleActions = m.d.actions;
+  // One column as wide as the popover or the column: a long goal name is cut short, never widening the fields past their box
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <div className="-mt-1 flex items-center justify-between gap-2">
-        <span className="text-[14px] font-semibold text-ink">{L.filter.label}</span>
+        <span className="shrink-0 text-[14px] font-semibold text-ink">{L.filter.label}</span>
         {head}
       </div>
       {goals.length > 0 && (
         <Group label={L.focus.label}>
-          <FilterSelect label={L.focus.label} all={L.filter.all(L.focus.label)} value={mapGoals[0] ?? ''} onChange={(v) => setMapGoal(v || null)} options={[...goals.map((g): [string, string] => [g.id, `${g.id} ${g.name}`]), [NO_GOAL, L.group.noGoal]]} />
+          <FilterSelect full label={L.focus.label} all={L.filter.all(L.focus.label)} value={mapGoals[0] ?? ''} onChange={(v) => setMapGoal(v || null)} options={[...goals.map((g): [string, string] => [g.id, `${g.id} ${g.name}`]), [NO_GOAL, L.group.noGoal]]} />
           <span className="basis-full text-[12px] text-ink2">{L.focus.note}</span>
         </Group>
       )}
@@ -190,7 +191,7 @@ function FilterFields({ head }: { head: React.ReactNode }) {
       </Group>
       {milestones.length > 0 && (
         <Group label={L.filter.milestone}>
-          <FilterSelect label={L.filter.milestone} all={L.filter.all(L.filter.milestone)} value={mapMilestone} onChange={setMapMilestone} options={[...milestones.map((x): [string, string] => [x.id, x.id]), [NO_MILESTONE, L.filter.noMilestone]]} />
+          <FilterSelect full label={L.filter.milestone} all={L.filter.all(L.filter.milestone)} value={mapMilestone} onChange={setMapMilestone} options={[...milestones.map((x): [string, string] => [x.id, x.id]), [NO_MILESTONE, L.filter.noMilestone]]} />
           <span className="basis-full text-[12px] text-ink2">{actions ? L.filter.milestoneActions : L.filter.milestoneProblems}</span>
         </Group>
       )}
@@ -222,7 +223,7 @@ function FilterFields({ head }: { head: React.ReactNode }) {
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div role="group" aria-label={L.filter.by(label)} className="grid gap-2">
+    <div role="group" aria-label={L.filter.by(label)} className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <span className="text-[12px] font-semibold text-ink2">{label}</span>
       <div className="flex flex-wrap gap-1.5">{children}</div>
     </div>
