@@ -73,12 +73,12 @@ export function GoalIndex() {
   );
 }
 
-// What a goal card reads off the ledger of the milestone: the budget and your SP (and the team's), what it returns and the highest risk. Nothing planned says so
+// What a goal card reads off the ledger of the milestone: the budget and the SP, what it returns and the highest risk. Nothing planned says so
 function InMilestone({ ms, row }: { ms: string; row?: LedgerGoal }) {
   if (!row) return <span className="border-t border-hair pt-2 text-[12px] text-ink2">{L.focus.notIn(ms)}</span>;
   return (
     <span className="grid gap-0.5 border-t border-hair pt-2 text-[12px] tabular-nums text-ink2">
-      <span className="text-ink">{ms}{L.fmt.sep}{L.plan.yours(row.sp, row.budget)}{row.teamSp ? `${L.fmt.sep}${L.plan.teamSp(row.teamSp)}` : ''}</span>
+      <span className="text-ink">{ms}{L.fmt.sep}{L.plan.yours(row.sp, row.budget)}</span>
       {(row.returns || row.risk) && (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           {row.returns && <span className="font-semibold text-ink">{L.plan.returns(L.plan.span(row.returns.min, row.returns.max))}</span>}

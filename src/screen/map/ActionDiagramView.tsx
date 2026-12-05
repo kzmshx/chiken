@@ -10,7 +10,6 @@ import { useStore } from '../state/state';
 import { col } from '../data/color';
 import { FLOW, type FlowFrame } from '../payload';
 import { AiMark, Badge, CodePill, cx, IdPill, StatusBadge } from '../parts/ui';
-import { isTeam } from '../../domain/levels';
 import { notChosen } from '../blocks/QuestionBlocks';
 import { FramedGraph, type AlsoLine, type GraphEdge, type OutsideLink } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
@@ -128,10 +127,9 @@ export function ActionDiagramView() {
           {a.doc && <Tip text={L.doc.yes}><span aria-label={L.doc.yes} className="text-ink2"><FileText size={14} strokeWidth={2} /></span></Tip>}
         </span>
         <Tip text={a.name} full><span className="line-clamp-3 self-start text-[14px] leading-[1.5] [word-break:auto-phrase]">{a.name}</span></Tip>
-        {/* What a plan reads off a card (ADR-0073): its status when started, the hands when team members do it, the milestone and the SP */}
+        {/* What a plan reads off a card (ADR-0073): its status when started, the milestone and the SP */}
         <span className="flex h-[18px] min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[12px] tabular-nums text-ink2">
           {a.status !== 'idea' && <StatusBadge status={a.status} />}
-          {isTeam(a) && <span className="shrink-0 rounded-md border border-dashed border-axis px-1.5 leading-4">{L.action.hands.team}</span>}
           <span className="min-w-0 truncate">{a.milestone ?? L.action.noMilestone}</span>
           <span className="ml-auto shrink-0 font-semibold text-ink">{a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized}</span>
         </span>

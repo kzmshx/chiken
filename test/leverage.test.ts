@@ -1,5 +1,5 @@
 // Reading a milestone with what it returns, what it keeps back and whose hands do the work (ADR-0071): cost of problems, reserve and draft of milestones,
-// hand of actions, and carry-over from earlier milestones.
+// and carry-over from earlier milestones. Hands (self / team) were taken out in 0.33.0 (ADR-0076).
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -36,7 +36,7 @@ test('a problem holds the hours a week it loses as a number or a range, and a go
   assert.match(await run('dump'), /P02 \[[^\]]*cost 8-20h\/w\]/);
 });
 
-test('a milestone keeps SP back for interrupts, and team work goes in it without using the capacity', async (t) => {
+test('a milestone keeps SP back for interrupts', async (t) => {
   const d = fixture(t);
   const { run, json } = inproc(d);
   await run('milestone', 'set', '2027Q1', 'capacity', '10');
@@ -44,18 +44,8 @@ test('a milestone keeps SP back for interrupts, and team work goes in it without
   let l = (await json('milestone', 'ls'))[0];
   // 10 less 3 kept back, the budget of 6 for G01 (above its 3 SP) and the 1 SP of G02, which has no budget
   assert.deepEqual([l.reserve, l.budgets, l.used, l.remaining, l.sp], [3, 6, 7, 0, 4]);
-  await run('action', 'set', 'A005', 'hand', 'team');
-  l = (await json('milestone', 'ls'))[0];
-  assert.deepEqual([l.sp, l.team, l.actions.includes('A005')], [3, { sp: 1, actions: ['A005'] }, false]);
-  assert.match(await run('milestone', 'ls'), /team \(not in the capacity\) {2}SP 1 {2}A005/);
-  // shape reads the team's work apart from the user's
-  const s = await json('shape', '--milestone', '2027Q1');
-  assert.deepEqual([s.team, s.unsized.includes('A005'), s.big.includes('A005')], [['A005'], false, false]);
   await run('milestone', 'set', '2027Q1', 'capacity', '8');
   assert.ok(check(readDataFolder(d)).some((f) => f.code === 'over_capacity' && /less the 3 SP kept back/.test(f.msg)));
-  assert.match(await run('dump'), /A005 \[[^\]]*team/);
-  await run('action', 'set', 'A005', 'hand', 'self');
-  assert.equal((await json('milestone', 'ls'))[0].team.actions.length, 0);
 });
 
 test('a draft milestone shows its actions as a draft and offers none to start until the draft is taken', async (t) => {
@@ -86,7 +76,7 @@ test('the ledger of a milestone lists the actions left in milestones that start 
   assert.ok(left.includes('A003') && left.includes('A004'));
   await run('action', 'set', 'A003', 'status', 'done');
   assert.ok(!(await q2()).carryOver.actions.includes('A003'));
-  await run('action', 'set', 'A004', 'hand', 'team');
+  await run('action', 'set', 'A004', 'status', 'dropped');
   assert.ok(!(await q2()).carryOver.actions.includes('A004'));
   assert.deepEqual((await json('milestone', 'ls'))[0].carryOver.actions, []);
   const s = await json('shape', '--milestone', '2027Q2');
@@ -94,18 +84,15 @@ test('the ledger of a milestone lists the actions left in milestones that start 
   assert.match(await run('shape', '--milestone', '2027Q2'), /## carry-over from earlier milestones/);
 });
 
-test('add commands take cost and hand, and the check stops values of the wrong shape', async (t) => {
+test('add commands take cost, and the check stops values of the wrong shape', async (t) => {
   const d = fixture(t);
   const { json, exec } = inproc(d);
   const p = (await json('problem', 'add', '--name', 'Reviews wait a day', '--area', 'arch', '--now', 'Reviews wait', '--origin', 'ai', '--cost', '3-10')).id;
-  const a = (await json('action', 'add', '--name', 'Pair on reviews', '--problem', p, '--kind', 'try', '--origin', 'ai', '--hand', 'team')).id;
   const m = readDataFolder(d).map;
   assert.deepEqual(m.problems.find((x) => x.id === p)!.cost, [3, 10]);
-  assert.equal(m.actions.find((x) => x.id === a)!.hand, 'team');
-  assert.notEqual((await exec('action', 'set', a, 'hand', 'members')).status, 0);
   assert.notEqual((await exec('milestone', 'set', '2027Q1', 'draft', 'maybe')).status, 0);
-  const file = path.join(d, 'actions', fs.readdirSync(path.join(d, 'actions')).find((f) => f.startsWith(a))!);
-  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('hand: team', 'hand: members'));
+  const file = path.join(d, 'problems', fs.readdirSync(path.join(d, 'problems')).find((f) => f.startsWith(p))!);
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^cost:.*(\n {2}- \d+)*$/m, 'cost: lots'));
   assert.ok(check(readDataFolder(d)).some((f) => f.level === 'error'));
 });
 
@@ -156,27 +143,6 @@ test('the plan scene opens at the milestone being planned: a draft not ended, el
   assert.equal(planningOn([{ ...ms[0], draft: true }, ms[1]], '2027-02-01')?.id, '2027Q1');
 });
 
-test('the ledger reads the team row against the team room, keeps team actions on their goal and counts their SP in the payback (ADR-0073)', async (t) => {
-  const d = fixture(t);
-  const { run, json } = inproc(d);
-  await run('problem', 'set', 'P02', 'cost', '8-20');
-  await run('action', 'set', 'A004', 'hand', 'team');
-  await run('action', 'set', 'A005', 'hand', 'team');
-  let l = (await json('milestone', 'ls'))[0];
-  const g = (id: string) => l.goals.find((x: { id: string }) => x.id === id);
-  // A004 (2 SP) moved to the team stays on G01, and still counts in its payback
-  assert.deepEqual([g('G01').sp, g('G01').teamSp, g('G01').payback, g('G01').waitsOn], [1, 2, { min: 0.6, max: 1.5 }, ['Q01', 'A004']]);
-  // A goal with only team actions is still in the milestone
-  assert.deepEqual([g('G02').sp, g('G02').teamSp], [0, 1]);
-  await run('milestone', 'set', '2027Q1', 'teamCapacity', '2\u301c5');
-  l = (await json('milestone', 'ls'))[0];
-  assert.deepEqual([l.team.sp, l.team.capacity, l.team.tight, l.team.over], [3, { min: 2, max: 5 }, true, undefined]);
-  assert.match(await run('milestone', 'ls'), /team \(not in the capacity\) {2}SP 3 \/ room 2-5 \(fits only near the upper end\)/);
-  await run('milestone', 'set', '2027Q1', 'teamCapacity', '2');
-  assert.ok(check(readDataFolder(d)).some((f) => f.code === 'over_team_capacity'));
-  assert.match(fs.readFileSync(path.join(d, 'chiken.yaml'), 'utf8'), /id: 2027Q1.*teamCapacity: 2/);
-});
-
 test('a problem holds the hours others lose apart from the team\'s, and its risk; a goal shows the highest risk of its problems (ADR-0073)', async (t) => {
   const d = fixture(t);
   const { run, json, exec } = inproc(d);
@@ -207,7 +173,7 @@ test('carry-over the user expects done before a milestone starts is listed apart
   assert.match(await run('milestone', 'ls'), /kept back - \(5 new interrupts, 2 left over\)/);
 });
 
-test('a problem written as a risk or as others\' time is not counted as not filled in, a cost of 0 warns, and goal ls and shape keep the two hands and what ends before the milestone apart (ADR-0073)', async (t) => {
+test('a problem written as a risk or as others\' time is not counted as not filled in, a cost of 0 warns, and shape lists what ends before the milestone apart (ADR-0073)', async (t) => {
   const d = fixture(t);
   const { run, json } = inproc(d);
   await run('problem', 'set', 'P02', 'cost', '8-20');
@@ -219,10 +185,6 @@ test('a problem written as a risk or as others\' time is not counted as not fill
   assert.deepEqual(g.noCost, []);
   await run('problem', 'set', 'P01', 'cost', '0');
   assert.ok(check(readDataFolder(d)).some((f) => f.code === 'zero_cost' && f.id === 'P01'));
-  await run('action', 'set', 'A004', 'hand', 'team');
-  const goals = (await json('goal', 'ls', '--milestone', '2027Q1')) as { id: string; sp: number; teamSp: number }[];
-  const g01 = goals.find((x) => x.id === 'G01')!;
-  assert.deepEqual([g01.sp, g01.teamSp], [1, 2]);
-  assert.match(await run('goal', 'ls', '--milestone', '2027Q1'), /G01 .* 1\+2\/6 /);
+  assert.match(await run('goal', 'ls', '--milestone', '2027Q1'), /G01 .* 3\/6 /);
   assert.ok('ending' in (await json('shape', '--milestone', '2027Q1')));
 });

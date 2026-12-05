@@ -15,6 +15,8 @@ stories:
 
 # Read a milestone with what it returns, what it keeps back and whose hands do the work
 
+> Amended by ADR-0076 (2026-12-06): `hand`, `teamCapacity` and the team's row of the ledger are removed. chiken counts the user's hands only.
+
 ## Context and problem
 
 - The ledger of a milestone (ADR-0029) holds the cost side only: the capacity, the budgets of goals and the SP of the actions put in. Planning a quarter with an AI tool, the user had to keep five things outside chiken, in tables and in the head

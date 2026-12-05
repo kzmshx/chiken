@@ -44,10 +44,9 @@ test('dump carries the ledger of each milestone, the same as milestone ls --json
   const d = fixture(t);
   const { run, json } = inproc(d);
   await run('milestone', 'set', '2027Q1', 'capacity', '10');
-  await run('action', 'set', 'A005', 'hand', 'team');
   const ms = (await json('dump')).milestones;
   assert.deepEqual(ms, await json('milestone', 'ls'));
-  assert.deepEqual([ms[0].remaining, ms[0].team.actions, ms[0].goals.map((g: { id: string }) => g.id)], [4, ['A005'], ['G01', 'G02']]); // a goal with only team actions is in the milestone (ADR-0073)
+  assert.deepEqual([ms[0].remaining, ms[0].goals.map((g: { id: string }) => g.id)], [3, ['G01', 'G02']]);
 });
 
 test('texts of the body come only with --text, and sources, sessions and insights with their links only with --insights', async (t) => {

@@ -1,5 +1,5 @@
 // Writing and reading with the CLI alone, for an AI that edits the data folder (0.32.0): the points and body of a source, reasons per target when adding an insight,
-// splitting the first step off an action, promoting an action named by its owner, the gaps around one goal, and the user's actions that wait for the team's.
+// splitting the first step off an action, promoting an action named by its owner, and the gaps around one goal.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -62,13 +62,4 @@ test('show <goal> --gaps lists what is missing around one goal', async (t) => {
   const g = (await json('show', 'G01', '--gaps')) as { gaps: Record<string, string[]> };
   assert.deepEqual(Object.keys(g.gaps), ['noAction', 'noGrounds', 'noSp', 'noMilestone', 'deadEnds', 'openQuestions']);
   assert.ok(g.gaps.openQuestions.includes('Q01'));
-});
-
-test('shape lists the user\'s actions that wait for team actions (waitsOnTeam), the other way from handoffs', async (t) => {
-  const d = fixture(t);
-  const { run, json } = inproc(d);
-  await run('action', 'set', 'A003', 'hand', 'team');
-  await run('link', '--from', 'A003', '--to', 'A004', '--reason', 'The wait comes first');
-  const s = (await json('shape', '--milestone', '2027Q1')) as { waitsOnTeam: { id: string; team: string[] }[] };
-  assert.deepEqual(s.waitsOnTeam, [{ id: 'A004', team: ['A003'] }]);
 });

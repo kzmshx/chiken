@@ -84,7 +84,7 @@ export function dumpLines(kb: KnowledgeBase): string[] {
     const ap = kb.approaches.find((x) => x.id === id);
     if (ap) return `${id} ${tags([t.approachStatus(id), ap.origin, ap.option && `opt ${ap.option}`])} ${ap.name}${list('needs', kb.approachLinks.filter((l) => l.to === id).map((l) => l.from))}${list('also', ap.also ?? [])}`;
     const a = kb.actions.find((x) => x.id === id);
-    if (a) return `${id} ${tags([a.kind, a.status, a.origin, a.sp !== undefined && `sp ${a.sp}`, a.milestone, a.hand === 'team' && 'team', a.option && `opt ${a.option}`])} ${a.name}${list('needs', kb.actionLinks.filter((l) => l.to === id).map((l) => l.from))}${list('also', a.also ?? [])}${list('tickets', a.tickets ?? [])}`;
+    if (a) return `${id} ${tags([a.kind, a.status, a.origin, a.sp !== undefined && `sp ${a.sp}`, a.milestone, a.option && `opt ${a.option}`])} ${a.name}${list('needs', kb.actionLinks.filter((l) => l.to === id).map((l) => l.from))}${list('also', a.also ?? [])}${list('tickets', a.tickets ?? [])}`;
     const q = kb.questions.find((x) => x.id === id)!;
     return `${id} ${tags([q.status, q.origin])} ${q.name}${list('options', t.optionsOf(id).map((o) => (q.chosen?.includes(o) ? `${o}(chosen)` : o)))}${list('inputs', kb.questionLinks.filter((l) => l.to === id).map((l) => l.from))}`;
   };

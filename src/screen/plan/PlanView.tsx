@@ -1,7 +1,7 @@
 // The milestone page of the plan scene (ADR-0031, ADR-0036). Pick a milestone (by default the one being planned: a draft, or the next one in the last month of the current one).
-// The band reads in two rows (ADR-0073): your hands against the capacity (what is kept back, what counts, what is left, planned and done SP), and team members' hands against what the team can give.
-// Below it, a column per goal with your SP and the team's against the budget, what it returns and what the returns wait on (ADR-0071, ADR-0073), the actions in it (grouped by approach or problem),
-// the team's actions and the carry-over of that goal, and candidates not in yet. Then what is under no goal, and the chains of prerequisites by hands.
+// The band shows the capacity, what is kept back for interrupts, what counts, what is left, planned and done SP (ADR-0071, ADR-0073). chiken counts your hands only (ADR-0076).
+// Below it, a column per goal with its SP against the budget, what it returns and what the returns wait on, the actions in it (grouped by approach or problem),
+// the carry-over of that goal, and candidates not in yet. Then what is under no goal, and the chains of prerequisites.
 // A draft milestone says so in the band, with a button to take it; each carry-over action can be moved here or dropped.
 // The ledger is read only from ledgerOf in src/domain/levels.ts, giving the same numbers as the check and the CLI (milestone ls). Exports handed to others compute it on the data after exclusion
 
@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
 import { useStore } from '../state/state';
 import type { Action, Goal, Milestone } from '../../domain/types';
-import { isTeam, ledgerOf, milestoneOn, plannedIn, planningOn, type Ledger, type MilestoneOn, type Range } from '../../domain/levels';
+import { ledgerOf, milestoneOn, plannedIn, planningOn, type Ledger, type MilestoneOn, type Range } from '../../domain/levels';
 import { Chains } from './Chains';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
@@ -40,8 +40,7 @@ export function PlanView() {
     </div>
   );
   const led = ledgerOf(m.d, ms.id, m.tree, today);
-  // Team members' work, the carry-over and what is expected done before it starts go with their goal (ADR-0073); what is under no goal is listed after the goals
-  const team = byGoal(led.team.actions);
+  // The carry-over and what is expected done before it starts go with their goal (ADR-0073); what is under no goal is listed after the goals
   const carry = byGoal(led.carryOver.actions);
   const ending = byGoal(led.ending.actions);
   const inLedger = new Set(led.goals.map((g) => g.id));
@@ -64,8 +63,8 @@ export function PlanView() {
             <h2 className="mb-3 text-[16px] font-bold">{L.plan.goals}</h2>
             {led.goals.length + carried.length ? (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] items-start gap-4">
-                {led.goals.map((row) => <GoalColumn key={row.id} g={m.goalById.get(row.id)!} msId={ms.id} sp={row.sp} doneSp={row.doneSp} budget={row.budget} row={row} team={team.of(row.id)} carry={carry.of(row.id)} ending={ending.of(row.id)} />)}
-                {carried.map((g) => <GoalColumn key={g.id} g={g} msId={ms.id} sp={0} doneSp={0} team={[]} carry={carry.of(g.id)} ending={ending.of(g.id)} />)}
+                {led.goals.map((row) => <GoalColumn key={row.id} g={m.goalById.get(row.id)!} msId={ms.id} sp={row.sp} doneSp={row.doneSp} budget={row.budget} row={row} carry={carry.of(row.id)} ending={ending.of(row.id)} />)}
+                {carried.map((g) => <GoalColumn key={g.id} g={g} msId={ms.id} sp={0} doneSp={0} carry={carry.of(g.id)} ending={ending.of(g.id)} />)}
               </div>
             ) : <p className="rounded-xl border border-dashed border-axis p-6 text-center text-[14px] text-ink2">{L.plan.noGoals}</p>}
           </section>
@@ -78,7 +77,6 @@ export function PlanView() {
               </div>
             </section>
           )}
-          <ActionSection title={L.plan.team} note={L.plan.teamNote} acts={team.none} />
           <ActionSection title={L.plan.carryOver} note={L.plan.carryOverNote} acts={carry.none} trail={(a) => <CarryButtons a={a} msId={ms.id} />} />
           <ActionSection title={L.plan.ending} note={L.plan.endingNote} acts={ending.none} trail={(a) => <CarryButtons a={a} msId={ms.id} />} />
           <Chains msId={ms.id} />
@@ -86,7 +84,7 @@ export function PlanView() {
             <section>
               <h2 className="mb-3 text-[14px] font-semibold text-ink2">{L.plan.otherGoals}</h2>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-2">
-                {others.map((g) => <GoalColumn key={g.id} g={g} msId={ms.id} sp={0} doneSp={0} muted team={[]} carry={[]} ending={[]} />)}
+                {others.map((g) => <GoalColumn key={g.id} g={g} msId={ms.id} sp={0} doneSp={0} muted carry={[]} ending={[]} />)}
               </div>
             </section>
           )}
@@ -112,7 +110,7 @@ function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]
   );
 }
 
-// A section of actions under no goal, apart from the goal columns: team members' work, the carry-over and what is expected done before it starts (ADR-0071, ADR-0073). Nothing when empty
+// A section of actions under no goal, apart from the goal columns: the carry-over and what is expected done before it starts (ADR-0071, ADR-0073). Nothing when empty
 const spSum = (xs: Action[]) => xs.reduce((n, a) => n + (a.sp ?? 0), 0);
 function ActionSection({ title, note, acts, trail }: { title: string; note: string; acts: Action[]; trail?: (a: Action) => ReactNode }) {
   if (!acts.length) return null;
@@ -140,8 +138,8 @@ function CarryButtons({ a, msId }: { a: Action; msId: string }) {
   );
 }
 
-// The band of the milestone in two rows (ADR-0073). Your hands: capacity, what is kept back for interrupts (and what for), the budgets, what counts against the capacity, what is left, planned and done SP.
-// Team members' hands: their SP against what the team can give, a number or a range. Without capacity, only the numbers
+// The band of the milestone (ADR-0073): capacity, what is kept back for interrupts (and what for), the budgets, what counts against the capacity, what is left, planned and done SP.
+// Without capacity, only the numbers
 function LedgerBand({ led, ms }: { led: Ledger; ms: Milestone }) {
   const edit = useEdit();
   const cap = led.capacity;
@@ -182,31 +180,7 @@ function LedgerBand({ led, ms }: { led: Ledger; ms: Milestone }) {
         </div>
       ) : cap === undefined ? <p className="text-[12px] text-ink2">{edit ? L.plan.noCapacityEdit : L.plan.noCapacity}</p> : null}
       {over > 0 && <p className="inline-flex items-center gap-1.5 text-[14px] font-semibold"><TriangleAlert size={15} strokeWidth={2} aria-hidden />{L.plan.over(over)}</p>}
-      <TeamRow team={led.team} />
     </section>
-  );
-}
-
-// The row of team members' hands: their SP against what the team can give in the milestone, the lower end marked on the bar (ADR-0073)
-function TeamRow({ team }: { team: Ledger['team'] }) {
-  if (!team.actions.length && !team.capacity) return null;
-  const room = team.capacity;
-  return (
-    <div className="grid gap-2 border-t border-hair pt-4">
-      <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[14px]">
-        <b>{L.plan.team}</b>
-        <span className="tabular-nums">{L.plan.sp(team.sp)}{room ? ` / ${L.plan.teamRoom(span(room))}` : ''}</span>
-        {!room && <span className="text-[12px] text-ink2">{L.plan.noTeamRoom}</span>}
-        {team.over && <span className="inline-flex items-center gap-1 text-[12px] font-semibold"><TriangleAlert size={13} strokeWidth={2} aria-hidden />{L.plan.teamOver}</span>}
-        {team.tight && <span className="text-[12px] text-ink2">{L.plan.teamTight}</span>}
-      </span>
-      {room && room.max > 0 && (
-        <div className="relative">
-          <Meter label={L.plan.team} value={team.sp} max={room.max} compact />
-          {room.min < room.max && <span aria-hidden className="absolute -top-0.5 h-3 w-px bg-ink" style={{ left: `${(room.min / room.max) * 100}%` }} />}
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -251,10 +225,9 @@ export function Meter({ label, value, max, done, compact }: { label: string; val
   );
 }
 
-function GoalColumn({ g, msId, sp, doneSp, budget, muted, row, team, carry, ending }: { g: Goal; msId: string; sp: number; doneSp: number; budget?: number; muted?: boolean; row?: Ledger['goals'][number]; team: Action[]; carry: Action[]; ending: Action[] }) {
+function GoalColumn({ g, msId, sp, doneSp, budget, muted, row, carry, ending }: { g: Goal; msId: string; sp: number; doneSp: number; budget?: number; muted?: boolean; row?: Ledger['goals'][number]; carry: Action[]; ending: Action[] }) {
   const { m, sel } = useStore();
-  // Team members' work is listed apart (ADR-0071)
-  const acts = m.d.actions.filter((a) => a.milestone === msId && m.tree.goalOf(a.id) === g.id && !isTeam(a));
+  const acts = m.d.actions.filter((a) => a.milestone === msId && m.tree.goalOf(a.id) === g.id);
   const cands = m.tree.actionsUnder(g.id).filter((a) => !a.milestone && OPEN.has(a.status));
   const active = sel.k === 'goal' && sel.id === g.id;
   // A goal with no work in this milestone is a place to put candidates: its name and the candidates folded, so it takes less room than the goals worked on
@@ -281,7 +254,6 @@ function GoalColumn({ g, msId, sp, doneSp, budget, muted, row, team, carry, endi
         <span className="text-[15px] font-bold leading-snug"><GLink id={g.id} className="flex w-full" /></span>
         <span className="grid gap-0.5 text-[12px] tabular-nums text-ink2">
           <span className="text-ink">{L.plan.yours(sp, budget)}{doneSp > 0 ? `${L.fmt.sep}${L.plan.done} ${doneSp}` : ''}</span>
-          {row && row.teamSp > 0 && <span>{L.plan.teamSp(row.teamSp)}</span>}
         </span>
         {/* The bar shows only where the budget and your SP part; where they are the same it would be full and say nothing (ADR-0073) */}
         {budget !== undefined && budget > 0 && budget !== sp && <Meter label={L.plan.budget} value={sp} done={doneSp} max={budget} compact />}
@@ -295,7 +267,6 @@ function GoalColumn({ g, msId, sp, doneSp, budget, muted, row, team, carry, endi
           <Grouped actions={acts} />
         </div>
       )}
-      <SubList title={L.plan.team} acts={team} />
       <SubList title={L.plan.carryOver} acts={carry} trail={(a) => <CarryButtons a={a} msId={msId} />} />
       <SubList title={L.plan.ending} acts={ending} trail={(a) => <CarryButtons a={a} msId={msId} />} />
       {cands.length > 0 && (
@@ -304,12 +275,12 @@ function GoalColumn({ g, msId, sp, doneSp, budget, muted, row, team, carry, endi
           <Grouped actions={cands} />
         </details>
       )}
-      {!acts.length && !cands.length && !team.length && !carry.length && !ending.length && <p className="px-2 text-[12px] text-ink2">{L.plan.none}</p>}
+      {!acts.length && !cands.length && !carry.length && !ending.length && <p className="px-2 text-[12px] text-ink2">{L.plan.none}</p>}
     </article>
   );
 }
 
-// The team's actions, the carry-over or what is expected done, inside the column of their goal, under a line
+// The carry-over or what is expected done, inside the column of their goal, under a line
 function SubList({ title, acts, trail }: { title: string; acts: Action[]; trail?: (a: Action) => ReactNode }) {
   if (!acts.length) return null;
   return (
@@ -320,8 +291,8 @@ function SubList({ title, acts, trail }: { title: string; acts: Action[]; trail?
   );
 }
 
-// What a goal returns (ADR-0071, ADR-0073): the team's hours a week its open problems lose, the hours others lose (apart), the highest risk, the weeks the SP of both hands takes to pay back,
-// the problems whose hours are not filled in (never read as 0), and what the returns wait on: open questions and team actions not done
+// What a goal returns (ADR-0071, ADR-0073): the team's hours a week its open problems lose, the hours others lose (apart), the highest risk, the weeks its SP takes to pay back,
+// the problems whose hours are not filled in (never read as 0), and what the returns wait on: open questions
 const span = (r: Range) => L.plan.span(r.min, r.max);
 function Returns({ row }: { row: Ledger['goals'][number] }) {
   if (!row.returns && !row.outsideReturns && !row.risk && !row.noCost.length && !row.waitsOn.length) return null;
@@ -350,7 +321,7 @@ function ItemCode({ id }: { id: string }) {
   if (!q && !a) return null;
   return (
     <Tip text={(q ?? a)!.name}>
-      <button type="button" onClick={() => select(q ? { k: 'question', id } : { k: 'action', id })} className={cx('rounded-md border px-1.5 text-[12px] font-semibold leading-5 hover:border-ink', a && isTeam(a) ? 'border-dashed border-axis' : 'border-axis')}>{id}</button>
+      <button type="button" onClick={() => select(q ? { k: 'question', id } : { k: 'action', id })} className="rounded-md border border-axis px-1.5 text-[12px] font-semibold leading-5 hover:border-ink">{id}</button>
     </Tip>
   );
 }

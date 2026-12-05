@@ -189,7 +189,6 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     if (x.reserve !== undefined && x.capacity !== undefined && x.reserve > x.capacity) err('reserve_over_capacity', `milestone ${x.id}: ${x.reserve} SP kept back for interrupts is more than its capacity of ${x.capacity} (chiken milestone set ${x.id} reserve <SP>)`);
     if (x.reserve !== undefined && x.capacity === undefined) warn('reserve_without_capacity', `milestone ${x.id} keeps ${x.reserve} SP back for interrupts but has no capacity to take it from (chiken milestone set ${x.id} capacity <SP>)`);
     if (l.remaining !== undefined && l.remaining < 0) f.push({ level: 'warn', code: 'over_capacity', msg: `milestone ${x.id}: ${l.used} SP counts against its capacity of ${l.capacity}${l.reserve ? ` less the ${l.reserve} SP kept back for interrupts` : ''} (${[...l.goals.filter((g) => g.budget || g.sp).map((g) => `${g.id} ${Math.max(g.budget ?? 0, g.sp)}`), ...(l.outside.sp ? [`no goal ${l.outside.sp}`] : [])].join(', ')})`, tally: { of: `over_capacity:${x.id}`, n: -l.remaining } });
-    if (l.team.over) warn('over_team_capacity', `milestone ${x.id}: the team's actions add up to ${l.team.sp} SP, over the team's room of ${l.team.capacity!.min === l.team.capacity!.max ? l.team.capacity!.max : `${l.team.capacity!.min}-${l.team.capacity!.max}`} SP`);
   }
   // Result records (ADR-0015). Only notes (records) point to actions
   for (const s of m.sources) {

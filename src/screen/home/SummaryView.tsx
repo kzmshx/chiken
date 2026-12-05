@@ -110,7 +110,6 @@ function LedgerCard({ goals }: { goals: ReactNode }) {
           <Meter label={L.plan.planned} value={led.sp} done={led.doneSp} max={led.capacity} />
         </div>
       )}
-      {(led.team.sp > 0 || led.team.capacity) && <p className="text-[12px] tabular-nums text-ink2">{L.plan.team}{L.fmt.sep}{L.plan.sp(led.team.sp)}{led.team.capacity ? ` / ${L.plan.teamRoom(L.plan.span(led.team.capacity.min, led.team.capacity.max))}` : ''}{led.team.over ? `${L.fmt.sep}${L.plan.teamOver}` : ''}</p>}
       {led.goals.length > 0 && (
         <ul className="m-0 grid list-none gap-1 p-0">
           {led.goals.map((g) => (

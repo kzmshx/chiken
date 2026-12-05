@@ -617,6 +617,27 @@ const STEPS: Step[] = [
       return done;
     },
   },
+  {
+    from: 14,
+    to: 15,
+    title: 'drop the hands of actions and the team room of milestones (ADR-0075): chiken counts the user\'s hands only. An action with hand: team becomes the user\'s own, kept as it is otherwise, and teamCapacity is removed from milestones. What the team\'s actions add to the capacity is reported by the check (over_capacity)',
+    run(tx, root) {
+      const done: string[] = [];
+      const rel = (f: string) => path.relative(root, f);
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 15);
+      const ms = doc.get('milestones');
+      if (YAML.isSeq(ms)) for (const x of ms.items) if (YAML.isMap(x) && x.has('teamCapacity')) { done.push(`${LAYOUT.config}: removed teamCapacity: ${JSON.stringify(x.toJSON().teamCapacity)} from milestone ${String(x.get('id'))}`); x.delete('teamCapacity'); }
+      tx.writeRaw(cfgFile, yamlText(doc));
+      done.unshift(`${LAYOUT.config}: wrote format: 15`);
+      for (const f of mdFiles(path.join(root, LAYOUT.actions))) {
+        let was: unknown;
+        if (editFm(tx, f, (fm) => { if (fm.hand === undefined) return false; was = fm.hand; delete fm.hand; return true; })) done.push(`${rel(f)}: removed hand: ${String(was)}${was === 'team' ? ' (now your own action)' : ''}`);
+      }
+      return done;
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {
