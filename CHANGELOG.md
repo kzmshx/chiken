@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.31.0](https://github.com/kzmshx/chiken/compare/v0.30.0...v0.31.0) (2026-12-05)
+
+
+### Features
+
+* **cli:** name IDs in apply, write a problem's why, read team work apart in shape, carry ledgers in dump, and fix planning papercuts ([#206](https://github.com/kzmshx/chiken/issues/206)) ([a6ca785](https://github.com/kzmshx/chiken/commit/a6ca785964a27d845cb2336215a666105f4c1f8a))
+
+
+### Bug Fixes
+
+* **screen:** stop silent write failures, open the plan at the milestone being planned, and fix layout breaks found dogfooding 0.30.0 ([#205](https://github.com/kzmshx/chiken/issues/205)) ([fca8ff1](https://github.com/kzmshx/chiken/commit/fca8ff13fe5ccf76847f895b5719d884f141dc00))
+
 ## [0.30.0](https://github.com/kzmshx/chiken/compare/v0.29.0...v0.30.0) (2026-12-05)
 
 
