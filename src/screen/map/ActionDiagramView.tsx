@@ -1,5 +1,5 @@
 // The action map (ADR-0062): goal or area frames hold problem frames, which hold approach frames with their actions and then the actions directly under the problem.
-// It follows the grouping of the map scene (by goal or by area, ADR-0051). The frames are how it is read, so it has no ungrouped layout.
+// It follows the grouping of the map scene (by goal or by area, ADR-0051). Grouped by goal, it opens at the list of goals and draws the goals chosen (ADR-0072). The frames are how it is read, so it has no ungrouped layout.
 // Coordinates are decided at build time (map.flow). With a milestone filter it draws the layout of that milestone, with what the filter keeps alone (ADR-0068); other filters only dim.
 // Pressing or hovering an action highlights what it needs first and what follows it, including indirect ones.
 // Pressing or hovering an action, an approach or a problem draws its lines of "also": to the problems an action or approach also moves, and to the other goals of a problem.
@@ -19,6 +19,7 @@ import { AreaFrame, FocusEmpty, GoalFrame, MilestoneEmpty, frameGoalOf, frameNam
 import { NO_GOAL } from '../state/focus';
 import { SpSum } from './ActionsView';
 import { Tip } from '../controls/controls';
+import { GoalIndex } from './GoalIndex';
 
 export function ActionDiagramView() {
   const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines, mapGoals, addMapGoal } = useStore();
@@ -28,6 +29,8 @@ export function ActionDiagramView() {
   // Focused on goals, the frames of those goals alone (ADR-0063, ADR-0065)
   const { layout, empty } = useFocusedLayout(byGoal ? flow?.actionsByGoal : flow?.actionsGrouped);
   const clear = useCallback(() => select({ k: 'root' }), [select]);
+  // Grouped by goal with no goal chosen, the map opens at the list of goals, not at every frame fitted to the screen (ADR-0072)
+  if (byGoal && !focused) return <GoalIndex />;
   if (empty) return <FocusEmpty />;
   if (!layout) return null;
   if (milestone && !Object.keys(layout.cards).length) return <MilestoneEmpty milestone={milestone} />;
