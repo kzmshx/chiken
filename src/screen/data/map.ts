@@ -1,7 +1,7 @@
 // Reshapes the problem map data (the shape in src/domain/model.ts) into a form the screen can look up easily.
 
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, ServeLink, Session, SourceLink } from '../../domain/types';
-import { COLOR, type SourceGroup } from '../../domain/fixed-values';
+import { COLOR, goalColorIndex, type SourceGroup } from '../../domain/fixed-values';
 import type { LaidOutKnowledgeBase } from '../payload';
 import { buildTree, problemOfAction, type Tree } from '../../domain/levels';
 import { indexInsightLinks, type InsightLinks } from '../../domain/insight-links';
@@ -38,6 +38,7 @@ export interface Model {
   insightsFrom: (src: string) => Insight[];
   actionById: Map<string, Action>;
   problemOf: (a: Action) => string | undefined; // The problem an action faces (including through an approach. ADR-0029)
+  ciOf: (id: string) => number | undefined; // The palette index an ID is drawn in: goals and problems their own, approaches and actions that of their problem, an action under a goal only that of the goal (ADR-0055, ADR-0092)
   sourceOfSession: (sid: string) => Source | undefined;
   resultsOf: (aid: string) => Source[]; // Notes recording the results of an action (ADR-0015)
   sourceLinksOf: (sid: string) => SourceLink[]; // Source links (both directions. ADR-0018)
@@ -119,6 +120,20 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
     return g;
   };
   const problemOf = (a: Action) => problemOfAction(d.approaches, a);
+  const goalOfId = new Map(d.goals.map((g) => [g.id, g]));
+  const approachOfId = new Map(d.approaches.map((x) => [x.id, x]));
+  const actionOfId = new Map(d.actions.map((a) => [a.id, a]));
+  const ciOf = (id: string): number | undefined => {
+    const g = goalOfId.get(id);
+    if (g) return goalColorIndex(g);
+    const x = approachOfId.get(id);
+    const a = actionOfId.get(id);
+    const p = x ? x.problem : a ? problemOf(a) : id;
+    const ci = p ? problems.get(p)?.ci : undefined;
+    if (ci !== undefined) return ci;
+    const ag = a?.goal ? goalOfId.get(a.goal) : undefined;
+    return ag ? goalColorIndex(ag) : undefined;
+  };
   const byProblem = group(d.actions, (a) => { const p = problemOf(a); return p ? [p] : []; });
   const byAlso = group(d.actions, (a) => a.also ?? []);
   const linksOfAction = group(d.actionLinks, (l) => [l.from, l.to]);
@@ -175,6 +190,7 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
     insightsFrom: (src) => bySrc.get(src) ?? [],
     actionById: new Map(d.actions.map((a) => [a.id, a])),
     problemOf,
+    ciOf,
     sourceOfSession: (sid) => sourceOfSession.get(sid),
     resultsOf: (aid) => results.get(aid) ?? [],
     sourceLinksOf: (sid) => linksOfSource.get(sid) ?? [],
