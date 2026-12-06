@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.39.0](https://github.com/kzmshx/chiken/compare/v0.38.0...v0.39.0) (2026-12-06)
+
+
+### Features
+
+* call the done condition and the role by the user's words in Japanese, and rename the old heading in format 18 (ADR-0089) ([#251](https://github.com/kzmshx/chiken/issues/251)) ([fe736f6](https://github.com/kzmshx/chiken/commit/fe736f67c7c1d3ca94435ebb31dda32049833b81))
+* close what tending goals still left open: end conditions nothing moves in the check, split reasons and area, cost none, status quo, now lines, split as, closed problems (ADR-0090) ([#252](https://github.com/kzmshx/chiken/issues/252)) ([fd78178](https://github.com/kzmshx/chiken/commit/fd78178afbe92fbb7fa5113235647e7c9b02a740))
+
+
+### Bug Fixes
+
+* **i18n:** call risk by the loanword Japanese speakers use, not a literal coinage ([#249](https://github.com/kzmshx/chiken/issues/249)) ([2d0dd06](https://github.com/kzmshx/chiken/commit/2d0dd06d538083046c887893978238d2681a109a))
+
 ## [0.38.0](https://github.com/kzmshx/chiken/compare/v0.37.0...v0.38.0) (2026-12-06)
 
 
