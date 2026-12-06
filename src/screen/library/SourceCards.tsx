@@ -86,7 +86,7 @@ export function SourceCard({ x, onOpen }: { x: Source; onOpen?: (x: Source) => v
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); select({ k: 'cell', src: x.id, p: r.p.id }); }}
-                  className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-lg border border-hair bg-page pl-1 pr-2 text-[12px] hover:border-axis"
+                  className="inline-flex max-w-full items-center gap-1.5 rounded-[10px] border border-hair bg-page p-[3px] pr-2.5 text-[12px] leading-[18px] hover:border-axis"
                 >
                   <CodePill code={r.p.id} ci={r.ci} />
                   <span className="truncate">{r.p.name}</span>
