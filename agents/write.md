@@ -20,6 +20,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 
 - Name: the state that will be true once it is reached, in one sentence ("Web engineers release schema changes without incidents", "Vulnerability notices reach only the owners they affect"). Not an activity ("Improve releases")
 - Target state (`state`): how the user will see that the state holds
+- Done when (`until`): the end conditions, as a numbered list (`1. …`). Each one is a state that can be checked, not an activity. Do not renumber them once actions point to them (`G04#1`)
 - What is not decided yet is not written in the goal. Each becomes a question under it (Questions)
 
 ## Problems
@@ -32,6 +33,8 @@ These rules are for what you write. Names and sections with `origin: self` and i
 
 - Name: the way that should move the problem, as a hypothesis in one sentence ("Run DDL with short waits and retries")
 - Why it may work (`why`): the insights it rests on, and why you expect it to work
+- Done when (`until`): when the approach is over, as numbered end conditions, which the actions under it move. Write the end here, not in an action named like the approach
+- Which end conditions of its goal it moves: `chiken link --from <approach> --to <goal>#<n> --reason "…"`
 - When every action under an approach waits for the same question, write the wait once on the approach: `chiken link --from <question> --to <approach> --reason "…"`. Its actions then wait as if each listed it. Keep it on the action when only that action needs the answer (see Actions below)
 
 ## Questions
@@ -47,6 +50,8 @@ These rules are for what you write. Names and sections with `origin: self` and i
 - What to verify (`verify`): a question
 - Done when (`until`): a state someone else can see
 - Why it may work (`why`, only directly under a problem): as for approaches
+- Its role, the end condition of its approach or goal it moves, is a link, not a section: `chiken link --from <action> --to <approach or goal>#<n> --reason "…"`. The reason says how it moves the condition
+- Where it came from (split off, folded, promoted) is kept by the commands in `lineage`. Do not write it in any section, nor who else takes over part of the work: that is the role of the other action
 - An action that cannot start until a question is settled waits for it: `chiken link --from <question> --to <action> --reason "…"` writes the question into its `needs`. The reason says what the action needs from the answer ("The retries depend on how short the waits can be"). Use it when the action is done whichever way the question goes. When the action is one of the ways the question chooses between, make it an option instead (`chiken action set <action> option <question>`); do both only if it is an option of one question and waits for another
 
 ## Insights

@@ -108,6 +108,10 @@ export const Milestone = z.object({
 const LineageEntry = z.object({ id: z.string().meta({ title: 'From' }), how: LineageHow.meta({ title: 'How' }), date: Day.meta({ title: 'Day' }) });
 const lineage = z.array(LineageEntry).optional().meta({ title: V.lineage.en, description: V.lineage.means });
 
+// An end condition of a goal or an approach (ADR-0085): a numbered item of its "done when" section
+const End = z.object({ n: z.number().int().meta({ title: 'Number' }), text: z.string().meta({ title: 'Condition' }) });
+const ends = z.array(End).optional().meta({ title: V.ends.en, description: V.ends.means });
+
 export const Goal = z.object({
   id: GoalId,
   kind: GoalKind.meta({ title: 'Kind' }),
@@ -115,6 +119,8 @@ export const Goal = z.object({
   status: GoalStatus.meta({ title: V.status.en, description: 'Open (open) when not written; whether it is worked on now is read from the current milestone (ADR-0074)' }),
   name: z.string().meta({ title: 'Name' }),
   state: z.string().optional().meta({ title: H.goal.state }),
+  until: z.string().optional().meta({ title: H.goal.until }),
+  ends,
   budget: z.record(MilestoneId, z.number().min(0)).optional().meta({ title: V.budget.en, description: 'The SP planned for this goal in each milestone, taken from the capacity of the milestone. Not an estimate of what reaching the goal needs. Without it, the goal counts only the SP of your actions (ADR-0073)', ref: 'Milestone' }),
   color: Color.optional().meta({ title: V.color.en, description: 'The color of the goal on the screen (ADR-0055). Without it, the color of its ID' }),
   groups,
@@ -215,6 +221,8 @@ export const Approach = z.object({
   origin: Origin.meta({ title: V.origin.en }),
   name: z.string().meta({ title: 'Name' }),
   why: z.string().optional().meta({ title: H.approach.why }),
+  until: z.string().optional().meta({ title: H.approach.until }),
+  ends,
   problem: ProblemId.meta({ title: 'Main problem', ref: 'Problem' }),
   also: z.array(ProblemId).optional().meta({ title: 'Also moves', ref: 'Problem' }),
   option: QuestionId.optional().meta({ title: TERMS.links.option.en, description: 'The question this approach is an option of (ADR-0053)', ref: 'Question' }),
@@ -284,6 +292,13 @@ export const Action = z.object({
   doc: z.string().optional().meta({ title: 'Details' }),
 }).meta({ title: T.action.en, description: T.action.means });
 
+// Which end condition an action or an approach moves (ADR-0085). Written in serves of the action or approach
+export const ServeLink = z.object({
+  from: z.union([ActionId, ApproachId]).meta({ title: 'Action or approach', ref: 'Action' }),
+  to: z.string().regex(/^(?:G|AP)\d{2,}#\d+$/).meta({ title: 'End condition', description: '<goal or approach>#<n>', hint: '<goal or approach>#<n>, e.g. G04#1' }),
+  reason: z.string().optional().meta({ title: 'Reason' }),
+}).meta({ title: V.serves.en, description: V.serves.means });
+
 export const InsightLink = z.object({
   insight: InsightId.meta({ title: T.insight.en, ref: 'Insight' }),
   to: z.string().meta({ title: 'To', description: 'The ID of a goal, problem, approach, action or question' }),
@@ -339,9 +354,10 @@ export const KnowledgeBase = z.object({
   questions: z.array(Question),
   questionLinks: z.array(QuestionLink),
   questionWaits: z.array(QuestionWait),
+  serveLinks: z.array(ServeLink),
   sourceLinks: z.array(SourceLink),
   vocab: Vocab,
 }).meta({ title: T.knowledgeBase.en, description: T.knowledgeBase.means });
 
 // What goes into the diagram and tables (in this order)
-export const ENTITIES = { Context, Area, Milestone, Goal, GoalLink, Problem, ProblemLink, Approach, ApproachLink, Question, QuestionLink, QuestionWait, Session, Slide, Source, Insight, InsightLink, Action, ActionLink, SourceLink, VocabEntry } as const;
+export const ENTITIES = { Context, Area, Milestone, Goal, GoalLink, Problem, ProblemLink, Approach, ApproachLink, Question, QuestionLink, QuestionWait, ServeLink, Session, Slide, Source, Insight, InsightLink, Action, ActionLink, SourceLink, VocabEntry } as const;

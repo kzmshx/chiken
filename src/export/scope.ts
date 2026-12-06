@@ -88,7 +88,7 @@ export function narrow(v: DataFolder, e: ExportConf, checks: Checks | undefined,
   const keep = new Set(problems.map((p) => p.id));
   // Approaches: those whose main problem remains and that groups do not exclude
   const approaches = src.approaches.filter((x) => keep.has(x.problem) && keepGroups(x.groups) && !onlyUnseen(x.id)).map((x) => ({
-    ...x, name: fix(x.name), why: x.why && fix(x.why), also: x.also?.filter((y) => keep.has(y)),
+    ...x, name: fix(x.name), why: x.why && fix(x.why), until: x.until && redactDoc(x.until), ends: x.ends?.map((c) => ({ ...c, text: fix(c.text) })), also: x.also?.filter((y) => keep.has(y)),
   }));
   const apk = new Set(approaches.map((x) => x.id));
   // Goals: those groups do not exclude. Goals whose problems and actions were all removed are removed later. Goals with nothing under them from the start (just set) stay
@@ -105,7 +105,7 @@ export function narrow(v: DataFolder, e: ExportConf, checks: Checks | undefined,
   const goalLinks = src.goalLinks.filter((l) => keep.has(l.problem) && goalCands.has(l.goal)).map((l) => ({ ...l, reason: fix(l.reason) }));
   const hadBelow = (id: string) => src.goalLinks.some((l) => l.goal === id) || src.actions.some((a) => a.goal === id);
   const goals = src.goals.filter((g) => goalCands.has(g.id) && (goalLinks.some((l) => l.goal === g.id) || actions.some((a) => a.goal === g.id) || !hadBelow(g.id)))
-    .map((g) => ({ ...g, name: fix(g.name), state: g.state && redactDoc(g.state) }));
+    .map((g) => ({ ...g, name: fix(g.name), state: g.state && redactDoc(g.state), until: g.until && redactDoc(g.until), ends: g.ends?.map((c) => ({ ...c, text: fix(c.text) })) }));
   // A problem whose main goal was removed takes the first remaining goal as main
   for (const pid of new Set(goalLinks.map((l) => l.problem))) goalLinks.filter((l) => l.problem === pid).forEach((l, i) => { l.main = i === 0; });
   // Insights: remove those whose targets were all removed. Insights never tagged to anything stay
@@ -176,6 +176,8 @@ export function narrow(v: DataFolder, e: ExportConf, checks: Checks | undefined,
     questions,
     questionLinks: src.questionLinks.filter((l) => qk.has(l.to) && (ak.has(l.from) || qk.has(l.from))).map((l) => ({ ...l, reason: fix(l.reason) })),
     questionWaits: src.questionWaits.filter((l) => qk.has(l.from) && (ak.has(l.to) || apk.has(l.to))).map((l) => ({ ...l, reason: fix(l.reason) })),
+    // The end conditions moved (ADR-0085): kept when both the action or approach and the owner of the condition are kept
+    serveLinks: src.serveLinks.filter((l) => (ak.has(l.from) || apk.has(l.from)) && keptTarget(l.to.split('#')[0])).map((l) => (l.reason ? { ...l, reason: fix(l.reason) } : l)),
     // Source links only where both ends remain in scope. Reasons with drop words are removed
     sourceLinks: src.sourceLinks.filter((l) => shown.has(l.from) && shown.has(l.to)).map((l) => ({ ...l, reason: l.reason && !leaks(fix(l.reason)) ? fix(l.reason) : undefined })),
     vocab: { medium: src.vocab.medium.map((x) => ({ ...x, label: fix(x.label) })), collection: src.vocab.collection.map((x) => ({ ...x, label: fix(x.label) })) },

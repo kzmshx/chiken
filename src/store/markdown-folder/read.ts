@@ -10,7 +10,8 @@ import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { parseMd, type Fm } from './frontmatter';
 import { isQuestionId } from '../../domain/levels';
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Lineage, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
+import { parseEnds } from '../../domain/ends';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Lineage, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, ServeLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
 
 // Config types come from the file definitions (src/store/markdown-folder/layout.ts)
 export type DataFolderConfig = Config;
@@ -112,6 +113,8 @@ const need = (v: unknown, file: string, key: string): string => {
 };
 const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
 const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : undefined);
+// Which end conditions an action or approach moves (ADR-0085): serves holds the condition alone or {id, reason}
+const servesOf = (from: string, v: unknown): ServeLink[] => (Array.isArray(v) ? v : []).map((x) => (x && typeof x === 'object' ? { from, to: String((x as { id: unknown }).id), ...((x as { reason?: unknown }).reason ? { reason: String((x as { reason: unknown }).reason) } : {}) } : { from, to: String(x) }));
 // Where an item came from (ADR-0084). A date YAML read as a Date goes back to YYYY-MM-DD; the check validates the rest against the file definition
 const lineageOf = (v: unknown): Lineage | undefined => {
   if (!Array.isArray(v) || !v.length) return undefined;
@@ -224,6 +227,8 @@ export function readDataFolder(root: string): DataFolder {
     const g: Goal = { id, kind: fm.kind as Goal['kind'], origin: fm.origin as Goal['origin'], status: (fm.status ?? 'open') as Goal['status'], name: title(body) };
     const state = section(body, HG.state);
     if (state) g.state = state;
+    const gUntil = section(body, HG.until);
+    if (gUntil) { g.until = gUntil; const es = parseEnds(gUntil); if (es.length) g.ends = es; }
     if (fm.color !== undefined) g.color = String(fm.color) as Goal['color'];
     if (fm.budget && typeof fm.budget === 'object' && !Array.isArray(fm.budget)) g.budget = Object.fromEntries(Object.entries(fm.budget as Record<string, unknown>).map(([k, n]) => [k, Number(n)]));
     const gg = arr(fm.groups);
@@ -268,6 +273,7 @@ export function readDataFolder(root: string): DataFolder {
   const approachLinks: ApproachLink[] = [];
   // A question in needs of an approach or an action is a question it waits for (ADR-0081), kept apart so both ends of an approach or action link stay of one level
   const questionWaits: QuestionWait[] = [];
+  const serveLinks: ServeLink[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.approaches)).sort()) {
     const { fm, body } = readMd(f);
     const id = need(fm.id, f, 'id');
@@ -276,6 +282,9 @@ export function readDataFolder(root: string): DataFolder {
     const x: Approach = { id, origin: fm.origin as Approach['origin'], name: title(body), problem: String(fm.problem) };
     const why = section(body, HAp.why);
     if (why) x.why = why;
+    const apUntil = section(body, HAp.until);
+    if (apUntil) { x.until = apUntil; const es = parseEnds(apUntil); if (es.length) x.ends = es; }
+    serveLinks.push(...servesOf(id, fm.serves));
     const also = arr(fm.also);
     if (also) x.also = also;
     if (fm.option !== undefined) x.option = String(fm.option);
@@ -323,6 +332,7 @@ export function readDataFolder(root: string): DataFolder {
     if (detailed) a.doc = body.replace(/<!--[\s\S]*?-->/g, '').trim().replace(/^#\s.*\n+/, '').trim();
     const lin = lineageOf(fm.lineage);
     if (lin) a.lineage = lin;
+    serveLinks.push(...servesOf(id, fm.serves));
     actions.push(a);
     for (const l of (fm.needs as { id: string; kind: ActionLink['kind']; reason: string }[] | undefined) ?? []) (isQuestionId(String(l.id)) ? questionWaits : actionLinks).push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
   }
@@ -501,7 +511,7 @@ export function readDataFolder(root: string): DataFolder {
   const map: KnowledgeBase = {
     title: config.title,
     lead: config.lead,
-    contexts, areas, milestones, ticketUrls, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, questionWaits, sourceLinks, vocab,
+    contexts, areas, milestones, ticketUrls, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, questionWaits, serveLinks, sourceLinks, vocab,
   };
   return { root, config, collections, map, issues, sourceOf, files, textsFor };
 }

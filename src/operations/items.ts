@@ -87,6 +87,12 @@ export function rm(e: Edit, s: Snapshot, id: string, into?: string) {
       touchedIds.push(q.id);
     }
   };
+  // What moves the end conditions of a removed goal or approach no longer does (ADR-0085)
+  if (k === 'goal' || k === 'approach') for (const from of new Set(m.serveLinks.filter((l) => l.to.startsWith(`${id}#`)).map((l) => l.from))) {
+    if (from === id) continue;
+    touch(e, s, from, (fm) => { const xs = ((fm.serves as (string | { id: string })[] | undefined) ?? []).filter((x) => !(typeof x === 'string' ? x : x.id).startsWith(`${id}#`)); fm.serves = xs.length ? xs : undefined; });
+    touchedIds.push(from);
+  }
   if (k === 'goal') {
     const owners = m.actions.filter((a) => a.goal === id).map((a) => a.id);
     if (owners.length) fail(`${id} holds actions directly: ${owners.join(' ')} (move them or remove them first)`);

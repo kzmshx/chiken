@@ -56,6 +56,7 @@ In the domain model, but no story sees or weighs it. See whether a story is miss
 
 - Context (`Context`)
 - Approach link (`ApproachLink`)
+- Moves (`ServeLink`)
 - Session (`Session`)
 - Slides (`Slide`)
 - Value (`VocabEntry`)

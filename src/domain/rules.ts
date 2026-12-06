@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import * as S from './model';
 import type { KnowledgeBase } from './types';
 import type { Headings } from './fixed-values';
+import { endOf } from './ends';
 import { buildTree, isQuestionId, ledgerOf, parentOfQuestion, prerequisites } from './levels';
 import { indexInsightLinks } from './insight-links';
 
@@ -191,6 +192,23 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   for (const l of m.questionLinks) {
     const ok = isQuestionId(l.from) ? Q.has(l.from) : A.has(l.from);
     if (!ok) err('missing_ref', `${l.to}: needs lists a missing action or question: ${l.from}`, l.to);
+  }
+  // End conditions and what moves them (ADR-0085)
+  const owners = new Map<string, { id: string; ends?: { n: number }[] }>([...m.goals, ...m.approaches].map((x) => [x.id, x]));
+  for (const l of m.serveLinks) {
+    const end = endOf(l.to);
+    const owner = end && owners.get(end.owner);
+    if (!end || !owner) { err('missing_ref', `${l.from}: serves points to a missing goal or approach: ${l.to}`, l.from); continue; }
+    if (!owner.ends?.some((c) => c.n === end.n)) { err('missing_end', `${l.from}: serves ${l.to}, but ${end.owner} has no end condition ${end.n} (its conditions: ${owner.ends?.map((c) => c.n).join(', ') || 'none'}; the number is read as written in its "done when" list)`, l.from); continue; }
+    // An action moves the conditions of the approach it is under or of its goal; an approach those of its goal
+    const up = [tree.parentOf(l.from), tree.goalOf(l.from)];
+    if (!up.includes(end.owner)) warn('serves_outside', `${l.from} serves ${l.to}, but it is not under ${end.owner}`, l.from);
+  }
+  // A goal with end conditions: the actions to do under it that move none of them, directly or through their approach
+  const moving = new Set(m.serveLinks.map((l) => l.from));
+  for (const g of m.goals.filter((x) => x.ends?.length && x.status === 'open')) {
+    const idle = tree.actionsUnder(g.id).filter((a) => (a.status === 'idea' || a.status === 'doing') && tree.optionState(a.id) !== 'notChosen' && !moving.has(a.id) && !(a.approach && moving.has(a.approach)));
+    if (idle.length) f.push({ level: 'warn', code: 'no_end_moved', id: g.id, msg: `${g.id}: ${idle.length} actions to do move none of its end conditions: ${idle.map((a) => a.id).join(' ')} (chiken link --from <action or its approach> --to ${g.id}#<n> --reason …, or move the action out of the goal)`, tally: { of: `no_end_moved:${g.id}`, n: idle.length } });
   }
   // The questions an action or an approach waits for (ADR-0081)
   for (const l of m.questionWaits) if (!Q.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing question: ${l.from}`, l.to);

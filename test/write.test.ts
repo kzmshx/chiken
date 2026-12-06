@@ -147,7 +147,7 @@ test('set writes any section of a body by its key, show --text prints the sectio
   assert.match((await cli('show', 'G01', '--text')).out, /## Target state\n\nReleases run without anyone watching the database/);
   assert.doesNotMatch((await cli('show', 'G01')).out, /## Target state/);
   // A key that is not a section of the kind is refused with the sections it has
-  const bad = await exec('approach', 'set', 'AP01', 'until', 'x');
+  const bad = await exec('approach', 'set', 'AP01', 'verify', 'x');
   assert.notEqual(bad.status, 0);
   // P01 is the owner's: its now is the user's words, its why is not
   const own = await exec('problem', 'set', 'P01', 'now', '- Rewritten by AI');
