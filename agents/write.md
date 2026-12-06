@@ -46,6 +46,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 - What to verify (`verify`): a question
 - Done when (`until`): a state someone else can see
 - Why it may work (`why`, only directly under a problem): as for approaches
+- An action that cannot start until a question is settled waits for it: `chiken link --from <question> --to <action> --reason "…"` writes the question into its `needs`. The reason says what the action needs from the answer ("The retries depend on how short the waits can be"). Use it when the action is done whichever way the question goes. When the action is one of the ways the question chooses between, make it an option instead (`chiken action set <action> option <question>`); do both only if it is an option of one question and waits for another
 
 ## Insights
 

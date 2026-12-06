@@ -158,7 +158,7 @@ export function fold(e: Edit, s: Snapshot, id: string, into: string, force = fal
     if (also.size) fm.also = [...also];
     // Move the folded action's needs, leaving out the target itself and anything pointing to the folded action (it would point to itself)
     const needs = ((fm.needs as L[] | undefined) ?? []).filter((x) => x.id !== id);
-    for (const l of m.actionLinks.filter((x) => x.to === id && x.from !== into)) if (!needs.some((x) => x.id === l.from)) needs.push({ id: l.from, kind: l.kind, reason: l.reason });
+    for (const l of [...m.actionLinks, ...m.questionWaits].filter((x) => x.to === id && x.from !== into)) if (!needs.some((x) => x.id === l.from)) needs.push({ id: l.from, kind: l.kind, reason: l.reason });
     fm.needs = needs.length ? needs : undefined;
     // An option folded into an action that is no option yet makes the target the option, so the question keeps its choice (ADR-0053)
     if (a.option && !fm.option) fm.option = a.option;

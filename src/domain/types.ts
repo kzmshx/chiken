@@ -26,6 +26,7 @@ export type Approach = z.infer<typeof S.Approach>;
 export type ApproachLink = z.infer<typeof S.ApproachLink>;
 export type Question = z.infer<typeof S.Question>;
 export type QuestionLink = z.infer<typeof S.QuestionLink>;
+export type QuestionWait = z.infer<typeof S.QuestionWait>;
 export type ProblemLink = z.infer<typeof S.ProblemLink>;
 export type Source = z.infer<typeof S.Source> & { pictures?: Photo[] }; // pictures: the images as thumbnails and large views in an export (ADR-0054)
 export type Insight = z.infer<typeof S.Insight>;

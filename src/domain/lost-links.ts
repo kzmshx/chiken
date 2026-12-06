@@ -1,6 +1,6 @@
 // The links an edit would drop as a side effect (ADR-0066): a link written in an item that is still there, pointing at an item that is gone.
 // Each link is written on one side only (the owner): an insight link in the insight, the order between actions, approaches and problems in the later one,
-// a goal link in the problem, a question link in the question, also and option in the action or approach, chosen in the question, a source link in the referring source.
+// a goal link in the problem, a question link in the question, a question an action waits for in the action (ADR-0081), also and option in the action or approach, chosen in the question, a source link in the referring source.
 // Removing an item takes the links written in it along with it, and a command that names a link (tag --remove, link --rm) drops a link whose ends are both still there.
 // Neither is a side effect. A link that moved to another item (fold, promote, rm --into) is not dropped either: the owner holds a link of the same kind to an item it did not point at before.
 // Kept as a plain function of two knowledge bases, so the transaction can compare before and after whatever the edit was
@@ -19,6 +19,7 @@ function owned(kb: KnowledgeBase): Owned[] {
     ...kb.problemLinks.map((l) => ({ type: 'problem', owner: l.down, other: l.up, kind: l.kind, reason: l.reason })),
     ...kb.goalLinks.map((l) => ({ type: 'goal', owner: l.problem, other: l.goal, kind: 'goal', reason: l.reason })),
     ...kb.questionLinks.map((l) => ({ type: 'question', owner: l.to, other: l.from, kind: l.kind, reason: l.reason })),
+    ...kb.questionWaits.map((l) => ({ type: 'wait', owner: l.to, other: l.from, kind: l.kind, reason: l.reason })),
     ...kb.sourceLinks.map((l) => ({ type: 'source', owner: l.from, other: l.to, kind: l.kind, reason: l.reason })),
     ...[...kb.actions, ...kb.approaches].flatMap((x) => [
       ...(x.also ?? []).map((p) => ({ type: 'also', owner: x.id, other: p, kind: 'also' })),

@@ -1,5 +1,5 @@
 // Question details (ADR-0053, story S14). The status, the parent, the criteria and the answer, the options and where each stands,
-// what has to be finished before deciding, the questions waiting for this one, and the insights behind it.
+// what has to be finished before deciding, the questions and actions waiting for this one (ADR-0081), and the insights behind it.
 // In edit mode the status is picked from its badge, and an option is chosen or unchosen from its row (choosing settles the question)
 
 import { useStore } from '../state/state';
@@ -22,6 +22,7 @@ export function QuestionPanel({ q }: { q: Question }) {
   const options = m.tree.optionsOf(q.id);
   const needs = m.needsOf(q.id);
   const waiting = m.waitedBy(q.id).map((l) => ({ l, x: m.questionById.get(l.to) })).filter((w) => !!w.x);
+  const actionsWaiting = m.actionsWaiting(q.id).map((l) => ({ l, a: m.actionById.get(l.to) })).filter((w) => !!w.a);
   const chosen = new Set(q.chosen ?? []);
   // Choosing settles the question; unchoosing the last one opens it again
   const toggle = (id: string) => {
@@ -104,6 +105,18 @@ export function QuestionPanel({ q }: { q: Question }) {
       {waiting.length > 0 && (
         <Fold id="question-waited" title={L.fmt.withCount(L.question.waitedBy, waiting.length)}>
           <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">{waiting.map(({ l, x }) => <QuestionLine key={x!.id} q={x!} note={l.reason} />)}</ul>
+        </Fold>
+      )}
+      {actionsWaiting.length > 0 && (
+        <Fold id="question-waiting-actions" title={L.fmt.withCount(L.question.actionsWaiting, actionsWaiting.length)}>
+          <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">
+            {actionsWaiting.map(({ l, a }) => (
+              <li key={a!.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
+                <ActionLine a={a!} note={l.reason} />
+                {edit && <span className="mr-2 mt-1.5 inline-flex items-center"><RemoveButton label={L.edit.unlink} onClick={() => void edit.run(['unlink', '--from', q.id, '--to', a!.id])} /></span>}
+              </li>
+            ))}
+          </ul>
         </Fold>
       )}
       <InsightsBehind target={q.id} to="Question" />
