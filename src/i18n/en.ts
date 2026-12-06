@@ -34,6 +34,8 @@ export const en = {
   sections: DEFAULT_HEADINGS_EN,
   // The default goal headings up to format 7, which chiken migrate rewrites to the current ones (ADR-0049)
   goalSectionsBefore8: { state: 'Target state', unknown: 'Still unknown' } as Record<'state' | 'unknown', string>,
+  // The default word of the "done when" heading before format 18 (ADR-0089): the same in English, renamed in Japanese
+  untilBefore18: 'Done when',
   // The default heading of the uncertainties of a goal in format 8, which chiken migrate turns into questions under the goal (ADR-0053)
   goalUnknownBefore9: 'Uncertainties',
 

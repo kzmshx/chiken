@@ -39,13 +39,14 @@ export const ja: Catalog = {
   },
 
   sections: {
-    goal: { state: '目指す状態', until: '終わりの条件' },
-    approach: { why: '効きそうな理由', until: '終わりの条件' },
+    goal: { state: '目指す状態', until: '完了条件' },
+    approach: { why: '効きそうな理由', until: '完了条件' },
     problem: { now: '今の状態', concern: '気にしていること', own: '自分の見立て', why: 'なぜ課題と見たか' },
-    action: { verify: '確かめること', until: '終わりの条件', why: '効きそうな理由', steps: '手順', change: '変えること' },
+    action: { verify: '確かめること', until: '完了条件', why: '効きそうな理由', steps: '手順', change: '変えること' },
     question: { criteria: '基準', answer: '答え' },
   },
   goalSectionsBefore8: { state: '目指す姿', unknown: 'まだ分からないこと' },
+  untilBefore18: '終わりの条件',
   goalUnknownBefore9: '不確定要素',
 
   write: {
@@ -359,7 +360,7 @@ export const ja: Catalog = {
     links: 'つながり',
   },
   ends: { none: 'まだ何も効いていない' },
-  serves: { title: '効く先' },
+  serves: { title: '役割' },
   lineage: { title: '経緯', gone: 'もうない', into: { split: '分けた先', merge: 'まとめた先', fold: '畳んだ先', promote: '格上げした先' } },
   question: {
     options: '選択肢',

@@ -96,5 +96,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0086](0086-title-the-content-of-an-action-by-its-kind.md) | Title the content of an action by its kind | accepted | 2026-12-06 |  |
 | [ADR-0087](0087-show-end-conditions-what-moves-them-and-history-on-the-detail-panels.md) | Show end conditions, what moves them and history on the detail panels | accepted | 2026-12-06 | Data access, Detail panel |
 | [ADR-0088](0088-say-what-tending-a-goal-is-missing-and-what-a-milestone-waits-on.md) | Say what tending a goal is missing, and what a milestone waits on | accepted | 2026-12-06 | Domain, Operations, CLI |
+| [ADR-0089](0089-call-the-done-condition-and-the-role-by-the-users-words.md) | Call the done condition and the role by the user's words | accepted | 2026-12-06 | Markdown folder, Detail panel |
 
 <!-- adr-index:end -->
