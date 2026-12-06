@@ -78,6 +78,10 @@ classDiagram
     Kind : pre
     Reason
   }
+  class QuestionWait["Question wait"] {
+    Kind : pre
+    Reason
+  }
   class Session["Session"] {
     Date and time
     Day
@@ -177,6 +181,8 @@ classDiagram
   Question "*" --> "*" Action : Chosen
   QuestionLink "*" --> "1" Action : Needed first
   QuestionLink "*" --> "1" Question : Question
+  QuestionWait "*" --> "1" Question : Question waited for
+  QuestionWait "*" --> "1" Action : Waiting action
   Source "*" --> "0..1" Session : Session
   Source "*" --> "0..1" Action : Action of the result
   Insight "*" --> "1" Source : Source
@@ -211,6 +217,7 @@ classDiagram
 | Question | Origin | `self` / `ai` | The user (self) or an AI proposal (ai) |
 | Question | Status | `open` / `settled` / `dropped` | Open (open) when not written |
 | Question link | Kind | `pre` | Needed first (pre). Alternatives are the options of a question (ADR-0053) |
+| Question wait | Kind | `pre` | Needed first (pre). Alternatives are the options of a question (ADR-0053) |
 | Source | Taken | `live` / `watched` / `read` / `skimmed` | Heard live (live), Watched a recording (watched), Read in full (read), Slides or summary only (skimmed) |
 | Source | Note type | `research` / `plan` / `record` | Research (research), Plan (plan), Record (record) |
 | Source | Role | `strategy` | Strategy (strategy) |

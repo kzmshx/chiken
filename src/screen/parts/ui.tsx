@@ -1,6 +1,6 @@
 // Screen parts. Spacing, type sizes and icon-to-text gaps use only what is set here.
 
-import type { CSSProperties, ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Archive, Check, ChevronRight, Circle, CircleCheck, CircleDot, CircleHelp, CircleSlash, Pencil, Search, Sparkles, X } from 'lucide-react';
 import { col } from '../data/color';
 import { L } from '../data/i18n';
@@ -95,13 +95,17 @@ const STATUS_ICON: Record<string, typeof CircleCheck> = { doing: CircleDot, done
 // goal is a goal's status (same values as actions, with done called "achieved"). always shows the default status too (as the entry for changing status in edit mode).
 // question is a question's status (ADR-0053): open is shown always, since an undecided question is what the reader looks for
 const QUESTION_ICON: Record<string, typeof CircleCheck> = { open: CircleHelp, settled: CircleCheck, dropped: CircleSlash };
-export function StatusBadge({ status, goal, question, always }: { status: string; goal?: boolean; question?: boolean; always?: boolean }) {
+// Keeps a number with the word after it on one line: a name written with a space between a digit and a full-width word (as in 1 + space + counter word) would break there
+export const keepNumbers = (s: string) => s.replace(/(\d) (?=[^\x00-\x7f])/g, '$1\u00a0');
+
+// compact draws the icon alone, named for screen readers (the head row of an action card, ADR-0078); the caller wraps it in a tip with the label
+export function StatusBadge({ status, goal, question, always, compact }: { status: string; goal?: boolean; question?: boolean; always?: boolean; compact?: boolean }) {
   const Icon = question ? QUESTION_ICON[status] : STATUS_ICON[status] ?? (always ? Circle : undefined);
   const label = question ? (L.questionStatus as Record<string, string>)[status] : goal ? (L.goalStatus as Record<string, string>)[status] : (L.actionStatus as Record<string, string>)[status] ?? (L.problemStatus as Record<string, string>)[status];
   if (!Icon || !label) return null;
   return (
     <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-[12px] leading-5', status === 'doing' || (question && status === 'open') ? 'border-ink text-ink' : 'border-axis text-ink2')}>
-      <Icon size={12} strokeWidth={2} aria-hidden />{label}
+      <Icon size={12} strokeWidth={2} aria-hidden />{compact ? <span className="sr-only">{label}</span> : label}
     </span>
   );
 }
@@ -253,3 +257,30 @@ export function reveal(el: HTMLElement | null) {
 
 // The look of the selected row of a table: the grey of hover and a bar at its left edge, which still shows in dark where the grey is faint
 export const ROW_ON = 'bg-sunken shadow-[inset_3px_0_0_var(--ink)]';
+
+// Cards of different heights in columns at least min wide, each card put in order in the shortest column, so a short card leaves no band below it as a grid row would.
+// The heights are weights given by the caller (estimated from what a card holds), not measured: a card opened or folded does not move the others
+export function Columns({ min, gap, items }: { min: number; gap: number; items: { key: string; weight: number; node: ReactNode }[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [n, setN] = useState(1);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => setN(Math.max(1, Math.floor((el.clientWidth + gap) / (min + gap))));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [min, gap]);
+  const cols: { h: number; list: typeof items }[] = Array.from({ length: Math.min(n, Math.max(1, items.length)) }, () => ({ h: 0, list: [] }));
+  for (const it of items) {
+    const c = cols.reduce((a, b) => (b.h < a.h ? b : a));
+    c.list.push(it);
+    c.h += it.weight + gap;
+  }
+  return (
+    <div ref={box} className="grid items-start" style={{ gap, gridTemplateColumns: `repeat(${Math.max(n, 1)}, minmax(0, 1fr))` }}>
+      {cols.map((c, i) => <div key={i} className="grid min-w-0 content-start" style={{ gap }}>{c.list.map((it) => <div key={it.key} className="grid min-w-0">{it.node}</div>)}</div>)}
+    </div>
+  );
+}

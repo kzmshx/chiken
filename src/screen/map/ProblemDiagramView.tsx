@@ -69,6 +69,7 @@ export function ProblemDiagramView() {
       chain={chain}
       reveal={sel.k === 'problem' || sel.k === 'cell' ? focus : null}
       onClear={clear}
+      view={milestone ?? ''}
       over={framed}
       outside={focused ? { links: outside, pick: (id) => { const g = frameGoalOf(m, id); if (g) addMapGoal(g); select({ k: 'problem', id }); }, tip: L.focus.pick } : undefined}
       bundle={focused ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
@@ -79,7 +80,7 @@ export function ProblemDiagramView() {
           lines={<Legend />}
           text={framed ? (byGoal ? L.graph.problemsByGoal : L.graph.problemsGrouped) : L.graph.problemsFlat}
           focus={L.graph.problemsFocus}
-          note={[lines === 'frames' && !focused ? (grouped.problems ? L.graph.bundled : L.graph.bundledFlat) : '', milestone ? L.graph.milestoneLaidOut : ''].filter(Boolean).join(' ') || undefined}
+          note={[L.graph.aiCards, lines === 'frames' && !focused ? (grouped.problems ? L.graph.bundled : L.graph.bundledFlat) : '', milestone ? L.graph.milestoneLaidOut : ''].filter(Boolean).join(' ') || undefined}
         />
       )}
     />

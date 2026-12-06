@@ -245,6 +245,15 @@ export const QuestionLink = z.object({
   reason: z.string().meta({ title: 'Reason' }),
 }).meta({ title: `${T.question.en} link`, description: 'What has to be finished before a question can be decided. Written in needs of the question' });
 
+// An action that waits for a question (ADR-0081): it cannot start while the question is open. A settled or dropped question no longer holds it.
+// Held apart from action links, whose two ends are both actions
+export const QuestionWait = z.object({
+  from: QuestionId.meta({ title: 'Question waited for', ref: 'Question' }),
+  to: ActionId.meta({ title: 'Waiting action', ref: 'Action' }),
+  kind: ActionLinkKind.meta({ title: 'Kind' }),
+  reason: z.string().meta({ title: 'Reason' }),
+}).meta({ title: `${T.question.en} wait`, description: 'An action that cannot start until a question is settled. Written in needs of the action (ADR-0081)' });
+
 export const Action = z.object({
   id: ActionId,
   kind: ActionKind.meta({ title: 'Kind' }),
@@ -321,9 +330,10 @@ export const KnowledgeBase = z.object({
   actionLinks: z.array(ActionLink),
   questions: z.array(Question),
   questionLinks: z.array(QuestionLink),
+  questionWaits: z.array(QuestionWait),
   sourceLinks: z.array(SourceLink),
   vocab: Vocab,
 }).meta({ title: T.knowledgeBase.en, description: T.knowledgeBase.means });
 
 // What goes into the diagram and tables (in this order)
-export const ENTITIES = { Context, Area, Milestone, Goal, GoalLink, Problem, ProblemLink, Approach, ApproachLink, Question, QuestionLink, Session, Slide, Source, Insight, InsightLink, Action, ActionLink, SourceLink, VocabEntry } as const;
+export const ENTITIES = { Context, Area, Milestone, Goal, GoalLink, Problem, ProblemLink, Approach, ApproachLink, Question, QuestionLink, QuestionWait, Session, Slide, Source, Insight, InsightLink, Action, ActionLink, SourceLink, VocabEntry } as const;

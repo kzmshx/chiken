@@ -52,7 +52,7 @@ export function ChildAdder({ parent, kinds }: { parent: string; kinds: Child[] }
   );
 }
 
-function ChildDraft({ parent, kind, onClose }: { parent: string; kind: Child; onClose: () => void }) {
+export function ChildDraft({ parent, kind, onClose }: { parent: string; kind: Child; onClose: () => void }) {
   const e = useEdit();
   const { select } = useStore();
   const [name, setName] = useState('');

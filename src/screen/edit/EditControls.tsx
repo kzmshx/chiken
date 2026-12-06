@@ -127,12 +127,13 @@ export function QuestionNeedsAdder({ id }: { id: string }) {
   return <LinkAdder label={L.edit.addQuestionNeeds} options={options} kinds={[['pre', L.actionLinkKind.pre]]} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 
-// Add an action needed first to an action
+// Add an action needed first to an action, or a question it waits for (ADR-0081)
 export function ActionLinkAdder({ id }: { id: string }) {
   const e = useEdit();
   const { m } = useStore();
   if (!e) return null;
-  const options: [string, string][] = m.d.actions.filter((x) => x.id !== id).map((x) => [x.id, `${x.id} ${x.name}`]);
+  // Linked ones stay offered, as linking again rewrites the reason
+  const options: [string, string][] = [...m.d.actions.filter((x) => x.id !== id), ...(m.d.questions ?? [])].map((x) => [x.id, `${x.id} ${x.name}`]);
   return <LinkAdder label={L.edit.addNeeds} options={options} kinds={Object.entries(L.actionLinkKind)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 

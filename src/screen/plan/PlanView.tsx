@@ -14,7 +14,7 @@ import { Chains } from './Chains';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
 import { ApLink, GLink, PageSwitch, PLink } from '../blocks/blocks';
-import { Badge, CodePill, cx, ICON, IconButton, PageToolbar, StatusBadge } from '../parts/ui';
+import { Badge, CodePill, Columns, cx, ICON, IconButton, PageToolbar, StatusBadge } from '../parts/ui';
 import { Choice, Tip } from '../controls/controls';
 import { FirstMilestone, MilestoneAdder, MilestoneRange } from '../edit/MilestoneEdit';
 import { useEdit } from '../edit/edit';
@@ -48,6 +48,8 @@ export function PlanView() {
   const carried = m.d.goals.filter((g) => !inLedger.has(g.id) && (carry.of(g.id).length || ending.of(g.id).length));
   // Also list goals with no budget or actions in this milestone that are still open (as places to put candidates)
   const others = m.d.goals.filter((g) => !inLedger.has(g.id) && !carried.includes(g) && g.status === 'open');
+  // How tall a goal card runs, from what it holds: the header, a row per action in this milestone and carried or ending, and the folded candidates. Only to choose its column
+  const goalWeight = (id: string, moved: number) => 140 + 40 * (m.d.actions.filter((a) => a.milestone === ms.id && m.tree.goalOf(a.id) === id).length + moved) + (m.tree.actionsUnder(id).some((a) => !a.milestone && OPEN.has(a.status)) ? 36 : 0);
   return (
     <div className="absolute inset-0 grid grid-rows-[auto_1fr]">
       <PageToolbar>
@@ -57,15 +59,15 @@ export function PlanView() {
         <MilestoneAdder onAdded={setMilestone} />
       </PageToolbar>
       <div className="min-h-0 overflow-y-auto px-8 pb-16 pt-6">
-        <div className="mx-auto grid max-w-[1200px] gap-8">
+        <div className="mx-auto grid max-w-[1200px] grid-cols-[minmax(0,1fr)] gap-8">
           <LedgerBand led={led} ms={ms} />
           <section>
             <h2 className="mb-3 text-[16px] font-bold">{L.plan.goals}</h2>
             {led.goals.length + carried.length ? (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(340px,1fr))] items-start gap-4">
-                {led.goals.map((row) => <GoalColumn key={row.id} g={m.goalById.get(row.id)!} msId={ms.id} sp={row.sp} doneSp={row.doneSp} budget={row.budget} row={row} carry={carry.of(row.id)} ending={ending.of(row.id)} />)}
-                {carried.map((g) => <GoalColumn key={g.id} g={g} msId={ms.id} sp={0} doneSp={0} carry={carry.of(g.id)} ending={ending.of(g.id)} />)}
-              </div>
+              <Columns min={340} gap={16} items={[
+                ...led.goals.map((row) => ({ key: row.id, weight: goalWeight(row.id, carry.of(row.id).length + ending.of(row.id).length), node: <GoalColumn g={m.goalById.get(row.id)!} msId={ms.id} sp={row.sp} doneSp={row.doneSp} budget={row.budget} row={row} carry={carry.of(row.id)} ending={ending.of(row.id)} /> })),
+                ...carried.map((g) => ({ key: g.id, weight: goalWeight(g.id, carry.of(g.id).length + ending.of(g.id).length), node: <GoalColumn g={g} msId={ms.id} sp={0} doneSp={0} carry={carry.of(g.id)} ending={ending.of(g.id)} /> })),
+              ]} />
             ) : <p className="rounded-xl border border-dashed border-axis p-6 text-center text-[14px] text-ink2">{L.plan.noGoals}</p>}
           </section>
           {led.outside.actions.length > 0 && (
@@ -83,9 +85,7 @@ export function PlanView() {
           {others.length > 0 && (
             <section>
               <h2 className="mb-3 text-[14px] font-semibold text-ink2">{L.plan.otherGoals}</h2>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] items-start gap-2">
-                {others.map((g) => <GoalColumn key={g.id} g={g} msId={ms.id} sp={0} doneSp={0} muted carry={[]} ending={[]} />)}
-              </div>
+              <Columns min={280} gap={8} items={others.map((g) => ({ key: g.id, weight: 1, node: <GoalColumn g={g} msId={ms.id} sp={0} doneSp={0} muted carry={[]} ending={[]} /> }))} />
             </section>
           )}
         </div>
@@ -102,9 +102,9 @@ function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
       <IconButton label={L.plan.prev} disabled={i <= 0} onClick={() => onChange(list[i - 1].id)}><ChevronLeft {...ICON} /></IconButton>
-      <Tip text={L.plan.milestone}><span className="inline-flex">
+      <span className="inline-flex">
         <Choice label={L.plan.milestone} value={value.id} options={list.map((x): [string, string] => [x.id, name(x)])} onChange={(v) => { if (v) onChange(v); }} className="inline-flex h-7 items-center gap-2 rounded-lg border border-hair bg-surface pl-3 pr-2.5 text-[14px] font-semibold tabular-nums text-ink hover:border-axis" />
-      </span></Tip>
+      </span>
       <IconButton label={L.plan.next} disabled={i >= list.length - 1} onClick={() => onChange(list[i + 1].id)}><ChevronRight {...ICON} /></IconButton>
     </span>
   );

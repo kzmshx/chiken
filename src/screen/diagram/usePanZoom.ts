@@ -9,8 +9,9 @@ export type View = { x: number; y: number; k: number };
 const MIN = 0.1;
 const MAX = 2;
 
-// floor is the smallest zoom the diagram is fitted at. A diagram focused on goals keeps its cards readable and scrolls sideways instead of shrinking to fit
-export function usePanZoom(width: number, floor = MIN) {
+// floor is the smallest zoom the diagram is fitted at. A diagram focused on goals keeps its cards readable and scrolls sideways instead of shrinking to fit.
+// shape names what is drawn (the outer frames): the diagram fits again only when it changes, not when a write moves cards inside the same frames (ADR-0080)
+export function usePanZoom(width: number, floor = MIN, shape = String(width)) {
   const box = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null); // The content that moves. During a gesture, only its transform is rewritten, bypassing React
   const [view, setViewState] = useState<View>({ x: 0, y: 0, k: 1 });
@@ -32,7 +33,7 @@ export function usePanZoom(width: number, floor = MIN) {
     const k = Math.min(1, Math.max(floor, (el.clientWidth - 16) / width));
     setView({ k, x: Math.max(8, (el.clientWidth - width * k) / 2), y: 0 }, true);
   }, [width, floor, setView]);
-  // The diagram fits again when its width changes (frames added to or taken off a focus, ADR-0065). The zoom before that is kept for a moment,
+  // The diagram fits again when its shape changes (frames added to or taken off a focus, ADR-0065). The zoom before that is kept for a moment,
   // so revealing the selected item right after (the item whose goal was just added) shows it at the zoom it was read at, not at the fitted one
   const mounted = useRef(false);
   const fitFrom = useRef<number | null>(null);
@@ -43,7 +44,7 @@ export function usePanZoom(width: number, floor = MIN) {
     fitFrom.current = k0 > cur.current.k ? k0 : null;
     const t = window.setTimeout(() => { fitFrom.current = null; }, 0);
     return () => window.clearTimeout(t);
-  }, [fit]);
+  }, [shape, floor]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Zoom keeps the point under the pointer in place
   const zoomAt = (k2: number, cx0: number, cy0: number) => {

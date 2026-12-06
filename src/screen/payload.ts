@@ -6,7 +6,7 @@ import type { KnowledgeBase, Summary } from '../domain/types';
 import type { Lang } from '../domain/fixed-values';
 
 export const FLOW = {
-  action: { w: 264, h: 140 }, // Content: badge row 22 + gap 6 + 3 lines of name 63 + gap 6 + plan row 18 (status, hands, milestone, SP. ADR-0073) + top and bottom padding 20 = 135. A little to spare
+  action: { w: 264, h: 114 }, // The tallest action card (ADR-0078): the head row 22 (ID, kind, status, milestone, SP) + gap 6 + 3 lines of name 63 + padding 20 + border 2 = 113. Each card is as tall as its name, in cards[id].h
   problem: { w: 224, h: 148 },
   area: { padTop: 60, pad: 16, gap: 16 }, // The outermost frames (areas, goals). padTop holds their title, the headline of the diagram
   group: { padTop: 40, pad: 12, gap: 12, layerGap: 40 }, // Problem frames (in the action diagram) and the layers inside area frames
@@ -15,6 +15,18 @@ export const FLOW = {
   rootPad: 24,
   readable: 0.75, // The smallest zoom a diagram focused on goals is fitted at: the 14px names of the cards stay at 10px or larger. Focused frames wrap into rows that fit the screen at it
 } as const;
+
+// An action card: the head row, then the name in up to 3 lines of 21px (14px at 1.5), as many as it takes at the width of a card (ADR-0078)
+export const ACTION_LINE = 21;
+const ACTION_CHROME = FLOW.action.h - 1 - ACTION_LINE * 3; // Padding, border, the head row and the gap below it
+export const actionCardH = (lines: number) => ACTION_CHROME + ACTION_LINE * Math.min(3, Math.max(1, lines));
+export const actionLinesOf = (h: number) => Math.round((h - ACTION_CHROME) / ACTION_LINE);
+
+// The size of a card in a layout: its own height when it has one
+export const cardBox = (layout: { card: { w: number; h: number }; cards: Record<string, { x: number; y: number; h?: number }> }, id: string) => {
+  const c = layout.cards[id];
+  return c && { x: c.x, y: c.y, w: layout.card.w, h: c.h ?? layout.card.h };
+};
 
 export interface FlowFrame {
   id: string; // The id of an area, goal, problem or approach. A goal frame with id '-' holds the problems bundled into no goal
@@ -30,7 +42,7 @@ export interface FlowLayout {
   height: number;
   card: { w: number; h: number };
   frames: FlowFrame[];
-  cards: Record<string, { x: number; y: number }>; // card id → top-left coordinates
+  cards: Record<string, { x: number; y: number; h?: number }>; // card id → top-left coordinates, and the height when shorter than card.h (action cards, ADR-0078)
   routes: Record<string, { x: number; y: number }[]>; // Polylines of links inside the same frame (`from>to`), routed by ELK around the cards
 }
 

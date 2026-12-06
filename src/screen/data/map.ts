@@ -1,6 +1,6 @@
 // Reshapes the problem map data (the shape in src/domain/model.ts) into a form the screen can look up easily.
 
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, Problem, Area, ProblemLink, Question, QuestionLink, Session, SourceLink } from '../../domain/types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, Session, SourceLink } from '../../domain/types';
 import { COLOR, type SourceGroup } from '../../domain/fixed-values';
 import type { LaidOutKnowledgeBase } from '../payload';
 import { buildTree, problemOfAction, type Tree } from '../../domain/levels';
@@ -67,6 +67,9 @@ export interface Model {
   questionById: Map<string, Question>;
   needsOf: (qid: string) => QuestionLink[];
   waitedBy: (id: string) => QuestionLink[];
+  // The questions an action waits for, and the actions waiting for a question (ADR-0081)
+  waitsFor: (aid: string) => QuestionWait[];
+  actionsWaiting: (qid: string) => QuestionWait[];
   groupNames: string[]; // The names put in groups anywhere in the data (ADR-0011), offered when picking groups in edit mode
 }
 
@@ -130,6 +133,8 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
   const approachLinksOf = group(d.approachLinks, (l) => [l.from, l.to]);
   const needsOf = group(d.questionLinks ?? [], (l) => [l.to]);
   const waitedBy = group(d.questionLinks ?? [], (l) => [l.from]);
+  const waitsFor = group(d.questionWaits ?? [], (l) => [l.to]);
+  const actionsWaiting = group(d.questionWaits ?? [], (l) => [l.from]);
   const tree = buildTree(d);
   const weights = weighProblems(d, tree);
   const none: ProblemWeight = { id: '', downstream: [], upstream: [], strategy: [], goals: [], sp: 0, unsized: 0 };
@@ -190,5 +195,7 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
     groupNames: [...new Set([...d.goals, ...d.problems, ...d.approaches, ...d.actions, ...(d.questions ?? []), ...d.sources, ...d.insights].flatMap((x) => x.groups ?? []))].sort(),
     needsOf: (qid) => needsOf.get(qid) ?? [],
     waitedBy: (id) => waitedBy.get(id) ?? [],
+    waitsFor: (aid) => waitsFor.get(aid) ?? [],
+    actionsWaiting: (qid) => actionsWaiting.get(qid) ?? [],
   };
 }

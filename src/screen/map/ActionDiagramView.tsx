@@ -8,26 +8,35 @@ import { useCallback, type CSSProperties } from 'react';
 import { FileText } from 'lucide-react';
 import { useStore } from '../state/state';
 import { col } from '../data/color';
-import { FLOW, type FlowFrame } from '../payload';
-import { AiMark, Badge, CodePill, cx, IdPill, StatusBadge } from '../parts/ui';
+import { actionLinesOf, FLOW, type FlowFrame } from '../payload';
+import { Badge, CodePill, cx, IdPill, keepNumbers, StatusBadge } from '../parts/ui';
 import { notChosen } from '../blocks/QuestionBlocks';
 import { FramedGraph, type AlsoLine, type GraphEdge, type OutsideLink } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
 import { AreaFrame, FocusEmpty, GoalFrame, MilestoneEmpty, frameGoalOf, frameName, mainGoal, useFlowSet, useFocusedLayout } from './groups';
-import { NO_GOAL } from '../state/focus';
+import { chainLayout, NO_GOAL } from '../state/focus';
 import { SpSum } from './ActionsView';
 import { Tip } from '../controls/controls';
 import { GoalIndex } from './GoalIndex';
+import { AddActionButton, CardHandle, DiagramEdit } from '../edit/DiagramEdit';
+import { dropProps } from '../edit/GoalEdit';
+
+// The entry to add an action shows on the heading of the frame pointed at, and stays while it has the focus
+const ADD = 'flex opacity-0 transition-opacity focus-within:opacity-100 group-hover/frame:opacity-100';
 
 export function ActionDiagramView() {
-  const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines, mapGoals, addMapGoal } = useStore();
+  const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines, mapGoals, addMapGoal, crossOnly, setCrossOnly } = useStore();
   const focused = mapGoals.length > 0;
   const { flow, milestone } = useFlowSet();
   const byGoal = groupBy === 'goal' && !!flow?.actionsByGoal;
   // Focused on goals, the frames of those goals alone (ADR-0063, ADR-0065)
-  const { layout, empty } = useFocusedLayout(byGoal ? flow?.actionsByGoal : flow?.actionsGrouped);
+  const { layout: focusedLayout, empty } = useFocusedLayout(byGoal ? flow?.actionsByGoal : flow?.actionsGrouped);
+  // Focused on two goals or more, the links across them can be drawn alone (ADR-0082)
+  const crossLayout = focused && mapGoals.length > 1 && focusedLayout ? chainLayout(focusedLayout, m.d.actionLinks) : null;
+  const cross = crossOnly && !!crossLayout;
+  const layout = cross ? crossLayout : focusedLayout;
   const clear = useCallback(() => select({ k: 'root' }), [select]);
   // Grouped by goal with no goal chosen, the map opens at the list of goals, not at every frame fitted to the screen (ADR-0072)
   if (byGoal && !focused) return <GoalIndex />;
@@ -62,7 +71,7 @@ export function ActionDiagramView() {
   // Focused on goals (ADR-0063), links whose other end is in a goal not shown end at the side of the frame, with the ID of the other item.
   // Links between the goals shown are drawn as lines between their frames (ADR-0065)
   const outside: OutsideLink[] = [];
-  if (focused) {
+  if (focused && !cross) {
     const inFrame = (kind: string, id: string) => layout.frames.some((f) => f.kind === kind && f.id === id);
     for (const e of edges) {
       const [a, b] = [!!layout.cards[e.from], !!layout.cards[e.to]];
@@ -89,10 +98,13 @@ export function ActionDiagramView() {
     if (!r) return null;
     const active = sel.k === 'problem' && sel.id === f.id;
     return (
-      <div className={cx('fl-prob size-full rounded-xl border', r.p.origin === 'ai' && 'border-dashed', !visible(f.id) && 'opacity-40', active && 'shadow-[0_0_0_3px_var(--ink)]')} style={{ '--c': col(r.ci) } as CSSProperties}>
-        <Tip text={`${r.p.id} ${r.p.name}`}><button type="button" onClick={() => select({ k: 'problem', id: f.id })} {...point(f.id)} className="flex h-[40px] w-full min-w-0 items-center gap-2 px-3 text-left text-[12px] font-semibold text-ink2 hover:text-ink">
-          <CodePill code={r.p.id} ci={r.ci} /><span className="truncate">{r.p.name}</span>
-        </button></Tip>
+      <div className={cx('fl-prob group/frame size-full rounded-xl border', r.p.origin === 'ai' && 'border-dashed', !visible(f.id) && 'opacity-40', active && 'shadow-[0_0_0_3px_var(--ink)]')} style={{ '--c': col(r.ci) } as CSSProperties}>
+        <div className="flex h-[40px] min-w-0 items-center gap-2 pr-2">
+          <Tip text={`${r.p.id} ${r.p.name}`}><button type="button" onClick={() => select({ k: 'problem', id: f.id })} {...point(f.id)} className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 text-left text-[12px] font-semibold text-ink2 hover:text-ink">
+            <CodePill code={r.p.id} ci={r.ci} /><span className="truncate">{r.p.name}</span>
+          </button></Tip>
+          <span className={ADD}><AddActionButton parent={f.id} /></span>
+        </div>
       </div>
     );
   };
@@ -104,40 +116,43 @@ export function ActionDiagramView() {
     const active = sel.k === 'action' && sel.id === id;
     const dim = !shown || (!!focus && !chain.has(id));
     return (
+      <div key={id} className="group relative" style={style}>
       <button
-        key={id}
         type="button"
         onClick={() => select({ k: 'action', id })}
         {...point(id)}
+        {...dropProps(id, 'needs')}
         aria-pressed={active}
         tabIndex={shown ? 0 : -1}
-        style={style}
         className={cx(
-          'grid grid-rows-[auto_1fr_auto] gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
+          'grid size-full grid-rows-[auto_1fr] content-start gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
           a.origin === 'ai' ? 'border-dashed' : 'border-solid',
           active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : focus && chain.has(id) ? 'border-ink' : a.origin === 'ai' ? 'border-ai hover:border-ink' : 'border-axis/70 hover:border-ink',
           dim && !active && (shown ? 'opacity-35' : 'opacity-15'),
           !dim && !active && notChosen(m, id) && 'opacity-60',
         )}
       >
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
+        {/* The head row (ADR-0078): ID, kind, status when started (the icon), details, and at the right what a plan reads off a card when set (milestone, SP. ADR-0077).
+            An action by AI is told by the dashed border alone */}
+        <span className="flex h-[22px] min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] tabular-nums">
+          <span className="shrink-0 font-semibold text-ink2">{a.id}</span>
           <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
-          {a.origin === 'ai' && <AiMark />}
-          {a.doc && <Tip text={L.doc.yes}><span aria-label={L.doc.yes} className="text-ink2"><FileText size={14} strokeWidth={2} /></span></Tip>}
+          {a.status !== 'idea' && <Tip text={L.actionStatus[a.status]}><span className="shrink-0"><StatusBadge status={a.status} compact /></span></Tip>}
+          {a.doc && <Tip text={L.doc.yes}><span aria-label={L.doc.yes} className="shrink-0 text-ink2"><FileText size={14} strokeWidth={2} /></span></Tip>}
+          <span className="ml-auto flex min-w-0 items-center gap-2">
+            {a.milestone && <span className="min-w-0 truncate text-ink2">{a.milestone}</span>}
+            {a.sp !== undefined && <span className="shrink-0 font-semibold text-ink">{L.plan.sp(a.sp)}</span>}
+          </span>
         </span>
-        <Tip text={a.name} full><span className="line-clamp-3 self-start text-[14px] leading-[1.5] [word-break:auto-phrase]">{a.name}</span></Tip>
-        {/* What a plan reads off a card (ADR-0073): its status when started, the milestone and the SP */}
-        <span className="flex h-[18px] min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[12px] tabular-nums text-ink2">
-          {a.status !== 'idea' && <StatusBadge status={a.status} />}
-          <span className="min-w-0 truncate">{a.milestone ?? L.action.noMilestone}</span>
-          <span className="ml-auto shrink-0 font-semibold text-ink">{a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized}</span>
-        </span>
+        <Tip text={a.name} full><span className="self-start overflow-hidden text-[14px] leading-[1.5] [display:-webkit-box] [-webkit-box-orient:vertical] [word-break:auto-phrase]" style={{ WebkitLineClamp: actionLinesOf(layout?.cards[id]?.h ?? FLOW.action.h) }}>{keepNumbers(a.name)}</span></Tip>
       </button>
+      {shown && <CardHandle id={id} />}
+      </div>
     );
   };
 
   return (
+    <DiagramEdit>
     <FramedGraph
       layout={layout}
       edges={edges}
@@ -149,16 +164,19 @@ export function ActionDiagramView() {
       renderFrame={renderFrame}
       also={also}
       outside={focused ? { links: outside, pick, tip: L.focus.pick } : undefined}
+      cross={crossLayout ? { on: cross, toggle: () => setCrossOnly(!cross), label: cross ? L.graph.crossAll : L.graph.crossOnly } : undefined}
+      view={`${cross ? 'cross' : ''}|${milestone ?? ''}`}
       bundle={focused ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
           lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.graph.also} dash="8 4" /></>}
           text={byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped}
           focus={`${L.graph.actionsFocus} ${L.graph.alsoFocus}`}
-          note={[lines === 'frames' && !focused ? L.graph.bundled : '', milestone ? L.graph.milestoneLaidOut : ''].filter(Boolean).join(' ') || undefined}
+          note={[cross ? L.graph.crossNote : '', L.graph.aiCards, lines === 'frames' && !focused ? L.graph.bundled : '', milestone ? L.graph.milestoneLaidOut : ''].filter(Boolean).join(' ')}
         />
       )}
     />
+    </DiagramEdit>
   );
 }
 
@@ -169,10 +187,13 @@ function ApproachFrame({ id, keep, point }: { id: string; keep: (a?: Action) => 
   if (!x) return null;
   const list = m.d.actions.filter((a) => a.approach === id);
   return (
-    <div className={cx('size-full rounded-lg border bg-surface/60', x.origin === 'ai' ? 'border-dashed border-ai' : 'border-axis/60', !list.some((a) => keep(a)) && 'opacity-40')}>
-      <Tip text={`${x.id} ${x.name}`}><button type="button" onClick={() => select({ k: 'approach', id })} {...point(id)} className="flex w-full min-w-0 items-center gap-2 px-2.5 text-left text-[12px] font-semibold text-ink2 hover:text-ink" style={{ height: FLOW.approach.padTop }}>
-        <IdPill code={x.id} /><span className="min-w-0 truncate">{x.name}</span><span className="ml-auto flex"><SpSum list={list.filter((a) => keep(a))} /></span>
-      </button></Tip>
+    <div className={cx('group/frame size-full rounded-lg border bg-surface/60', x.origin === 'ai' ? 'border-dashed border-ai' : 'border-axis/60', !list.some((a) => keep(a)) && 'opacity-40')}>
+      <div className="flex min-w-0 items-center gap-2 pr-1.5" style={{ height: FLOW.approach.padTop }}>
+        <Tip text={`${x.id} ${x.name}`}><button type="button" onClick={() => select({ k: 'approach', id })} {...point(id)} className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2.5 text-left text-[12px] font-semibold text-ink2 hover:text-ink">
+          <IdPill code={x.id} /><span className="min-w-0 truncate">{x.name}</span><span className="ml-auto flex"><SpSum list={list.filter((a) => keep(a))} /></span>
+        </button></Tip>
+        <span className={ADD}><AddActionButton parent={id} /></span>
+      </div>
     </div>
   );
 }

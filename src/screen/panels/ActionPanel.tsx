@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { ItemMenu } from '../edit/ItemMenu';
 import { PanelHead } from './parts';
 import { useStore } from '../state/state';
-import type { Action, ActionLink } from '../../domain/types';
+import type { Action } from '../../domain/types';
 import { heldBy } from '../../domain/levels';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Markdown, splitSections } from './Markdown';
@@ -45,13 +45,15 @@ function PlanPicks({ a }: { a: Action }) {
   const { m } = useStore();
   const edit = useEdit();
   const cell = (label: string, v: ReactNode) => <span className="grid min-w-0 content-start gap-0.5"><span className="text-[11px] text-ink2">{label}</span><span className="min-w-0">{v}</span></span>;
-  const sp = a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized;
-  const ms = a.milestone ?? L.action.noMilestone;
+  // A value not set reads "not set" in gray (ADR-0077); in edit mode, pressing it picks one
+  const unset = <span className="text-ink2">{L.unset}</span>;
+  const sp = a.sp !== undefined ? L.plan.sp(a.sp) : unset;
+  const ms = a.milestone ?? unset;
   return (
     <span className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-x-3 gap-y-2">
       {cell(L.action.sp, edit ? <Pick label={L.action.sp} value={a.sp === undefined ? NONE : String(a.sp)} options={[[NONE, L.plan.unsized], ['1', L.plan.sp(1)], ['2', L.plan.sp(2)], ['3', L.plan.sp(3)]]} onChange={(v) => void edit.run(['action', 'set', a.id, 'sp', v === NONE ? '' : v])}>{sp}</Pick> : sp)}
       {(m.d.milestones.length > 0 || a.milestone) && cell(L.action.milestone, edit ? <Pick label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, L.action.noMilestone], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void edit.run(['action', 'set', a.id, 'milestone', v === NONE ? '' : v])}>{ms}</Pick> : ms)}
-      {(a.due || edit) && cell(L.action.due, <EditableText value={a.due} label={L.action.due} hint={L.action.dueHint} fail={L.action.dueHint} onSave={(v) => (edit ? edit.run(['action', 'set', a.id, 'due', v.trim()]) : Promise.resolve(false))}>{a.due ?? <span className="text-ink2">{L.action.noDue}</span>}</EditableText>)}
+      {cell(L.action.due, <EditableText value={a.due} label={L.action.due} hint={L.action.dueHint} fail={L.action.dueHint} onSave={(v) => (edit ? edit.run(['action', 'set', a.id, 'due', v.trim()]) : Promise.resolve(false))}>{a.due ?? unset}</EditableText>)}
     </span>
   );
 }
@@ -81,10 +83,12 @@ export function ActionPanel({ a }: { a: Action }) {
   const { m, select, setMode } = useStore();
   const edit = useEdit();
   const links = m.actionLinksOf(a.id);
+  // The questions it waits for (ADR-0081) stand with the actions needed before it: both are what has to come first
+  const waits = m.waitsFor(a.id);
   const results = m.resultsOf(a.id);
   const waiting = m.waitedBy(a.id).map((l) => ({ l, q: m.questionById.get(l.to) })).filter((w) => !!w.q);
-  const node = (l: ActionLink, other: string, kind: string): DiagramNode[] => {
-    const o = m.actionById.get(other);
+  const node = (l: { from: string; to: string; reason: string }, other: string, kind: string): DiagramNode[] => {
+    const o = m.actionById.get(other) ?? m.questionById.get(other);
     return o ? [{
       id: other, head: <span className="text-[12px] font-semibold tabular-nums text-ink2">{other}</span>, name: o.name, kind, dashed: false, reason: l.reason,
       onRemove: edit ? () => void edit.run(['unlink', '--from', l.from, '--to', l.to]) : undefined,
@@ -141,14 +145,14 @@ export function ActionPanel({ a }: { a: Action }) {
         ) : null}
       </dl>
       <ActionBody src={wikiLinks(actionMarkdown(a))} />
-      {(links.length > 0 || edit) && (
+      {(links.length > 0 || waits.length > 0 || edit) && (
         <Fold id="action-links" title={L.action.links}>
           <LinkDiagram
             center={{ head: <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>, name: a.name }}
-            left={links.filter((l) => l.to === a.id).flatMap((l) => node(l, l.from, L.action.linkBefore))}
+            left={[...links.filter((l) => l.to === a.id).flatMap((l) => node(l, l.from, L.action.linkBefore)), ...waits.flatMap((l) => node(l, l.from, L.action.linkWaits))]}
             right={links.filter((l) => l.from === a.id).flatMap((l) => node(l, l.to, L.action.linkAfter))}
             labels={{ left: L.action.linkBefore, right: L.action.linkAfter }}
-            onOpen={(id) => select({ k: 'action', id })}
+            onOpen={(id) => select(m.questionById.has(id) ? { k: 'question', id } : { k: 'action', id })}
             adder={__EDIT__ ? <ActionLinkAdder id={a.id} /> : undefined}
           />
         </Fold>
@@ -178,7 +182,7 @@ export function ActionPanel({ a }: { a: Action }) {
   );
 }
 
-// Why an idea cannot start yet, all in one place: actions and approaches needed first that are not done, the open question it is an option of, or no SP.
+// Why an idea cannot start yet, all in one place: actions and approaches needed first that are not done, the open question it is an option of or waits for, or no SP.
 // The links below show only actions linked directly, so an option waiting for its question read as having nothing before it
 function Held({ a }: { a: Action }) {
   const { m, select } = useStore();
@@ -195,7 +199,7 @@ function Held({ a }: { a: Action }) {
         {reasons.map((r, i) => (
           <span key={i}>
             {r.kind === 'noSp' ? L.action.heldNoSp
-              : r.kind === 'question' ? <>{go('question', r.id)} {L.action.heldQuestion}</>
+              : r.kind === 'question' ? <>{go('question', r.id)} {r.via === 'needs' ? L.action.heldWaits : L.action.heldQuestion}</>
                 : <>{go(r.kind === 'pre' ? 'action' : 'approach', r.id)} {L.action.heldPre(L.actionStatus[r.status])}</>}
           </span>
         ))}

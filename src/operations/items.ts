@@ -110,6 +110,11 @@ export function rm(e: Edit, s: Snapshot, id: string, into?: string) {
     e.remove(id);
   } else if (k === 'question') {
     for (const x of [...m.approaches, ...m.actions].filter((y) => y.option === id)) { touch(e, s, x.id, (fm) => { delete fm.option; }); touchedIds.push(x.id); }
+    // The actions that waited for it (ADR-0081)
+    for (const l of m.questionWaits.filter((x) => x.from === id)) {
+      touch(e, s, l.to, (fm) => { const needs = ((fm.needs as Link[] | undefined) ?? []).filter((x) => x.id !== id); fm.needs = needs.length ? needs : undefined; });
+      touchedIds.push(l.to);
+    }
     dropFromQuestions();
     touchedIds.push(...retargetInsights(e, s, id, target));
     e.remove(id);

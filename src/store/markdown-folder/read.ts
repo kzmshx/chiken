@@ -9,7 +9,8 @@ import { COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, typ
 import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { parseMd, type Fm } from './frontmatter';
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
+import { isQuestionId } from '../../domain/levels';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
 
 // Config types come from the file definitions (src/store/markdown-folder/layout.ts)
 export type DataFolderConfig = Config;
@@ -181,7 +182,14 @@ export function readDataFolder(root: string): DataFolder {
   const { goal: HG, problem: HP, approach: HAp, action: HA, question: HQ } = headingsOf(config);
   // Content under headings chiken does not read never reaches the screen, so report it rather than drop it silently
   const unread = (f: string, body: string, read: string[], more = '') => {
-    for (const h of headings(body)) if (!read.includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${read.join(', ')}${more})` });
+    for (const h of headings(body)) {
+      if (read.includes(h)) continue;
+      // A heading chiken reads with a note after it ("Answer (2026-12-05, my reading)"): the heading keeps the word alone, so say where the note goes instead
+      const noted = read.find((r) => new RegExp(`^${esc(r)}\\s*[(\\uff08]`).test(h));
+      issues.push({ level: 'warn', code: 'unread_heading', msg: noted
+        ? `${rel(f)}: chiken does not read the heading "${h}" (it is not shown). Write the heading as "${noted}" alone and put the note in the first line of the text under it`
+        : `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${read.join(', ')}${more})` });
+    }
   };
   // Milestones (ADR-0029). The check validates the shape against the data definition
   if (Array.isArray(config.milestones)) for (const x of config.milestones) unknownKeys(x, 'milestone', `${LAYOUT.config} milestones ${x.id}`, issues);
@@ -271,6 +279,8 @@ export function readDataFolder(root: string): DataFolder {
 
   const actions: Action[] = [];
   const actionLinks: ActionLink[] = [];
+  // A question in needs of an action is a question it waits for (ADR-0081), kept apart so both ends of an action link stay actions
+  const questionWaits: QuestionWait[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.actions)).sort()) {
     const { fm, body } = readMd(f);
     const id = need(fm.id, f, 'id');
@@ -303,7 +313,7 @@ export function readDataFolder(root: string): DataFolder {
     if (ag?.length) a.groups = ag;
     if (detailed) a.doc = body.replace(/<!--[\s\S]*?-->/g, '').trim().replace(/^#\s.*\n+/, '').trim();
     actions.push(a);
-    for (const l of (fm.needs as { id: string; kind: ActionLink['kind']; reason: string }[] | undefined) ?? []) actionLinks.push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
+    for (const l of (fm.needs as { id: string; kind: ActionLink['kind']; reason: string }[] | undefined) ?? []) (isQuestionId(String(l.id)) ? questionWaits : actionLinks).push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
   }
 
   // Questions (ADR-0053)
@@ -480,7 +490,7 @@ export function readDataFolder(root: string): DataFolder {
   const map: KnowledgeBase = {
     title: config.title,
     lead: config.lead,
-    contexts, areas, milestones, ticketUrls, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, sourceLinks, vocab,
+    contexts, areas, milestones, ticketUrls, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, questionWaits, sourceLinks, vocab,
   };
   return { root, config, collections, map, issues, sourceOf, files, textsFor };
 }

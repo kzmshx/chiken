@@ -138,11 +138,12 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
               {marks.map((g) => <Tip key={g} text={psort ? (m.goalById.get(g)?.name ?? g) : L.group.alsoGoal(g)}><span className="ml-1.5 inline-block align-[-1px]"><IdPill code={g} className="font-semibold text-ink2" /></span></Tip>)}
             </span></Tip>
             <span className={cx('hidden h-[22px] items-center justify-end text-[12px] tabular-nums @[640px]:flex', w.strategy.length ? 'text-ink' : 'text-ink2')}>{w.strategy.length}</span>
-            <span className={cx('hidden h-[22px] items-center justify-end text-[12px] tabular-nums @[640px]:flex', cost ? 'text-ink' : 'text-ink2')}>{cost ? L.plan.span(cost.min, cost.max) : '-'}</span>
-            <span className={cx('hidden h-[22px] items-center justify-end text-[12px] @[640px]:flex', r.p.risk === 'high' ? 'font-semibold text-ink' : r.p.risk ? 'text-ink' : 'text-ink2')}>{r.p.risk ? L.risk[r.p.risk] : '-'}</span>
+            <span className={cx('hidden h-[22px] items-center justify-end text-[12px] tabular-nums @[640px]:flex', cost ? 'text-ink' : 'text-ink2')}>{cost ? L.plan.span(cost.min, cost.max) : ''}</span>
+            <span className={cx('hidden h-[22px] items-center justify-end text-[12px] @[640px]:flex', r.p.risk === 'high' ? 'font-semibold text-ink' : r.p.risk ? 'text-ink' : 'text-ink2')}>{r.p.risk ? L.risk[r.p.risk] : ''}</span>
             <Tip text={L.plist.msSpTitle}><span className={cx('flex h-[22px] items-center justify-end text-[12px] tabular-nums', inMs ? 'text-ink' : 'text-ink2')}>{inMs}</span></Tip>
-            <Tip text={L.plist.spTitle}><span className="flex h-[22px] items-center justify-end gap-0.5 text-[12px] tabular-nums text-ink">
-              {w.sp}{w.unsized > 0 && <span className="text-ink2">+{w.unsized}</span>}
+            <Tip text={L.plist.spTitle}><span className="grid content-start justify-items-end text-[12px] tabular-nums text-ink">
+              <span className="flex h-[22px] items-center">{w.sp}</span>
+              {w.unsized > 0 && <span className="whitespace-nowrap text-[11px] leading-4 text-ink2">{L.problem.unsized(w.unsized)}</span>}
             </span></Tip>
           </button>
         );

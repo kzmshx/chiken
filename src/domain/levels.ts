@@ -4,7 +4,7 @@
 // Questions (ADR-0053) hang on the tree but are not part of it: the options a settled question did not choose add no SP and are not offered to start.
 // This goes into the screen bundle, so it does not import zod
 
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Question, QuestionLink, Source } from './types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Question, QuestionLink, QuestionWait, Source } from './types';
 import { SP_HOURS, type ActionStatus, type Risk } from './fixed-values';
 
 export type Level = 'goal' | 'problem' | 'approach' | 'action';
@@ -108,7 +108,7 @@ export function suggestMilestone(ms: Milestone[], today: string): { id: string; 
   return { id: '', start: d.toISOString().slice(0, 10), end: '' };
 }
 
-// The ledger of a milestone (ADR-0029, ADR-0071, ADR-0073, ADR-0075): the user's actions against the capacity. chiken counts the user's hands only (ADR-0075).
+// The ledger of a milestone (ADR-0029, ADR-0071, ADR-0073, ADR-0076): the user's actions against the capacity. chiken counts the user's hands only (ADR-0076).
 // What remains is the capacity less the SP kept back for interrupts, for each goal the larger of its budget and the user's SP in it (a budget is a placeholder
 // until actions are sized), and the user's SP under no goal.
 // Each goal also shows what it returns: the sum of the hours a week its open problems lose to the team (cost) and, apart, to people outside it (outsideCost),
@@ -130,7 +130,7 @@ export interface LedgerGoal {
   overlap: boolean;
   risk?: Risk;
   payback?: Range; // Weeks for the hours of its SP over the returns
-  waitsOn: string[]; // Open questions under the goal
+  waitsOn: string[]; // Open questions under the goal, and the open questions its actions in the milestone wait for (ADR-0081)
 }
 export interface Ledger {
   id: string;
@@ -154,7 +154,7 @@ export const costRange = (c: number | [number, number]): Range => (Array.isArray
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const RISK_ORDER: Risk[] = ['high', 'medium', 'low'];
 const sumRange = (rs: Range[]): Range | undefined => (rs.length ? { min: rs.reduce((n, r) => n + r.min, 0), max: rs.reduce((n, r) => n + r.max, 0) } : undefined);
-export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: string, tree = buildTree(m), today?: string): Ledger {
+export function ledgerOf(m: TreeInput & { milestones: Milestone[]; questionWaits?: QuestionWait[] }, msId: string, tree = buildTree(m), today?: string): Ledger {
   const ms = m.milestones.find((x) => x.id === msId);
   // An option not chosen uses none of the capacity, even if it was put in the milestone before the question was settled
   const counted = (a: Action) => tree.optionState(a.id) !== 'notChosen';
@@ -173,7 +173,9 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
     const spent = hoursOf(xs);
     const payback = returns && returns.min > 0 && spent > 0 ? { min: round1(spent / returns.max), max: round1(spent / returns.min) } : undefined;
     const risk = RISK_ORDER.find((r) => open.some((p) => p.risk === r));
-    const questions = (m.questions ?? []).filter((q) => q.status === 'open' && tree.goalOf(parentOfQuestion(q) ?? '') === g.id).map((q) => q.id);
+    // Open questions under the goal, and open questions the goal's actions in the milestone wait for (ADR-0081)
+    const waited = new Set((m.questionWaits ?? []).filter((l) => xs.some((a) => a.id === l.to)).map((l) => l.from));
+    const questions = (m.questions ?? []).filter((q) => q.status === 'open' && (tree.goalOf(parentOfQuestion(q) ?? '') === g.id || waited.has(q.id))).map((q) => q.id);
     const sp = sum(xs, (a) => a.sp);
     const budget = g.budget?.[msId];
     return {
@@ -226,6 +228,7 @@ export interface NowInput extends TreeInput {
   actionLinks: ActionLink[];
   approachLinks: ApproachLink[];
   questionLinks?: QuestionLink[];
+  questionWaits?: QuestionWait[];
   sources: Pick<Source, 'action'>[];
 }
 export interface Now {
@@ -234,7 +237,8 @@ export interface Now {
   blocked: Action[]; // Ideas in the current milestone whose prerequisites are not done, that have no SP, or whose question is not decided
   doing: Action[];
   unrecorded: Action[];
-  // Open questions that can be decided now: what is needed first is finished, and the question either had something needed first or has an option in the current milestone
+  // Open questions that can be decided now: what is needed first is finished, and the question either had something needed first or has an option,
+  // or an action waiting for it (ADR-0081), in the current milestone
   settleable: Question[];
 }
 export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
@@ -249,7 +253,8 @@ export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
   const qById = new Map(questions.map((q) => [q.id, q]));
   const needs = (q: string) => (m.questionLinks ?? []).filter((l) => l.to === q);
   const finished = (id: string) => (isQuestionId(id) ? qById.get(id)?.status === 'settled' : byId.get(id)?.status === 'done');
-  const inMilestone = (q: string) => !!ms && tree.optionsOf(q).some((o) => tree.actionsUnder(o).some((a) => a.milestone === ms.id));
+  const inMilestone = (q: string) => !!ms && (tree.optionsOf(q).some((o) => tree.actionsUnder(o).some((a) => a.milestone === ms.id))
+    || (m.questionWaits ?? []).some((l) => { const a = byId.get(l.to); return a?.milestone === ms.id && (a.status === 'idea' || a.status === 'doing') && tree.optionState(a.id) !== 'notChosen'; }));
   return {
     ...(on ? { milestone: on } : {}),
     ready: planned.filter((a) => !held(a).length),
@@ -261,14 +266,15 @@ export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
 }
 
 // What holds an action back from starting (ADR-0031, ADR-0070): an action needed first (pre) that is not done, an approach needed first by its approach that is not done,
-// the question it or its approach is an option of not decided yet, or no SP. A dropped prerequisite is not done, so it holds the action back too.
+// an open question (the one it or its approach is an option of, via option, or one in its needs, via needs: ADR-0081), or no SP.
+// A dropped prerequisite is not done, so it holds the action back too; a dropped question is no longer asked, so it holds nothing.
 // The now scene and chiken shape read "held" through this one function
 export type HeldReason =
   | { kind: 'pre'; id: string; status: ActionStatus }
   | { kind: 'approachPre'; id: string; status: ActionStatus }
-  | { kind: 'question'; id: string }
+  | { kind: 'question'; id: string; via: 'option' | 'needs' }
   | { kind: 'noSp' };
-export function heldBy(m: { actions: Action[]; approaches: Approach[]; actionLinks: ActionLink[]; approachLinks: ApproachLink[]; questions?: Question[] }, tree: Tree): (a: Action) => HeldReason[] {
+export function heldBy(m: { actions: Action[]; approaches: Approach[]; actionLinks: ActionLink[]; approachLinks: ApproachLink[]; questions?: Question[]; questionWaits?: QuestionWait[] }, tree: Tree): (a: Action) => HeldReason[] {
   const byId = new Map(m.actions.map((a) => [a.id, a]));
   const openQ = (q?: string) => (q && m.questions?.find((x) => x.id === q)?.status === 'open' ? q : undefined);
   return (a) => {
@@ -280,7 +286,11 @@ export function heldBy(m: { actions: Action[]; approaches: Approach[]; actionLin
     if (a.approach) for (const l of m.approachLinks) if (l.kind === 'pre' && l.to === a.approach && tree.approachStatus(l.from) !== 'done') out.push({ kind: 'approachPre', id: l.from, status: tree.approachStatus(l.from) });
     if (tree.optionState(a.id) === 'open') {
       const q = openQ(a.option) ?? openQ(a.approach ? m.approaches.find((x) => x.id === a.approach)?.option : undefined);
-      if (q) out.push({ kind: 'question', id: q });
+      if (q) out.push({ kind: 'question', id: q, via: 'option' });
+    }
+    for (const l of m.questionWaits ?? []) {
+      const q = l.to === a.id ? openQ(l.from) : undefined;
+      if (q && !out.some((r) => r.kind === 'question' && r.id === q)) out.push({ kind: 'question', id: q, via: 'needs' });
     }
     if (a.sp === undefined) out.push({ kind: 'noSp' });
     return out;
@@ -288,13 +298,30 @@ export function heldBy(m: { actions: Action[]; approaches: Approach[]; actionLin
 }
 
 // The prerequisites of actions as a graph (ADR-0070): an action needs the actions linked to it with pre, and every action under an approach its approach needs first.
+// An open question in the way passes on what it needs first (ADR-0081): an action that waits for a question, or is an option of one (directly or through its approach),
+// needs the actions the question needs, directly or through the open questions it needs. Questions only join the chain; they are not steps of it.
 // undone gives the prerequisites not done yet, followed through the ones not done; depth is the longest such chain (1 for a prerequisite needed directly)
-export function prerequisites(m: { actions: Action[]; actionLinks: ActionLink[]; approachLinks: ApproachLink[] }, tree: Tree) {
+export function prerequisites(m: { actions: Action[]; actionLinks: ActionLink[]; approachLinks: ApproachLink[]; approaches?: Approach[]; questions?: Question[]; questionLinks?: QuestionLink[]; questionWaits?: QuestionWait[] }, tree: Tree) {
   const byId = new Map(m.actions.map((a) => [a.id, a]));
   const direct = new Map<string, string[]>();
   const add = (to: string, from: string) => { if (from !== to) direct.set(to, [...new Set([...(direct.get(to) ?? []), from])]); };
   for (const l of m.actionLinks) if (l.kind === 'pre' && byId.has(l.from) && byId.has(l.to)) add(l.to, l.from);
   for (const a of m.actions) if (a.approach) for (const l of m.approachLinks) if (l.kind === 'pre' && l.to === a.approach) for (const x of tree.actionsUnder(l.from)) add(a.id, x.id);
+  const isOpen = new Set((m.questions ?? []).filter((q) => q.status === 'open').map((q) => q.id));
+  const qNeeds = (q: string, seen = new Set<string>()): string[] => {
+    if (seen.has(q) || !isOpen.has(q)) return [];
+    seen.add(q);
+    return (m.questionLinks ?? []).filter((l) => l.to === q && l.kind === 'pre').flatMap((l) => (isQuestionId(l.from) ? qNeeds(l.from, seen) : byId.has(l.from) ? [l.from] : []));
+  };
+  // What links say, kept apart: an order through a question holds only while the question is open, so it cannot make a link redundant
+  const linked = new Map([...direct].map(([k, v]) => [k, [...v]]));
+  if (isOpen.size) {
+    const approachOption = new Map((m.approaches ?? []).filter((x) => x.option).map((x) => [x.id, x.option!]));
+    for (const a of m.actions) {
+      const waits = [...(m.questionWaits ?? []).filter((l) => l.to === a.id).map((l) => l.from), a.option, a.approach ? approachOption.get(a.approach) : undefined];
+      for (const q of waits) if (q) for (const x of qNeeds(q)) add(a.id, x);
+    }
+  }
   const open = (id: string) => byId.get(id)?.status !== 'done';
   const memo = new Map<string, number>();
   const depthOf = (id: string, seen: Set<string>): number => {
@@ -324,15 +351,15 @@ export function prerequisites(m: { actions: Action[]; actionLinks: ActionLink[];
     depth: (id: string) => depthOf(id, new Set()),
     // A pre link from → to that another chain from → … → to already makes: removing it changes no order. via is the first step of the other chain
     redundant: (): { from: string; to: string; via: string }[] => {
-      // Whether from is reached by following prerequisites back from x
+      // Whether from is reached by following prerequisites back from x, through links alone
       const above = (x: string, from: string): boolean => {
         const seen = new Set<string>();
         const st = [x];
-        while (st.length) { const y = st.pop()!; if (y === from) return true; if (seen.has(y)) continue; seen.add(y); st.push(...(direct.get(y) ?? [])); }
+        while (st.length) { const y = st.pop()!; if (y === from) return true; if (seen.has(y)) continue; seen.add(y); st.push(...(linked.get(y) ?? [])); }
         return false;
       };
       return m.actionLinks.filter((l) => l.kind === 'pre' && byId.has(l.from) && byId.has(l.to)).flatMap((l) => {
-        const via = (direct.get(l.to) ?? []).find((x) => x !== l.from && above(x, l.from));
+        const via = (linked.get(l.to) ?? []).find((x) => x !== l.from && above(x, l.from));
         return via ? [{ from: l.from, to: l.to, via }] : [];
       });
     },

@@ -16,8 +16,8 @@ import { Buttons, FIELD, keys } from './Drafts';
 export const NEW_GOAL = '__new-goal';
 export const NEW_PROBLEM = '__new-problem';
 export const isNew = (id: string) => id === NEW_GOAL || id === NEW_PROBLEM;
-// Whether dragging from a strategy to a goal (aim) or from a goal to a problem (goal)
-export type Reach = 'aim' | 'goal';
+// Whether dragging from a strategy to a goal (aim), from a goal to a problem (goal), or from an action to an action that needs it first (needs, on the action diagram)
+export type Reach = 'aim' | 'goal' | 'needs';
 export interface Reaching { from: string; kind: Reach; x: number; y: number; over?: string } // over: the target under the pointer. The line attaches to its left edge
 export interface Picked { from: string; kind: Reach; to: string }
 
@@ -71,7 +71,12 @@ export function useReach() {
       const c = cur.current;
       if (!c?.pressed) return;
       c.pressed = false;
-      if (c.moved) finish(e.clientX, e.clientY);
+      if (!c.moved) return;
+      finish(e.clientX, e.clientY);
+      // The click that follows the release lands where the drag ended (on the diagram, it would clear the selection). Swallow it
+      const swallow = (ev: MouseEvent) => { ev.preventDefault(); ev.stopPropagation(); };
+      window.addEventListener('click', swallow, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 0);
     };
     const click = (e: MouseEvent) => {
       const c = cur.current;
@@ -100,14 +105,14 @@ export function useReach() {
 export function Handle({ id, kind, on, start, startByKey }: { id: string; kind: Reach; on: boolean } & Pick<ReturnType<typeof useReach>, 'start' | 'startByKey'>) {
   const e = useEdit();
   if (!e) return null;
-  const label = kind === 'aim' ? L.edit.setGoal : L.edit.bindProblems;
+  const label = kind === 'aim' ? L.edit.setGoal : kind === 'goal' ? L.edit.bindProblems : L.edit.drawNeeds;
   return (
     <Tip text={label}><button
       type="button"
       data-handle
       aria-label={label}
       disabled={e.busy}
-      onPointerDown={(ev) => start(id, kind, ev)}
+      onPointerDown={(ev) => { ev.stopPropagation(); start(id, kind, ev); }} // Not a drag of the diagram it is on
       onClick={(ev) => { if (ev.detail === 0) startByKey(id, kind, ev.currentTarget); }}
       className={cx('absolute -right-[11px] top-[17px] z-10 grid size-[22px] touch-none place-items-center rounded-full border border-ink bg-surface text-ink shadow-[0_1px_4px_var(--ring)] transition-opacity hover:bg-ink hover:text-surface focus-visible:opacity-100 group-hover:opacity-100', on ? 'opacity-100' : 'opacity-0')}
     >

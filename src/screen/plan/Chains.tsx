@@ -65,9 +65,9 @@ export function Chains({ msId }: { msId: string }) {
                         >
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] tabular-nums text-ink2">
                             <b className="text-ink">{a.id}</b>
-                            {a.milestone !== msId && <span>{a.milestone ?? L.action.noMilestone}</span>}
+                            {a.milestone && a.milestone !== msId && <span>{a.milestone}</span>}
                             <StatusBadge status={a.status} />
-                            <span className="ml-auto">{a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized}</span>
+                            {a.sp !== undefined && <span className="ml-auto">{L.plan.sp(a.sp)}</span>}
                           </span>
                           <Tip text={a.name} full><span className="line-clamp-2 text-[13px] leading-[1.5] [word-break:auto-phrase]">{a.name}</span></Tip>
                           {q && <span className="text-[12px] font-semibold">{L.plan.heldQuestion(q.id)}</span>}

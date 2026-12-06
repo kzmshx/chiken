@@ -5,9 +5,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { REPO } from './helpers';
 import { readDataFolder } from '../src/store/markdown-folder/read';
-import { flowLayouts } from '../src/export/flow';
+import { flowLayouts, nameLines } from '../src/export/flow';
 import { problemOfAction } from '../src/domain/levels';
-import { FOCUS_ROW_GAP, FOCUS_SIDE, focusLayout, focusRoom } from '../src/screen/state/focus';
+import { CHAIN_GAP, chainLayout, FOCUS_ROW_GAP, FOCUS_SIDE, focusLayout, focusRoom } from '../src/screen/state/focus';
 
 type FlowLayout = Awaited<ReturnType<typeof flowLayouts>>['actionsByGoal'];
 type FlowFrame = FlowLayout['frames'][number];
@@ -34,11 +34,26 @@ test('the nested map puts every action in the frame of its approach or its probl
       if (!pid) continue; // actions directly under a keep goal are not in the action diagram
       assert.ok(p, `${name}: card of ${a.id}`);
       const holder = a.approach ? frame('approach', a.approach)! : frame('problem', pid)!;
-      assert.ok(inside({ ...p, w, h }, holder), `${name}: ${a.id} inside ${holder.id}`);
+      assert.ok(inside({ ...p, w, h: p.h ?? h }, holder), `${name}: ${a.id} inside ${holder.id}`);
       // An action directly under the problem is not inside any approach frame
-      if (!a.approach) assert.ok(!layout.frames.some((f) => f.kind === 'approach' && inside({ ...p, w, h }, f)), `${name}: ${a.id} outside approach frames`);
+      if (!a.approach) assert.ok(!layout.frames.some((f) => f.kind === 'approach' && inside({ ...p, w, h: p.h ?? h }, f)), `${name}: ${a.id} outside approach frames`);
     }
     for (const f of layout.frames.filter((x) => x.kind === 'problem')) assert.ok(layout.frames.some((o) => o.kind === outer && inside(f, o)), `${name}: ${f.id} inside a ${outer} frame`);
+  }
+});
+
+test('each action card is as tall as its name takes, from one line to three (ADR-0078)', async () => {
+  assert.equal(nameLines('Ask the vendor'), 1);
+  assert.equal(nameLines('Write the runbook for restoring a database from the nightly snapshot and test it'), 3);
+  assert.equal(nameLines('\u3042'.repeat(15)), 1);
+  assert.equal(nameLines('\u3042'.repeat(17)), 2);
+  const d = readDataFolder(path.join(REPO, 'test', 'fixtures', 'root')).map;
+  const layout = (await flowLayouts(d)).actionsByGoal;
+  const heights = new Set(Object.values(layout.cards).map((c) => c.h ?? layout.card.h));
+  for (const h of heights) assert.ok(h <= layout.card.h, `${h} no taller than the tallest card`);
+  for (const [id, c] of Object.entries(layout.cards)) {
+    const a = d.actions.find((x) => x.id === id)!;
+    assert.equal(c.h ?? layout.card.h, Math.min(layout.card.h, 50 + 21 * Math.min(3, nameLines(a.name))), `${id} as tall as its name`);
   }
 });
 
@@ -55,7 +70,7 @@ test('focusing on a goal keeps the frame of that goal alone, with what is inside
     assert.equal(goal.h, g.h);
     assert.ok(goal.x >= 0 && goal.y >= 0 && goal.x + goal.w <= f.width && goal.y + goal.h <= f.height, 'the goal frame fits in the focused layout');
     const { w, h } = layout.card;
-    const kept = Object.keys(layout.cards).filter((id) => { const c = layout.cards[id]; return c.x >= g.x && c.y >= g.y && c.x + w <= g.x + g.w && c.y + h <= g.y + g.h; });
+    const kept = Object.keys(layout.cards).filter((id) => { const c = layout.cards[id]; return c.x >= g.x && c.y >= g.y && c.x + w <= g.x + g.w && c.y + (c.h ?? h) <= g.y + g.h; });
     assert.deepEqual(Object.keys(f.cards).sort(), kept.sort(), 'the cards inside the goal frame and no others');
     for (const id of kept) assert.equal(f.cards[id].x - goal.x, layout.cards[id].x - g.x, `${id} keeps its place in the frame`);
     for (const k of Object.keys(f.routes)) { const [a, b] = k.split('>'); assert.ok(a in f.cards && b in f.cards, `route ${k} stays inside`); }
@@ -82,7 +97,7 @@ test('focusing on several goals puts their frames in rows in the given order, ap
     for (const g of goals) {
       const o = layout.frames.find((x) => x.kind === 'goal' && x.id === g.id)!;
       for (const [id, c] of Object.entries(layout.cards)) {
-        if (!(c.x >= o.x && c.y >= o.y && c.x + w <= o.x + o.w && c.y + h <= o.y + o.h)) continue;
+        if (!(c.x >= o.x && c.y >= o.y && c.x + w <= o.x + o.w && c.y + (c.h ?? h) <= o.y + o.h)) continue;
         assert.deepEqual([f.cards[id].x - g.x, f.cards[id].y - g.y], [c.x - o.x, c.y - o.y], `${id} keeps its place in ${g.id}`);
       }
     }
@@ -118,6 +133,21 @@ test('frames that links join leave the order they were added in when that shorte
   for (const g of linked.frames) assert.ok(g.x + g.w <= linked.width, `${g.id} fits`);
 });
 
+test('linked frames slide toward the other ends of their links within the room they have, and the whole keeps its size (ADR-0079)', () => {
+  // A wide frame over a narrow one: the narrow one goes below, and its card at the left links to a card at the right of the wide one
+  const frames = [{ kind: 'goal', id: 'A', x: 0, y: 0, w: 2400, h: 900 }, { kind: 'goal', id: 'B', x: 3000, y: 0, w: 600, h: 300 }];
+  const cards = { Ar: { x: 1700, y: 400 }, Bl: { x: 3010, y: 10 } };
+  const layout = { width: 3600, height: 900, card: { w: 200, h: 60 }, frames, cards, routes: {} } as unknown as FlowLayout;
+  const plain = focusLayout(layout, ['A', 'B'], [], 1600)!;
+  const linked = focusLayout(layout, ['A', 'B'], [{ from: 'Ar', to: 'Bl' }], 1600)!;
+  const b = (l: FlowLayout) => l.frames.find((f) => f.id === 'B')!;
+  assert.ok(b(plain).y > 900 && b(linked).y === b(plain).y, 'B goes below A');
+  assert.equal(b(plain).x, FOCUS_SIDE, 'without links, B starts at the left');
+  assert.equal(linked.cards.Bl.x, linked.cards.Ar.x, 'B slides right until its card is under the card it links to');
+  assert.deepEqual([linked.width, linked.height], [plain.width, plain.height]);
+  for (const g of linked.frames) assert.ok(g.x >= FOCUS_SIDE && g.x + g.w <= linked.width + FOCUS_SIDE, `${g.id} stays inside`);
+});
+
 test('each milestone, and what no milestone has, is laid out again with only what the milestone filter keeps (ADR-0068)', async () => {
   const d = readDataFolder(path.join(REPO, 'test', 'fixtures', 'root')).map;
   const flows = await flowLayouts(d);
@@ -128,7 +158,7 @@ test('each milestone, and what no milestone has, is laid out again with only wha
   for (const l of [q1.actionsByGoal, q1.actionsGrouped]) {
     assert.deepEqual(cards(l), ['A003', 'A004']);
     const ap = l.frames.find((f) => f.kind === 'approach' && f.id === 'AP01')!;
-    for (const id of ['A003', 'A004']) assert.ok(inside({ ...l.cards[id], ...l.card }, ap), `${id} inside AP01`);
+    for (const id of ['A003', 'A004']) assert.ok(inside({ ...l.card, ...l.cards[id] }, ap), `${id} inside AP01`);
     assert.deepEqual(l.frames.filter((f) => f.kind === 'problem').map((f) => f.id), ['P02']);
   }
   // The problems the actions of the milestone move
@@ -141,4 +171,26 @@ test('each milestone, and what no milestone has, is laid out again with only wha
   assert.deepEqual(cards(none.problemsByGoal), ['P01', 'P03']);
   // The whole map stays as it was
   assert.deepEqual(cards(flows.actionsByGoal), ['A001', 'A002', 'A003', 'A004']);
+});
+
+test('the links across focused goals are drawn alone with the cards before and after them, in columns by how many come before (ADR-0082)', () => {
+  // G1 holds a1 → a2 → a3 and a stray s1; G2 holds b1 → b2. a2 → b1 crosses the goals
+  const frames = [{ kind: 'goal', id: 'G1', x: 0, y: 0, w: 2000, h: 600 }, { kind: 'goal', id: 'G2', x: 0, y: 800, w: 2000, h: 400 }];
+  const cards = { a1: { x: 20, y: 60 }, a2: { x: 400, y: 60 }, a3: { x: 800, y: 60 }, s1: { x: 20, y: 300 }, b1: { x: 20, y: 860, h: 71 }, b2: { x: 400, y: 860 } };
+  const layout = { width: 2000, height: 1200, card: { w: 200, h: 92 }, frames, cards, routes: { 'a1>a2': [] } } as unknown as FlowLayout;
+  const links = [{ from: 'a1', to: 'a2' }, { from: 'a2', to: 'a3' }, { from: 'a2', to: 'b1' }, { from: 'b1', to: 'b2' }];
+  assert.equal(chainLayout(layout, links.filter((l) => l.to !== 'b1')), null, 'no link across goals');
+  const c = chainLayout(layout, links)!;
+  assert.deepEqual(Object.keys(c.cards).sort(), ['a1', 'a2', 'b1', 'b2'], 'a3 follows a2 but not the link across; s1 is on no chain');
+  const col = (id: string) => (c.cards[id].x - c.cards.a1.x) / (200 + CHAIN_GAP.x);
+  assert.deepEqual(['a1', 'a2', 'b1', 'b2'].map(col), [0, 1, 2, 3]);
+  assert.equal(c.cards.b1.h, 71, 'cards keep their height');
+  const [g1, g2] = c.frames;
+  assert.deepEqual([g1.id, g2.id], ['G1', 'G2']);
+  assert.ok(g2.y >= g1.y + g1.h, 'a band per goal, one below the other');
+  for (const id of Object.keys(c.cards)) {
+    const g = id.startsWith('a') ? g1 : g2;
+    assert.ok(c.cards[id].x >= g.x && c.cards[id].x + 200 <= g.x + g.w && c.cards[id].y >= g.y && c.cards[id].y + (c.cards[id].h ?? 92) <= g.y + g.h, `${id} inside ${g.id}`);
+  }
+  assert.deepEqual(c.routes, {});
 });

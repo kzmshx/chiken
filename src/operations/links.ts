@@ -7,8 +7,8 @@ import { fail, notFound } from '../runtime/errors';
 type Link = { id: string; kind: string; reason: string };
 type LinkInput = { kind?: string; reason?: string; main?: boolean } | null;
 
-// Links or unlinks problems (before of the later problem), approaches and actions (needs of the later one), what a question waits for (needs of the question, ADR-0053)
-// or sources (refs of the referring side).
+// Links or unlinks problems (before of the later problem), approaches and actions (needs of the later one), what a question waits for (needs of the question, ADR-0053),
+// a question an action waits for (needs of the action, ADR-0081) or sources (refs of the referring side).
 // A goal-to-problem link is written with a reason to the problem's goals (ADR-0029). main makes that goal the main one (first in the list)
 export function link(e: Edit, s: Snapshot, later: string, earlier: string, l: LinkInput) {
   if (s.sourceIds.has(later) && s.sourceIds.has(earlier)) return linkSources(e, s, earlier, later, l);
@@ -16,9 +16,10 @@ export function link(e: Edit, s: Snapshot, later: string, earlier: string, l: Li
   const k = kindOf(s, later);
   const ek = kindOf(s, earlier);
   const toQuestion = k === 'question' && (ek === 'action' || ek === 'question');
-  if (!toQuestion && (k !== ek || (k !== 'problem' && k !== 'action' && k !== 'approach'))) fail(`link problems to problems, approaches to approaches, actions to actions, sources to sources, a goal to a problem, or an action or question to the question that waits for it (got ${earlier} and ${later}; check that they exist with chiken show)`);
+  const waits = k === 'action' && ek === 'question';
+  if (!toQuestion && !waits && (k !== ek || (k !== 'problem' && k !== 'action' && k !== 'approach'))) fail(`link problems to problems, approaches to approaches, actions to actions, sources to sources, a goal to a problem, an action or question to the question that waits for it, or a question to the action that waits for it (got ${earlier} and ${later}; check that they exist with chiken show)`);
   // Only problems ease or are the same; between the others, the only link is "needed first" (ADR-0053). Say what to use instead, and that link rewrites, so no unlink is needed
-  if (l?.kind && l.kind !== 'pre' && k !== 'problem') fail(`between ${k === 'question' ? 'an action or question and a question' : `${k}s`} there is only pre (needed first), not ${l.kind}. Leave out --kind, or pass --kind pre. For alternatives, make a question and set option on each (chiken question add, then chiken ${k === 'question' ? 'action' : k} set <ID> option <question>). To change a link, run link again: it rewrites the link between the same two items, so no unlink is needed`);
+  if (l?.kind && l.kind !== 'pre' && k !== 'problem') fail(`between ${k === 'question' ? 'an action or question and a question' : waits ? 'a question and an action' : `${k}s`} there is only pre (needed first), not ${l.kind}. Leave out --kind, or pass --kind pre. For alternatives, make a question and set option on each (chiken question add, then chiken ${k === 'question' ? 'action' : k} set <ID> option <question>). To change a link, run link again: it rewrites the link between the same two items, so no unlink is needed`);
   if (later === earlier) fail('cannot link an item to itself');
   const field = k === 'problem' ? 'before' : 'needs';
   touch(e, s, later, (fm) => {

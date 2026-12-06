@@ -39,8 +39,8 @@ export function focusLayout(layout: FlowLayout, goals: string[], links: { from: 
   if (!gs.length) return null;
   const pad = FLOW.rootPad;
   const { w: W, h: H } = layout.card;
-  const slot = (g: (typeof gs)[number]) => g.w + FOCUS_SIDE * 2;
-  const inFrame = (g: (typeof gs)[number], c: { x: number; y: number }) => c.x >= g.x && c.y >= g.y && c.x + W <= g.x + g.w && c.y + H <= g.y + g.h;
+  const slot = (g: { w: number }) => g.w + FOCUS_SIDE * 2;
+  const inFrame = (g: (typeof gs)[number], c: { x: number; y: number; h?: number }) => c.x >= g.x && c.y >= g.y && c.x + W <= g.x + g.w && c.y + (c.h ?? H) <= g.y + g.h;
   // The frame each card of the focused goals is in, and the links that join two of them
   const frameOf = new Map<string, number>();
   for (const [id, c] of Object.entries(layout.cards)) { const i = gs.findIndex((g) => inFrame(g, c)); if (i >= 0) frameOf.set(id, i); }
@@ -83,17 +83,115 @@ export function focusLayout(layout: FlowLayout, goals: string[], links: { from: 
   const tried = orders.flatMap((o) => limits.map((limit) => place(o, Math.min(limit, room)))).filter((p) => p.width <= room + 1e-9);
   const least = Math.min(...tried.map(down));
   const best = tried.filter((p) => down(p) <= least / (between.length ? FOCUS_KEEP : 1) + 1e-9).reduce((a, b) => (span(b) < span(a) - 1e-9 ? b : a));
+  const at = slide(best, gs, between, frameOf, layout.cards, slot);
   const frames: FlowLayout['frames'] = [];
   const cards: FlowLayout['cards'] = {};
   const routes: FlowLayout['routes'] = {};
   gs.forEach((g, i) => {
-    const dx = g.x - best.at[i].left;
-    const dy = g.y - best.at[i].top;
+    const dx = g.x - at[i].left;
+    const dy = g.y - at[i].top;
     const inside = (x: number, y: number, w: number, h: number) => x >= g.x && y >= g.y && x + w <= g.x + g.w && y + h <= g.y + g.h;
     const mine = new Set<string>();
-    for (const [id, c] of Object.entries(layout.cards)) if (inside(c.x, c.y, W, H)) { cards[id] = { x: c.x - dx, y: c.y - dy }; mine.add(id); }
+    for (const [id, c] of Object.entries(layout.cards)) if (inside(c.x, c.y, W, c.h ?? H)) { cards[id] = { ...c, x: c.x - dx, y: c.y - dy }; mine.add(id); }
     for (const f of layout.frames) if (inside(f.x, f.y, f.w, f.h)) frames.push({ ...f, x: f.x - dx, y: f.y - dy });
     for (const [k, pts] of Object.entries(layout.routes)) { const [a, b] = k.split('>'); if (mine.has(a) && mine.has(b)) routes[k] = pts.map((q) => ({ x: q.x - dx, y: q.y - dy })); }
   });
   return { ...layout, width: best.width, height: best.height, frames, cards, routes };
+}
+
+// Rows start at the left and frames at the top of their row. Where links join frames, slides them toward the other ends of those links, within the room they already have,
+// so the size of the whole does not change (ADR-0079): a row to the right, into the space its row leaves, toward the frames above it is linked with;
+// then a frame shorter than its row down, toward the frames above and beside it is linked with. Each moves by the mean of what its links ask, as far as the room goes
+function slide(
+  best: { at: { left: number; top: number }[]; width: number },
+  gs: { x: number; y: number; w: number; h: number }[],
+  between: { from: string; to: string }[],
+  frameOf: Map<string, number>,
+  cards: FlowLayout['cards'],
+  slot: (g: { w: number }) => number,
+) {
+  const at = best.at.map((p) => ({ ...p }));
+  if (!between.length) return at;
+  const pos = (i: number, id: string) => ({ x: cards[id].x - gs[i].x + at[i].left, y: cards[id].y - gs[i].y + at[i].top });
+  const mean = (xs: number[]) => xs.reduce((n, x) => n + x, 0) / xs.length;
+  const clamp = (v: number, hi: number) => Math.min(hi, Math.max(0, v));
+  // Each link as seen from frame i: the card of i and the card at the other end, in frame j
+  const ends = (i: number) => between.flatMap((l) => {
+    const [a, b] = [frameOf.get(l.from)!, frameOf.get(l.to)!];
+    return a === i ? [{ mine: l.from, j: b, other: l.to }] : b === i ? [{ mine: l.to, j: a, other: l.from }] : [];
+  });
+  for (const top of [...new Set(at.map((p) => p.top))].sort((a, b) => a - b)) {
+    const row = gs.map((_, i) => i).filter((i) => at[i].top === top);
+    const free = best.width - (Math.max(...row.map((i) => at[i].left + slot(gs[i]))) - FOCUS_SIDE);
+    const up = row.flatMap((i) => ends(i).filter((e) => at[e.j].top < top).map((e) => pos(e.j, e.other).x - pos(i, e.mine).x));
+    if (up.length && free > 0) { const dx = clamp(mean(up), free); for (const i of row) at[i].left += dx; }
+    const rowH = Math.max(...row.map((i) => gs[i].h));
+    for (const i of row) {
+      const near = ends(i).filter((e) => at[e.j].top <= top).map((e) => pos(e.j, e.other).y - pos(i, e.mine).y);
+      if (near.length && rowH > gs[i].h) at[i].top += clamp(mean(near), rowH - gs[i].h);
+    }
+  }
+  return at;
+}
+
+// The space between columns and between stacked cards when the cross links are drawn alone
+export const CHAIN_GAP = { x: 72, y: 16 };
+
+// The links across focused goals alone (ADR-0082): each link between cards of two goal frames, and the cards it follows from and leads to
+// (all that comes before its later card, and all that comes after it, followed through the links inside the goals shown).
+// Laid out on the screen without ELK, as the chains of prerequisites in the plan scene are: a band per goal in the order of the frames,
+// the cards in columns by the longest run of cards before them, stacked in the order they had in their goal where they share a column.
+// null when no link joins two of the goals shown
+export function chainLayout(layout: FlowLayout, links: { from: string; to: string }[]): FlowLayout | null {
+  const goals = layout.frames.filter((f) => f.kind === 'goal');
+  const { w: W, h: H } = layout.card;
+  const goalOf = new Map<string, number>();
+  for (const [id, c] of Object.entries(layout.cards)) {
+    const i = goals.findIndex((g) => c.x >= g.x && c.y >= g.y && c.x + W <= g.x + g.w && c.y + (c.h ?? H) <= g.y + g.h);
+    if (i >= 0) goalOf.set(id, i);
+  }
+  const inside = links.filter((l) => goalOf.has(l.from) && goalOf.has(l.to));
+  const cross = inside.filter((l) => goalOf.get(l.from) !== goalOf.get(l.to));
+  if (!cross.length) return null;
+  const up = new Map<string, string[]>();
+  const down = new Map<string, string[]>();
+  for (const l of inside) { up.set(l.to, [...(up.get(l.to) ?? []), l.from]); down.set(l.from, [...(down.get(l.from) ?? []), l.to]); }
+  const keep = new Set<string>();
+  const walk = (id: string, next: Map<string, string[]>) => { const stack = [id]; while (stack.length) { const x = stack.pop()!; for (const y of next.get(x) ?? []) if (!keep.has(y)) { keep.add(y); stack.push(y); } } };
+  for (const l of cross) { keep.add(l.to); walk(l.to, up); walk(l.to, down); }
+  // The column of a card: the longest run of kept cards before it
+  const depth = new Map<string, number>();
+  const depthOf = (id: string): number => {
+    const d = depth.get(id);
+    if (d !== undefined) return d;
+    depth.set(id, 0); // A cycle is an error of the check; this keeps a broken folder from looping
+    const v = Math.max(-1, ...(up.get(id) ?? []).filter((x) => keep.has(x)).map(depthOf)) + 1;
+    depth.set(id, v);
+    return v;
+  };
+  for (const id of keep) depthOf(id);
+  const cols = Math.max(...depth.values()) + 1;
+  const pad = FLOW.area.pad;
+  const width = FOCUS_SIDE * 2 + pad * 2 + cols * W + (cols - 1) * CHAIN_GAP.x;
+  const frames: FlowLayout['frames'] = [];
+  const cards: FlowLayout['cards'] = {};
+  let top = FLOW.rootPad;
+  goals.forEach((g, i) => {
+    const mine = [...keep].filter((id) => goalOf.get(id) === i).sort((a, b) => layout.cards[a].y - layout.cards[b].y || layout.cards[a].x - layout.cards[b].x);
+    if (!mine.length) return;
+    let tallest = 0;
+    for (let d = 0; d < cols; d++) {
+      let y = top + FLOW.area.padTop;
+      for (const id of mine.filter((x) => depth.get(x) === d)) {
+        const c = layout.cards[id];
+        cards[id] = { x: FOCUS_SIDE + pad + d * (W + CHAIN_GAP.x), y, ...(c.h !== undefined ? { h: c.h } : {}) };
+        y += (c.h ?? H) + CHAIN_GAP.y;
+      }
+      tallest = Math.max(tallest, y - CHAIN_GAP.y - top - FLOW.area.padTop);
+    }
+    const h = FLOW.area.padTop + tallest + pad;
+    frames.push({ ...g, x: FOCUS_SIDE, y: top, w: width - FOCUS_SIDE * 2, h });
+    top += h + FOCUS_ROW_GAP;
+  });
+  return { ...layout, width, height: top - FOCUS_ROW_GAP + FLOW.rootPad, frames, cards, routes: {} };
 }
