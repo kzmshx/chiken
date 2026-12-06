@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.37.0](https://github.com/kzmshx/chiken/compare/v0.36.0...v0.37.0) (2026-12-06)
+
+
+### Features
+
+* hold end conditions of goals and approaches, and say which of them actions and approaches move (ADR-0085) ([#243](https://github.com/kzmshx/chiken/issues/243)) ([67b2ab5](https://github.com/kzmshx/chiken/commit/67b2ab5d87492e1524fc8270ab3e4dc3c2f04c04))
+* split and merge problems, and keep where a problem, approach or action came from (ADR-0084) ([#241](https://github.com/kzmshx/chiken/issues/241)) ([a165329](https://github.com/kzmshx/chiken/commit/a1653299c437f5a8ec43b495dd8025c9ebb487b4))
+* title the content of an action by its kind (ADR-0086) ([#244](https://github.com/kzmshx/chiken/issues/244)) ([3e254fd](https://github.com/kzmshx/chiken/commit/3e254fdbe362abacffc26a7228150918fd650398))
+
 ## [0.36.0](https://github.com/kzmshx/chiken/compare/v0.35.0...v0.36.0) (2026-12-06)
 
 
