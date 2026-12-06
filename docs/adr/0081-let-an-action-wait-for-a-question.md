@@ -50,4 +50,5 @@ Adds to [ADR-0053](0053-hold-forks-as-questions-and-fold-alternatives-and-goal-u
 
 - The order "this cannot start until that is decided" is written once, on the action, and the now scene and `chiken shape` say what holds the action back
 - No format change: the field is the same, and only an action with a question in `needs` reads differently. An older chiken reads such an entry as an action needed first that does not exist and reports it as a missing reference
-- The prerequisites of actions (chains, depth, `pre_outside_milestone`) still follow actions only. A question in a chain is shown as a reason on the card, not as a step
+- An open question passes on what it needs first: an action that waits for it, or is one of its options, needs the actions the question needs, directly or through the open questions it needs. The chains, the depth and `pre_outside_milestone` follow them, and the question itself is not a step of a chain; it is shown as a reason on the card
+- The ledger of a milestone lists, under a goal, the open questions its actions in the milestone wait for, besides the questions under the goal
