@@ -8,7 +8,8 @@ import { KEYS, takeOutMisshaped, type Config, type ExportConf, type Checks } fro
 import { contentKey, COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headings, type Icon } from '../../domain/fixed-values';
 import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
-import { parseMd, type Fm } from './frontmatter';
+import { type Fm } from './frontmatter';
+import { readNote } from './note-cache';
 import { isQuestionId } from '../../domain/levels';
 import { endOf, parseEnds } from '../../domain/ends';
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Lineage, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, ServeLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
@@ -83,7 +84,8 @@ function nearSensitive(k: string): string | undefined {
     for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) m[i][j] = Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     return m[a.length][b.length];
   };
-  return SENSITIVE.find((s) => d(k.toLowerCase(), s) <= 2);
+  // The distance is at least the difference in length, so a spelling more than 2 longer or shorter is not compared
+  return SENSITIVE.find((s) => Math.abs(k.length - s.length) <= 2 && d(k.toLowerCase(), s) <= 2);
 }
 export function unknownKeys(o: unknown, kind: keyof typeof KEYS, where: string, issues: Issue[]) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return;
@@ -96,7 +98,7 @@ export function unknownKeys(o: unknown, kind: keyof typeof KEYS, where: string, 
   }
 }
 
-export const readMd = (file: string) => parseMd(fs.readFileSync(file, 'utf8'), file);
+export const readMd = readNote;
 export const mdFiles = (dir: string): string[] => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.md')).map((f) => path.join(dir, f)) : []);
 const title = (body: string) => /^#\s+(.+)$/m.exec(body)?.[1].trim() ?? '';
 // Takes what is under a "## heading" of the body: an array of lines for a bullet list, otherwise the text as is.
@@ -402,7 +404,16 @@ export function readDataFolder(root: string): DataFolder {
     if (!vocab.collection.some((e) => e.id === kind)) issues.push({ level: 'warn', code: 'unknown_collection_kind', msg: `${rel(idx)}: collection kind ${kind} is not in the list of values (shown as other; to add it, use vocab.collection in chiken.yaml)` });
     collections.push({ id: String(fm.id), kind, ...(base ? { base } : {}), type: str(fm.type), dates: arr(fm.dates), dir: path.relative(root, dir), name: String(fm.name), sessionMinutes: fm.sessionMinutes as number, photos: str(fm.photos), summary: fm.summary as Summary });
   }
-  const collectionOf = (f: string) => [...collectionDirs.entries()].find(([dir]) => f.startsWith(dir + path.sep));
+  // The collection a note is in: the first collection (in the order read) whose folder holds it. Looked up by the folders above the note
+  const collectionOrder = new Map([...collectionDirs.keys()].map((dir, i) => [dir, i]));
+  const collectionOf = (f: string): [string, Fm] | undefined => {
+    let best: string | undefined;
+    for (let dir = path.dirname(f); ; dir = path.dirname(dir)) {
+      if (collectionOrder.has(dir) && (best === undefined || collectionOrder.get(dir)! < collectionOrder.get(best)!)) best = dir;
+      if (path.dirname(dir) === dir) break;
+    }
+    return best === undefined ? undefined : [best, collectionDirs.get(best)!];
+  };
   for (const f of mdFiles(path.join(root, LAYOUT.sources)).filter((x) => path.basename(x) !== '_index.md').sort()) {
     const { fm, body } = readMd(f);
     shaped('source', fm, rel(f));
@@ -504,13 +515,19 @@ export function readDataFolder(root: string): DataFolder {
   // Resolves wiki links in the body that point to other source notes into [[src:<ID>|name]].
   // A link may be written as a path from outside the data folder (such as chiken/sources/… in a vault), so it is matched by its tail relative to the data folder
   const byPath = new Map(sources.filter((x) => files.has(x.id)).map((x) => [path.relative(root, files.get(x.id)!).replace(/\.md$/, '').split(path.sep).join('/'), x.id]));
+  // The path itself and each tail after a slash are looked up; when several match, the first source in the order read wins, as walking them all did
+  const pathOrder = new Map([...byPath.keys()].map((rp, i) => [rp, i]));
   const resolve = (t: string) => {
     const p = t.split('#')[0].replace(/\.md$/, '');
-    for (const [rp, sid] of byPath) if (p === rp || p.endsWith('/' + rp)) return sid;
-    return undefined;
+    let best: string | undefined;
+    const take = (rp: string) => { if (pathOrder.has(rp) && (best === undefined || pathOrder.get(rp)! < pathOrder.get(best)!)) best = rp; };
+    take(p);
+    for (let i = p.indexOf('/'); i >= 0; i = p.indexOf('/', i + 1)) take(p.slice(i + 1));
+    return best === undefined ? undefined : byPath.get(best);
   };
+  const sourceOfId = new Map(sources.map((y) => [y.id, y]));
   for (const x of sources) {
-    if (x.body) x.body = x.body.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (all, t: string, l?: string) => { const sid = resolve(t); return sid ? `[[src:${sid}|${l ? l.slice(1) : (() => { const o = sources.find((y) => y.id === sid)!; return o.title ?? o.label; })()}]]` : all; });
+    if (x.body) x.body = x.body.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, (all, t: string, l?: string) => { const sid = resolve(t); return sid ? `[[src:${sid}|${l ? l.slice(1) : (() => { const o = sourceOfId.get(sid)!; return o.title ?? o.label; })()}]]` : all; });
   }
 
   // Day number of a session: its position in the collection's dates. A day not in dates is counted in the combined order of dates and session days, and reported by the check

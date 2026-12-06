@@ -6,11 +6,12 @@ import { useEffect, useState } from 'react';
 import { Columns3, FileText, LayoutGrid } from 'lucide-react';
 import { useStore } from '../state/state';
 import { ActionRow } from '../blocks/ActionRow';
+import { ItemPill } from '../blocks/blocks';
 import { notChosen, OptionMark } from '../blocks/QuestionBlocks';
 import { ViewBar } from './ViewBar';
 import { type PRef } from '../data/map';
 import { useProblemGroups } from './groups';
-import { AiMark, Badge, CodePill, cx, FoldButton, FoldHead, ICON, IdPill, reveal, ROW_ON, Segmented, StatusBadge } from '../parts/ui';
+import { AiMark, Badge, CodePill, cx, FoldButton, FoldHead, ICON, reveal, ROW_ON, Segmented, StatusBadge } from '../parts/ui';
 import { ACTION_STATUS, closed } from '../data/source';
 import { L } from '../data/i18n';
 import type { Action, Approach } from '../../domain/types';
@@ -99,7 +100,7 @@ function ApproachHead({ x, list }: { x: Approach; list: Action[] }) {
     <div className={cx('grid gap-0.5', notChosen(m, x.id) && 'opacity-60')}>
       <div className="flex min-w-0 items-center gap-2">
         <button type="button" onClick={() => select({ k: 'approach', id: x.id })} className="inline-flex min-w-0 items-center gap-2 text-left text-[14px] font-semibold leading-[1.5] hover:underline hover:decoration-axis hover:underline-offset-4">
-          <IdPill code={x.id} /><span className="min-w-0">{x.name}</span>
+          <ItemPill id={x.id} /><span className="min-w-0">{x.name}</span>
         </button>
         <OptionMark id={x.id} />
         <Counts list={list} />
@@ -290,7 +291,7 @@ function ActionTable({ list, className }: { list: Action[]; className?: string }
             onClick={() => select({ k: 'action', id: a.id })}
             className={cx(cols(), 'w-full border-b border-hair px-4 py-2.5 text-left transition-colors last:border-b-0', active ? ROW_ON : 'hover:bg-sunken', (closed(a.status) || notChosen(m, a.id)) && !active && 'opacity-60')}
           >
-            <span className="flex h-[22px] items-center text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
+            <span className="flex h-[22px] items-center"><ItemPill id={a.id} /></span>
             <span className="flex h-[22px] items-center"><Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge></span>
             <span className={cx('min-w-0 text-[14px] leading-[22px]', active && 'font-semibold')}>
               {a.name}{a.origin === 'ai' && <AiMark className="ml-1.5 align-[-2px]" />}{a.status !== 'idea' && <span className="ml-1.5 inline-block align-[-1px]"><StatusBadge status={a.status} /></span>}

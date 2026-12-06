@@ -3,6 +3,7 @@
 //
 //   pnpm bench                     measure scale 1 (33 problems, 97 actions, 113 sources, 678 insights) and 10
 //   pnpm bench --scale 1,10,30 --runs 7 --json
+//   pnpm bench --scale 3 --keep      keep the synthetic folders and print where they are (to compare output before and after a change)
 //
 // The synthetic data comes from a seeded random generator, so the same scale gives the same folder every time. The check runs first and stops on errors.
 
@@ -16,12 +17,14 @@ import { flowLayouts } from '../../src/export/flow';
 import { runCheck } from '../../src/store/markdown-folder/file-check';
 import { readDataFolder, type ExportConf } from '../../src/store/markdown-folder/read';
 import { en } from '../../src/i18n/en';
+import { CURRENT_FORMAT } from '../../src/store/markdown-folder/format';
 
 const argv = process.argv.slice(2);
 const flag = (k: string) => { const i = argv.indexOf(`--${k}`); return i >= 0 ? argv[i + 1] : undefined; };
 const scales = (flag('scale') ?? '1,10').split(',').map(Number);
 const runs = Number(flag('runs') ?? 5);
 const asJson = argv.includes('--json');
+const keep = argv.includes('--keep');
 
 // Counts at scale 1, matching a copy of a real data folder (2026-12-02)
 const BASE = { goals: 4, problems: 33, approaches: 5, actions: 97, sources: 113, insightsPerSource: 6 };
@@ -58,9 +61,9 @@ function generate(scale: number): string {
   const areas = ['arch', 'db', 'ops', 'web', 'team', 'cost'];
   const write = (rel: string, s: string) => { const f = path.join(root, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); };
 
-  write('chiken.yaml', ['format: 13', 'writtenIn: en', 'name: bench', 'title: Synthetic data for the bench', 'lead: Fictional problems of Acme.', 'lang: en', 'milestones:', '  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}', 'exports:', '  - {name: all, title: bench, problems: all, out: exports/all.html}', ''].join('\n'));
+  write('chiken.yaml', [`format: ${CURRENT_FORMAT}`, 'writtenIn: en', 'name: bench', 'title: Synthetic data for the bench', 'lead: Fictional problems of Acme.', 'lang: en', 'milestones:', '  - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}', 'exports:', '  - {name: all, title: bench, problems: all, out: exports/all.html}', ''].join('\n'));
   write('areas.md', md(['contexts:', '  - {id: acme, name: Acme}', 'areas:', ...areas.map((a) => `  - {id: ${a}, name: Area ${a}, context: acme, sum: A fictional area.}`)], '# Areas'));
-  G.forEach((id, i) => write(`goals/${id} Goal ${i + 1}.md`, md([`id: ${id}`, 'kind: improve', 'origin: self', 'status: doing', 'budget: {2027Q1: 6}', 'updated: 2026-01-10'], `# Goal ${i + 1}\n\n## ${H.goal.state}\n\nAcme releases never stop.`)));
+  G.forEach((id, i) => write(`goals/${id} Goal ${i + 1}.md`, md([`id: ${id}`, 'kind: improve', 'origin: self', 'budget: {2027Q1: 6}', 'updated: 2026-01-10'], `# Goal ${i + 1}\n\n## ${H.goal.state}\n\nAcme releases never stop.`)));
   // One open question under each goal (ADR-0053)
   G.forEach((id, i) => write(`questions/Q${String(i + 1).padStart(2, '0')} How much can be automated ${i + 1}.md`, md([`id: Q${String(i + 1).padStart(2, '0')}`, 'origin: self', `goal: ${id}`, 'updated: 2026-01-10'], `# How much of goal ${i + 1} can be automated?`)));
   // Problems: two in three are bundled into a goal, and half follow an earlier problem
@@ -74,19 +77,20 @@ function generate(scale: number): string {
   AP.forEach((id, i) => write(`approaches/${id} Approach ${i + 1}.md`, md([`id: ${id}`, 'origin: ai', `problem: ${pick(P)}`, 'updated: 2026-01-10'], `# Approach ${i + 1}\n\n## ${H.approach.why}\n\nA fictional reason.`)));
   // Actions: under a problem, and one in four needs an earlier action
   A.forEach((id, i) => {
-    const fm = [`id: ${id}`, `kind: ${pick(['study', 'try', 'change'])}`, `origin: ${r() < 0.5 ? 'self' : 'ai'}`, `problem: ${pick(P)}`];
+    const kind = pick(['study', 'try', 'change'] as const);
+    const fm = [`id: ${id}`, `kind: ${kind}`, `origin: ${r() < 0.5 ? 'self' : 'ai'}`, `problem: ${pick(P)}`];
     if (r() < 0.5) fm.push(`sp: ${pick([1, 2, 3])}`, 'milestone: 2027Q1');
     if (r() < 0.3) fm.push(`status: ${pick(['doing', 'done'])}`);
     if (i > 0 && r() < 0.25) fm.push('needs:', `  - {id: ${A[Math.floor(r() * i)]}, kind: pre, reason: Decide this first}`);
     fm.push('updated: 2026-01-10');
-    write(`actions/${id} Action ${i + 1}.md`, md(fm, `# Action ${i + 1}\n\n## ${H.action.verify}\n\nSomething fictional to verify.\n\n## ${H.action.until}\n\nA fictional condition.\n\n## ${H.action.why}\n\n${prose(25)}`));
+    write(`actions/${id} Action ${i + 1}.md`, md(fm, `# Action ${i + 1}\n\n## ${kind === 'change' ? H.action.change : H.action.verify}\n\nSomething fictional to verify.\n\n## ${H.action.until}\n\nA fictional condition.\n\n## ${H.action.why}\n\n${prose(25)}`));
   });
   // Sources: articles with six insights each. Insights link to problems and actions, and half of the links have a reason
   for (let i = 0; i < n.sources; i++) {
     const ins = Array.from({ length: BASE.insightsPerSource }, (_, k) => {
       const to = [r() < 0.5 ? `{id: ${pick(P)}, reason: Grounds for it}` : pick(P)];
       if (r() < 0.4) to.push(pick(A));
-      return `  - {n: ${k + 1}, text: Fictional insight ${i + 1}-${k + 1}. ${prose(2)}, kind: ${pick(['fact', 'impression'])}, author: ${pick(['external', 'self'])}, to: [${to.join(', ')}]}`;
+      return `  - {n: ${k + 1}, text: "Fictional insight ${i + 1}-${k + 1}. ${prose(2)}", kind: ${pick(['fact', 'impression'])}, author: ${pick(['external', 'self'])}, to: [${to.join(', ')}]}`;
     });
     write(`sources/items/2026/Article ${pad(i + 1, 4)}.md`, md([`id: item${pad(i + 1, 4)}`, 'medium: article', 'taken: read', `title: Fictional article ${i + 1} (Example Blog)`, 'org: Example', `at: 2026-${pad((i % 12) + 1, 2)}-05`, 'url: https://example.com/', 'points: [A fictional point]', 'insights:', ...ins], `# Fictional article ${i + 1}\n\n${prose(40)}`));
   }
@@ -152,7 +156,8 @@ async function bench(scale: number) {
       edit: await measure(async () => { sp = sp === 1 ? 2 : 1; await cli(root, 'action', 'set', target, 'sp', String(sp)); await screen(root); }),
     };
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    if (keep) console.error(`kept ${root}`);
+    else fs.rmSync(root, { recursive: true, force: true });
   }
 }
 

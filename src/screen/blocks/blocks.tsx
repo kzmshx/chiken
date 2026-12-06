@@ -98,13 +98,21 @@ export function ProblemLine({ id, note, badge, end }: { id: string; note?: React
   );
 }
 
+// The ID of an approach or action in the color of the problem it faces, so it reads as part of that problem as in the action diagram (ADR-0092).
+// An action under a goal only takes the goal's color; one under neither stays gray
+export function ItemPill({ id, className }: { id: string; className?: string }) {
+  const { m } = useStore();
+  const ci = m.ciOf(id);
+  return ci === undefined ? <IdPill code={id} className={className} /> : <CodePill code={id} ci={ci} className={className} />;
+}
+
 export function ApLink({ id, children }: { id: string; children?: ReactNode }) {
   const { m, select } = useStore();
   const x = m.approachById.get(id);
   if (!x) return null;
   return (
     <button type="button" onClick={() => select({ k: 'approach', id })} className="inline-flex max-w-full items-baseline gap-2 text-left hover:underline hover:decoration-axis hover:underline-offset-4">
-      <IdPill code={id} className="relative -top-px" /><span className="min-w-0">{children ?? x.name}</span>
+      <ItemPill id={id} className="relative -top-px" /><span className="min-w-0">{children ?? x.name}</span>
     </button>
   );
 }
