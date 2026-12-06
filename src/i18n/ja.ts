@@ -1,7 +1,7 @@
 // The Japanese catalog (ADR-0028). It has the same keys as the English catalog (en.ts).
 // This file goes into the screen bundle, so it does not import zod
 
-import type { Catalog } from './en';
+import type { Catalog, MigrateWords } from './en';
 import { nouns } from '../domain/glossary';
 
 export const ja: Catalog = {
@@ -45,15 +45,9 @@ export const ja: Catalog = {
     action: { verify: '確かめること', until: '完了条件', why: '効きそうな理由', steps: '手順', change: '変えること' },
     question: { criteria: '基準', answer: '答え' },
   },
-  goalSectionsBefore8: { state: '目指す姿', unknown: 'まだ分からないこと' },
-  untilBefore18: '終わりの条件',
-  goalUnknownBefore9: '不確定要素',
-
   write: {
     splitFrom: (id: string) => `${id} から前段として切り出した`,
     foldedFrom: (id: string) => `（もとの ${id}）`,
-    selfDrop: '自分',
-    hoursSpent: (h: number) => `使った時間: ${h} 時間`,
   },
 
   init: {
@@ -73,7 +67,6 @@ export const ja: Catalog = {
     withCount: (label: string, n: number) => `${label}（${n}）`,
     count: (n: number) => `${n} 件`,
     countOf: (n: number, total: number) => `${n} / ${total} 件`,
-    day: (n: number) => `${n} 日目`,
     dayTime: (n: number, time: string) => `${n} 日目 ${time}`,
     month: (ym: string) => ym.replace(/^(\d+)-0?(\d+)$/, '$1 年 $2 月'),
     range: (from: string, to: string) => `${from}〜${to}`,
@@ -89,8 +82,6 @@ export const ja: Catalog = {
   count: {
     insights: (n: number) => `知見 ${n}`,
     actions: (n: number) => `アクション ${n}`,
-    links: (n: number) => `つながり ${n}`,
-    photos: (n: number) => `写真 ${n}`,
     sources: (n: number) => `インプット ${n}`,
     docs: (n: number) => `詳細あり ${n}`,
   },
@@ -137,8 +128,6 @@ export const ja: Catalog = {
   },
   // 課題とアクションの場面を 1 つの目標に寄せる（ADR-0063）
   focus: {
-    label: '目標',
-    note: '1 つの目標の課題とアクションだけを、それだけで並べて描く。領域ごとに切り替えると外れる',
     enter: (name: string) => `${name} だけを見る`,
     open: '課題とアクションを見る',
     openTitle: 'この目標の課題とアクションだけを出す',
@@ -203,7 +192,7 @@ export const ja: Catalog = {
     close: '絞り込みを閉じる',
     open: '絞り込みを開く',
   },
-  doc: { yes: '詳細あり', no: '詳細なし', title: '手順や構成図を書いた詳細がある', has: '詳細の有無', short: '詳細' },
+  doc: { yes: '詳細あり', no: '詳細なし', has: '詳細の有無', short: '詳細' },
   fold: {
     fold: '畳む',
     open: '開く',
@@ -291,7 +280,6 @@ export const ja: Catalog = {
     overBudget: (n: number) => `予算を ${n} SP 超えている`,
     others: (r: string) => `ほかの人が失う時間 ${r} 時間/週`,
     risk: (label: string) => `リスク ${label}`,
-    waitsOn: '取り戻す前に決める論点:',
     ending: '始まる前に済む見込み',
     endingNote: 'このマイルストーンが始まる前に済む見込みの持ち越し。その日が過ぎると、また持ち越しに数える',
     due: (d: string) => `済む見込み ${d}`,
@@ -313,13 +301,10 @@ export const ja: Catalog = {
     payback: (r: string) => `${r} 週で回収`,
     overlap: '課題どうしで同じ時間を重ねて数えているかもしれない',
     overlapShort: '重なりうる',
-    noCost: '失っている時間が未設定:',
     carryOver: '持ち越しの見込み',
     carryOverNote: '前のマイルストーンに入っていて、済んでも取りやめてもいないアクション。前のマイルストーンが終わっているかは問わない。ここへ移すか、取りやめる',
     budget: '予算',
     noBudget: '予算は未設定',
-    budgetOf: (sp: number, budget?: number) => (budget === undefined ? `${sp} SP（予算は未設定）` : `${sp} / ${budget} SP`),
-    inMilestone: (ms: string) => `${ms} のアクション`,
     candidates: 'まだ入れていない候補',
     candidatesNote: 'この目標の下で、マイルストーンに入れていない候補と進行中のアクション',
     outside: '目標の外',
@@ -387,18 +372,13 @@ export const ja: Catalog = {
     links: 'つながり',
     before: '前にある課題',
     after: '後に続く課題',
-    foundSession: (name: string) => `${name} のセッションで気づいた課題。`,
-    foundSource: (name: string) => `「${name}」で気づいた課題。`,
     now: '今の状態',
     concern: '気にしていること',
     own: '見立て',
     alsoNote: 'ほかの課題が主で、この課題もあわせて進むもの',
     insightsTitle: (n: number) => `手がかりになる知見 ${n} 件`,
     actionsTitle: (n: number) => `アクション ${n} 件`,
-    upTitle: (n: number) => `この課題の前にある課題 ${n} 件（間接のものも含む）`,
-    upLabel: (n: number) => `前にある課題 ${n} 件`,
     downTitle: (n: number) => `この課題の後に続く課題 ${n} 件（間接のものも含む）`,
-    downLabel: (n: number) => `後に続く課題 ${n} 件`,
     strategyTitle: (n: number) => `戦略の知見 ${n} 件が結ばれている`,
     weigh: '優先を決める材料',
     weighStrategy: '戦略の知見',
@@ -453,7 +433,6 @@ export const ja: Catalog = {
     plan: '見積もり・マイルストーン・済む見込み',
     due: '済む見込み',
     dueHint: '済む見込みの日。2027-01-20 のように書く',
-    linkCount: 'ほかのアクションとのつながりの数',
   },
   insight: {
     none: '取り込んだインプットには見つからなかった。',
@@ -525,12 +504,9 @@ export const ja: Catalog = {
     libraryLead: '取り込んだインプット（イベントの登壇、記事、動画、文書、調べたこと）と、そこから拾った知見。',
     firsthand: (n: number) => `（自分で聴いた・観た・読んだもの ${n}）`,
     recent: '最近のインプット',
-    origins: (n: number, self: number, ai: number) => `課題 ${n} 件のうち、自分が感じているもの ${self}、AI の提案 ${ai}。`,
     byArea: '領域ごとの課題',
     loose: '何にも結ばれていない知見',
-    looseText: (_n: number) => ' 件。目標・課題・アプローチ・アクションのどれも支えていない知見で、新しい課題になるものか、結び忘れかもしれない。',
     looseOpen: '知見のページで見る',
-    looseNone: 'ない。取り込んだ知見はすべて、何かに結ばれている。',
     weighTop: '後に続く課題が多い課題',
     aims: '戦略の知見',
     aimsWithoutGoal: 'まだ目標がない戦略',
@@ -554,8 +530,6 @@ export const ja: Catalog = {
     noGoals: '目標はまだない。',
   },
   plist: {
-    insightsTitle: '手がかりになる知見の数',
-    actionsTitle: 'アクションの数（あわせて進むものを含む）',
     strategy: '戦略',
     strategyTitle: 'この課題に結ばれた、戦略のインプットの知見の数',
     cost: '時間/週',
@@ -638,9 +612,6 @@ export const ja: Catalog = {
     removeOption: '選択肢から外す',
     addQuestionNeeds: '先に済ませることを足す',
     removeNeeds: '先に済ませることから外す',
-    found: '気づいたインプット',
-    foundPlaceholder: '＋ 気づいたインプット',
-    removeFound: '気づいたインプットを外す',
     role: '役割',
     roleNone: '役割なし',
     roleOf: (r: string) => `${r}のインプット`,
@@ -782,4 +753,12 @@ export const ja: Catalog = {
     ],
     readmeExample: 'AI に渡すときの例: 「report.md を読んで、P03 に関係する知見と、試せるアクションを説明して」',
   },
+};
+
+export const jaMigrate: MigrateWords = {
+  goalSectionsBefore8: { state: '目指す姿', unknown: 'まだ分からないこと' },
+  untilBefore18: '終わりの条件',
+  goalUnknownBefore9: '不確定要素',
+  selfDrop: '自分',
+  hoursSpent: (h: number) => `使った時間: ${h} 時間`,
 };

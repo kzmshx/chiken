@@ -6,33 +6,7 @@ import { problemOfAction } from '../domain/levels';
 import { addLineage, editInsight, isNote, kindOf, nextId, reasonOf, retargetInsights, toEntry, toId, today, touch, type ToEntry } from './shared';
 import { SECTION_KEYS, contentKey } from '../domain/fixed-values';
 import { fail, notFound } from '../runtime/errors';
-
-const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// Removes the "## heading" section of the body (up to the next ## heading)
-const dropSection = (body: string, h: string) => body.replace(new RegExp(`^## ${escRe(h)}\\s*\\n[\\s\\S]*?(?=^## |(?![\\s\\S]))`, 'm'), '');
-// Appends to the end of the "## heading" section of the body, creating the section at the end if missing
-function appendToSection(body: string, h: string, text: string): string {
-  const m = new RegExp(`^## ${escRe(h)}\\s*\\n[\\s\\S]*?(?=^## |(?![\\s\\S]))`, 'm').exec(body);
-  if (!m) return `${body.replace(/\s*$/, '')}\n\n## ${h}\n\n${text.trim()}\n`;
-  const end = m.index + m[0].length;
-  return `${body.slice(0, m.index)}${m[0].replace(/\s*$/, '')}\n\n${text.trim()}\n${end < body.length ? '\n' : ''}${body.slice(end)}`;
-}
-
-// Rewrites the "## heading" section of the body with text, adding it at the end if missing. Empty text removes the section
-function replaceSection(body: string, h: string, text: string): string {
-  if (!text.trim()) return `${dropSection(body, h).replace(/\s*$/, '')}\n`;
-  const m = new RegExp(`^## ${escRe(h)}\\s*\\n[\\s\\S]*?(?=^## |(?![\\s\\S]))`, 'm').exec(body);
-  if (!m) return `${body.replace(/\s*$/, '')}\n\n## ${h}\n\n${text.trim()}\n`;
-  const end = m.index + m[0].length;
-  return `${body.slice(0, m.index)}## ${h}\n\n${text.trim()}\n${end < body.length ? '\n' : ''}${body.slice(end)}`;
-}
-
-// Puts the "## from" section under the heading to: renamed in place when there is no "## to" section, removed when there is
-function moveHeading(body: string, from: string, to: string): string {
-  const has = (h: string) => new RegExp(`^## ${escRe(h)}[ \\t]*$`, 'm').test(body);
-  if (!has(from)) return body;
-  return has(to) ? dropSection(body, from) : body.replace(new RegExp(`^## ${escRe(from)}[ \\t]*$`, 'm'), `## ${to}`);
-}
+import { appendToSection, asBullets, dropSection, moveHeading, replaceSection } from '../store/markdown-body';
 
 // The sections that hold the user's own words on an item with origin: self. An AI does not rewrite them without --force
 const OWN_WORDS: Partial<Record<keyof typeof SECTION_KEYS, readonly string[]>> = { problem: ['now', 'concern', 'own'] };
@@ -54,7 +28,7 @@ export function setSection(e: Edit, s: Snapshot, id: string, key: string, text: 
   const h = H[content ?? key];
   const other = content && H[content === 'change' ? 'verify' : 'change'];
   // The current state, concerns and own view of a problem are read as a bulleted list: lines written without bullets become one item each
-  const listed = kk === 'problem' && ['now', 'concern', 'own'].includes(key) && text.trim() && !/^\s*[-*] /m.test(text) ? text.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => `- ${x}`).join('\n') : text;
+  const listed = kk === 'problem' && ['now', 'concern', 'own'].includes(key) && text.trim() && !/^\s*[-*] /m.test(text) ? asBullets(text.split('\n').map((x) => x.trim()).filter(Boolean)) : text;
   e.update(id, (f) => { if (isNote(kk)) f.updated = today(); }, { body: (b) => replaceSection(other && other !== h ? moveHeading(b, other, h) : b, h, listed) });
   return { id, field: key, value: listed.trim() };
 }
@@ -318,7 +292,7 @@ export function mergeProblem(e: Edit, s: Snapshot, id: string, into: string, for
   }, {
     body: (b) => {
       let out = b;
-      const lines = (xs?: string[]) => (xs?.length ? xs.map((x) => `- ${x}`).join('\n') : '');
+      const lines = (xs?: string[]) => (xs?.length ? asBullets(xs) : '');
       for (const [key, text] of [['now', lines(p.now)], ['concern', lines(p.concern)], ['own', lines(p.own)], ['why', p.why ?? '']] as const) if (text.trim()) out = appendToSection(out, H[key], text);
       return out;
     },

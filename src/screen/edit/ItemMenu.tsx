@@ -11,7 +11,7 @@ import { L } from '../data/i18n';
 import { cx, IdPill } from '../parts/ui';
 import { PopoverButton, SearchPick } from '../controls/controls';
 import { Buttons, FIELD } from './Drafts';
-import { isQuestionId, levelOf } from '../../domain/levels';
+import { isQuestionId, levelOf } from '../../domain/ids';
 import { linksHeldTo } from '../../domain/lost-links';
 import type { Model } from '../data/map';
 

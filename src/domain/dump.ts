@@ -5,7 +5,8 @@
 // Sources, sessions and insights come only when asked (insights): in a data folder of 160 items they are 750 insights and four fifths of the output.
 // goals narrows it to what is under the given goals (underGoals), so one goal can be read with all its texts at once
 
-import { buildTree, parentOfQuestion, levelOf, localDate, milestoneLedgers } from './levels';
+import { buildTree, parentOfQuestion, localDate, milestoneLedgers } from './levels';
+import { levelOf } from './ids';
 import type { KnowledgeBase } from './types';
 import { refOf } from './insight-links';
 

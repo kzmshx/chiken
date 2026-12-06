@@ -2,12 +2,12 @@
 // Operations edit through the promise of the store (src/store/store.ts) and know nothing of files
 
 import { localDate } from '../domain/levels';
-import type { Edit, Fields, LevelKind, NoteKind, Snapshot } from '../store/store';
+import type { Edit, Fields, Snapshot } from '../store/store';
+import { idOf, numberOf, type ItemKind, type Level, type NoteKind } from '../domain/ids';
 import { fail, notFound } from '../runtime/errors';
 
 export const today = () => localDate();
 
-export type ItemKind = 'goal' | 'problem' | 'approach' | 'action' | 'question' | 'insight' | 'source';
 export const kindOf = (s: Pick<Snapshot, 'kb' | 'sourceIds'>, id: string): ItemKind | undefined => {
   const m = s.kb;
   if (m.goals.some((x) => x.id === id)) return 'goal';
@@ -20,15 +20,13 @@ export const kindOf = (s: Pick<Snapshot, 'kb' | 'sourceIds'>, id: string): ItemK
 };
 // Level items (goal, problem, approach, action) and questions (ADR-0053) are notes of their own. They have updated and can be renamed
 const LEVELS = ['goal', 'problem', 'approach', 'action'] as const;
-export const isLevel = (k: string | undefined): k is LevelKind => (LEVELS as readonly string[]).includes(k ?? '');
+export const isLevel = (k: string | undefined): k is Level => (LEVELS as readonly string[]).includes(k ?? '');
 export const isNote = (k: string | undefined): k is NoteKind => isLevel(k) || k === 'question';
 export const noteList = (s: Snapshot, k: NoteKind) => ({ goal: s.kb.goals, problem: s.kb.problems, approach: s.kb.approaches, action: s.kb.actions, question: s.kb.questions })[k];
 
-const PREFIX = { goal: 'G', problem: 'P', approach: 'AP', action: 'A', question: 'Q' } as const;
 export function nextId(s: Snapshot, k: NoteKind): string {
-  const p = PREFIX[k];
-  const ids = noteList(s, k).map((x) => Number(x.id.slice(p.length))).filter(Number.isFinite);
-  return `${p}${String(Math.max(0, ...ids) + 1).padStart(k === 'action' ? 3 : 2, '0')}`;
+  const ids = noteList(s, k).map((x) => numberOf(k, x.id)).filter(Number.isFinite);
+  return idOf(k, Math.max(0, ...ids) + 1);
 }
 
 // Records where an item came from (ADR-0084): appends {id, how, date} to its lineage

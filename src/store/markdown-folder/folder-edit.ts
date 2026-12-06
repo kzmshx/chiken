@@ -4,13 +4,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { LAYOUT, headingsOf, linkRoot, mdFiles, readDataFolder, section, type DataFolder } from './read';
+import { LAYOUT, headingsOf, linkRoot, mdFiles, readDataFolder, type DataFolder } from './read';
+import { sectionOf } from '../markdown-body';
 import { SETTABLE, fieldError, fieldValue, isList, settable } from './layout';
 import { editFm, editFmDoc, keyOf, newMd, parseMd, yamlText } from './frontmatter';
 import type { Tx } from './transaction';
 import { langOf } from '../../i18n';
 import { fail, notFound } from '../../runtime/errors';
-import type { AreaFields, Edit, FieldRules, Fields, MilestoneFields, NoteKind, Snapshot, SourcePlace } from '../store';
+import type { AreaFields, Edit, FieldRules, Fields, MilestoneFields, Snapshot, SourcePlace } from '../store';
+import type { NoteKind } from '../../domain/ids';
 
 // Characters not allowed in file names become U+30FB (katakana middle dot). The name is cut at 60 characters so the file name stays within the limits
 // of file systems (255 bytes; a Japanese character takes 3). The name itself lives in the title line of the body, not in the file name
@@ -56,7 +58,7 @@ export class FolderEdit implements Edit {
   where(id: string) { return this.rel(this.fileOf(id)); }
   fields(id: string): Fields { return this.md(id).fm; }
   body(id: string) { return this.md(id).body; }
-  section(id: string, heading: string) { return section(this.body(id), heading); }
+  section(id: string, heading: string) { return sectionOf(this.body(id), heading); }
   update(id: string, fn: (f: Fields) => boolean | void, opts: { body?: (b: string) => string } = {}) { return editFm(this.tx, this.fileOf(id), fn, opts); }
 
   create(kind: NoteKind, id: string, name: string, fields: Fields, body: string, opts: { mustBeNew?: boolean } = {}) {

@@ -3,13 +3,10 @@
 
 import type { KnowledgeBase } from '../domain/types';
 import type { Headings, Lang } from '../domain/fixed-values';
+import type { ItemKind, NoteKind } from '../domain/ids';
 
 // The fields of an item as plain values (for a note, its frontmatter)
 export type Fields = Record<string, unknown>;
-export type LevelKind = 'goal' | 'problem' | 'approach' | 'action';
-// The kinds kept one note each with an ID and a name: the levels and the questions (ADR-0053)
-export type NoteKind = LevelKind | 'question';
-export type FieldKind = NoteKind | 'source' | 'insight';
 
 // What an edit sees: the knowledge base as it is now in the transaction, and what only the store knows about it
 export interface Snapshot {
@@ -28,11 +25,11 @@ export type FieldValue = string | string[] | number | [number, number] | Record<
 
 // The fields that can be set on each kind, and how a written value is read and checked
 export interface FieldRules {
-  settable(kind: FieldKind, field: string): boolean;
-  settableOf(kind: FieldKind): readonly string[];
-  isList(kind: FieldKind, field: string): boolean;
-  value(kind: FieldKind, field: string, raw: string | string[] | undefined): FieldValue;
-  error(kind: FieldKind, field: string, value: FieldValue): string | undefined;
+  settable(kind: ItemKind, field: string): boolean;
+  settableOf(kind: ItemKind): readonly string[];
+  isList(kind: ItemKind, field: string): boolean;
+  value(kind: ItemKind, field: string, raw: string | string[] | undefined): FieldValue;
+  error(kind: ItemKind, field: string, value: FieldValue): string | undefined;
 }
 
 export interface MilestoneFields { id: string; start: string; end: string; capacity?: number; reserve?: number; draft?: boolean }

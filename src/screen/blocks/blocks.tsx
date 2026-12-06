@@ -1,4 +1,4 @@
-// Views shared by the detail panel, action details and the session list. Insight lists and links to problems.
+// Views shared by the detail panel, action details and the session list. Insight lists, links to items and bullet lists.
 
 import { useState, type ReactNode } from 'react';
 import { CalendarRange, ChevronDown, ChevronRight, ExternalLink, Flag, LayoutGrid, Lightbulb, ListChecks, Presentation } from 'lucide-react';
@@ -7,6 +7,7 @@ import { type SourceGroup } from '../data/map';
 import { L } from '../data/i18n';
 import type { Insight, InsightLink } from '../../domain/types';
 import { goalColorIndex, INSIGHT_TO, type Color } from '../../domain/fixed-values';
+import { isQuestionId } from '../../domain/ids';
 import { refOf } from '../../domain/insight-links';
 import { AiMark, BodyTitle, CodePill, cx, ICON, IdPill, ReasonLine, SectionTitle, Segmented } from '../parts/ui';
 import { useEdit } from '../edit/edit';
@@ -46,8 +47,16 @@ export function PageSwitch() {
   );
 }
 
-export function Bullets({ list }: { list: string[] }) {
-  return <ul className="m-0 grid list-disc gap-1.5 pl-5 marker:text-axis">{list.map((t, i) => <li key={i}>{t}</li>)}</ul>;
+// A bullet list. With heads, an item written "**Heading** : body" (the key points of a source) shows its heading in bold
+export function Bullets({ list, heads }: { list: string[]; heads?: boolean }) {
+  return (
+    <ul className="m-0 grid list-disc gap-1.5 pl-5 marker:text-axis">
+      {list.map((t, i) => {
+        const mm = heads ? /^\*\*(.+?)\*\*\s*[:\uFF1A]?\s*(.*)$/.exec(t) : null;
+        return <li key={i}>{mm ? (<><b className="font-semibold">{mm[1]}</b>{mm[2] ? `${mm[2].startsWith('\uFF08') ? '' : ': '}${mm[2]}` : ''}</>) : t}</li>;
+      })}
+    </ul>
+  );
 }
 
 export function PLink({ id, children }: { id: string; children?: ReactNode }) {
@@ -264,4 +273,22 @@ function InsightTargets({ i }: { i: Insight }) {
       ))}
     </div>
   );
+}
+
+// A link to any item by its ID. An ID that no longer exists (an item it came from that was merged or removed) shows as a plain ID
+export function ItemLink({ id }: { id: string }) {
+  const { m, select } = useStore();
+  if (m.goalById.has(id)) return <GLink id={id} />;
+  if (m.approachById.has(id)) return <ApLink id={id} />;
+  if (m.problems.has(id)) return <PLink id={id} />;
+  const a = m.actionById.get(id);
+  const q = isQuestionId(id) ? m.questionById.get(id) : undefined;
+  if (a || q) {
+    return (
+      <button type="button" onClick={() => select(a ? { k: 'action', id } : { k: 'question', id })} className="inline-flex max-w-full items-baseline gap-2 text-left hover:underline hover:decoration-axis hover:underline-offset-4">
+        <IdPill code={id} className="relative -top-px" /><span className="min-w-0">{(a ?? q)!.name}</span>
+      </button>
+    );
+  }
+  return <span className="inline-flex items-baseline gap-2 text-ink2"><IdPill code={id} className="relative -top-px" /><span>{L.lineage.gone}</span></span>;
 }

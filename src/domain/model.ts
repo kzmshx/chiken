@@ -6,8 +6,9 @@
 // hint describes the expected form in the error messages of the CLI and check (on values with a fixed form)
 
 import { z } from 'zod';
-import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, RISK, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN, LINEAGE_HOW } from './fixed-values';
+import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, NOTE_TYPE, ORIGIN, RISK, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN, LINEAGE_HOW } from './fixed-values';
 import { TERMS } from './glossary';
+import { END_PATTERN, ID_PATTERNS } from './ids';
 
 // Descriptions go into the docs and the JSON Schema, so the display names are the English names of the values
 const described = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${v} (${k})`).join(', ');
@@ -19,12 +20,12 @@ const H = DEFAULT_HEADINGS_EN;
 // ---- IDs and values ----
 export const ContextId = z.string().regex(/^[a-z][a-z0-9]*$/).meta({ description: 'A lowercase letter, then lowercase letters and digits', hint: 'a lowercase letter, then lowercase letters and digits' });
 export const AreaId = z.string().regex(/^[a-z]+$/).meta({ description: 'Lowercase letters only', hint: 'lowercase letters only' });
-export const ProblemId = z.string().regex(/^P[0-9]{2,}$/).meta({ description: 'P and 2 or more digits', hint: 'P and 2 or more digits, e.g. P03' });
-export const ActionId = z.string().regex(/^A[0-9]{3,}$/).meta({ description: 'A and 3 or more digits', hint: 'A and 3 or more digits, e.g. A012' });
-export const GoalId = z.string().regex(/^G[0-9]{2,}$/).meta({ description: 'G and 2 or more digits', hint: 'G and 2 or more digits, e.g. G01' });
+export const ProblemId = z.string().regex(ID_PATTERNS.problem).meta({ description: 'P and 2 or more digits', hint: 'P and 2 or more digits, e.g. P03' });
+export const ActionId = z.string().regex(ID_PATTERNS.action).meta({ description: 'A and 3 or more digits', hint: 'A and 3 or more digits, e.g. A012' });
+export const GoalId = z.string().regex(ID_PATTERNS.goal).meta({ description: 'G and 2 or more digits', hint: 'G and 2 or more digits, e.g. G01' });
 // Told apart from the A and 3 digits of an action by its form
-export const ApproachId = z.string().regex(/^AP[0-9]{2,}$/).meta({ description: 'AP and 2 or more digits', hint: 'AP and 2 or more digits, e.g. AP01' });
-export const QuestionId = z.string().regex(/^Q[0-9]{2,}$/).meta({ description: 'Q and 2 or more digits', hint: 'Q and 2 or more digits, e.g. Q01' });
+export const ApproachId = z.string().regex(ID_PATTERNS.approach).meta({ description: 'AP and 2 or more digits', hint: 'AP and 2 or more digits, e.g. AP01' });
+export const QuestionId = z.string().regex(ID_PATTERNS.question).meta({ description: 'Q and 2 or more digits', hint: 'Q and 2 or more digits, e.g. Q01' });
 // The ID of a milestone (a quarter, for example). Listed in milestones of chiken.yaml
 // The ID of a ticket in another tool (INF-5768 in Backlog, for example) that an action stands for (ADR-0069). The part before the first hyphen picks the URL in tickets of chiken.yaml
 export const TicketId = z.string().regex(/^[^\s,]+$/).meta({ description: 'The key of the ticket in the other tool, without spaces or commas (INF-5768, for example)', hint: 'the ticket key, e.g. INF-5768' });
@@ -62,15 +63,11 @@ export const Hours = z.number().min(0).meta({ description: 'A number, 0 or more'
 export const Cost = z.union([Hours, z.tuple([Hours, Hours]).refine(([a, b]) => a <= b, 'the lower estimate comes first')]).meta({ description: 'Hours a week: a number, or a range [lower, upper]', hint: 'hours a week, a number or a range like 8-20' });
 // The cost of a problem may also say that it loses no hours a week that can be counted, on purpose (none, ADR-0090): it is not a cost left to fill in
 export const ProblemCost = z.union([Hours, z.tuple([Hours, Hours]).refine(([a, b]) => a <= b, 'the lower estimate comes first'), z.literal('none')]).meta({ description: 'Hours a week: a number, a range [lower, upper], or none when it loses no time that can be counted', hint: 'hours a week, a number or a range like 8-20, or none when no time can be counted' });
-// SP the team can give in a milestone (ADR-0073): one number, or a range, since what members can give swings with interrupts
-export const SpRange = z.union([z.number().min(0), z.tuple([z.number().min(0), z.number().min(0)]).refine(([a, b]) => a <= b, 'the lower estimate comes first')]).meta({ description: 'SP: a number, or a range [lower, upper]', hint: 'SP, a number or a range like 15-40' });
 export const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((x) => !Number.isNaN(Date.parse(x))).meta({ hint: 'YYYY-MM-DD' });
-export const CoreMedium = z.enum(MEDIUM).meta({ description: described(VALUE_NAMES.medium) });
 export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `A core medium (${Object.entries(VALUE_NAMES.medium).map(([k, v]) => `${v} ${k}`).join(', ')}) or one added in vocab of chiken.yaml`, hint: 'lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml' });
 export const Taken = z.enum(TAKEN).meta({ description: described(VALUE_NAMES.taken) });
 export const NoteType = z.enum(NOTE_TYPE).meta({ description: described(VALUE_NAMES.noteType) });
 export const SourceRole = z.enum(SOURCE_ROLE).meta({ description: described(VALUE_NAMES.sourceRole) });
-export const CoreCollectionKind = z.enum(COLLECTION).meta({ description: described(VALUE_NAMES.collection) });
 export const CollectionKind = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `A core collection kind (${Object.entries(VALUE_NAMES.collection).map(([k, v]) => `${v} ${k}`).join(', ')}) or one added in vocab of chiken.yaml`, hint: 'lowercase letters, digits and hyphens: a core collection kind or one added in vocab.collection of chiken.yaml' });
 // Language (ADR-0028). The language the data folder is written in, and the language of the screen and the report
 export const Lang = z.enum(LANGS).meta({ description: 'Japanese (ja) or English (en)' });
@@ -298,7 +295,7 @@ export const Action = z.object({
 // Which end condition an action or an approach moves (ADR-0085). Written in serves of the action or approach
 export const ServeLink = z.object({
   from: z.union([ActionId, ApproachId]).meta({ title: 'Action or approach', ref: 'Action' }),
-  to: z.string().regex(/^(?:G|AP)\d{2,}#\d+$/).meta({ title: 'End condition', description: '<goal or approach>#<n>', hint: '<goal or approach>#<n>, e.g. G04#1' }),
+  to: z.string().regex(END_PATTERN).meta({ title: 'End condition', description: '<goal or approach>#<n>', hint: '<goal or approach>#<n>, e.g. G04#1' }),
   reason: z.string().optional().meta({ title: 'Reason' }),
 }).meta({ title: V.serves.en, description: V.serves.means });
 

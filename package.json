@@ -33,7 +33,7 @@
   "type": "module",
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit && tsx tools/check/architecture.ts && tsx tools/check/lang.ts && tsx tools/check/tips.ts && tsx tools/check/data-layout.ts",
+    "lint": "tsc --noEmit && tsx tools/check/architecture.ts && tsx tools/check/lang.ts && tsx tools/check/tips.ts && tsx tools/check/data-layout.ts && tsx tools/check/exports.ts",
     "diagram": "tsx tools/generate/docs.ts",
     "arch": "tsx tools/check/architecture.ts",
     "chiken": "tsx src/cli/bin.ts",

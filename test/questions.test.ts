@@ -2,15 +2,11 @@
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import path from 'node:path';
 import { test } from 'node:test';
 import { buildTree, nowOf } from '../src/domain/levels';
 import { readDataFolder } from '../src/store/markdown-folder/read';
-import { check } from '../src/store/markdown-folder/file-check';
-import { fixture, inproc } from './helpers';
+import { fixture, inproc, checkCodes, fileOf } from './helpers';
 
-const codes = (root: string) => check(readDataFolder(root)).map((f) => `${f.code} ${f.id ?? ''}`.trim());
-const fileOf = (d: string, dir: string, id: string) => path.join(d, dir, fs.readdirSync(path.join(d, dir)).find((f) => f.startsWith(`${id} `))!);
 
 test('a settled question takes its chosen options; the others are not chosen, add no SP and are not offered to start, while an open question holds its options back', async (t) => {
   const d = fixture(t);
@@ -62,13 +58,13 @@ test('a question can be decided when what it waits for is done, or when one of i
 
 test('the check stops chosen on an unsettled question, chosen that is no option, broken references and cycles, and warns about options outside the tree and choices with one option', async (t) => {
   const d = fixture(t);
-  assert.deepEqual(codes(d).filter((c) => /chosen|option|parent_count|cycle/.test(c)), []);
+  assert.deepEqual(checkCodes(d).filter((c) => /chosen|option|parent_count|cycle/.test(c)), []);
   const edit = (dir: string, id: string, f: (s: string) => string) => { const p = fileOf(d, dir, id); fs.writeFileSync(p, f(fs.readFileSync(p, 'utf8'))); };
   edit('questions', 'Q02', (s) => s.replace('status: settled\n', '').replace('chosen: [AP01]', 'chosen: [AP01, A001]'));
   edit('questions', 'Q01', (s) => s.replace('goal: G01\n', 'goal: G01\nproblem: P01\n').replace('  - {id: A003', '  - {id: Q02, kind: pre, reason: x}\n  - {id: A003'));
   edit('actions', 'A001', (s) => s.replace('problem: P01\n', 'problem: P01\noption: Q09\n'));
   edit('actions', 'A005', (s) => s.replace('goal: G02\n', 'goal: G02\noption: Q01\n'));
-  const got = codes(d);
+  const got = checkCodes(d);
   for (const c of ['chosen_unsettled Q02', 'chosen_not_option Q02', 'parent_count Q01', 'missing_ref A001']) assert.ok(got.includes(c), `${c} in ${got.join(', ')}`);
   assert.ok(got.includes('option_outside Q01'), got.join(', '));
   assert.ok(got.includes('one_option Q01'), got.join(', '));
@@ -129,7 +125,7 @@ test('promoting an option moves it, and what chose it, to the new approach', asy
 test('settling a question of fact stops without an answer, a question settled by hand with nothing under its answer warns answer_missing, and a choice settled with chosen does not', async (t) => {
   const d = fixture(t);
   const { json, exec, run } = inproc(d);
-  assert.ok(!codes(d).some((c) => c.startsWith('answer_missing')));
+  assert.ok(!checkCodes(d).some((c) => c.startsWith('answer_missing')));
   const q = (await json('question', 'add', '--name', 'How long does the longest table take to copy?', '--problem', 'P02', '--origin', 'ai')).id as string;
   // Settling with nothing chosen and no answer stops, and says how to write the answer (ADR-0083)
   const r = await exec('question', 'set', q, 'status', 'settled');
@@ -139,16 +135,16 @@ test('settling a question of fact stops without an answer, a question settled by
   const f = fileOf(d, 'questions', q);
   const src = fs.readFileSync(f, 'utf8');
   fs.writeFileSync(f, /^status:/m.test(src) ? src.replace(/^status: .*$/m, 'status: settled') : src.replace(/^id: (Q\d+)$/m, 'id: $1\nstatus: settled'));
-  assert.ok(codes(d).includes(`answer_missing ${q}`));
+  assert.ok(checkCodes(d).includes(`answer_missing ${q}`));
   // Writing the answer with set settles it for the check, and settling it goes through
   await run('question', 'set', q, 'answer', 'About forty minutes, measured on a copy.');
-  assert.ok(!codes(d).includes(`answer_missing ${q}`));
+  assert.ok(!checkCodes(d).includes(`answer_missing ${q}`));
   assert.match(fs.readFileSync(f, 'utf8'), /## Answer\n\nAbout forty minutes, measured on a copy\.\n/);
   // A choice says what was taken with chosen, so an empty answer is not told (Q02 without its answer)
   const p = fileOf(d, 'questions', 'Q02');
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/## Answer[\s\S]*$/, ''));
   assert.equal(readDataFolder(d).map.questions.find((x) => x.id === 'Q02')!.answer, undefined);
-  assert.ok(!codes(d).includes('answer_missing Q02'));
+  assert.ok(!checkCodes(d).includes('answer_missing Q02'));
 });
 
 test('a question settled while an action it needs is still to do warns settled_open_input, and show prints its answer without --text (ADR-0083)', async (t) => {
@@ -156,9 +152,22 @@ test('a question settled while an action it needs is still to do warns settled_o
   const { run, cli } = inproc(d);
   await run('question', 'set', 'Q01', 'answer', 'Two seconds: the screens retry once');
   await run('question', 'set', 'Q01', 'status', 'settled');
-  assert.ok(codes(d).includes('settled_open_input Q01'));
+  assert.ok(checkCodes(d).includes('settled_open_input Q01'));
   assert.match((await cli('show', 'Q01')).out, /## Answer\n\nTwo seconds: the screens retry once/);
   // Decided without the study: unlinking it leaves nothing to tell
   await run('unlink', '--from', 'A003', '--to', 'Q01');
-  assert.ok(!codes(d).includes('settled_open_input Q01'));
+  assert.ok(!checkCodes(d).includes('settled_open_input Q01'));
+});
+
+test('the status quo of a question counts as an option', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  // Q02 keeps one option (AP01) once A002 is taken off; the status quo makes it a choice
+  await run('question', 'set', 'Q02', 'status', 'open');
+  await run('action', 'set', 'A002', 'option', '');
+  assert.ok(checkCodes(d).includes('one_option Q02'));
+  await run('question', 'set', 'Q02', 'statusQuo', 'Keep running DDL by hand');
+  const m = readDataFolder(d).map;
+  assert.equal(m.questions.find((q) => q.id === 'Q02')!.statusQuo, 'Keep running DDL by hand');
+  assert.ok(!checkCodes(d).includes('one_option Q02'));
 });

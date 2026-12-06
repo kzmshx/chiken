@@ -8,7 +8,7 @@ import { useStore } from '../state/state';
 import { L } from '../data/i18n';
 import { AiMark, Badge, cx, REASON_LINE, ReasonLine } from '../parts/ui';
 import { Choice, SearchPick, Tip } from '../controls/controls';
-import { levelOf } from '../../domain/levels';
+import { levelOf } from '../../domain/ids';
 import type { Action, Approach } from '../../domain/types';
 import { COLOR, PROBLEM_STATUS, SOURCE_ROLE, type Color, type Origin, type ProblemStatus, type SourceRole } from '../../domain/fixed-values';
 

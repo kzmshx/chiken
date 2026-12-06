@@ -4,10 +4,20 @@
 import { usage } from '../args';
 import type { Cmd } from '../command';
 import { FOLDER } from './folder';
-import { ITEMS } from './items';
+import { GOALS } from './goals';
+import { PROBLEMS } from './problems';
+import { APPROACHES } from './approaches';
+import { ACTIONS } from './actions';
+import { QUESTIONS } from './questions';
+import { SOURCES } from './sources';
+import { INSIGHTS } from './insights';
+import { COLLECTIONS } from './collections';
+import { MILESTONES } from './milestones';
+import { AREAS } from './areas';
+import { READ } from './read';
 import { LINKS } from './links';
 
-export const CMDS: Record<string, Cmd> = { ...ITEMS, ...LINKS, ...FOLDER };
+export const CMDS: Record<string, Cmd> = { ...GOALS, ...PROBLEMS, ...APPROACHES, ...ACTIONS, ...QUESTIONS, ...SOURCES, ...INSIGHTS, ...COLLECTIONS, ...MILESTONES, ...AREAS, ...READ, ...LINKS, ...FOLDER };
 export const NOUNS = ['goal', 'problem', 'approach', 'action', 'question', 'milestone', 'source', 'insight', 'collection', 'area', 'skill'];
 export const verbsOf = (n: string) => Object.keys(CMDS).filter((k) => k.startsWith(`${n} `));
 

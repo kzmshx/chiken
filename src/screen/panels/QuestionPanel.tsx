@@ -10,7 +10,7 @@ import { ApLink, Fold, GLink, InsightsBehind, ProblemLine } from '../blocks/bloc
 import { nameOf, QuestionLine } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
 import { EditableTitle, GroupsPick, OpenFile, OptionAdder, OriginPick, ParentPick, Pick, QuestionNeedsAdder, RemoveButton } from '../edit/EditControls';
-import { levelOf } from '../../domain/levels';
+import { levelOf } from '../../domain/ids';
 import { useEdit } from '../edit/edit';
 import { Badge, cx, IdPill, StatusBadge } from '../parts/ui';
 import { ItemMenu } from '../edit/ItemMenu';

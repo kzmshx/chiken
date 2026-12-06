@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { check } from '../src/store/markdown-folder/file-check';
-import { ledgerOf, nowOf, planningOn } from '../src/domain/levels';
+import { buildTree, ledgerOf, nowOf, planningOn } from '../src/domain/levels';
 import { fixture, inproc } from './helpers';
 
 type Row = { id: string; sp: number; returns?: { min: number; max: number }; noCost: string[]; overlap: boolean; payback?: { min: number; max: number } };
@@ -187,4 +187,26 @@ test('a problem written as a risk or as others\' time is not counted as not fill
   assert.ok(check(readDataFolder(d)).some((f) => f.code === 'zero_cost' && f.id === 'P01'));
   assert.match(await run('goal', 'ls', '--milestone', '2027Q1'), /G01 .* 3\/6 /);
   assert.ok('ending' in (await json('shape', '--milestone', '2027Q1')));
+});
+
+test('the ledger lists only the open questions the actions in the milestone wait on, are options of or are an input to', async (t) => {
+  const d = fixture(t);
+  const { json } = inproc(d);
+  const idle = (await json('question', 'add', '--name', 'Should the waits differ by table?', '--goal', 'G01', '--origin', 'ai')).id as string;
+  const m = readDataFolder(d).map;
+  const row = ledgerOf(m, '2027Q1', buildTree(m)).goals.find((g) => g.id === 'G01')!;
+  // A003, in 2027Q1, is an input to Q01
+  assert.ok(row.waitsOn.includes('Q01'));
+  assert.ok(!row.waitsOn.includes(idle));
+});
+
+test('cost none keeps a problem out of the list without cost and out of the returns', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  await run('problem', 'set', 'P02', 'cost', 'none');
+  const m = readDataFolder(d).map;
+  assert.equal(m.problems.find((p) => p.id === 'P02')!.cost, 'none');
+  const row = ledgerOf(m, '2027Q1', buildTree(m)).goals.find((g) => g.id === 'G01')!;
+  assert.ok(!row.noCost.includes('P02'));
+  assert.equal(row.returns, undefined);
 });

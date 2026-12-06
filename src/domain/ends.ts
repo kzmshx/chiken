@@ -2,6 +2,8 @@
 // The conditions are the numbered items of the "done when" section of the body ("1. …"). The number is read as written, so reordering the list does not renumber them;
 // a condition is pointed to as <goal or approach>#<n> (G04#1, AP08#2)
 
+import { END_REF, levelOf } from './ids';
+
 export interface End { n: number; text: string }
 
 // The numbered items at the start of a line, each with the lines under it until the next item. As in Markdown, after a blank line
@@ -21,7 +23,6 @@ export function parseEnds(text: string | undefined): End[] {
   return out;
 }
 
-export const END_REF = /^((?:G|AP)\d{2,})#(\d+)$/;
 export const isEndRef = (x: string) => END_REF.test(x);
 // The goal or approach a condition belongs to, and its number
 export function endOf(ref: string): { owner: string; n: number } | undefined {
@@ -50,7 +51,7 @@ export function unmovedEnds(m: ServeInput, tree: EndTree, x: { id: string; ends?
 // Only a condition of this goal, or of an approach under it, counts as moving it: moving another goal's condition does not (ADR-0091)
 export function endGaps(m: ServeInput, tree: EndTree, g: { id: string; ends?: End[] }): { idle: string[]; unmoved: string[] } {
   if (!g.ends?.length) return { idle: [], unmoved: [] };
-  const mine = (to: string) => { const e = endOf(to); return !!e && (e.owner === g.id || (e.owner.startsWith('AP') && tree.goalOf(e.owner) === g.id)); };
+  const mine = (to: string) => { const e = endOf(to); return !!e && (e.owner === g.id || (levelOf(e.owner) === 'approach' && tree.goalOf(e.owner) === g.id)); };
   const moving = new Set(liveServes(m, tree).filter((l) => mine(l.to)).map((l) => l.from));
   const idle = tree.actionsUnder(g.id).filter((a) => (a.status === 'idea' || a.status === 'doing') && tree.optionState(a.id) !== 'notChosen' && !moving.has(a.id) && !(a.approach && moving.has(a.approach))).map((a) => a.id);
   return { idle, unmoved: unmovedEnds(m, tree, g) };

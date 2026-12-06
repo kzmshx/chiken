@@ -3,7 +3,6 @@
 // note is a line added per scene ("needed first" on the now scene, which problem or goal it is under, etc.)
 
 import type { ReactNode } from 'react';
-import { FileText } from 'lucide-react';
 import { useStore } from '../state/state';
 import type { Action } from '../../domain/types';
 import { AiMark, Badge, cx, StatusBadge } from '../parts/ui';
@@ -44,15 +43,6 @@ export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
       </span>
       {note && <span className="min-w-0 text-[12px] leading-[1.6] text-ink2">{note}</span>}
     </button>
-  );
-}
-
-// The mark of an action with details (Markdown with steps or diagrams)
-export function DocMark() {
-  return (
-    <Tip text={L.doc.title}><span className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-ink px-1.5 text-[12px] leading-5 text-ink">
-      <FileText size={12} strokeWidth={2} />{L.doc.yes}
-    </span></Tip>
   );
 }
 

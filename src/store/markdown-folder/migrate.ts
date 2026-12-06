@@ -5,7 +5,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { catalogOf } from '../../i18n';
+import { catalogOf, migrateWordsOf } from '../../i18n';
+import { asBullets, findSection, hasHeading, renameHeading } from '../markdown-body';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { LAYOUT, headingsOf, mdFiles } from './read';
 import type { Tx } from './transaction';
@@ -35,7 +36,7 @@ const STEPS: Step[] = [
         const rules = org.toJSON() as Record<string, unknown>;
         delete rules.title;
         delete rules.subtitle;
-        const self = catalogOf(doc.get('lang')).write.selfDrop;
+        const self = migrateWordsOf(doc.get('lang')).selfDrop;
         doc.setIn(['rules', 'team'], { ...rules, drop: [self, ...((rules.drop as string[]) ?? [])] });
         doc.delete('org');
         done.push(`${LAYOUT.config}: moved org to rules.team (added a drop for sentences with "${self}", as the old org audience did)`);
@@ -333,24 +334,24 @@ const STEPS: Step[] = [
       tx.writeRaw(cfgFile, yamlText(doc));
       done.push(`${LAYOUT.config}: wrote format: 8`);
       const c = catalogOf(config.lang);
+      const w = migrateWordsOf(config.lang);
       const set = config.sections?.goal ?? {};
-      // Format 8 still had the uncertainties of a goal; their heading word is kept in the catalog for this step and the next
-      const now8 = { state: c.sections.goal.state, unknown: c.goalUnknownBefore9 };
+      // Format 8 still had the uncertainties of a goal; their heading word is kept with the words of migrate for this step and the next
+      const now8 = { state: c.sections.goal.state, unknown: w.goalUnknownBefore9 };
       const renames = (['state', 'unknown'] as const)
-        .filter((k) => set[k] === undefined && c.goalSectionsBefore8[k] !== now8[k])
-        .map((k) => ({ from: c.goalSectionsBefore8[k], to: now8[k] }));
+        .filter((k) => set[k] === undefined && w.goalSectionsBefore8[k] !== now8[k])
+        .map((k) => ({ from: w.goalSectionsBefore8[k], to: now8[k] }));
       if (!renames.length) return done;
-      const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       for (const f of mdFiles(path.join(root, LAYOUT.goals))) {
         const before = tx.read(f);
         let after = before;
         const hit: string[] = [];
         for (const r of renames) {
           // Only the heading line changes; a trailing comment (<!-- state -->) stays
-          const re = new RegExp(`^## ${esc(r.from)}([ \\t]*(?:<!--.*?-->)?[ \\t\\r]*)$`, 'gm');
-          if (!re.test(after)) continue;
+          const next = renameHeading(after, r.from, r.to, true);
+          if (next === after) continue;
           hit.push(`${r.from} → ${r.to}`);
-          after = after.replace(re, `## ${r.to}$1`);
+          after = next;
         }
         if (after === before) continue;
         tx.writeRaw(f, after);
@@ -370,7 +371,7 @@ const STEPS: Step[] = [
       const doc = YAML.parseDocument(tx.read(cfgFile));
       const config = doc.toJS() as { lang?: unknown; sections?: { goal?: Record<string, unknown> } };
       const c = catalogOf(config.lang);
-      const word = String(config.sections?.goal?.unknown ?? c.goalUnknownBefore9);
+      const word = String(config.sections?.goal?.unknown ?? migrateWordsOf(config.lang).goalUnknownBefore9);
       doc.set('format', 9);
       // The uncertainties heading is gone, so its word in sections goes too (with the maps left empty)
       if (config.sections?.goal?.unknown !== undefined) {
@@ -388,20 +389,18 @@ const STEPS: Step[] = [
       const addQuestion = (fm: Record<string, unknown>, name: string, criteria?: string[]) => {
         const id = `Q${String(++next).padStart(2, '0')}`;
         const file = path.join(qDir, `${id} ${safeName(name)}.md`);
-        const crit = criteria?.length ? `\n## ${c.sections.question.criteria}\n\n${criteria.map((x) => `- ${x}`).join('\n')}\n` : '';
+        const crit = criteria?.length ? `\n## ${c.sections.question.criteria}\n\n${asBullets(criteria)}\n` : '';
         tx.writeRaw(file, newMd({ id, ...fm, updated }, `# ${name}\n${crit}`));
         return { id, file };
       };
       // Uncertainties of goals: one question per list item, or one for the whole text when it is not a list. The words are kept as they are
-      const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const join = c.lang === 'ja' ? '' : ' ';
-      const sec = new RegExp(`^## ${esc(word)}[ \\t]*(?:<!--.*?-->)?[ \\t\\r]*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm');
       for (const f of mdFiles(path.join(root, LAYOUT.goals)).sort()) {
         const raw = tx.read(f);
         const { fm, body } = parseMd(raw, f);
-        const m = sec.exec(body);
+        const m = findSection(body, word);
         if (!m) continue;
-        const text = m[1].replace(/<!--[\s\S]*?-->/g, '').trim();
+        const text = m.text.replace(/<!--[\s\S]*?-->/g, '').trim();
         const items: string[] = [];
         if (/^- /m.test(text)) {
           for (const line of text.split('\n')) {
@@ -410,7 +409,7 @@ const STEPS: Step[] = [
           }
         } else if (text) items.push(text.split('\n').map((l) => l.trim()).filter(Boolean).join(join));
         const made = items.map((name) => addQuestion({ origin: fm.origin ?? 'ai', goal: fm.id, ...(Array.isArray(fm.groups) ? { groups: fm.groups } : {}) }, name).id);
-        tx.writeRaw(f, raw.replace(m[0], '').replace(/\n{3,}/g, '\n\n').replace(/\n+$/, '\n'));
+        tx.writeRaw(f, raw.replace(m.whole, '').replace(/\n{3,}/g, '\n\n').replace(/\n+$/, '\n'));
         done.push(`${rel(f)}: moved the "${word}" section into questions ${made.join(', ') || '(it was empty)'}`);
       }
       // Either-one links: linked items form groups (A–B and B–C make one), and each group becomes a question with all of them as options
@@ -594,14 +593,14 @@ const STEPS: Step[] = [
       const cfgFile = path.join(root, LAYOUT.config);
       const doc = YAML.parseDocument(tx.read(cfgFile));
       const config = doc.toJS() as { writtenIn?: unknown; lang?: unknown };
-      const c = catalogOf(config.writtenIn ?? config.lang);
+      const w = migrateWordsOf(config.writtenIn ?? config.lang);
       doc.set('format', 14);
       tx.writeRaw(cfgFile, yamlText(doc));
       done.push(`${LAYOUT.config}: wrote format: 14`);
       for (const f of mdFiles(path.join(root, LAYOUT.actions))) {
         const h = parseMd(tx.read(f), f).fm.hours;
         if (h === undefined) continue;
-        editFm(tx, f, (x) => { delete x.hours; }, { body: (b) => `${b.replace(/\s*$/, '')}\n\n${c.write.hoursSpent(Number(h))}\n` });
+        editFm(tx, f, (x) => { delete x.hours; }, { body: (b) => `${b.replace(/\s*$/, '')}\n\n${w.hoursSpent(Number(h))}\n` });
         done.push(`${rel(f)}: moved hours: ${h} into the body`);
       }
       for (const f of mdFiles(path.join(root, LAYOUT.goals))) {
@@ -663,13 +662,11 @@ const STEPS: Step[] = [
       tx.writeRaw(cfgFile, yamlText(doc));
       done.push(`${LAYOUT.config}: wrote format: 17`);
       const H = headingsOf(doc.toJS() as Parameters<typeof headingsOf>[0]).action;
-      const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       for (const f of mdFiles(path.join(root, LAYOUT.actions))) {
         const { fm, body } = parseMd(tx.read(f), f);
         if (fm.kind !== 'change' || H.verify === H.change) continue;
-        const from = new RegExp(`^## ${esc(H.verify)}[ \\t]*$`, 'm');
-        if (!from.test(body) || new RegExp(`^## ${esc(H.change)}[ \\t]*$`, 'm').test(body)) continue;
-        editFm(tx, f, () => false, { body: (b) => b.replace(from, `## ${H.change}`) });
+        if (!hasHeading(body, H.verify) || hasHeading(body, H.change)) continue;
+        editFm(tx, f, () => false, { body: (b) => renameHeading(b, H.verify, H.change) });
         done.push(`${rel(f)}: renamed the heading "${H.verify}" to "${H.change}" (a change action)`);
       }
       return done;
@@ -689,16 +686,14 @@ const STEPS: Step[] = [
       done.push(`${LAYOUT.config}: wrote format: 18`);
       const config = doc.toJS() as Parameters<typeof headingsOf>[0];
       const H = headingsOf(config);
-      const old = catalogOf(config.writtenIn).untilBefore18;
-      const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const old = migrateWordsOf(config.writtenIn).untilBefore18;
       for (const [kind, dir] of [['goal', LAYOUT.goals], ['approach', LAYOUT.approaches], ['action', LAYOUT.actions]] as const) {
         const now = H[kind].until;
         if (config.sections?.[kind]?.until !== undefined || now === old) continue;
-        // Only the heading line changes; a trailing comment (<!-- until -->) stays
-        const re = new RegExp(`^## ${esc(old)}([ \\t]*(?:<!--.*?-->)?[ \\t\\r]*)$`, 'gm');
         for (const f of mdFiles(path.join(root, dir))) {
           const before = tx.read(f);
-          const after = before.replace(re, `## ${now}$1`);
+          // Only the heading line changes; a trailing comment (<!-- until -->) stays
+          const after = renameHeading(before, old, now, true);
           if (after === before) continue;
           tx.writeRaw(f, after);
           done.push(`${rel(f)}: renamed the heading "${old}" to "${now}"`);

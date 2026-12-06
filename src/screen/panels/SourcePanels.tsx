@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { useStore } from '../state/state';
-import { Fold, InsightList, PLink } from '../blocks/blocks';
+import { Bullets, Fold, InsightList, PLink } from '../blocks/blocks';
 import { Lightbox } from '../blocks/Lightbox';
 import { AiMark, Badge, CodePill, cx, IdPill, SectionTitle } from '../parts/ui';
 import { VocabTag } from '../blocks/VocabIcon';
@@ -14,7 +14,7 @@ import { L } from '../data/i18n';
 import type { Insight } from '../../domain/types';
 import type { Author, InsightKind, Taken } from '../../domain/fixed-values';
 import { refOf } from '../../domain/insight-links';
-import { PanelHead, PointList, Title } from './parts';
+import { PanelHead, Title } from './parts';
 import { Markdown } from './Markdown';
 import type { Model } from '../data/map';
 import { Tip } from '../controls/controls';
@@ -266,7 +266,7 @@ export function InputPanel({ id }: { id: string }) {
           {(sum || points?.length || edit) ? (
             <Fold id="input-summary" tier="body" title={L.source.summary}><div className="text-[15px] leading-[1.8]">
               {(sum || edit) && <EditableText value={sum} label={L.source.summary} block onSave={(v) => setSrc('sum', v)}><p className="m-0">{sum}</p></EditableText>}
-              {points?.length ? <div className={cx(sum && 'mt-2')}><PointList list={points} /></div> : null}
+              {points?.length ? <div className={cx(sum && 'mt-2')}><Bullets list={points} heads /></div> : null}
             </div></Fold>
           ) : null}
           {(s?.take || edit) && <Fold id="input-take" tier="body" title={L.source.take}><EditableText value={s?.take} label={L.source.take} block onSave={(v) => setSrc('take', v)}><p className="m-0 text-[15px] leading-[1.8]">{s?.take}</p></EditableText></Fold>}
