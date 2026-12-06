@@ -650,6 +650,8 @@ export const ja: Catalog = {
     setGoal: '目標を立てる（線を伸ばす）',
     bindProblems: '課題を束ねる（線を伸ばす）',
     reachHint: '行き先のカードで離すか、行き先を押す。Esc でやめる',
+    drawNeeds: '後に続くアクションへ線を引く',
+    needsReason: 'なぜ先に要るか',
     newGoal: '新しい目標',
     newGoalDrop: 'ここで離すと、新しい目標を書く',
     newProblem: '新しい課題',
