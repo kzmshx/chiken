@@ -43,7 +43,10 @@ Releases go out with release-please and npm trusted publishing. No local `npm pu
 3. A GitHub Release is made, and `publish.yml` builds the screen template and the CLI and puts them on npm as a draft (`npm stage publish`, with provenance)
 4. Open the draft on the npm site (npmjs.com), or run `npm stage approve <id>`, and approve with two-factor authentication to publish. Once published, check with `npx -y @kzmshx/chiken@<version> --help`
 
-The workflows are not allowed to `npm publish`, so even if a workflow or a dependency is taken over, no version goes out without approval. To put it up again, run `gh workflow run publish.yml`
+The workflows are not allowed to `npm publish`, so even if a workflow or a dependency is taken over, no version goes out without approval. `publish.yml` builds and packs with no write permission and checks that the tag and the version in `package.json` agree; only the packed file it tried goes on to the job that stages it on npm.
+
+- A failure of a moment (the registry, the network): run the failed jobs again with `gh run rerun --failed <run>`
+- To put a released version up again from its tag: `gh workflow run publish.yml -f tag=vX.Y.Z`. It never builds from main
 
 The instructions for AI (`agents/<topic>.md`) and the entry skills (`agents/skills/`) go into the npm package. `chiken agents` prints the instructions with the version filled in, and `chiken skill install --to claude|agents` puts the entry skills where AI tools look for them. A test (`test/agents.test.ts`) checks that the commands and options written in the instructions and entry skills exist in the CLI (ADR-0023, ADR-0025).
 
