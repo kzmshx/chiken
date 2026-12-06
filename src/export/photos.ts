@@ -53,11 +53,13 @@ export async function shotTimes(files: string[], cacheFile: string): Promise<Map
   return out;
 }
 
+// Made again when the image is newer than what was made from it, so an image replaced in place (a face painted over) does not go out as the old one
 async function resized(src: string, thumbs: string, size: number, quality: number, tag: string): Promise<string> {
   const dst = path.join(thumbs, `${path.parse(src).name}_${tag}.jpg`);
-  if (!fs.existsSync(dst)) {
+  if (!fs.existsSync(dst) || fs.statSync(dst).mtimeMs < fs.statSync(src).mtimeMs) {
     fs.mkdirSync(thumbs, { recursive: true });
-    await sharp(src).rotate().resize(size, size, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality }).toFile(dst);
+    // Read as bytes: the image library keeps files it opened by name, and would give back the old image after a replacement in a long-running serve
+    await sharp(fs.readFileSync(src)).rotate().resize(size, size, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality }).toFile(dst);
   }
   return dst;
 }
@@ -86,11 +88,16 @@ async function assignPhotos(photosDir: string, collection: Collection, sessions:
 }
 
 // Writes thumbnails and large views as files, loaded by paths relative to the built HTML.
-// In a zip, the same images are copied under assets/ and the paths in the HTML rewritten (writeSite)
-async function photosFor(thumbs: string, srcs: string[]): Promise<{ t: string; f: string }[]> {
+// In a zip, the same images are copied under assets/ and the paths in the HTML rewritten (writeSite).
+// A photo that cannot be read (a HEIC the image library cannot decode) is left out with a note, and does not stop the build
+async function photosFor(thumbs: string, srcs: string[], log: (s: string) => void): Promise<{ t: string; f: string }[]> {
   const out: { t: string; f: string }[] = [];
   for (const src of srcs) {
-    out.push({ t: await resized(src, thumbs, 560, 72, 't'), f: await resized(src, thumbs, 1800, 78, 'f') });
+    try {
+      out.push({ t: await resized(src, thumbs, 560, 72, 't'), f: await resized(src, thumbs, 1800, 78, 'f') });
+    } catch (err) {
+      log(`left out the photo ${path.basename(src)}: ${(err as Error).message}`);
+    }
   }
   return out;
 }
@@ -107,13 +114,13 @@ export const imagePhoto = async (file: string): Promise<Photo> => {
 };
 
 // Photos are assigned to sessions by capture time per collection. Thumbnails and large views are written to thumbs/ in the photo folder
-export async function preparePhotos(v: DataFolder): Promise<Map<string, Photo[]>> {
+export async function preparePhotos(v: DataFolder, log: (s: string) => void = console.error): Promise<Map<string, Photo[]>> {
   const photoOf = new Map<string, Photo[]>();
   for (const b of v.collections.filter((x) => x.photos)) {
     const dir = path.resolve(v.root, b.dir, b.photos!);
     const sessions = v.map.sessions.filter((s) => v.sourceOf.get(v.map.sources.find((x) => x.session === s.id)?.id ?? '') === b.id);
     const assigned = await assignPhotos(dir, b, sessions);
-    for (const [sid, files] of Object.entries(assigned)) photoOf.set(sid, await photosFor(path.join(dir, 'thumbs'), files));
+    for (const [sid, files] of Object.entries(assigned)) photoOf.set(sid, await photosFor(path.join(dir, 'thumbs'), files, log));
   }
   return photoOf;
 }

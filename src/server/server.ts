@@ -98,8 +98,10 @@ export async function serve(root: string, opts: { port: number; edit: boolean; e
     return p;
   };
 
+  // The page holds the token of the API, so no other page may frame it (a click on a hidden frame would edit), and types are not guessed
+  const FRAME_GUARD = { 'x-frame-options': 'DENY', 'content-security-policy': "frame-ancestors 'none'", 'x-content-type-options': 'nosniff' };
   const send = (res: http.ServerResponse, code: number, body: unknown, type = 'application/json', extra: Record<string, string> = {}) => {
-    res.writeHead(code, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', ...extra });
+    res.writeHead(code, { 'content-type': `${type}; charset=utf-8`, 'cache-control': 'no-store', ...FRAME_GUARD, ...extra });
     res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
   };
   const readBody = (req: http.IncomingMessage) => new Promise<string>((ok) => { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => ok(b)); });

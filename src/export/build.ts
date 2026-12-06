@@ -42,7 +42,7 @@ export async function buildExports(root: string, only?: string, log: (s: string)
   // A data folder with check errors is not built (what should be hidden could show, or the export could be broken)
   const errors = check(v).filter((f) => f.level === 'error');
   if (errors.length) throw new ChikenError('check_failed', `not building because the check found errors (see chiken check):\n${errors.slice(0, 10).map((f) => `  ${f.msg}`).join('\n')}${errors.length > 10 ? `\n  and ${errors.length - 10} more` : ''}`);
-  const photoOf = await preparePhotos(v);
+  const photoOf = await preparePhotos(v, log);
 
   const targets = v.config.exports.filter((x) => !only || x.name === only);
   if (only && !targets.length) throw new ChikenError('not_found', `no such export: ${only} (exports in chiken.yaml: ${v.config.exports.map((x) => x.name).join(', ')})`, only);
