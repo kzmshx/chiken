@@ -71,6 +71,7 @@ templates/ dist/      Made by pnpm package before publishing to npm (the screen 
 - **Pin GitHub Actions in `.github/workflows/actions.lock`.** Write version tags in `uses:`, not SHAs. When adding or upgrading an action, run `gh actions-lock` to rewrite the lock. The check fails on drift with `gh actions-lock --verify`
 - **Exports handed out are shown to other people.** Exclusion by group, replacements, words to drop and words to stop live in `checks` in `chiken.yaml` and in `src/export/scope.ts` (ADR-0011, ADR-0060). When you change how the checks are applied, also update the exclusion checks in `test/export.test.ts`
 - **The source and the docs are in English.** Japanese lives only in `src/i18n/ja.ts` and the `ja` words of `src/domain/glossary.ts` (ADR-0041); `pnpm lint` stops it elsewhere.
+- **Do not translate the English words into Japanese word for word.** Pick the word a Japanese speaker uses for the thing at work, a loanword included (Risk stays the loanword, not a coined literal word), and prefer the user's own words for a concept when they have named it. When adding or renaming a `ja` word, check it reads as ordinary Japanese, not as a gloss of the English
 
 ## Local Context
 
