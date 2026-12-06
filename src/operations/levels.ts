@@ -99,7 +99,7 @@ export function newQuestion(e: Edit, s: Snapshot, a: { name: string; goal?: stri
   return { id, file };
 }
 
-// Promotes an action to an approach (ADR-0029). The new approach takes over the name, why it may work, problem, groups, origin, and the insight links that supported the action.
+// Promotes an action to an approach (ADR-0029). The new approach takes over the name, why it may work, problem, also, option, groups, and the insight links that supported the action; it is the AI's (origin: ai), with the promotion in its lineage.
 // The original action keeps its ID, status, what to verify, done-when, steps, needs and records, and becomes the first PBI under the approach.
 // With name, the original action is renamed to it (origin: self needs force)
 export function promote(e: Edit, s: Snapshot, id: string, name?: string, force = false) {
