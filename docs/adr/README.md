@@ -94,5 +94,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0084](0084-keep-where-an-item-came-from-and-split-and-merge-problems.md) | Keep where an item came from, and split and merge problems | accepted | 2026-12-06 |  |
 | [ADR-0085](0085-hold-end-conditions-and-what-moves-them.md) | Hold end conditions, and what moves them | accepted | 2026-12-06 |  |
 | [ADR-0086](0086-title-the-content-of-an-action-by-its-kind.md) | Title the content of an action by its kind | accepted | 2026-12-06 |  |
+| [ADR-0087](0087-show-end-conditions-what-moves-them-and-history-on-the-detail-panels.md) | Show end conditions, what moves them and history on the detail panels | accepted | 2026-12-06 | Data access, Detail panel |
 
 <!-- adr-index:end -->
