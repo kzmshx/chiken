@@ -82,6 +82,7 @@ jobs:
       contents: read
       id-token: write # npm trusted publishing (publishes without a token and adds provenance)
     steps:
+<<<<<<< HEAD
       - uses: actions/download-artifact@v8.0.2
         with:
           name: package
@@ -92,6 +93,16 @@ jobs:
       # A fixed npm that supports trusted publishing and stage, not @latest: a new npm does not change how a release goes out unseen
       - name: Use a fixed npm
         run: npm install -g npm@11.21.3 && npm --version
+=======
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.5.0
+      - uses: pnpm/action-setup@v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - name: Use an npm that supports trusted publishing
+        run: npm install -g npm@latest && npm --version
+      - name: Build the screen templates and the CLI
+        run: pnpm package
+>>>>>>> origin/main
       # Put it as a draft (stage). A person publishes it by approving with two-factor authentication on npmjs.com or with `npm stage approve <id>` (ADR-0012)
       - name: Stage the packed file on npm
         run: npm stage publish pkg/*.tgz --ignore-scripts
