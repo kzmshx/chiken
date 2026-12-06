@@ -27,7 +27,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 
 - Name: the trouble as it is now, stated as a state ("No one owns the tables", "DDL on busy tables causes lock failures"). Leave out the solution and wishes ("We should…", "Want to…")
 - Now (`now`): facts that can be observed, one per line
-- Why it is a problem (`why`): what it costs or blocks, and for whom. When the problem has `cost`, its grounds go here (what was counted and how often). Rewrite it with `chiken problem set <problem> why "…"` (every section is written the same way: `chiken <kind> set <ID> <section> "…"`)
+- Why it is a problem (`why`): what it costs or blocks, and for whom. When the problem has `cost`, its grounds go here (what was counted and how often). When it loses no time that can be counted per week, write `cost none` (`chiken problem set <problem> cost none`), not 0, and say here what it costs instead (`risk`, `outsideCost`, or what it blocks). Rewrite it with `chiken problem set <problem> why "…"` (every section is written the same way: `chiken <kind> set <ID> <section> "…"`)
 
 ## Approaches
 
@@ -42,6 +42,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 - Name: what has to be decided or found out, as a question ending in a question mark ("Where should DDL run?", "Does the reader lose its connection during a long ALTER?"). One question. A choice names what is chosen, not the options
 - Criteria (`criteria`): what the options are compared by, one per line. Leave it out for a question of fact
 - Answer (`answer`): what was decided or found out, and why, written when it is settled. For a choice, the options taken also go in `chosen`
+- Status quo (`statusQuo`, a field): when keeping things as they are is one of the ways, write what staying as is means ("Keep running DDL by hand"). It counts as an option, so one option and the status quo make a choice
 - Put the question where the fork is: under the problem when the options move one problem, under the goal when they span problems, under the approach when it is a choice inside one way
 
 ## Actions

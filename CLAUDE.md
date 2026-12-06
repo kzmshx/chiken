@@ -1,6 +1,6 @@
 # chiken Project Guide
 
-A tool that turns insights picked up from event talks, articles, videos and research into a map linked to problems, and exports it. The data lives in a Markdown folder with a fixed structure (the data folder); chiken reads and writes it and exports a single HTML file and a zip to hand out. This repository holds no data (the only example is the fictional `test/fixtures/root`).
+A tool that turns insights picked up from event talks, articles, videos and research into a map linked to problems, and exports it. The data lives in a Markdown folder with a fixed structure (the data folder); chiken reads and writes it and exports a single HTML file and a zip to hand out. This repository holds no real data (the examples are the fictional `examples/acme` and, smallest, `test/fixtures/root`).
 
 ## Quick Start
 
@@ -60,6 +60,7 @@ architecture/         The structure model (components.ts: the code components an
 tools/                Development tools. check/ (architecture, lang, tips, leaks, data-layout), generate/ (docs, and the JSON Schema that the package puts in dist/json-schema/), dev/ (shots, bench, package, logo), hooks/
 test/                 Tests per area (<area>.test.ts. Shared helpers in helpers.ts) and the fictional example data folders (fixtures/root, fixtures/legacy in old formats)
 docs/                 Documents (listed in docs/README.md)
+examples/             The fictional example data folder (acme)
 agents/               Instructions for AI (chiken agents prints them with the version filled in) and the entry skills (skills/. chiken skill install --to claude|agents puts them where the AI tools look). Included in the npm package
 templates/ dist/      Made by pnpm package before publishing to npm (the screen template and the bundled CLI. Not committed)
 ```

@@ -18,7 +18,7 @@ Tending one goal end to end showed that nothing measured whether an action helpe
 - The check stops a `serves` to a condition that is gone (`missing_end`), tells one outside the goal or approach the item is under (`serves_outside`), and, for an open goal with end conditions, counts the actions to do under it that move none, directly or through their approach (`no_end_moved`)
 - `show` lists each condition with what moves it, `show <goal> --gaps` lists the conditions nothing moves, `dump` gives `serve` links
 - Removing a goal or an approach drops what moved its conditions; folding an action moves what it moved to the target
-- Format 17 (only the version is rewritten)
+- Format 17. For this decision only the version is rewritten; the same format renames the content heading of change actions ([ADR-0086](0086-title-the-content-of-an-action-by-its-kind.md))
 
 ## Options considered
 

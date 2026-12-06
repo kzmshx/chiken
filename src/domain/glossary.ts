@@ -60,9 +60,9 @@ const values = {
   capacity: { en: 'Capacity', ja: '上限', code: '`capacity` of a milestone', means: 'The SP that can be used in the period, such as personal points for a quarter. The check reports when the budgets of goals add up to more' },
   reserve: { en: 'Kept back', ja: '割り込みの取り置き', code: '`reserve` of a milestone', means: 'The SP of the capacity kept back for interrupts not known yet (ADR-0071). What remains is the capacity less this and the budgets. Interrupts already known are actions' },
   draft: { en: 'Draft', ja: '素案', code: '`draft: true` of a milestone', means: 'A milestone laid out but not taken yet (ADR-0071). Its actions are shown as a draft and not offered to start. Taking it is removing draft' },
-  cost: { en: 'Hours lost a week', ja: '失っている時間/週', code: '`cost` of a problem (a number, or a range `[lower, upper]`)', means: 'The hours a week the team loses to a problem today (ADR-0071). The returns of a goal are the sum over its problems. Without it, not filled in (never read as 0)' },
+  cost: { en: 'Hours lost a week', ja: '失っている時間/週', code: '`cost` of a problem (a number, a range `[lower, upper]`, or `none`)', means: 'The hours a week the team loses to a problem today (ADR-0071). The returns of a goal are the sum over its problems. `none` says it loses no time that can be counted (ADR-0090); without it, not filled in (never read as 0)' },
   returns: { en: 'Returns', ja: '取り戻せる時間/週', code: '`returns` of a goal in a ledger (`milestone ls --json`, `dump --json`)', means: 'The hours a week a goal gives back when reached: the cost of its open problems added up (ADR-0071). Hours lost is the word on a problem, returns the word on a goal' },
-  noCost: { en: 'Not set', ja: '未設定', code: '`noCost` of a goal in a ledger', means: 'The open problems of a goal without cost. Never read as 0 (ADR-0071, ADR-0074)' },
+  noCost: { en: 'Not set', ja: '未設定', code: '`noCost` of a goal in a ledger', means: 'The open problems of a goal without cost, risk or outsideCost (`cost: none` is filled in). Never read as 0 (ADR-0071, ADR-0074, ADR-0090)' },
   reserveNote: { en: 'Kept back for', ja: '取り置きの内訳', code: '`reserveNote` of a milestone', means: 'One line on what the reserve is kept for (ADR-0073)' },
   outsideCost: { en: 'Hours lost a week by others', ja: 'ほかの人が失う時間/週', code: '`outsideCost` of a problem (a number, or a range `[lower, upper]`)', means: 'The hours a week people outside the team lose to a problem (ADR-0073). Summed apart, never added to cost' },
   risk: { en: 'Risk', ja: 'リスク', code: '`risk` of a problem (`high` / `medium` / `low`)', means: 'How bad the incidents a problem lets happen are (ADR-0073). Its grounds go in the body. A goal shows the highest risk of its open problems beside its returns' },
@@ -98,7 +98,7 @@ const tools = {
   plan: { en: 'Plan', ja: '計画', means: 'The scene for setting the next states to aim for and deciding how to spend the quarter. The goal page (strategy, goals and problems in three columns) and the milestone page (capacity, budgets of goals and what is left, the actions and candidates of each goal). Shown even without milestones (ADR-0036)' },
   now: { en: 'Now', ja: '着手', code: '`nowOf` in `src/domain/levels.ts`', means: 'The scene for what to do today: what can start now, what is in progress, and what is done but has no record' },
   map: { en: 'Map', ja: '地図', means: 'The scene for the shape of the whole knowledge base: the problem and action pages. Not the knowledge base itself, and not an export' },
-  view: { en: 'View', ja: '表示', means: 'The three ways to look at the problem and action pages of the map scene: list, board and diagram (lines that show the order)' },
+  view: { en: 'View', ja: '表示', means: 'The ways to look at the problem and action pages of the map scene: a list and a diagram (lines that show the order) for both, and a board for actions' },
 } as const satisfies Record<string, Term>;
 
 export const TERMS = { things, links, values, tools } as const;

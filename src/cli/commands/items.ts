@@ -166,8 +166,8 @@ export const ITEMS: Record<string, Cmd> = {
   'goal rm': rmCmd('goal'),
 
   'problem add': writeCmd({
-    usage: '--name … --area <area> --now …(comma-separated) --origin self|ai [--goal <goal> --reason …] [--cost <hours a week>|<lower>-<upper>] [--outside-cost <hours a week>|<lower>-<upper>] [--risk high|medium|low] [--why …]',
-    about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal. --cost is the hours a week the team loses to it today, a number or a range like 8-20 (ADR-0071); --outside-cost is the hours a week people outside the team lose, kept apart; --risk is how bad the incidents it lets happen are (ADR-0073). Write their grounds in --why',
+    usage: '--name … --area <area> --now …(comma-separated) --origin self|ai [--goal <goal> --reason …] [--cost <hours a week>|<lower>-<upper>|none] [--outside-cost <hours a week>|<lower>-<upper>] [--risk high|medium|low] [--why …]',
+    about: 'Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal. --cost is the hours a week the team loses to it today, a number or a range like 8-20 (ADR-0071), or none when it loses no time that can be counted (ADR-0090); --outside-cost is the hours a week people outside the team lose, kept apart; --risk is how bad the incidents it lets happen are (ADR-0073). Write their grounds in --why',
     flags: ['name', 'area', 'now', 'why', 'origin', 'goal', 'reason', 'cost', 'outside-cost', 'risk'],
     examples: ['chiken problem add --name "We cannot choose the release day" --area release --now "We can ship only once a week" --origin self'],
     write: (a) => {
@@ -198,7 +198,7 @@ export const ITEMS: Record<string, Cmd> = {
     },
   },
   'problem split': writeCmd({
-    usage: '<problem> --name … --now …(one per line, or comma-separated) --origin self|ai (--actions <action>,… | --approaches <approach>,… | --questions <question>,…) [--insight-links <source>#<n>,…] [--links <problem>,…] [--goals <goal>[=<reason>],…] [--area <area>] [--cost <hours a week>|<lower>-<upper>] [--outside-cost …] [--risk high|medium|low] [--why …]',
+    usage: '<problem> --name … --now …(one per line, or comma-separated) --origin self|ai (--actions <action>,… | --approaches <approach>,… | --questions <question>,…) [--insight-links <source>#<n>,…] [--links <problem>,…] [--goals <goal>[=<reason>],…] [--area <area>] [--cost <hours a week>|<lower>-<upper>|none] [--outside-cost …] [--risk high|medium|low] [--why …]',
     about: 'Split a problem that holds separate concerns (ADR-0084): add a problem in the same area and move the named actions (directly under it), approaches (with their actions) and questions (under it, or directly under one of its goals) to it. --cost, --outside-cost and --risk are written on the new problem as on problem add. The new problem takes the goals of the problem with their reasons (--goals narrows them, and G01=<reason> gives a reason of its own; --goals "" binds none) and its area (--area gives another), the insight links named in --insight-links with their reasons, and the problem links between the problem and those named in --links, and records where it came from in its lineage. The problem keeps its name, its body and the rest, so an owner\'s problem can be split without --force',
     flags: ['name', 'now', 'why', 'origin', 'area', 'actions', 'approaches', 'questions', 'insight-links', 'links', 'goals', 'cost', 'outside-cost', 'risk'],
     max: 1,
@@ -222,7 +222,7 @@ export const ITEMS: Record<string, Cmd> = {
       return { op: (e, s) => operations.mergeProblem(e, s, ofKind(s, id, 'problem'), ofKind(s, into, 'problem'), a.has('force')), human: (r) => `merged: ${r.id} → ${r.into}${r.touched.length > 1 ? ` (updated: ${r.touched.slice(1).join(' ')})` : ''}${r.relinked.length ? ` (relinked: ${r.relinked.join(', ')})` : ''}` };
     },
   }),
-  'problem set': setCmd('problem', ['chiken problem set P03 status resolved', 'chiken problem set P03 cost 8-20', 'chiken problem set P03 why "Each release waits 2 to 5 hours for a hand-run DDL, 4 releases a week"', 'chiken problem set P03 groups private']),
+  'problem set': setCmd('problem', ['chiken problem set P03 status resolved', 'chiken problem set P03 cost 8-20', 'chiken problem set P03 cost none', 'chiken problem set P03 why "Each release waits 2 to 5 hours for a hand-run DDL, 4 releases a week"', 'chiken problem set P03 groups private']),
   'problem rename': renameCmd('problem'),
   'problem rm': rmCmd('problem'),
 
@@ -447,15 +447,17 @@ export const ITEMS: Record<string, Cmd> = {
   },
 
   'insight add': writeCmd({
-    usage: '<source> --text … --kind fact|impression --author self|external|ai [--to <item>[=<reason>],…] [--who …] [--verify …] [--scope …] [--cite …]',
-    about: 'Add an insight. The number n is assigned inside the note; refer to it as <source>#<n>. --to links it to what it supports (goals, problems, approaches, actions, questions), each with its reason as <item>=<reason> (a reason may hold commas; a comma starts a new entry only before another ID; the reason of an insight with --author ai is marked as by AI); --scope is the situation it held in, --cite where it is in the source (slide number, time, section). With --to, up to 3 insights of other sources that support the same targets and share a rare word (a name) or nearly the same sentence are listed as overlaps to check; nothing is stopped',
-    flags: ['text', 'kind', 'author', 'who', 'to', 'verify', 'scope', 'cite'],
+    usage: '<source> --text … --kind fact|impression --author self|external|ai [--to <item>[=<reason>],… [--by ai]] [--who …] [--verify …] [--scope …] [--cite …]',
+    about: 'Add an insight. The number n is assigned inside the note; refer to it as <source>#<n>. --to links it to what it supports (goals, problems, approaches, actions, questions), each with its reason as <item>=<reason> (a reason may hold commas; a comma starts a new entry only before another ID; the reasons are marked as by AI with --by ai, and always on an insight with --author ai, ADR-0038); --scope is the situation it held in, --cite where it is in the source (slide number, time, section). With --to, up to 3 insights of other sources that support the same targets and share a rare word (a name) or nearly the same sentence are listed as overlaps to check; nothing is stopped',
+    flags: ['text', 'kind', 'author', 'who', 'to', 'by', 'verify', 'scope', 'cite'],
     max: 1,
     examples: ['chiken insight add conf/talk1 --text "Moving one screen at a time makes it easy to roll back" --kind fact --author external --to P01 --cite "slide 12"', 'chiken insight add conf/talk1 --text "…" --kind fact --author ai --to "P01=Rolling back one screen is the risk P01 names,G01=It shows the release can be small"'],
     write: (a) => {
       const sid = a.arg(0, 'source ID');
+      const by = a.flag('by');
+      if (by !== undefined && by !== 'ai') usage('--by takes ai (leave it out for your own reason)');
       const x = { text: a.need('text', 'text'), kind: a.need('kind', 'fact|impression'), author: a.need('author', 'self|external|ai'), who: a.flag('who'), to: targetsOf(a.flag('to')), verify: a.flag('verify'), scope: a.flag('scope'), cite: a.flag('cite') };
-      return { op: (e, s) => operations.addInsight(e, s, sid, x), human: (r) => [`added: ${r.id}`, ...overlapLines(r.overlaps)].join('\n') };
+      return { op: (e, s) => operations.addInsight(e, s, sid, x, by === 'ai'), human: (r) => [`added: ${r.id}`, ...overlapLines(r.overlaps)].join('\n') };
     },
   }),
   'insight ls': {

@@ -58,9 +58,9 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 | Capacity | 上限 | `capacity` of a milestone | The SP that can be used in the period, such as personal points for a quarter. The check reports when the budgets of goals add up to more |
 | Kept back | 割り込みの取り置き | `reserve` of a milestone | The SP of the capacity kept back for interrupts not known yet (ADR-0071). What remains is the capacity less this and the budgets. Interrupts already known are actions |
 | Draft | 素案 | `draft: true` of a milestone | A milestone laid out but not taken yet (ADR-0071). Its actions are shown as a draft and not offered to start. Taking it is removing draft |
-| Hours lost a week | 失っている時間/週 | `cost` of a problem (a number, or a range `[lower, upper]`) | The hours a week the team loses to a problem today (ADR-0071). The returns of a goal are the sum over its problems. Without it, not filled in (never read as 0) |
+| Hours lost a week | 失っている時間/週 | `cost` of a problem (a number, a range `[lower, upper]`, or `none`) | The hours a week the team loses to a problem today (ADR-0071). The returns of a goal are the sum over its problems. `none` says it loses no time that can be counted (ADR-0090); without it, not filled in (never read as 0) |
 | Returns | 取り戻せる時間/週 | `returns` of a goal in a ledger (`milestone ls --json`, `dump --json`) | The hours a week a goal gives back when reached: the cost of its open problems added up (ADR-0071). Hours lost is the word on a problem, returns the word on a goal |
-| Not set | 未設定 | `noCost` of a goal in a ledger | The open problems of a goal without cost. Never read as 0 (ADR-0071, ADR-0074) |
+| Not set | 未設定 | `noCost` of a goal in a ledger | The open problems of a goal without cost, risk or outsideCost (`cost: none` is filled in). Never read as 0 (ADR-0071, ADR-0074, ADR-0090) |
 | Kept back for | 取り置きの内訳 | `reserveNote` of a milestone | One line on what the reserve is kept for (ADR-0073) |
 | Hours lost a week by others | ほかの人が失う時間/週 | `outsideCost` of a problem (a number, or a range `[lower, upper]`) | The hours a week people outside the team lose to a problem (ADR-0073). Summed apart, never added to cost |
 | Risk | リスク | `risk` of a problem (`high` / `medium` / `low`) | How bad the incidents a problem lets happen are (ADR-0073). Its grounds go in the body. A goal shows the highest risk of its open problems beside its returns |
@@ -98,4 +98,4 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 | Plan | 計画 |  | The scene for setting the next states to aim for and deciding how to spend the quarter. The goal page (strategy, goals and problems in three columns) and the milestone page (capacity, budgets of goals and what is left, the actions and candidates of each goal). Shown even without milestones (ADR-0036) |
 | Now | 着手 | `nowOf` in `src/domain/levels.ts` | The scene for what to do today: what can start now, what is in progress, and what is done but has no record |
 | Map | 地図 |  | The scene for the shape of the whole knowledge base: the problem and action pages. Not the knowledge base itself, and not an export |
-| View | 表示 |  | The three ways to look at the problem and action pages of the map scene: list, board and diagram (lines that show the order) |
+| View | 表示 |  | The ways to look at the problem and action pages of the map scene: a list and a diagram (lines that show the order) for both, and a board for actions |
