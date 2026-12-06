@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.43.0](https://github.com/kzmshx/chiken/compare/v0.42.0...v0.43.0) (2026-12-06)
+
+
+### Features
+
+* never cut the name of a goal or area frame on the map diagrams (ADR-0098) ([#277](https://github.com/kzmshx/chiken/issues/277)) ([1734113](https://github.com/kzmshx/chiken/commit/17341136714371c61f6655cc7a9e88d75a1dc952))
+
 ## [0.42.0](https://github.com/kzmshx/chiken/compare/v0.41.0...v0.42.0) (2026-12-06)
 
 
