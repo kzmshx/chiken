@@ -93,8 +93,9 @@ jobs:
       - name: Use a fixed npm
         run: npm install -g npm@11.21.3 && npm --version
       # Put it as a draft (stage). A person publishes it by approving with two-factor authentication on npmjs.com or with `npm stage approve <id>` (ADR-0012)
+      # The path starts with ./ : without it npm reads pkg/<name>.tgz as a GitHub repository (user/repo) and tries to clone it
       - name: Stage the packed file on npm
-        run: npm stage publish pkg/*.tgz --ignore-scripts
+        run: npm stage publish ./pkg/*.tgz --ignore-scripts
       - name: Summary
         env:
           VERSION: ${{ needs.build.outputs.version }}
