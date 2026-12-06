@@ -6,6 +6,7 @@ import { isNote, kindOf, noteList, retargetInsights, editInsight, today, touch }
 import type { ItemKind } from '../domain/ids';
 import { linkGoal } from './links';
 import { fail, notFound } from '../runtime/errors';
+import { renameHeading } from '../store/markdown-body';
 
 type Link = { id: string; kind: string; reason: string };
 
@@ -42,7 +43,7 @@ export function set(e: Edit, s: Snapshot, id: string, field: string, value: stri
     const H = s.headings.action;
     const from = H[contentKey(s.kb.actions.find((x) => x.id === id)?.kind)];
     const to = H[contentKey(String(val))];
-    if (from !== to) e.update(id, () => {}, { body: (b) => b.replace(new RegExp(`^## ${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*$`, 'm'), `## ${to}`) });
+    if (from !== to) e.update(id, () => {}, { body: (b) => renameHeading(b, from, to) });
   }
   touch(e, s, id, (fm) => {
     if (moving) for (const f of parents) if (f !== field) delete fm[f];

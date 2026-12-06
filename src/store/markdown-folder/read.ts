@@ -10,6 +10,7 @@ import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { type Fm } from './frontmatter';
 import { readingAll, readNote } from './note-cache';
+import { bulletsOf, escapeRe, headingsIn, sectionOf } from '../markdown-body';
 import { isQuestionId } from '../../domain/ids';
 import { endOf, parseEnds } from '../../domain/ends';
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Lineage, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, ServeLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
@@ -101,14 +102,6 @@ export function unknownKeys(o: unknown, kind: keyof typeof KEYS, where: string, 
 export const readMd = readNote;
 export const mdFiles = (dir: string): string[] => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.md')).map((f) => path.join(dir, f)) : []);
 const title = (body: string) => /^#\s+(.+)$/m.exec(body)?.[1].trim() ?? '';
-// Takes what is under a "## heading" of the body: an array of lines for a bullet list, otherwise the text as is.
-// A comment after the heading (## Target state <!-- state -->, as docs/data-layout.md shows) is allowed, as the migration and the heading check allow it
-export function section(body: string, h: string): string | undefined {
-  const m = new RegExp(`^## ${esc(h)}[ \\t]*(?:<!--.*?-->)?\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(body);
-  const t = m?.[1].trim();
-  return t || undefined;
-}
-const bullets = (t?: string) => (t ? t.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2).trim()) : undefined);
 // A required field. If missing, stop and say which file lacks what
 const need = (v: unknown, file: string, key: string): string => {
   if (v === undefined || v === null || v === '') throw new Error(`${file}: frontmatter has no ${key}`);
@@ -163,8 +156,6 @@ export const headingsOf = (config: Pick<DataFolderConfig, 'sections' | 'writtenI
 };
 // The language of the screen and the report (ADR-0056): the export's lang, else the data folder's lang, else the language it is written in
 export const screenLangOf = (config: Pick<DataFolderConfig, 'lang' | 'writtenIn'>, e?: Pick<ExportConf, 'lang'>): Lang => langOf(e?.lang ?? config.lang ?? config.writtenIn);
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map((x) => x[1]);
 
 // Reads the whole data folder. The notes kept of files no longer there are forgotten (note-cache.ts)
 export const readDataFolder = (root: string): DataFolder => readingAll(root, () => readWholeFolder(root));
@@ -197,10 +188,10 @@ function readWholeFolder(root: string): DataFolder {
   const { goal: HG, problem: HP, approach: HAp, action: HA, question: HQ } = headingsOf(config);
   // Content under headings chiken does not read never reaches the screen, so report it rather than drop it silently
   const unread = (f: string, body: string, read: string[], more = '') => {
-    for (const h of headings(body)) {
+    for (const h of headingsIn(body)) {
       if (read.includes(h)) continue;
       // A heading chiken reads with a note after it ("Answer (2026-12-05, my reading)"): the heading keeps the word alone, so say where the note goes instead
-      const noted = read.find((r) => new RegExp(`^${esc(r)}\\s*[(\\uff08]`).test(h));
+      const noted = read.find((r) => new RegExp(`^${escapeRe(r)}\\s*[(\\uff08]`).test(h));
       issues.push({ level: 'warn', code: 'unread_heading', msg: noted
         ? `${rel(f)}: chiken does not read the heading "${h}" (it is not shown). Write the heading as "${noted}" alone and put the note in the first line of the text under it`
         : `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${read.join(', ')}${more})` });
@@ -233,9 +224,9 @@ function readWholeFolder(root: string): DataFolder {
     files.set(id, f);
     unknownKeys(fm, 'goal', rel(f), issues);
     const g: Goal = { id, kind: fm.kind as Goal['kind'], origin: fm.origin as Goal['origin'], status: (fm.status ?? 'open') as Goal['status'], name: title(body) };
-    const state = section(body, HG.state);
+    const state = sectionOf(body, HG.state);
     if (state) g.state = state;
-    const gUntil = section(body, HG.until);
+    const gUntil = sectionOf(body, HG.until);
     if (gUntil) { g.until = gUntil; const es = parseEnds(gUntil); if (es.length) g.ends = es; }
     if (fm.color !== undefined) g.color = String(fm.color) as Goal['color'];
     if (fm.budget && typeof fm.budget === 'object' && !Array.isArray(fm.budget)) g.budget = Object.fromEntries(Object.entries(fm.budget as Record<string, unknown>).map(([k, n]) => [k, Number(n)]));
@@ -254,16 +245,16 @@ function readWholeFolder(root: string): DataFolder {
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     unknownKeys(fm, 'problem', rel(f), issues);
-    const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bullets(section(body, HP.now)) ?? [] };
+    const p: Problem = { id, area: String(fm.area), origin: fm.origin as Problem['origin'], status: (fm.status ?? 'open') as Problem['status'], name: title(body), now: bulletsOf(sectionOf(body, HP.now)) ?? [] };
     if (fm.color !== undefined) p.color = String(fm.color) as Problem['color'];
     if (fm.cost !== undefined && fm.cost !== null) p.cost = fm.cost as Problem['cost'];
     if (fm.outsideCost !== undefined && fm.outsideCost !== null) p.outsideCost = fm.outsideCost as Problem['outsideCost'];
     if (fm.risk !== undefined && fm.risk !== null) p.risk = String(fm.risk) as Problem['risk'];
     const pg = arr(fm.groups);
     if (pg?.length) p.groups = pg;
-    const concern = bullets(section(body, HP.concern));
-    const own = bullets(section(body, HP.own));
-    const why = section(body, HP.why);
+    const concern = bulletsOf(sectionOf(body, HP.concern));
+    const own = bulletsOf(sectionOf(body, HP.own));
+    const why = sectionOf(body, HP.why);
     unread(f, body, Object.values(HP), '; to change their words, use sections.problem in chiken.yaml');
     if (concern) p.concern = concern;
     if (own) p.own = own;
@@ -290,9 +281,9 @@ function readWholeFolder(root: string): DataFolder {
     files.set(id, f);
     unknownKeys(fm, 'approach', rel(f), issues);
     const x: Approach = { id, origin: fm.origin as Approach['origin'], name: title(body), problem: String(fm.problem) };
-    const why = section(body, HAp.why);
+    const why = sectionOf(body, HAp.why);
     if (why) x.why = why;
-    const apUntil = section(body, HAp.until);
+    const apUntil = sectionOf(body, HAp.until);
     if (apUntil) { x.until = apUntil; const es = parseEnds(apUntil); if (es.length) x.ends = es; }
     serveLinks.push(...servesOf(id, fm.serves));
     const also = arr(fm.also);
@@ -315,7 +306,7 @@ function readWholeFolder(root: string): DataFolder {
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     // An action has details if it has the "steps" heading. Without it, it is the short form with only three headings
-    const detailed = new RegExp(`^## ${esc(HA.steps)}`, 'm').test(body);
+    const detailed = new RegExp(`^## ${escapeRe(HA.steps)}`, 'm').test(body);
     const a: Action = { id, kind: fm.kind as Action['kind'], origin: fm.origin as Action['origin'], status: (fm.status ?? 'idea') as Action['status'], name: title(body) };
     // Main parent (ADR-0029). One of problem, approach or goal. The check verifies there is exactly one
     if (fm.problem !== undefined) a.problem = String(fm.problem);
@@ -332,10 +323,10 @@ function readWholeFolder(root: string): DataFolder {
     // The content is one section whose heading follows the kind (ADR-0086). Under the heading of the other kind it is still read, and told
     const own = HA[contentKey(a.kind)];
     const other = own === HA.change ? HA.verify : HA.change;
-    const verify = section(body, own) ?? section(body, other);
-    if (!section(body, own) && section(body, other) !== undefined) issues.push({ level: 'warn', code: 'content_heading', msg: `${rel(f)}: the content of a ${a.kind} action goes under "${own}", not "${other}" (chiken action set ${id} verify "<the text>" writes it under the right heading)` });
-    const until = section(body, HA.until);
-    const why = section(body, HA.why);
+    const verify = sectionOf(body, own) ?? sectionOf(body, other);
+    if (!sectionOf(body, own) && sectionOf(body, other) !== undefined) issues.push({ level: 'warn', code: 'content_heading', msg: `${rel(f)}: the content of a ${a.kind} action goes under "${own}", not "${other}" (chiken action set ${id} verify "<the text>" writes it under the right heading)` });
+    const until = sectionOf(body, HA.until);
+    const why = sectionOf(body, HA.why);
     // An action with details shows its whole body, whatever the headings
     if (!detailed) unread(f, body, [HA.verify, HA.change, HA.until, HA.why], `; with "${HA.steps}" the whole body is shown; write results of trials in a record note`);
     if (why) a.why = why;
@@ -368,8 +359,8 @@ function readWholeFolder(root: string): DataFolder {
     const chosen = arr(fm.chosen);
     if (chosen?.length) q.chosen = chosen;
     if (fm.statusQuo !== undefined && fm.statusQuo !== null && String(fm.statusQuo).trim()) q.statusQuo = String(fm.statusQuo);
-    const criteria = section(body, HQ.criteria);
-    const answer = section(body, HQ.answer);
+    const criteria = sectionOf(body, HQ.criteria);
+    const answer = sectionOf(body, HQ.answer);
     if (criteria) q.criteria = criteria;
     if (answer) q.answer = answer;
     const qg = arr(fm.groups);

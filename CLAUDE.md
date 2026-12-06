@@ -41,7 +41,8 @@ src/
                       the fixed values (fixed-values.ts), the types (types.ts), the stories (stories.ts), the levels and links worked out from the data,
                       the inputs of the stories, and the rules of a knowledge base (rules.ts)
   operations/         The edits of a knowledge base, one file per kind (links, items, levels, insights, sources, milestones). They edit through the promise of the store and know nothing of files
-  store/              Keeping a knowledge base. store.ts is the promise (what an edit sees and the writes it can make). markdown-folder/ keeps it as a data folder:
+  store/              Keeping a knowledge base. store.ts is the promise (what an edit sees and the writes it can make), markdown-body.ts the sections of the body of a note.
+                      markdown-folder/ keeps it as a data folder:
                       the shape of the files (layout.ts), reading (read.ts), the edit (folder-edit.ts), rewriting frontmatter (frontmatter.ts),
                       write transactions (transaction.ts), the file-side check (file-check.ts), formats and migration, the scaffold
   export/             Exports: building the Payload (payload.ts), range and replacements (scope.ts), photos (photos.ts), diagram coordinates (flow.ts),
