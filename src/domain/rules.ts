@@ -13,6 +13,9 @@ import { indexInsightLinks } from './insight-links';
 // more is how far the count rose with a write (set by the transaction)
 export interface Finding { level: 'error' | 'warn'; code: string; msg: string; id?: string; tally?: { of: string; n: number }; more?: number }
 
+// How many actions not dropped right under an open problem make it wide (problem_wide)
+const WIDE = 8;
+
 // Name of a map list → definition of its items
 const LISTS: Record<string, z.ZodObject> = {
   contexts: S.Context, areas: S.Area, milestones: S.Milestone, goals: S.Goal, goalLinks: S.GoalLink, approaches: S.Approach, approachLinks: S.ApproachLink, problems: S.Problem, problemLinks: S.ProblemLink, sessions: S.Session,
@@ -174,6 +177,8 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
       for (let i = 0; x && x !== parent && i < 5; i++) x = tree.parentOf(x);
       if (x !== parent) warn('option_outside', `${q.id}: its option ${o} is not under ${parent} (if the choice spans more, put the question higher)`, q.id);
     }
+    // Settled with nothing to read: a choice says what was taken with chosen, a question of fact says what was found out under its answer
+    if (q.status === 'settled' && !q.chosen?.length && !q.answer?.trim()) warn('answer_missing', `${q.id} is settled but its "${H.question.answer}" section is empty (write what was decided or found out, and why, under ## ${H.question.answer} in the body; if it was a choice, chiken question set ${q.id} chosen <option>,…)`, q.id);
     if (q.status === 'open' && opts.length === 1) warn('one_option', `${q.id} has only one option (${opts[0]}); a choice needs two or more, a question of fact needs none`, q.id);
   }
   for (const x of [...m.approaches, ...m.actions]) if (x.option && !Q.has(x.option)) err('missing_ref', `${x.id}: option points to a missing question: ${x.option}`, x.id);
@@ -272,6 +277,12 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     const ins = links.to(p.id).length > 0;
     if (!acts && !linked && !ins) warn('isolated_problem', `${p.id} has no links, insights or actions`, p.id);
     else if (!acts) warn('no_action', `${p.id} has no actions`, p.id);
+  }
+  // Many actions right under one open problem, not through an approach (ADR-0029): they may belong to separate concerns or share ways not drawn yet
+  for (const p of m.problems) {
+    if (p.status !== 'open') continue;
+    const n = m.actions.filter((a) => a.problem === p.id && a.status !== 'dropped').length;
+    if (n >= WIDE) warn('problem_wide', `${p.id} holds ${n} actions directly (they may belong to separate concerns: group the ones that share a way under an approach with chiken approach add and chiken action set <action> approach <approach>, or split the problem)`, p.id);
   }
   const loose = m.insights.filter((i) => !links.from(i.id).length).length;
   if (loose) f.push({ level: 'warn', code: 'loose_insights', msg: `insights not linked to anything: ${loose}`, tally: { of: 'loose_insights', n: loose } });

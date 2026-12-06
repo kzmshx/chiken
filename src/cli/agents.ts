@@ -40,7 +40,7 @@ const split = (md: string) => {
 export function topics(): { name: string; about: string }[] {
   const names = fs.readdirSync(GUIDES).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3));
   // In order of use; topics not listed here follow in name order
-  const order = ['overview', 'write', 'init', 'ingest', 'record', 'share', 'goal', 'review', 'size', 'feedback'];
+  const order = ['overview', 'write', 'init', 'ingest', 'record', 'share', 'goal', 'review', 'size', 'tend', 'feedback'];
   return [...order, ...names.filter((n) => !order.includes(n)).sort()].filter((n) => names.includes(n)).map((name) => {
     const { fm } = split(fs.readFileSync(path.join(GUIDES, `${name}.md`), 'utf8'));
     return { name, about: /^about:\s*(.*)$/m.exec(fm)?.[1] ?? '' };
