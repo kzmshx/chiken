@@ -7,7 +7,7 @@ import type { KnowledgeBase } from './types';
 import type { Headings } from './fixed-values';
 import { endGaps, endOf, unmovedEnds } from './ends';
 import { buildTree, isQuestionId, ledgerOf, parentOfQuestion, prerequisites } from './levels';
-import { indexInsightLinks } from './insight-links';
+import { indexInsightLinks, refOf } from './insight-links';
 
 // code is a stable English name (a JSON contract. ADR-0017). msg is for people and may change
 // tally is what a warning counts (the insights linked to nothing, the SP over a capacity), keyed by what it is about, so a write can tell a count that rose from one that only moved.
@@ -255,8 +255,12 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   // Insight links (ADR-0034). Broken targets are reported while reading. The same target may not be written twice
   const seenIns = new Set<string>();
   for (const l of m.insightLinks) {
-    if (seenIns.has(`${l.insight}>${l.to}`)) err('duplicate_link', `${l.insight}: to lists ${l.to} twice`, l.insight);
-    seenIns.add(`${l.insight}>${l.to}`);
+    const ref = refOf(l);
+    if (seenIns.has(`${l.insight}>${ref}`)) err('duplicate_link', `${l.insight}: to lists ${ref} twice`, l.insight);
+    seenIns.add(`${l.insight}>${ref}`);
+    // An end condition the goal or approach does not have (ADR-0093), as for serves
+    const owner = l.end ? owners.get(l.to) : undefined;
+    if (l.end && !owner?.ends?.some((c) => c.n === l.end)) err('missing_end', `${l.insight}: to lists ${ref}, but ${l.to} has no end condition ${l.end} (its conditions: ${owner?.ends?.map((c) => c.n).join(', ') || 'none'}; the number is read as written in its "done when" list)`, l.insight);
   }
   // Cycles
   const cyc = (edges: [string, string][], what: string) => {

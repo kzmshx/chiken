@@ -6,6 +6,7 @@
 // Kept as a plain function of two knowledge bases, so the transaction can compare before and after whatever the edit was
 
 import type { KnowledgeBase } from './types';
+import { refOf } from './insight-links';
 
 export interface DroppedLink { owner: string; other: string; kind: string; reason?: string }
 
@@ -13,7 +14,7 @@ type Owned = DroppedLink & { type: string };
 
 function owned(kb: KnowledgeBase): Owned[] {
   return [
-    ...kb.insightLinks.map((l) => ({ type: 'insight', owner: l.insight, other: l.to, kind: 'insight', reason: l.reason })),
+    ...kb.insightLinks.map((l) => ({ type: 'insight', owner: l.insight, other: refOf(l), kind: 'insight', reason: l.reason })),
     ...kb.actionLinks.map((l) => ({ type: 'action', owner: l.to, other: l.from, kind: l.kind, reason: l.reason })),
     ...kb.approachLinks.map((l) => ({ type: 'approach', owner: l.to, other: l.from, kind: l.kind, reason: l.reason })),
     ...kb.problemLinks.map((l) => ({ type: 'problem', owner: l.down, other: l.up, kind: l.kind, reason: l.reason })),
@@ -29,8 +30,12 @@ function owned(kb: KnowledgeBase): Owned[] {
   ];
 }
 
+// The end conditions of goals and approaches are there as <ID>#<n> (an insight link may point at one, ADR-0093)
 function ids(kb: KnowledgeBase): Set<string> {
-  return new Set([kb.goals, kb.problems, kb.approaches, kb.actions, kb.questions, kb.insights, kb.sources].flatMap((xs) => xs.map((x) => x.id)));
+  return new Set([
+    ...[kb.goals, kb.problems, kb.approaches, kb.actions, kb.questions, kb.insights, kb.sources].flatMap((xs) => xs.map((x) => x.id)),
+    ...[...kb.goals, ...kb.approaches].flatMap((x) => (x.ends ?? []).map((c) => `${x.id}#${c.n}`)),
+  ]);
 }
 
 // moved names an item that went into another (rm --into, action fold, problem merge): a link to it is not dropped when its owner now holds the same kind of link to the other

@@ -3,6 +3,7 @@
 // a problem, an approach or an action lists the items it came from and the items that came from it (ADR-0084)
 
 import type { ReactNode } from 'react';
+import { Lightbulb } from 'lucide-react';
 import { useStore } from '../state/state';
 import type { Lineage } from '../../domain/types';
 import { endOf, type End } from '../../domain/ends';
@@ -54,6 +55,7 @@ export function EndsFold({ owner, until, ends, fold }: { owner: string; until?: 
                       {movers.map((l) => <li key={l.from} className="text-[14px]"><span className="mr-1 text-ink2" aria-hidden>←</span><ItemLink id={l.from} /><Note>{l.reason}</Note></li>)}
                     </ul>
                   ) : <p className="m-0 mt-1 text-[12px] text-ink2">{L.ends.none}</p>}
+                  <EndGrounds owner={owner} n={c.n} />
                 </div>
               </li>
             );
@@ -61,6 +63,32 @@ export function EndsFold({ owner, until, ends, fold }: { owner: string; until?: 
         </ol>
       ) : <Markdown src={until!} compact />}
     </Fold>
+  );
+}
+
+// The insights that support one end condition (ADR-0093), under what moves it. Pressing one opens it in its source
+function EndGrounds({ owner, n }: { owner: string; n: number }) {
+  const { m, setMode, select } = useStore();
+  const ls = m.links.ofEnd(owner, n);
+  if (!ls.length) return null;
+  return (
+    <ul className="m-0 mt-1.5 grid list-none gap-1 p-0" aria-label={L.ends.grounds}>
+      {ls.map((l) => {
+        const i = m.insightById.get(l.insight);
+        const s = i && m.sourceById.get(i.source);
+        if (!i) return null;
+        const open = () => { if (!s) return; setMode('sources'); select(s.session ? { k: 'session', id: s.session, insight: i.id } : { k: 'source', id: s.id, insight: i.id }); };
+        return (
+          <li key={l.insight} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-1.5 text-[12px] leading-[1.6]">
+            <Lightbulb size={13} strokeWidth={2} className="mt-[3px] text-ink2" aria-label={L.ends.grounds} />
+            <span className="min-w-0">
+              <button type="button" onClick={open} className="line-clamp-2 text-left text-ink [word-break:auto-phrase] hover:underline hover:decoration-axis hover:underline-offset-4">{i.text}</button>
+              <Note>{l.reason}</Note>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

@@ -306,6 +306,7 @@ export const InsightLink = z.object({
   insight: InsightId.meta({ title: T.insight.en, ref: 'Insight' }),
   to: z.string().meta({ title: 'To', description: 'The ID of a goal, problem, approach, action or question' }),
   toEntity: InsightTo.meta({ title: 'Model at the other end', description: 'Set when reading, from which model the ID at the other end belongs to. The screen and the report read this, not the form of the ID' }),
+  end: z.number().int().positive().optional().meta({ title: 'End condition', description: 'Set when the insight supports one end condition of the goal or approach at the other end (written as <goal or approach>#<n> in to): its number. The insight still counts among the grounds of the goal or approach (ADR-0093)' }),
   reason: z.string().optional().meta({ title: 'Reason', description: 'Why this insight supports the other end' }),
   by: z.literal('ai').optional().meta({ title: TERMS.links.reasonBy.en, description: 'ai for a reason written by AI. Goes away when the user rewrites it (ADR-0038)' }),
 }).meta({ title: TERMS.links.insightLink.en, description: TERMS.links.insightLink.means });

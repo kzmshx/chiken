@@ -4,6 +4,7 @@ import type { Edit, Fields, Snapshot } from '../store/store';
 import { indexInsightLinks, overlapsOf } from '../domain/insight-links';
 import { editInsight, toEntry, toId, type ToEntry } from './shared';
 import { fail, notFound } from '../runtime/errors';
+import { endOf } from '../domain/ends';
 
 // to may carry a reason per target (ADR-0034). The reasons are marked as by AI with byAi, and always on an insight by AI (ADR-0038)
 export function addInsight(e: Edit, s: Snapshot, sid: string, a: { text: string; kind: string; author: string; who?: string; to?: { id: string; reason?: string }[]; verify?: string; scope?: string; cite?: string }, byAi = false) {
@@ -17,7 +18,8 @@ export function addInsight(e: Edit, s: Snapshot, sid: string, a: { text: string;
     fm.insights = list;
   });
   // Insights of other sources that support the same targets and may say the same (proposed, not stopped)
-  const overlaps = overlapsOf(a.text, sid, (a.to ?? []).map((t) => t.id), s.kb.insights, indexInsightLinks(s.kb.insightLinks));
+  // An end condition (G04#3) is compared as its goal or approach, which is what the other insights are indexed by
+  const overlaps = overlapsOf(a.text, sid, [...new Set((a.to ?? []).map((t) => endOf(t.id)?.owner ?? t.id))], s.kb.insights, indexInsightLinks(s.kb.insightLinks));
   return { id: `${sid}#${n}`, overlaps };
 }
 

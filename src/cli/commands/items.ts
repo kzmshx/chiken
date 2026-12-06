@@ -10,7 +10,7 @@ import { takeCover, type CoverImage } from '../cover';
 import { notFound } from '../../runtime/errors';
 import { currentList, ofKind, originOf, overlapLines, relOf, writeCmd, type Cmd, type Kind } from '../command';
 import { buildTree, ledgerOf, localDate, milestoneLedgers, milestoneOn, problemOfAction, type Ledger, type Range } from '../../domain/levels';
-import { indexInsightLinks } from '../../domain/insight-links';
+import { indexInsightLinks, refOf } from '../../domain/insight-links';
 import { weighProblems } from '../../domain/priority-inputs';
 import { reviewProblems } from '../../domain/review-inputs';
 
@@ -97,7 +97,8 @@ export function groundsOf(v: string | undefined): Ground[] {
 }
 // --to of insight add: the items an insight supports, each with an optional reason, <item>=<reason> (the same form as --grounds; ADR-0034).
 // A reason may hold commas: a comma starts a new entry only before another ID
-const TARGET_REF = /^\s*((?:G|P|AP|A|Q)\d{2,})\s*(?:=([\s\S]*))?$/;
+// An end condition of a goal or approach is written as G04#3 or AP08#1 (ADR-0093)
+const TARGET_REF = /^\s*((?:G|P|AP|A|Q)\d{2,}|(?:G|AP)\d{2,}#\d+)\s*(?:=([\s\S]*))?$/;
 export function targetsOf(v: string | undefined): { id: string; reason?: string }[] {
   const out: { id: string; reason?: string }[] = [];
   for (const part of (v ?? '').split(',')) {
@@ -156,7 +157,7 @@ export const ITEMS: Record<string, Cmd> = {
       const xs = m.goals.filter((g) => !a.flag('status') || g.status === a.flag('status')).map((g) => ({
         id: g.id, kind: g.kind, status: g.status, origin: g.origin, name: g.name, budget: g.budget ?? {},
         problems: m.goalLinks.filter((l) => l.goal === g.id).map((l) => l.problem), sp: led ? rowOf(g.id)?.sp ?? 0 : t.spOf(g.id, ms),
-        insights: m.insightLinks.filter((l) => l.to === g.id).map((l) => l.insight),
+        insights: [...new Set(m.insightLinks.filter((l) => l.to === g.id).map((l) => l.insight))],
       }));
       c.out(['# ID  kind  status  origin  SP' + (ms ? `/budget(${ms})` : '') + '  insights  problems  name', ...xs.map((g) => `${g.id}  ${g.kind.padEnd(7)} ${g.status.padEnd(7)} ${g.origin.padEnd(4)}  ${ms ? `${g.sp}/${g.budget[ms] ?? '-'}` : g.sp}  ${g.insights.length}  ${g.problems.join(',') || '-'}  ${g.name}`)].join('\n'), xs);
     },
@@ -461,7 +462,7 @@ export const ITEMS: Record<string, Cmd> = {
     },
   }),
   'insight ls': {
-    usage: '[--to <goal|problem|approach|action> [--unreasoned]] [--source <source>] [--strategy]',
+    usage: '[--to <goal|problem|approach|action|end condition> [--unreasoned]] [--source <source>] [--strategy]',
     about: 'List insights. --to lists the ones that support that item; with --unreasoned, only those linked to it without a reason, the ones to review (ADR-0038). --strategy lists only the insights from strategy sources (source set <ID> role strategy), to see which aims of the strategy have a goal yet (ADR-0036)',
     flags: ['to', 'source', 'strategy', 'unreasoned'],
     run: (a, c) => {
@@ -470,8 +471,10 @@ export const ITEMS: Record<string, Cmd> = {
       const strategic = new Set(m.sources.filter((s) => s.role === 'strategy').map((s) => s.id));
       const to = a.flag('to');
       if (a.has('unreasoned') && !to) usage('--unreasoned needs --to <item>');
-      const xs = m.insights.filter((i) => (!to || L.targets(i.id).includes(to)) && (!a.has('unreasoned') || !L.from(i.id).find((l) => l.to === to)?.reason) && (!a.flag('source') || i.source === a.flag('source')) && (!a.has('strategy') || strategic.has(i.source)));
-      c.out(['# insight  [to]  text', ...xs.map((i) => `${i.id}  [${L.targets(i.id).join(',')}]  ${i.text.slice(0, 60)}`)].join('\n'), xs.map((i) => ({ ...i, to: L.from(i.id).map(({ to, reason, by }) => ({ id: to, ...(reason ? { reason } : {}), ...(by ? { by } : {}) })) })));
+      // --to takes an item or one end condition (G04#3, ADR-0093); an item also lists the insights of its end conditions
+      const hits = (i: string) => L.from(i).filter((l) => l.to === to || refOf(l) === to);
+      const xs = m.insights.filter((i) => (!to || hits(i.id).length) && (!a.has('unreasoned') || !hits(i.id).some((l) => l.reason)) && (!a.flag('source') || i.source === a.flag('source')) && (!a.has('strategy') || strategic.has(i.source)));
+      c.out(['# insight  [to]  text', ...xs.map((i) => `${i.id}  [${L.from(i.id).map(refOf).join(',')}]  ${i.text.slice(0, 60)}`)].join('\n'), xs.map((i) => ({ ...i, to: L.from(i.id).map((l) => ({ ...l, to: refOf(l) })).map(({ to, reason, by }) => ({ id: to, ...(reason ? { reason } : {}), ...(by ? { by } : {}) })) })));
     },
   },
   'insight set': writeCmd({

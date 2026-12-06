@@ -7,7 +7,7 @@ import { relOf, writeCmd, type Cmd } from '../command';
 import { buildTree } from '../../domain/levels';
 import { endGaps } from '../../domain/ends';
 import { needsOwnGrounds } from '../../domain/rules';
-import { indexInsightLinks } from '../../domain/insight-links';
+import { indexInsightLinks, refOf } from '../../domain/insight-links';
 import { dump, dumpLines } from '../../domain/dump';
 import { shapeLines, shapeOf } from '../../domain/shape';
 import { SECTION_KEYS, VALUE_NAMES, contentKey } from '../../domain/fixed-values';
@@ -30,8 +30,8 @@ export const LINKS: Record<string, Cmd> = {
       const withIns = a.has('insights');
       const head = (t: string) => (t.length > 60 ? `${t.slice(0, 60)}…` : t);
       const L = indexInsightLinks(m.insightLinks);
-      const toOf = (iid: string) => L.from(iid).map(({ to, reason, by }) => ({ id: to, ...(reason ? { reason } : {}), ...(by ? { by } : {}) }));
-      const insLines = (is: typeof m.insights) => (withIns ? is.map((x) => `  ${x.id}  ${x.kind}/${x.author}  [${L.targets(x.id).join(',')}]  ${head(x.text)}`) : []);
+      const toOf = (iid: string) => L.from(iid).map((l) => ({ id: refOf(l), reason: l.reason, by: l.by })).map(({ id, reason, by }) => ({ id, ...(reason ? { reason } : {}), ...(by ? { by } : {}) }));
+      const insLines = (is: typeof m.insights) => (withIns ? is.map((x) => `  ${x.id}  ${x.kind}/${x.author}  [${L.from(x.id).map(refOf).join(',')}]  ${head(x.text)}`) : []);
       const insList = (is: typeof m.insights) => (withIns ? { insightList: is.map((x) => ({ id: x.id, kind: x.kind, author: x.author, to: toOf(x.id), text: x.text })) } : {});
       // Insights that support the item (ADR-0034)
       const behind = (target: string) => L.to(target).map(({ insight, reason, by }) => ({ id: insight, ...(reason ? { reason } : {}), ...(by ? { by } : {}) }));
@@ -59,7 +59,9 @@ export const LINKS: Record<string, Cmd> = {
       };
       // End conditions with what moves each (ADR-0085), and what an action or approach moves
       const movers = (ref: string) => m.serveLinks.filter((l) => l.to === ref).map((l) => l.from);
-      const endLines = (x: { id: string; ends?: { n: number; text: string }[] }) => (x.ends?.length ? ['ends', ...x.ends.map((c) => `  ${x.id}#${c.n}  ${c.text}  ← ${movers(`${x.id}#${c.n}`).join(' ') || '-'}`)] : []);
+      // and the insights behind each condition (ADR-0093)
+      const grounds = (owner: string, n: number) => m.insightLinks.filter((l) => l.to === owner && l.end === n).map((l) => l.insight);
+      const endLines = (x: { id: string; ends?: { n: number; text: string }[] }) => (x.ends?.length ? ['ends', ...x.ends.map((c) => `  ${x.id}#${c.n}  ${c.text}  ← ${movers(`${x.id}#${c.n}`).join(' ') || '-'}${grounds(x.id, c.n).length ? `  insights ${grounds(x.id, c.n).join(' ')}` : ''}`)] : []);
       const servesLine = (from: string) => { const xs = m.serveLinks.filter((l) => l.from === from); return xs.length ? [`moves ${xs.map((l) => l.to).join(' ')}`] : []; };
       const t = buildTree(m);
       const g = m.goals.find((x) => x.id === id);
@@ -225,11 +227,11 @@ export const LINKS: Record<string, Cmd> = {
     },
   }),
   tag: writeCmd({
-    usage: '<source>#<n> <goal|problem|approach|action|question…> [--reason … [--by ai]]',
-    about: 'Link an insight to what it supports (ADR-0034). The meaning follows the target: for a goal, a reason to aim for it; for a problem, a clue; for an approach, grounds for why it may work; for an action, its grounds; for a question, grounds for settling it. --reason says why this insight supports the targets (it replaces the reason already written; without it, a written reason is kept). --by ai marks a reason written by AI (ADR-0038); a reason given without it is yours, and replaces the mark',
+    usage: '<source>#<n> <goal|problem|approach|action|question|end condition…> [--reason … [--by ai]]',
+    about: 'Link an insight to what it supports (ADR-0034). The meaning follows the target: for a goal, a reason to aim for it; for a problem, a clue; for an approach, grounds for why it may work; for an action, its grounds; for a question, grounds for settling it; for one end condition of a goal or approach (G04#3, ADR-0093), grounds for that condition, which also count as grounds of the goal or approach. --reason says why this insight supports the targets (it replaces the reason already written; without it, a written reason is kept). --by ai marks a reason written by AI (ADR-0038); a reason given without it is yours, and replaces the mark',
     flags: ['reason', 'by'],
     max: Infinity,
-    examples: ['chiken tag conf/talk1#2 P01 P03', 'chiken tag conf/talk1#2 G01 --reason "The talk shows the state the goal aims for"'],
+    examples: ['chiken tag conf/talk1#2 P01 P03', 'chiken tag conf/talk1#2 G01 --reason "The talk shows the state the goal aims for"', 'chiken tag conf/talk1#3 G01#1 --reason "Shows the condition can be met without a release window"'],
     write: (a) => {
       const ref = a.arg(0, 'insight (<source>#<n>)');
       const targets = a.args.length > 1 ? a.args.slice(1) : usage('targets (goals, problems, approaches, actions or questions) are required');
@@ -239,8 +241,8 @@ export const LINKS: Record<string, Cmd> = {
     },
   }),
   untag: writeCmd({
-    usage: '<source>#<n> <goal|problem|approach|action|question…>',
-    about: 'Unlink an insight from what it supported',
+    usage: '<source>#<n> <goal|problem|approach|action|question|end condition…>',
+    about: 'Unlink an insight from what it supported (an end condition is unlinked as written, G04#3)',
     max: Infinity,
     write: (a) => {
       const ref = a.arg(0, 'insight (<source>#<n>)');

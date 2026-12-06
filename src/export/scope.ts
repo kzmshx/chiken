@@ -136,7 +136,7 @@ export function narrow(v: DataFolder, e: ExportConf, checks: Checks | undefined,
   // Only links whose ends both remain. Reasons with drop words are removed
   const insightLinks = src.insightLinks.filter((l) => ik.has(l.insight) && keptTarget(l.to)).map((l) => {
     const reason = l.reason && !leaks(fix(l.reason)) ? fix(l.reason) : undefined;
-    return { insight: l.insight, to: l.to, toEntity: l.toEntity, ...(reason ? { reason } : {}), ...(reason && l.by ? { by: l.by } : {}) };
+    return { insight: l.insight, to: l.to, toEntity: l.toEntity, ...(l.end ? { end: l.end } : {}), ...(reason ? { reason } : {}), ...(reason && l.by ? { by: l.by } : {}) };
   });
   const usedSrc = new Set(insights.map((i) => i.source));
   const problemLinks = src.problemLinks.filter((e) => keep.has(e.up) && keep.has(e.down)).map((e) => ({ ...e, reason: fix(e.reason) }));

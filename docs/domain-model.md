@@ -143,6 +143,7 @@ classDiagram
   class InsightLink["Insight link"] {
     To
     Model at the other end : Goal / Problem / Approach / Action / Question
+    End condition?
     Reason?
     Reason author?
   }
