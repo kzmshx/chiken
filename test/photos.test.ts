@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import sharp from 'sharp';
-import { SHOTS, shotTimes } from '../src/export/photos';
+import { coverThumb, SHOTS, shotTimes } from '../src/export/photos';
 
 test('shooting times come from shots.json, and only photos whose size or modified time changed are read again', async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-photos-'));
@@ -34,4 +34,20 @@ test('shooting times come from shots.json, and only photos whose size or modifie
   // Removed photos are dropped
   await shotTimes(files.slice(1), cacheFile);
   assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(cacheFile, 'utf8'))), ['IMG_0002.jpg']);
+});
+
+test('a thumbnail is made again when the image is replaced, so an image painted over does not go out as the old one', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-thumbs-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'cover.png');
+  const mean = async (f: string) => (await sharp(fs.readFileSync(f)).stats()).channels[0].mean;
+  await sharp({ create: { width: 8, height: 8, channels: 3, background: '#ffffff' } }).png().toFile(file);
+  const thumb = await coverThumb(file);
+  assert.ok((await mean(thumb)) > 200);
+  // Replaced in place a moment later, as an editor saves it
+  await new Promise((ok) => setTimeout(ok, 20));
+  await sharp({ create: { width: 8, height: 8, channels: 3, background: '#000000' } }).png().toFile(file + '.tmp');
+  fs.renameSync(file + '.tmp', file);
+  assert.equal(await coverThumb(file), thumb);
+  assert.ok((await mean(thumb)) < 50);
 });
