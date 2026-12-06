@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.2](https://github.com/kzmshx/chiken/compare/v0.34.1...v0.34.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **domain:** offer a question to decide now only for the actions waiting for it ([#234](https://github.com/kzmshx/chiken/issues/234)) ([9d021d7](https://github.com/kzmshx/chiken/commit/9d021d7b4b2205743225a255e14a2039abf79244))
+
 ## [0.34.1](https://github.com/kzmshx/chiken/compare/v0.34.0...v0.34.1) (2026-12-06)
 
 
