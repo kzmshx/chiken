@@ -32,21 +32,11 @@ export const en = {
 
   // ---- Default section headings of the body (ADR-0013). Picked by the data folder's lang and changed with sections in chiken.yaml. The English ones live with the section keys ----
   sections: DEFAULT_HEADINGS_EN,
-  // The default goal headings up to format 7, which chiken migrate rewrites to the current ones (ADR-0049)
-  goalSectionsBefore8: { state: 'Target state', unknown: 'Still unknown' } as Record<'state' | 'unknown', string>,
-  // The default word of the "done when" heading before format 18 (ADR-0089): the same in English, renamed in Japanese
-  untilBefore18: 'Done when',
-  // The default heading of the uncertainties of a goal in format 8, which chiken migrate turns into questions under the goal (ADR-0053)
-  goalUnknownBefore9: 'Uncertainties',
 
   // ---- Words that edits write into the body ----
   write: {
     splitFrom: (id: string) => `Split off ${id} as its first step`,
     foldedFrom: (id: string) => ` (was ${id})`,
-    // The word chiken migrate adds to drop in the team rules when moving org out of chiken.yaml (format 0 → 1), as the old org audience did
-    selfDrop: 'myself',
-    // The line chiken migrate writes into the body of an action when it removes hours (format 13 → 14, ADR-0074)
-    hoursSpent: (h: number) => `Hours spent: ${h}`,
   },
 
   // ---- Scaffold (chiken init) ----
@@ -68,7 +58,6 @@ export const en = {
     withCount: (label: string, n: number) => `${label} (${n})`,
     count: (n: number) => plural(n, 'item', 'items'),
     countOf: (n: number, total: number) => `${n} of ${total}`,
-    day: (n: number) => `Day ${n}`,
     dayTime: (n: number, time: string) => `Day ${n} ${time}`,
     month: (ym: string) => {
       const [y, mo] = ym.split('-').map(Number);
@@ -89,8 +78,6 @@ export const en = {
   count: {
     insights: (n: number) => plural(n, 'insight', 'insights'),
     actions: (n: number) => plural(n, 'action', 'actions'),
-    links: (n: number) => plural(n, 'link', 'links'),
-    photos: (n: number) => plural(n, 'photo', 'photos'),
     sources: (n: number) => plural(n, 'source', 'sources'),
     docs: (n: number) => `${n} with details`,
   },
@@ -138,8 +125,6 @@ export const en = {
   },
   // Focusing the map scene on one goal (ADR-0063)
   focus: {
-    label: 'Goal',
-    note: 'Draws the problems and actions of one goal alone, laid out on their own. Grouping by area lets go of it',
     enter: (name: string) => `Show ${name} alone`,
     open: 'Show problems and actions',
     openTitle: 'Show the problems and actions of this goal alone',
@@ -207,7 +192,7 @@ export const en = {
     close: 'Close the filters',
     open: 'Open the filters',
   },
-  doc: { yes: 'With details', no: 'No details', title: 'Has details with steps or diagrams', has: 'Has details', short: 'Details' },
+  doc: { yes: 'With details', no: 'No details', has: 'Has details', short: 'Details' },
   fold: {
     fold: 'Collapse',
     open: 'Expand',
@@ -308,7 +293,6 @@ export const en = {
     overBudget: (n: number) => `${n} SP over the budget`,
     others: (r: string) => `others lose ${r} h a week`,
     risk: (label: string) => `Risk ${label}`,
-    waitsOn: 'Returns wait on:',
     ending: 'Expected done before it starts',
     endingNote: 'Carry-over with a due day before this milestone starts. It counts as carry-over again once the day passes',
     due: (d: string) => `due ${d}`,
@@ -330,13 +314,10 @@ export const en = {
     payback: (r: string) => `pays back in ${r} weeks`,
     overlap: 'Its problems may count the same hours twice',
     overlapShort: 'may overlap',
-    noCost: 'Hours lost not set:',
     carryOver: 'Carry-over',
     carryOverNote: 'Actions left in earlier milestones, neither done nor dropped, whether or not those have ended. Move them here or drop them',
     budget: 'Budget',
     noBudget: 'budget not set',
-    budgetOf: (sp: number, budget?: number) => (budget === undefined ? `${sp} SP (budget not set)` : `${sp} / ${budget} SP`),
-    inMilestone: (ms: string) => `Actions in ${ms}`,
     candidates: 'Not planned yet',
     candidatesNote: 'Ideas and actions in progress below this, without a milestone',
     outside: 'Outside goals',
@@ -396,18 +377,13 @@ export const en = {
     links: 'Links',
     before: 'Earlier problems',
     after: 'Later problems',
-    foundSession: (name: string) => `Noticed in the session by ${name}.`,
-    foundSource: (name: string) => `Noticed in “${name}”.`,
     now: 'Now',
     concern: 'Concerns',
     own: 'My view',
     alsoNote: 'Mainly for other problems, also moving this one',
     insightsTitle: (n: number) => `${plural(n, 'insight', 'insights')} that help`,
     actionsTitle: (n: number) => plural(n, 'action', 'actions'),
-    upTitle: (n: number) => `${plural(n, 'problem', 'problems')} before this one (including indirect ones)`,
-    upLabel: (n: number) => `${plural(n, 'problem', 'problems')} before`,
     downTitle: (n: number) => `${plural(n, 'problem', 'problems')} after this one (including indirect ones)`,
-    downLabel: (n: number) => `${plural(n, 'problem', 'problems')} after`,
     strategyTitle: (n: number) => `${plural(n, 'strategy insight', 'strategy insights')} linked`,
     weigh: 'What to weigh for priority',
     weighStrategy: 'Strategy insights',
@@ -462,7 +438,6 @@ export const en = {
     due: 'Expected done',
     dueHint: 'The day it is expected done, like 2027-01-20',
     basisCount: 'Number of basis insights',
-    linkCount: 'Number of links to other actions',
   },
   insight: {
     none: 'None found in the sources taken in.',
@@ -537,13 +512,9 @@ export const en = {
     libraryLead: 'The sources taken in (event talks, articles, videos, docs, research) and the insights picked up from them.',
     firsthand: (n: number) => ` (heard, watched or read myself: ${n})`,
     recent: 'Recent sources',
-    origins: (n: number, self: number, ai: number) => `Of ${plural(n, 'problem', 'problems')}, ${self} ${self === 1 ? 'is' : 'are'} mine and ${ai} ${ai === 1 ? 'is an AI suggestion' : 'are AI suggestions'}.`,
     byArea: 'Problems by area',
     loose: 'Insights not linked to anything',
-    // Follows the bold count
-    looseText: (n: number) => ` ${n === 1 ? 'insight supports' : 'insights support'} no goal, problem, approach or action yet. ${n === 1 ? 'It may be' : 'They may be'} the seed of a new problem, or a link not made yet.`,
     looseOpen: 'See them on the insights page',
-    looseNone: 'None. Every insight taken in is linked to something.',
     weighTop: 'Problems with the most after them',
     aims: 'Strategy insights',
     aimsWithoutGoal: 'Strategy with no goal yet',
@@ -569,8 +540,6 @@ export const en = {
   },
   plist: {
     legend: 'SP adds up what is not done; the number below counts actions with SP not set',
-    insightsTitle: 'Number of insights that help',
-    actionsTitle: 'Number of actions (including those that also move it)',
     strategy: 'Strategy',
     strategyTitle: 'Number of insights from strategy sources linked to this problem',
     cost: 'Hours/wk',
@@ -654,9 +623,6 @@ export const en = {
     removeOption: 'Take out of the options',
     addQuestionNeeds: 'Add what has to be finished first',
     removeNeeds: 'Remove from what has to be finished first',
-    found: 'Source it was found in',
-    foundPlaceholder: '+ Source it was found in',
-    removeFound: 'Clear the source it was found in',
     role: 'Role',
     roleNone: 'No role',
     roleOf: (r: string) => `${r} source`,
@@ -806,3 +772,18 @@ export const en = {
 };
 
 export type Catalog = typeof en;
+
+// The words only chiken migrate reads, to find and rewrite what older formats wrote. Kept apart from the catalog, so that the screen does not carry them
+export const enMigrate = {
+  // The default goal headings up to format 7, which chiken migrate rewrites to the current ones (ADR-0049)
+  goalSectionsBefore8: { state: 'Target state', unknown: 'Still unknown' } as Record<'state' | 'unknown', string>,
+  // The default word of the "done when" heading before format 18 (ADR-0089): the same in English, renamed in Japanese
+  untilBefore18: 'Done when',
+  // The default heading of the uncertainties of a goal in format 8, which chiken migrate turns into questions under the goal (ADR-0053)
+  goalUnknownBefore9: 'Uncertainties',
+  // The word chiken migrate adds to drop in the team rules when moving org out of chiken.yaml (format 0 → 1), as the old org audience did
+  selfDrop: 'myself',
+  // The line chiken migrate writes into the body of an action when it removes hours (format 13 → 14, ADR-0074)
+  hoursSpent: (h: number) => `Hours spent: ${h}`,
+};
+export type MigrateWords = typeof enMigrate;

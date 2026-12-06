@@ -57,7 +57,7 @@ src/
                       home/ plan/ now/ map/ library/ (the scenes. ADR-0031), panels/ (detail panel), diagram/ (pan and zoom of the diagrams),
                       blocks/ parts/ (shared parts, ui.tsx), controls/ (the base of the control parts. The only place that reads React Aria. ADR-0040)
 architecture/         The structure model (components.ts: the code components and the directions they may depend on; types.ts). tools/check/architecture.ts checks it and writes docs/architecture.md, docs/stories.md and the ADR index
-tools/                Development tools. check/ (architecture, lang, tips, leaks, data-layout), generate/ (docs, and the JSON Schema that the package puts in dist/json-schema/), dev/ (shots, bench, package, logo), hooks/
+tools/                Development tools. check/ (architecture, lang, tips, leaks, data-layout, exports), generate/ (docs, and the JSON Schema that the package puts in dist/json-schema/), dev/ (shots, bench, package, logo), hooks/
 test/                 Tests per area (<area>.test.ts. Shared helpers in helpers.ts) and the fictional example data folders (fixtures/root, fixtures/legacy in old formats)
 docs/                 Documents (listed in docs/README.md)
 examples/             The fictional example data folder (acme)

@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { en } from '../src/i18n/en';
-import { ja } from '../src/i18n/ja';
+import { en, enMigrate } from '../src/i18n/en';
+import { ja, jaMigrate } from '../src/i18n/ja';
 import { fixture, inproc } from './helpers';
 import { schemaLine } from '../src/store/markdown-folder/schema-line';
 import { PACKAGE } from '../src/runtime/paths';
@@ -96,12 +96,13 @@ test('migration from format 7 renames the old default goal headings of the lang 
     fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^lang: en\n/m, lang === 'en' ? 'lang: en\n' : ''));
     const g = fileOf(d, 'goals', 'G01');
     const c = lang === 'en' ? en : ja;
-    const old = c.goalSectionsBefore8;
+    const w = lang === 'en' ? enMigrate : jaMigrate;
+    const old = w.goalSectionsBefore8;
     // A trailing comment on a heading stays through the rename; a line that only mentions the old word in the text does not change
     fs.writeFileSync(g, fs.readFileSync(g, 'utf8')
       .replace(`## ${en.sections.goal.state}`, `## ${old.state}`)
       .trimEnd() + `\n\n## ${old.unknown} <!-- unknown -->\n\nHow short the lock waits can be. ${old.unknown}\n`);
-    return { d, cfg, g, old, now: c.sections.goal, unknown: c.goalUnknownBefore9 };
+    return { d, cfg, g, old, now: c.sections.goal, unknown: w.goalUnknownBefore9 };
   };
   // English: only "unknown" is renamed ("Target state" stays), then the section becomes a question under the goal
   {
@@ -340,13 +341,13 @@ test('migration from 17 to 18 renames the done when heading of a folder written 
   fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 18/m, 'format: 17').replace(/^writtenIn: en$/m, 'writtenIn: ja'));
   const goal = path.join(d, 'goals', fs.readdirSync(path.join(d, 'goals')).find((x) => x.startsWith('G01 '))!);
   const action = path.join(d, 'actions', fs.readdirSync(path.join(d, 'actions')).find((x) => x.startsWith('A003 '))!);
-  fs.writeFileSync(goal, fs.readFileSync(goal, 'utf8').replace(/^## Done when$/m, `## ${ja.untilBefore18}`));
-  fs.writeFileSync(action, fs.readFileSync(action, 'utf8').replace(/^## Done when$/m, `## ${ja.untilBefore18} <!-- until -->`));
+  fs.writeFileSync(goal, fs.readFileSync(goal, 'utf8').replace(/^## Done when$/m, `## ${jaMigrate.untilBefore18}`));
+  fs.writeFileSync(action, fs.readFileSync(action, 'utf8').replace(/^## Done when$/m, `## ${jaMigrate.untilBefore18} <!-- until -->`));
   // The action headings are set in chiken.yaml, so they stay as they are
-  fs.appendFileSync(cfg, `sections:\n  action:\n    until: ${ja.untilBefore18}\n`);
+  fs.appendFileSync(cfg, `sections:\n  action:\n    until: ${jaMigrate.untilBefore18}\n`);
   const { run } = inproc(d);
   await run('migrate');
   assert.match(fs.readFileSync(goal, 'utf8'), new RegExp(`^## ${ja.sections.goal.until}$`, 'm'));
-  assert.match(fs.readFileSync(action, 'utf8'), new RegExp(`^## ${ja.untilBefore18} <!-- until -->$`, 'm'));
+  assert.match(fs.readFileSync(action, 'utf8'), new RegExp(`^## ${jaMigrate.untilBefore18} <!-- until -->$`, 'm'));
   assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 18$/m);
 });

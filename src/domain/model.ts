@@ -6,7 +6,7 @@
 // hint describes the expected form in the error messages of the CLI and check (on values with a fixed form)
 
 import { z } from 'zod';
-import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, RISK, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN, LINEAGE_HOW } from './fixed-values';
+import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, NOTE_TYPE, ORIGIN, RISK, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN, LINEAGE_HOW } from './fixed-values';
 import { TERMS } from './glossary';
 import { END_PATTERN, ID_PATTERNS } from './ids';
 
@@ -63,15 +63,11 @@ export const Hours = z.number().min(0).meta({ description: 'A number, 0 or more'
 export const Cost = z.union([Hours, z.tuple([Hours, Hours]).refine(([a, b]) => a <= b, 'the lower estimate comes first')]).meta({ description: 'Hours a week: a number, or a range [lower, upper]', hint: 'hours a week, a number or a range like 8-20' });
 // The cost of a problem may also say that it loses no hours a week that can be counted, on purpose (none, ADR-0090): it is not a cost left to fill in
 export const ProblemCost = z.union([Hours, z.tuple([Hours, Hours]).refine(([a, b]) => a <= b, 'the lower estimate comes first'), z.literal('none')]).meta({ description: 'Hours a week: a number, a range [lower, upper], or none when it loses no time that can be counted', hint: 'hours a week, a number or a range like 8-20, or none when no time can be counted' });
-// SP the team can give in a milestone (ADR-0073): one number, or a range, since what members can give swings with interrupts
-export const SpRange = z.union([z.number().min(0), z.tuple([z.number().min(0), z.number().min(0)]).refine(([a, b]) => a <= b, 'the lower estimate comes first')]).meta({ description: 'SP: a number, or a range [lower, upper]', hint: 'SP, a number or a range like 15-40' });
 export const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((x) => !Number.isNaN(Date.parse(x))).meta({ hint: 'YYYY-MM-DD' });
-export const CoreMedium = z.enum(MEDIUM).meta({ description: described(VALUE_NAMES.medium) });
 export const Medium = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `A core medium (${Object.entries(VALUE_NAMES.medium).map(([k, v]) => `${v} ${k}`).join(', ')}) or one added in vocab of chiken.yaml`, hint: 'lowercase letters, digits and hyphens: a core medium or one added in vocab.medium of chiken.yaml' });
 export const Taken = z.enum(TAKEN).meta({ description: described(VALUE_NAMES.taken) });
 export const NoteType = z.enum(NOTE_TYPE).meta({ description: described(VALUE_NAMES.noteType) });
 export const SourceRole = z.enum(SOURCE_ROLE).meta({ description: described(VALUE_NAMES.sourceRole) });
-export const CoreCollectionKind = z.enum(COLLECTION).meta({ description: described(VALUE_NAMES.collection) });
 export const CollectionKind = z.string().regex(/^[a-z][a-z0-9-]*$/).meta({ description: `A core collection kind (${Object.entries(VALUE_NAMES.collection).map(([k, v]) => `${v} ${k}`).join(', ')}) or one added in vocab of chiken.yaml`, hint: 'lowercase letters, digits and hyphens: a core collection kind or one added in vocab.collection of chiken.yaml' });
 // Language (ADR-0028). The language the data folder is written in, and the language of the screen and the report
 export const Lang = z.enum(LANGS).meta({ description: 'Japanese (ja) or English (en)' });

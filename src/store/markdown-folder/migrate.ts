@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { catalogOf } from '../../i18n';
+import { catalogOf, migrateWordsOf } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { LAYOUT, headingsOf, mdFiles } from './read';
 import type { Tx } from './transaction';
@@ -35,7 +35,7 @@ const STEPS: Step[] = [
         const rules = org.toJSON() as Record<string, unknown>;
         delete rules.title;
         delete rules.subtitle;
-        const self = catalogOf(doc.get('lang')).write.selfDrop;
+        const self = migrateWordsOf(doc.get('lang')).selfDrop;
         doc.setIn(['rules', 'team'], { ...rules, drop: [self, ...((rules.drop as string[]) ?? [])] });
         doc.delete('org');
         done.push(`${LAYOUT.config}: moved org to rules.team (added a drop for sentences with "${self}", as the old org audience did)`);
@@ -333,12 +333,13 @@ const STEPS: Step[] = [
       tx.writeRaw(cfgFile, yamlText(doc));
       done.push(`${LAYOUT.config}: wrote format: 8`);
       const c = catalogOf(config.lang);
+      const w = migrateWordsOf(config.lang);
       const set = config.sections?.goal ?? {};
-      // Format 8 still had the uncertainties of a goal; their heading word is kept in the catalog for this step and the next
-      const now8 = { state: c.sections.goal.state, unknown: c.goalUnknownBefore9 };
+      // Format 8 still had the uncertainties of a goal; their heading word is kept with the words of migrate for this step and the next
+      const now8 = { state: c.sections.goal.state, unknown: w.goalUnknownBefore9 };
       const renames = (['state', 'unknown'] as const)
-        .filter((k) => set[k] === undefined && c.goalSectionsBefore8[k] !== now8[k])
-        .map((k) => ({ from: c.goalSectionsBefore8[k], to: now8[k] }));
+        .filter((k) => set[k] === undefined && w.goalSectionsBefore8[k] !== now8[k])
+        .map((k) => ({ from: w.goalSectionsBefore8[k], to: now8[k] }));
       if (!renames.length) return done;
       const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       for (const f of mdFiles(path.join(root, LAYOUT.goals))) {
@@ -370,7 +371,7 @@ const STEPS: Step[] = [
       const doc = YAML.parseDocument(tx.read(cfgFile));
       const config = doc.toJS() as { lang?: unknown; sections?: { goal?: Record<string, unknown> } };
       const c = catalogOf(config.lang);
-      const word = String(config.sections?.goal?.unknown ?? c.goalUnknownBefore9);
+      const word = String(config.sections?.goal?.unknown ?? migrateWordsOf(config.lang).goalUnknownBefore9);
       doc.set('format', 9);
       // The uncertainties heading is gone, so its word in sections goes too (with the maps left empty)
       if (config.sections?.goal?.unknown !== undefined) {
@@ -594,14 +595,14 @@ const STEPS: Step[] = [
       const cfgFile = path.join(root, LAYOUT.config);
       const doc = YAML.parseDocument(tx.read(cfgFile));
       const config = doc.toJS() as { writtenIn?: unknown; lang?: unknown };
-      const c = catalogOf(config.writtenIn ?? config.lang);
+      const w = migrateWordsOf(config.writtenIn ?? config.lang);
       doc.set('format', 14);
       tx.writeRaw(cfgFile, yamlText(doc));
       done.push(`${LAYOUT.config}: wrote format: 14`);
       for (const f of mdFiles(path.join(root, LAYOUT.actions))) {
         const h = parseMd(tx.read(f), f).fm.hours;
         if (h === undefined) continue;
-        editFm(tx, f, (x) => { delete x.hours; }, { body: (b) => `${b.replace(/\s*$/, '')}\n\n${c.write.hoursSpent(Number(h))}\n` });
+        editFm(tx, f, (x) => { delete x.hours; }, { body: (b) => `${b.replace(/\s*$/, '')}\n\n${w.hoursSpent(Number(h))}\n` });
         done.push(`${rel(f)}: moved hours: ${h} into the body`);
       }
       for (const f of mdFiles(path.join(root, LAYOUT.goals))) {
@@ -689,7 +690,7 @@ const STEPS: Step[] = [
       done.push(`${LAYOUT.config}: wrote format: 18`);
       const config = doc.toJS() as Parameters<typeof headingsOf>[0];
       const H = headingsOf(config);
-      const old = catalogOf(config.writtenIn).untilBefore18;
+      const old = migrateWordsOf(config.writtenIn).untilBefore18;
       const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       for (const [kind, dir] of [['goal', LAYOUT.goals], ['approach', LAYOUT.approaches], ['action', LAYOUT.actions]] as const) {
         const now = H[kind].until;

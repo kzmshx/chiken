@@ -8,7 +8,7 @@ import { addInsight, merge, setInsight } from './insights';
 import { addCollection, addImages, addSource, mvSource, retargetSource, rmImage, rmSource, setCover, setSourceBody, setSourcePoints } from './sources';
 import { addArea, addMilestone, rmMilestone, setMilestone } from './milestones';
 
-export { kindOf, nextId } from './shared';
+export { kindOf } from './shared';
 
 export const operations = {
   split,

@@ -10,13 +10,10 @@ export interface Photo {
 
 // ---- Knowledge base (made from src/domain/model.ts. Change the shape in src/domain/model.ts) ----
 
-export type Slide = z.infer<typeof S.Slide>;
 export type Session = z.infer<typeof S.Session> & { photos?: Photo[] };
 export type Origin = z.infer<typeof S.Origin>;
 export type ActionKind = z.infer<typeof S.ActionKind>; // study, try, change (from lightest to deepest)
-export type LinkKind = z.infer<typeof S.LinkKind>;
 export type Author = z.infer<typeof S.Author>;
-export type Context = z.infer<typeof S.Context>;
 export type Area = z.infer<typeof S.Area>;
 export type Milestone = z.infer<typeof S.Milestone>;
 export type Goal = z.infer<typeof S.Goal>;
