@@ -53,6 +53,10 @@ export const LINKS: Record<string, Cmd> = {
         const fwd = sprung.flatMap((y) => (y.lineage ?? []).filter((l) => l.id === x.id).map((l) => `${y.id} ${VALUE_NAMES.lineageHow[l.how].toLowerCase()} it (${l.date})`));
         return back.length || fwd.length ? [`history ${[...back, ...fwd].join('; ')}`] : [];
       };
+      // End conditions with what moves each (ADR-0085), and what an action or approach moves
+      const movers = (ref: string) => m.serveLinks.filter((l) => l.to === ref).map((l) => l.from);
+      const endLines = (x: { id: string; ends?: { n: number; text: string }[] }) => (x.ends?.length ? ['ends', ...x.ends.map((c) => `  ${x.id}#${c.n}  ${c.text}  ← ${movers(`${x.id}#${c.n}`).join(' ') || '-'}`)] : []);
+      const servesLine = (from: string) => { const xs = m.serveLinks.filter((l) => l.from === from); return xs.length ? [`moves ${xs.map((l) => l.to).join(' ')}`] : []; };
       const t = buildTree(m);
       const g = m.goals.find((x) => x.id === id);
       if (g) {
@@ -72,15 +76,17 @@ export const LINKS: Record<string, Cmd> = {
             noMilestone: live.filter((x) => !x.milestone).map((x) => x.id),
             deadEnds: acts.filter((x) => x.status === 'done' && !after.has(x.id) && openProb.has(t.problemOf(x) ?? '')).map((x) => x.id),
             openQuestions: m.questions.filter((q) => q.status === 'open' && t.goalOf(q.approach ?? q.problem ?? q.goal ?? '') === id).map((q) => q.id),
+            // End conditions of the goal that no action or approach moves (ADR-0085)
+            endsUnmoved: (g.ends ?? []).map((c) => `${id}#${c.n}`).filter((ref) => !movers(ref).length),
           };
-          const nm = (x: string) => [...m.problems, ...m.actions, ...m.questions].find((y) => y.id === x)?.name ?? '';
+          const nm = (x: string) => [...m.problems, ...m.actions, ...m.questions].find((y) => y.id === x)?.name ?? g.ends?.find((c) => `${id}#${c.n}` === x)?.text ?? '';
           const sec = (title: string, xs: string[]) => [`## ${title} (${xs.length})`, ...(xs.length ? xs.map((x) => `${x}  ${nm(x)}`) : ['-']), ''];
-          return c.out([`# ${g.id} ${g.name}`, '', ...sec('open problems with no action to do', gaps.noAction), ...sec('actions to do without grounds', gaps.noGrounds), ...sec('actions to do without SP', gaps.noSp), ...sec('actions to do without a milestone', gaps.noMilestone), ...sec('done with nothing after, problem still open', gaps.deadEnds), ...sec('open questions', gaps.openQuestions)].join('\n').trimEnd(), { type: 'goal', id, gaps });
+          return c.out([`# ${g.id} ${g.name}`, '', ...sec('open problems with no action to do', gaps.noAction), ...sec('actions to do without grounds', gaps.noGrounds), ...sec('actions to do without SP', gaps.noSp), ...sec('actions to do without a milestone', gaps.noMilestone), ...sec('done with nothing after, problem still open', gaps.deadEnds), ...sec('open questions', gaps.openQuestions), ...sec('end conditions nothing moves', gaps.endsUnmoved)].join('\n').trimEnd(), { type: 'goal', id, gaps });
         }
         const problems = m.goalLinks.filter((l) => l.goal === id).map(({ problem, reason, main }) => ({ id: problem, reason, main }));
         const data = { type: 'goal', ...g, problems, actions: t.actionsUnder(id).map((a) => a.id), questions: t.questionsOf(id).map((q) => q.id), sp: t.spOf(id), file: relOf(v, id) };
         const budget = Object.entries(g.budget ?? {}).map(([ms, n]) => `${ms} ${t.spOf(id, ms)}/${n}`).join('  ');
-        return c.out([`${g.id} ${g.name}\nkind ${g.kind}  status ${g.status}  origin ${g.origin}\nbudget (SP/budget) ${budget || '-'}\nproblems ${problems.map((x) => `${x.id}${x.main ? '' : '(also)'}`).join(' ') || '-'}\nactions ${data.actions.length}  SP ${data.sp}\nquestions ${data.questions.join(' ') || '-'}\n${data.file}`, ...textLines('goal', g)].join('\n'), data);
+        return c.out([`${g.id} ${g.name}\nkind ${g.kind}  status ${g.status}  origin ${g.origin}\nbudget (SP/budget) ${budget || '-'}\nproblems ${problems.map((x) => `${x.id}${x.main ? '' : '(also)'}`).join(' ') || '-'}\nactions ${data.actions.length}  SP ${data.sp}\nquestions ${data.questions.join(' ') || '-'}\n${data.file}`, ...endLines(g), ...textLines('goal', g)].join('\n'), data);
       }
       const p = m.problems.find((x) => x.id === id);
       if (p) {
@@ -93,7 +99,7 @@ export const LINKS: Record<string, Cmd> = {
       if (ap) {
         // before also lists the questions it waits for (ADR-0081)
         const data = { type: 'approach', ...ap, insights: behind(id), status: t.approachStatus(id), actions: t.childrenOf(id), questions: t.questionsOf(id).map((q) => q.id), optionState: t.optionState(id), sp: t.spOf(id), before: [...m.approachLinks, ...m.questionWaits].filter((l) => l.to === id), after: m.approachLinks.filter((l) => l.from === id), file: relOf(v, id) };
-        return c.out([`${ap.id} ${ap.name}\nproblem ${ap.problem}  also ${ap.also?.join(' ') || '-'}  status ${data.status} (from its actions)\nactions ${data.actions.join(' ') || '-'}  SP ${data.sp}\n${ap.option ? `option of ${ap.option} (${data.optionState ?? 'dropped'})\n` : ''}questions ${data.questions.join(' ') || '-'}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\n${behindLine(id)}\n${data.file}`, ...historyLines(ap), ...textLines('approach', ap)].join('\n'), data);
+        return c.out([`${ap.id} ${ap.name}\nproblem ${ap.problem}  also ${ap.also?.join(' ') || '-'}  status ${data.status} (from its actions)\nactions ${data.actions.join(' ') || '-'}  SP ${data.sp}\n${ap.option ? `option of ${ap.option} (${data.optionState ?? 'dropped'})\n` : ''}questions ${data.questions.join(' ') || '-'}\nbefore ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\n${behindLine(id)}\n${data.file}`, ...historyLines(ap), ...servesLine(ap.id), ...endLines(ap), ...textLines('approach', ap)].join('\n'), data);
       }
       const x = m.actions.find((y) => y.id === id);
       if (x) {
@@ -101,7 +107,7 @@ export const LINKS: Record<string, Cmd> = {
         // before also lists the questions it waits for (ADR-0081)
         const data = { type: 'action', ...rest, optionState: t.optionState(id), insights: behind(id), before: [...m.actionLinks, ...m.questionWaits].filter((l) => l.to === id), after: m.actionLinks.filter((l) => l.from === id), results: m.sources.filter((s) => s.action === id).map((s) => s.id), detailed: !!x.doc, file: relOf(v, id) };
         const parent = x.approach ? `approach ${x.approach}` : x.goal ? `goal ${x.goal}` : `problem ${x.problem ?? '-'}`;
-        return c.out([`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  ${parent}  also ${x.also?.join(' ') || '-'}\nSP ${x.sp ?? '-'}  milestone ${x.milestone ?? '-'}  tickets ${x.tickets?.join(' ') || '-'}\n${x.option ? `option of ${x.option} (${data.optionState ?? 'dropped'})\n` : ''}before ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\n${behindLine(id)}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, ...historyLines(x), ...textLines('action', x)].join('\n'), data);
+        return c.out([`${x.id} ${x.name}\nkind ${x.kind}  status ${x.status}  ${parent}  also ${x.also?.join(' ') || '-'}\nSP ${x.sp ?? '-'}  milestone ${x.milestone ?? '-'}  tickets ${x.tickets?.join(' ') || '-'}\n${x.option ? `option of ${x.option} (${data.optionState ?? 'dropped'})\n` : ''}before ${data.before.map((l) => `${l.from}(${l.kind})`).join(' ') || '-'}\nafter ${data.after.map((l) => `${l.to}(${l.kind})`).join(' ') || '-'}\n${behindLine(id)}\nresults ${data.results.join(' ') || '-'}\n${data.file}`, ...historyLines(x), ...servesLine(x.id), ...textLines('action', x)].join('\n'), data);
       }
       const q = m.questions.find((y) => y.id === id);
       if (q) {

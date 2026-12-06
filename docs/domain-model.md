@@ -31,6 +31,8 @@ classDiagram
     Status : open / done / dropped
     Name
     Target state?
+    Done when?
+    End conditions? : list
     Color? : blue / orange / teal / amber / pink / green / violet / red / brown
     Groups? : list
   }
@@ -61,6 +63,8 @@ classDiagram
     Origin : self / ai
     Name
     Why it may work?
+    Done when?
+    End conditions? : list
     History? : list
     Groups? : list
   }
@@ -83,6 +87,10 @@ classDiagram
   class QuestionWait["Question wait"] {
     Kind : pre
     Reason
+  }
+  class ServeLink["Moves"] {
+    End condition
+    Reason?
   }
   class Session["Session"] {
     Date and time
@@ -186,6 +194,7 @@ classDiagram
   QuestionLink "*" --> "1" Question : Question
   QuestionWait "*" --> "1" Question : Question waited for
   QuestionWait "*" --> "1" Action : Waiting action or approach
+  ServeLink "*" --> "1" Action : Action or approach
   Source "*" --> "0..1" Session : Session
   Source "*" --> "0..1" Action : Action of the result
   Insight "*" --> "1" Source : Source

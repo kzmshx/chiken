@@ -3,6 +3,8 @@ id: AP01
 origin: ai
 problem: P02
 option: Q02
+serves:
+  - {id: G01#1, reason: Short waits and retries let the change run unwatched}
 updated: 2026-01-10
 ---
 

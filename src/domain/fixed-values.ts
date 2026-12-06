@@ -116,9 +116,9 @@ export const collectionLabel = (c: { eventType: Record<string, string>; other: s
 
 // The section keys of a body (ADR-0013). The default headings come from DEFAULT_HEADINGS_EN and the catalog of the lang of the data folder, and sections in chiken.yaml can change them per kind and key (ADR-0027)
 export const SECTION_KEYS = {
-  goal: ['state'],
+  goal: ['state', 'until'],
   problem: ['now', 'concern', 'own', 'why'],
-  approach: ['why'],
+  approach: ['why', 'until'],
   action: ['verify', 'until', 'why', 'steps'],
   question: ['criteria', 'answer'],
 } as const;
@@ -159,8 +159,8 @@ export const VALUE_NAMES = {
 };
 // The default English headings of the body sections (ADR-0013). The Japanese catalog translates them, and sections in chiken.yaml can change them
 export const DEFAULT_HEADINGS_EN = {
-  goal: { state: 'Target state' } satisfies Labels<SectionKey<'goal'>>,
-  approach: { why: 'Why it may work' } satisfies Labels<SectionKey<'approach'>>,
+  goal: { state: 'Target state', until: 'Done when' } satisfies Labels<SectionKey<'goal'>>,
+  approach: { why: 'Why it may work', until: 'Done when' } satisfies Labels<SectionKey<'approach'>>,
   problem: { now: 'Now', concern: 'Concerns', own: 'My view', why: 'Why it is a problem' } satisfies Labels<SectionKey<'problem'>>,
   action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps' } satisfies Labels<SectionKey<'action'>>,
   question: { criteria: 'Criteria', answer: 'Answer' } satisfies Labels<SectionKey<'question'>>,

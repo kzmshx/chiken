@@ -61,3 +61,4 @@ export interface Summary {
   themes: SummaryTheme[];
 }
 export type Lineage = NonNullable<Problem['lineage']>;
+export type ServeLink = z.infer<typeof S.ServeLink>;

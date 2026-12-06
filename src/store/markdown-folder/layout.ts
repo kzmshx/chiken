@@ -71,6 +71,8 @@ export const AreasFile = z.object({ contexts: z.array(ContextEntry).optional(), 
 
 // Where an item came from (ADR-0084), written by split, merge, fold and promote
 const lineage = z.array(z.object({ id: z.string(), how: LineageHow, date: Day })).optional().meta({ description: 'Where it came from: [{id, how: split|merge|fold|promote, date}] (ADR-0084)' });
+// The end conditions an action or approach moves (ADR-0085): the condition alone, or {id, reason}
+const serves = z.array(z.union([z.string(), z.object({ id: z.string(), reason: z.string().optional() })])).optional().meta({ description: 'The end conditions it moves: <goal or approach>#<n>, alone or as {id, reason} (ADR-0085)' });
 const link = <K extends z.ZodType>(kind: K) => z.array(z.object({ id: z.string(), kind, reason: z.string() })).optional();
 
 export const GoalFile = z.object({
@@ -86,7 +88,7 @@ export const ProblemFile = z.object({
 export const ApproachFile = z.object({
   id: z.string(), origin: Origin, problem: z.string(), also: strs,
   needs: link(ActionLinkKind).meta({ description: 'Approaches needed first, and questions it waits for: none of its actions can start while one is open (ADR-0081)' }),
-  option: z.string().optional().meta({ description: 'The question this approach is an option of (ADR-0053)' }), groups, lineage, updated: z.string().optional(),
+  option: z.string().optional().meta({ description: 'The question this approach is an option of (ADR-0053)' }), serves, groups, lineage, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an approach note' });
 
 // The main parent is exactly one of problem, approach and goal (ADR-0029)
@@ -98,7 +100,7 @@ export const ActionFile = z.object({
   sp: Sp.optional(), milestone: MilestoneId.optional(),
   tickets: z.array(TicketId).optional().meta({ description: 'The tickets in another tool this action stands for (ADR-0069)', hint: 'ticket keys, comma-separated, e.g. INF-5768' }),
   due: Day.optional().meta({ description: 'The day the user expects it done; carry-over expected done before the next milestone starts is listed apart (ADR-0073)' }),
-  groups, lineage, updated: z.string().optional(),
+  serves, groups, lineage, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an action note' });
 
 // The parent is exactly one of goal, problem and approach (ADR-0053)

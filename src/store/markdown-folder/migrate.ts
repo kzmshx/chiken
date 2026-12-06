@@ -650,6 +650,18 @@ const STEPS: Step[] = [
       return [`${LAYOUT.config}: wrote format: 16`];
     },
   },
+  {
+    from: 16,
+    to: 17,
+    title: 'let goals and approaches hold end conditions and actions and approaches say which they move (ADR-0085): the "done when" section of goals and approaches, serves of actions and approaches. Nothing to move; only the format goes up, so that an older chiken does not stop on the new field',
+    run(tx, root) {
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 17);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      return [`${LAYOUT.config}: wrote format: 17`];
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

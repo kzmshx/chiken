@@ -1,0 +1,70 @@
+// End conditions of goals and approaches, and which of them actions and approaches move (ADR-0085).
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { parseEnds } from '../src/domain/ends';
+import { readDataFolder } from '../src/store/markdown-folder/read';
+import { check } from '../src/store/markdown-folder/file-check';
+import { fixture, inproc } from './helpers';
+
+const codes = (d: string) => check(readDataFolder(d)).map((f) => `${f.code} ${f.id ?? ''}`.trim());
+
+test('the end conditions are the numbered items of "done when", read with the number as written and the lines under each', () => {
+  assert.deepEqual(parseEnds('1. A release goes out\n   with no one watching\n3. A failed change rolls back\n\nNotes after the list'), [
+    { n: 1, text: 'A release goes out with no one watching' },
+    { n: 3, text: 'A failed change rolls back Notes after the list' },
+  ]);
+  assert.deepEqual(parseEnds('No list here'), []);
+});
+
+test('a goal shows its end conditions with what moves each, gaps lists the ones nothing moves, and link writes what an action moves', async (t) => {
+  const d = fixture(t);
+  const { cli, json, run, exec } = inproc(d);
+  const g = readDataFolder(d).map.goals.find((x) => x.id === 'G01')!;
+  assert.deepEqual(g.ends?.map((c) => c.n), [1, 2]);
+  assert.match((await cli('show', 'G01')).out, /G01#1 {2}A release with a table change goes out with no one watching the database {2}← AP01/);
+  assert.deepEqual(((await json('show', 'G01', '--gaps')) as { gaps: { endsUnmoved: string[] } }).gaps.endsUnmoved, ['G01#2']);
+  await run('link', '--from', 'A003', '--to', 'G01#2', '--reason', 'The longest wait decides when to roll back');
+  assert.match((await cli('show', 'A003')).out, /^moves G01#2$/m);
+  assert.deepEqual(((await json('show', 'G01', '--gaps')) as { gaps: { endsUnmoved: string[] } }).gaps.endsUnmoved, []);
+  // The reason is kept with the link; unlink removes it
+  assert.equal(readDataFolder(d).map.serveLinks.find((l) => l.from === 'A003')!.reason, 'The longest wait decides when to roll back');
+  await run('unlink', '--from', 'A003', '--to', 'G01#2');
+  assert.ok(!readDataFolder(d).map.serveLinks.some((l) => l.from === 'A003'));
+  // A condition the goal does not have, and a problem, are refused
+  const missing = await exec('link', '--from', 'A003', '--to', 'G01#5');
+  assert.notEqual(missing.status, 0);
+  assert.match(`${missing.out}${missing.err}`, /G01 has no end condition 5 \(its conditions: 1, 2\)/);
+  assert.notEqual((await exec('link', '--from', 'P02', '--to', 'G01#1')).status, 0);
+});
+
+test('the check stops serves to a missing condition, warns actions to do under a goal with end conditions that move none, and serves outside the goal', async (t) => {
+  const d = fixture(t);
+  const { run, json, exec } = inproc(d);
+  assert.ok(!codes(d).some((c) => c.startsWith('no_end_moved') || c.startsWith('missing_end')));
+  // Rewriting the conditions so that 1 is gone stops while AP01 still moves it
+  const gone = await exec('goal', 'set', 'G01', 'until', '2. A failed change is rolled back without a hand-run step');
+  assert.notEqual(gone.status, 0);
+  assert.match(`${gone.out}${gone.err}`, /AP01: serves G01#1, but G01 has no end condition 1/);
+  // An action right under the problem moves nothing
+  const a = (await json('action', 'add', '--name', 'Count the changes that waited for a person', '--problem', 'P02', '--kind', 'study', '--origin', 'ai')).id as string;
+  assert.ok(codes(d).includes('no_end_moved G01'));
+  await run('link', '--from', a, '--to', 'G01#2');
+  assert.ok(!codes(d).includes('no_end_moved G01'));
+  // A001 is under P01, which is not bound to G01
+  await run('link', '--from', 'A001', '--to', 'G01#2');
+  assert.ok(codes(d).includes('serves_outside A001'));
+});
+
+test('an approach holds its own end conditions for the actions under it, and removing a goal drops what moved its conditions', async (t) => {
+  const d = fixture(t);
+  const { run, cli } = inproc(d);
+  await run('approach', 'set', 'AP01', 'until', '1. Retries absorb a lock wait of up to five seconds');
+  await run('link', '--from', 'A004', '--to', 'AP01#1');
+  assert.match((await cli('show', 'AP01')).out, /AP01#1 {2}Retries absorb a lock wait of up to five seconds {2}← A004/);
+  assert.match((await cli('show', 'AP01')).out, /^moves G01#1$/m);
+  assert.ok(!codes(d).some((c) => c.startsWith('serves_outside')));
+  await run('question', 'rm', 'Q01', '--force');
+  await run('goal', 'rm', 'G01', '--force');
+  assert.ok(!readDataFolder(d).map.serveLinks.some((l) => l.to.startsWith('G01#')));
+});

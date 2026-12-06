@@ -8,13 +8,13 @@
 import { buildTree, parentOfQuestion, levelOf, localDate, milestoneLedgers } from './levels';
 import type { KnowledgeBase } from './types';
 
-export interface DumpLink { type: 'goal' | 'problem' | 'approach' | 'action' | 'question' | 'wait' | 'source' | 'insight'; from: string; to: string; kind?: string; reason?: string; main?: boolean; by?: string }
+export interface DumpLink { type: 'goal' | 'problem' | 'approach' | 'action' | 'question' | 'wait' | 'serve' | 'source' | 'insight'; from: string; to: string; kind?: string; reason?: string; main?: boolean; by?: string }
 
 // Fields that hold texts of the body, left out unless text is asked for
 const TEXTS = {
-  goals: ['state'],
+  goals: ['state', 'until'],
   problems: ['now', 'concern', 'own', 'why'],
-  approaches: ['why'],
+  approaches: ['why', 'until'],
   actions: ['why', 'verify', 'until', 'doc'],
   questions: ['criteria', 'answer'],
   sessions: ['sum', 'take', 'points', 'slides'],
@@ -56,12 +56,14 @@ export function dump(kb: KnowledgeBase, opts: { text?: boolean; insights?: boole
     ...kb.actionLinks.map((l) => ({ type: 'action' as const, from: l.from, to: l.to, kind: l.kind, ...reason(l.reason) })),
     ...kb.questionLinks.map((l) => ({ type: 'question' as const, from: l.from, to: l.to, kind: l.kind, ...reason(l.reason) })),
     ...kb.questionWaits.map((l) => ({ type: 'wait' as const, from: l.from, to: l.to, kind: l.kind, ...reason(l.reason) })),
+    // An action or approach → the end condition it moves (ADR-0085)
+    ...kb.serveLinks.map((l) => ({ type: 'serve' as const, from: l.from, to: l.to, ...reason(l.reason) })),
     ...(opts.insights ? [
       ...kb.sourceLinks.filter((l) => hasSource(l.from) && hasSource(l.to)).map((l) => ({ type: 'source' as const, from: l.from, to: l.to, kind: l.kind, ...reason(l.reason) })),
       ...insightLinks.map((l) => ({ type: 'insight' as const, from: l.insight, to: l.to, ...reason(l.reason), ...(l.by ? { by: l.by } : {}) })),
     ] : []),
   ];
-  const links = all.filter((l) => l.type === 'source' || l.type === 'insight' || (has(l.from) && has(l.to)));
+  const links = all.filter((l) => l.type === 'source' || l.type === 'insight' || (has(l.from) && has(l.type === 'serve' ? l.to.split('#')[0] : l.to)));
   const questions = kb.questions.filter((q) => has(q.id)).map((q) => {
     const parent = parentOfQuestion(q);
     // The parent is given once, as parent, not also as the goal, problem or approach field it was read from
@@ -106,13 +108,13 @@ export function dumpLines(kb: KnowledgeBase, goals?: readonly string[]): string[
   const tags = (xs: (string | number | undefined | false)[]) => `[${xs.filter((x) => x !== undefined && x !== false && x !== '').join(',')}]`;
   const line = (id: string): string => {
     const g = kb.goals.find((x) => x.id === id);
-    if (g) return `${id} ${tags([g.kind, g.status, g.origin])} ${g.name}`;
+    if (g) return `${id} ${tags([g.kind, g.status, g.origin, !!g.ends?.length && `ends ${g.ends.length}`])} ${g.name}`;
     const p = kb.problems.find((x) => x.id === id);
     if (p) return `${id} ${tags([p.area, p.status, p.origin, p.cost !== undefined && `cost ${Array.isArray(p.cost) ? p.cost.join('-') : p.cost}h/w`])} ${p.name}${list('before', kb.problemLinks.filter((l) => l.down === id).map((l) => `${l.up}(${l.kind})`))}${list('also-goals', kb.goalLinks.filter((l) => l.problem === id && !l.main).map((l) => l.goal))}`;
     const ap = kb.approaches.find((x) => x.id === id);
-    if (ap) return `${id} ${tags([t.approachStatus(id), ap.origin, ap.option && `opt ${ap.option}`])} ${ap.name}${list('needs', [...kb.approachLinks, ...kb.questionWaits].filter((l) => l.to === id).map((l) => l.from))}${list('also', ap.also ?? [])}`;
+    if (ap) return `${id} ${tags([t.approachStatus(id), ap.origin, ap.option && `opt ${ap.option}`])} ${ap.name}${list('needs', [...kb.approachLinks, ...kb.questionWaits].filter((l) => l.to === id).map((l) => l.from))}${list('also', ap.also ?? [])}${list('moves', kb.serveLinks.filter((l) => l.from === id).map((l) => l.to))}`;
     const a = kb.actions.find((x) => x.id === id);
-    if (a) return `${id} ${tags([a.kind, a.status, a.origin, a.sp !== undefined && `sp ${a.sp}`, a.milestone, a.option && `opt ${a.option}`])} ${a.name}${list('needs', [...kb.actionLinks, ...kb.questionWaits].filter((l) => l.to === id).map((l) => l.from))}${list('also', a.also ?? [])}${list('tickets', a.tickets ?? [])}`;
+    if (a) return `${id} ${tags([a.kind, a.status, a.origin, a.sp !== undefined && `sp ${a.sp}`, a.milestone, a.option && `opt ${a.option}`])} ${a.name}${list('needs', [...kb.actionLinks, ...kb.questionWaits].filter((l) => l.to === id).map((l) => l.from))}${list('also', a.also ?? [])}${list('tickets', a.tickets ?? [])}${list('moves', kb.serveLinks.filter((l) => l.from === id).map((l) => l.to))}`;
     const q = kb.questions.find((x) => x.id === id)!;
     return `${id} ${tags([q.status, q.origin])} ${q.name}${list('options', t.optionsOf(id).map((o) => (q.chosen?.includes(o) ? `${o}(chosen)` : o)))}${list('inputs', kb.questionLinks.filter((l) => l.to === id).map((l) => l.from))}${list('waiting', kb.questionWaits.filter((l) => l.from === id).map((l) => l.to))}`;
   };

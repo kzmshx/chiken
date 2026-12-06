@@ -173,6 +173,10 @@ export function fold(e: Edit, s: Snapshot, id: string, into: string, force = fal
     fm.needs = needs.length ? needs : undefined;
     // An option folded into an action that is no option yet makes the target the option, so the question keeps its choice (ADR-0053)
     if (a.option && !fm.option) fm.option = a.option;
+    // The end conditions it moved, the target now moves (ADR-0085)
+    const serves = (fm.serves as (string | { id: string; reason?: string })[] | undefined) ?? [];
+    for (const l of m.serveLinks.filter((x) => x.from === id)) if (!serves.some((x) => (typeof x === 'string' ? x : x.id) === l.to)) serves.push(l.reason ? { id: l.to, reason: l.reason } : l.to);
+    if (serves.length) fm.serves = serves;
     addLineage(fm, id, 'fold');
     fm.updated = today();
   }, { body: (b) => appendToSection(b, H.steps, step) });

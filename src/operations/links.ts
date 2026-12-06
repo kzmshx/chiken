@@ -3,6 +3,7 @@
 import type { Edit, Snapshot } from '../store/store';
 import { editInsight, kindOf, reasonOf, toEntry, toId, touch, type ToEntry } from './shared';
 import { fail, notFound } from '../runtime/errors';
+import { endOf, isEndRef } from '../domain/ends';
 
 type Link = { id: string; kind: string; reason: string };
 type LinkInput = { kind?: string; reason?: string; main?: boolean } | null;
@@ -11,6 +12,7 @@ type LinkInput = { kind?: string; reason?: string; main?: boolean } | null;
 // a question an action or an approach waits for (needs of the action or approach, ADR-0081) or sources (refs of the referring side).
 // A goal-to-problem link is written with a reason to the problem's goals (ADR-0029). main makes that goal the main one (first in the list)
 export function link(e: Edit, s: Snapshot, later: string, earlier: string, l: LinkInput) {
+  if (isEndRef(later)) return linkServe(e, s, earlier, later, l);
   if (s.sourceIds.has(later) && s.sourceIds.has(earlier)) return linkSources(e, s, earlier, later, l);
   if (kindOf(s, earlier) === 'goal' && kindOf(s, later) === 'problem') return linkGoal(e, s, earlier, later, l);
   const k = kindOf(s, later);
@@ -28,6 +30,29 @@ export function link(e: Edit, s: Snapshot, later: string, earlier: string, l: Li
     fm[field] = xs;
   });
   return { from: earlier, to: later, field };
+}
+
+// Which end condition an action or approach moves (ADR-0085), written in serves of the action or approach. The reason is optional
+export function linkServe(e: Edit, s: Snapshot, from: string, ref: string, l: LinkInput) {
+  const k = kindOf(s, from);
+  if (k !== 'action' && k !== 'approach') fail(`only an action or an approach moves an end condition: ${from}`);
+  const end = endOf(ref)!;
+  const owner = [...s.kb.goals, ...s.kb.approaches].find((x) => x.id === end.owner) ?? notFound(`not found: ${end.owner}`, end.owner);
+  if (l && !owner.ends?.some((c) => c.n === end.n)) fail(`${end.owner} has no end condition ${end.n} (its conditions: ${owner.ends?.map((c) => c.n).join(', ') || 'none; write them as a numbered list under its "done when" section'})`);
+  if (owner.id === from) fail('an approach does not move its own end conditions; its actions do');
+  if (l?.kind) fail(`a link to an end condition has no kind: ${l.kind}`);
+  type S = string | { id: string; reason?: string };
+  touch(e, s, from, (fm) => {
+    const cur = (fm.serves as S[] | undefined) ?? [];
+    const old = cur.find((x) => (typeof x === 'string' ? x : x.id) === ref);
+    const xs = cur.filter((x) => x !== old);
+    if (l) {
+      const reason = l.reason ?? (old && typeof old !== 'string' ? old.reason : undefined);
+      xs.push(reason ? { id: ref, reason } : ref);
+    }
+    fm.serves = xs.length ? xs : undefined;
+  });
+  return { from, to: ref, field: 'serves' };
 }
 
 export function linkGoal(e: Edit, s: Snapshot, goal: string, problem: string, l: LinkInput) {

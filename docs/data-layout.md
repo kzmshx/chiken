@@ -113,10 +113,15 @@ updated: 2027-01-05
 # No manual DDL at release
 
 ## Target state               <!-- state -->
+## Done when                  <!-- until (optional) -->
+
+1. A release with a table change goes out with no one watching the database
+2. A failed change is rolled back without a hand-run step
 ```
 
 - Draw a goal when deciding what to start, bundling some problems. Do not draw one per problem. Write links to outside documents (such as objective documents) in the body
 - What is still unknown about reaching the goal is written as questions under the goal (see Questions), not in the body
+- The end conditions are the numbered items of "Done when" ([ADR-0085](adr/0085-hold-end-conditions-and-what-moves-them.md)), pointed to as `G01#1`. The number is read as written, so reordering the list does not renumber them; a link to a number that is gone is an error. A goal with end conditions warns about the actions to do under it that move none of them (`no_end_moved`)
 - A person writes the status only when closing the goal (reached or dropped), regardless of points used or milestones. Even when the budget is used up, a goal not reached stays open and continues into the next quarter. The points spent on a goal are seen as the sum of the SP of the actions under it; the hours spent are kept by the tracker
 - Actions without a problem in between can be put only directly under a keep goal, and only when the trigger is decided from outside (a deadline, a request, a fixed allocation) and no reason is needed to choose what to do
 
@@ -172,6 +177,8 @@ needs:                    # approaches needed first, and questions it waits for 
   - {id: AP02, kind: pre, reason: The retries need the short waits first}
   - {id: Q03, kind: pre, reason: The retries depend on how short the waits can be}   # a question: none of its actions can start until it is settled
 option: Q01               # the question this approach is an option of (optional)
+serves:                   # the end conditions of its goal it moves (optional. ADR-0085). <goal>#<n> alone or {id, reason}
+  - {id: G01#1, reason: Short waits and retries let the change run unwatched}
 groups: [private]
 lineage: [{id: A005, how: promote, date: 2026-01-10}]   # where it came from (optional. Same form as on problems)
 updated: 2026-01-10
@@ -180,6 +187,7 @@ updated: 2026-01-10
 # Run DDL with short waits and retries
 
 ## Why it may work           <!-- why -->
+## Done when                  <!-- until (optional. Numbered end conditions, pointed to as AP01#1, moved by the actions under it) -->
 ```
 
 - Holds, as a hypothesis, a way that should move a problem forward. Put one when two or more actions share the same hypothesis. It has either 0 actions under it (offered as an option but not split yet) or 2 or more
@@ -205,6 +213,7 @@ sp: 2                     # estimate (optional). 1, 2 or 3 (about 4, 8 or 16 hou
 milestone: 2027Q1         # the milestone it goes into (optional. An ID of milestones in chiken.yaml)
 tickets: [INF-5768]       # the tickets in another tool this action stands for (optional. ADR-0069). Only the keys; the status is read from that tool
 due: 2027-01-20           # the day the user expects it done (optional. ADR-0073). Carry-over due before a later milestone starts is listed apart there until the day passes
+serves: [AP01#1]          # the end conditions of its approach or goal it moves: its role (optional. Same form as on approaches. ADR-0085)
 groups: [private]         # groups (optional)
 lineage: [{id: A010, how: fold, date: 2026-01-10}]   # where it came from (optional. Same form as on problems)
 updated: 2026-01-10
@@ -401,7 +410,7 @@ The first line points editors at the JSON Schema of the chiken that last wrote t
 | :- | :- |
 | `goal add --name … --kind improve\|keep --origin self\|ai [--grounds <insight>[=<reason>],…] [--state …]` | Add a goal: the next state that several problems are bound to, drawn when you decide what to start (ADR-0029). improve closes a gap with today; keep holds a good state (only a keep goal can hold actions without a problem). Assigns an ID and writes the "state" section of the body (what is still unknown goes into questions under the goal, ADR-0053). --grounds links the insights it aims for (such as strategy insights) to it in the same write. Bind problems with link --from &lt;goal&gt; --to &lt;problem&gt; --reason … |
 | `goal ls [--status open\|done\|dropped] [--milestone <milestone>]` | List goals with their problems, the insights linked to them as reasons to aim for them, and the SP of the actions under them (summed along the main parents). A goal is open until it is done or dropped; whether it is worked on now is read from the milestone (ADR-0074). --milestone sums only the actions in that milestone and shows its budget |
-| `goal set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: kind (improve\|keep), origin (self\|ai), status (open\|done\|dropped), budget (milestone:SP, comma-separated, e.g. 2027Q1:12), color (blue\|orange\|teal\|amber\|pink\|green\|violet\|red\|brown), groups. Sections of the body (state) are written like fields: the text replaces the whole section and empty removes it (ADR-0083). List fields (groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
+| `goal set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: kind (improve\|keep), origin (self\|ai), status (open\|done\|dropped), budget (milestone:SP, comma-separated, e.g. 2027Q1:12), color (blue\|orange\|teal\|amber\|pink\|green\|violet\|red\|brown), groups. Sections of the body (state, until) are written like fields: the text replaces the whole section and empty removes it (ADR-0083). List fields (groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
 | `goal rename <ID> <new name>` | Change the heading and the file name, and rewrite wiki links inside the data folder. The ID stays. A name with origin: self needs --force |
 | `goal rm <ID>` | Delete the goal and remove what points at it. Stops while actions or questions are under it as the main parent (move or remove them first). Stops, listing them, when links that other items hold would be dropped with it (ADR-0066); --force drops them, --into &lt;ID&gt; moves the insight links to another item with their reasons. --dry-run lists them too |
 | `problem add --name … --area <area> --now …(comma-separated) --origin self\|ai [--goal <goal> --reason …] [--cost <hours a week>\|<lower>-<upper>] [--outside-cost <hours a week>\|<lower>-<upper>] [--risk high\|medium\|low] [--why …]` | Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal. --cost is the hours a week the team loses to it today, a number or a range like 8-20 (ADR-0071); --outside-cost is the hours a week people outside the team lose, kept apart; --risk is how bad the incidents it lets happen are (ADR-0073). Write their grounds in --why |
@@ -413,7 +422,7 @@ The first line points editors at the JSON Schema of the chiken that last wrote t
 | `problem rm <ID>` | Delete the problem and remove what points at it. Stops while actions, approaches or questions are under it as the main parent (move or remove them first). Stops, listing them, when links that other items hold would be dropped with it (ADR-0066); --force drops them, --into &lt;ID&gt; moves the insight links to another item with their reasons. --dry-run lists them too |
 | `approach add --name … --problem <problem> --origin self\|ai [--grounds <insight>[=<reason>],…] [--also <problem>,…] [--why …]` | Add an approach: a way that should move a problem forward, held as a hypothesis and checked by the actions under it (ADR-0029). Use one when 2 or more actions share it. Assigns an ID and writes the "why" section of the body. Put actions under it with action add --approach or action set &lt;action&gt; approach &lt;approach&gt; |
 | `approach ls [--problem <problem>]` | List approaches with their status and SP, both taken from the actions under them |
-| `approach set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: origin (self\|ai), problem, also, option, groups. option makes it one of the options of a question (ADR-0053). Sections of the body (why) are written like fields: the text replaces the whole section and empty removes it (ADR-0083). List fields (also, groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
+| `approach set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: origin (self\|ai), problem, also, option, groups. option makes it one of the options of a question (ADR-0053). Sections of the body (why, until) are written like fields: the text replaces the whole section and empty removes it (ADR-0083). List fields (also, groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
 | `approach rename <ID> <new name>` | Change the heading and the file name, and rewrite wiki links inside the data folder. The ID stays. A name with origin: self needs --force |
 | `approach rm <ID>` | Delete the approach and remove what points at it. Stops while actions or questions are under it as the main parent (move or remove them first). Stops, listing them, when links that other items hold would be dropped with it (ADR-0066); --force drops them, --into &lt;ID&gt; moves the insight links to another item with their reasons. --dry-run lists them too |
 | `action add --name … (--problem <problem> \| --approach <approach> \| --goal <keep goal>) --kind study\|try\|change --origin self\|ai [--sp 1\|2\|3] [--milestone <milestone>] [--tickets <ticket>,…] [--grounds <insight>[=<reason>],…] [--also <problem>,…] [--verify …] [--until …] [--why …]` | Add an action: a unit you can start, one PBI of 1 to 3 SP (ADR-0029). Its main parent is one of a problem, an approach, or a keep goal (for work with no problem). Assigns an ID and writes the "verify" (what to find out), "until" (when it is done) and, under a problem, "why" (why it may work) sections of the body. --tickets holds the keys of the tickets in another tool (such as Backlog) it stands for (ADR-0069). |
@@ -575,7 +584,7 @@ updated: 2026-01-12
 
 ## Format version
 
-`format` of `chiken.yaml` is the version of the data folder format (16 now. Without it, it is taken as 0).
+`format` of `chiken.yaml` is the version of the data folder format (17 now. Without it, it is taken as 0).
 
 - After installing a version of chiken that changes the format, look at the files and lines that change with `chiken migrate --dry-run`, then move with `chiken migrate`. Migrations run one version at a time in order, take backups like other writes, and roll back if the check finds more errors
 - An old version is an error in the check and is not exported until moved. A data folder of a newer version than chiken is not read and stops (upgrade chiken)
@@ -595,6 +604,7 @@ updated: 2026-01-12
 - From 13 to 14, reads a milestone in two rows, the user's hands and the team's (`teamCapacity` and `reserveNote` of milestones, `outsideCost` and `risk` of problems, `due` of actions, [ADR-0073](adr/0073-read-a-milestone-in-two-rows-the-users-hands-and-the-teams.md)), and drops what no decision uses ([ADR-0074](adr/0074-drop-what-no-decision-uses.md)): moves `hours` of actions into their body as a line, and removes `idea` and `doing` from goals (a goal without status is open). `priority.md` is no longer read and is left for the user to delete
 - From 14 to 15, drops the hands of actions and the team room of milestones ([ADR-0076](adr/0076-count-your-hands-only.md)): an action with `hand: team` becomes the user's own and is kept otherwise as it is, and `teamCapacity` is removed from milestones
 - From 15 to 16, lets problems, approaches and actions keep where they came from (`lineage`, [ADR-0084](adr/0084-keep-where-an-item-came-from-and-split-and-merge-problems.md)). Only the format is rewritten, so that an older chiken does not stop on the new field
+- From 16 to 17, lets goals and approaches hold end conditions ("Done when") and actions and approaches say which they move (`serves`, [ADR-0085](adr/0085-hold-end-conditions-and-what-moves-them.md)). Only the format is rewritten
 
 ## History
 

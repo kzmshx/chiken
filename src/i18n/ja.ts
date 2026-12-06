@@ -39,8 +39,8 @@ export const ja: Catalog = {
   },
 
   sections: {
-    goal: { state: '目指す状態' },
-    approach: { why: '効きそうな理由' },
+    goal: { state: '目指す状態', until: '終わりの条件' },
+    approach: { why: '効きそうな理由', until: '終わりの条件' },
     problem: { now: '今の状態', concern: '気にしていること', own: '自分の見立て', why: 'なぜ課題と見たか' },
     action: { verify: '確かめること', until: '終わりの条件', why: '効きそうな理由', steps: '手順' },
     question: { criteria: '基準', answer: '答え' },
