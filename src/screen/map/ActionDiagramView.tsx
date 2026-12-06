@@ -16,7 +16,7 @@ import { GraphHelp, Line } from '../diagram/GraphHelp';
 import type { Action } from '../../domain/types';
 import { L } from '../data/i18n';
 import { AreaFrame, FocusEmpty, GoalFrame, MilestoneEmpty, frameGoalOf, frameName, mainGoal, useFlowSet, useFocusedLayout } from './groups';
-import { NO_GOAL } from '../state/focus';
+import { chainLayout, NO_GOAL } from '../state/focus';
 import { SpSum } from './ActionsView';
 import { Tip } from '../controls/controls';
 import { GoalIndex } from './GoalIndex';
@@ -27,12 +27,16 @@ import { dropProps } from '../edit/GoalEdit';
 const ADD = 'flex opacity-0 transition-opacity focus-within:opacity-100 group-hover/frame:opacity-100';
 
 export function ActionDiagramView() {
-  const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines, mapGoals, addMapGoal } = useStore();
+  const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines, mapGoals, addMapGoal, crossOnly, setCrossOnly } = useStore();
   const focused = mapGoals.length > 0;
   const { flow, milestone } = useFlowSet();
   const byGoal = groupBy === 'goal' && !!flow?.actionsByGoal;
   // Focused on goals, the frames of those goals alone (ADR-0063, ADR-0065)
-  const { layout, empty } = useFocusedLayout(byGoal ? flow?.actionsByGoal : flow?.actionsGrouped);
+  const { layout: focusedLayout, empty } = useFocusedLayout(byGoal ? flow?.actionsByGoal : flow?.actionsGrouped);
+  // Focused on two goals or more, the links across them can be drawn alone (ADR-0082)
+  const crossLayout = focused && mapGoals.length > 1 && focusedLayout ? chainLayout(focusedLayout, m.d.actionLinks) : null;
+  const cross = crossOnly && !!crossLayout;
+  const layout = cross ? crossLayout : focusedLayout;
   const clear = useCallback(() => select({ k: 'root' }), [select]);
   // Grouped by goal with no goal chosen, the map opens at the list of goals, not at every frame fitted to the screen (ADR-0072)
   if (byGoal && !focused) return <GoalIndex />;
@@ -67,7 +71,7 @@ export function ActionDiagramView() {
   // Focused on goals (ADR-0063), links whose other end is in a goal not shown end at the side of the frame, with the ID of the other item.
   // Links between the goals shown are drawn as lines between their frames (ADR-0065)
   const outside: OutsideLink[] = [];
-  if (focused) {
+  if (focused && !cross) {
     const inFrame = (kind: string, id: string) => layout.frames.some((f) => f.kind === kind && f.id === id);
     for (const e of edges) {
       const [a, b] = [!!layout.cards[e.from], !!layout.cards[e.to]];
@@ -160,13 +164,15 @@ export function ActionDiagramView() {
       renderFrame={renderFrame}
       also={also}
       outside={focused ? { links: outside, pick, tip: L.focus.pick } : undefined}
+      cross={crossLayout ? { on: cross, toggle: () => setCrossOnly(!cross), label: cross ? L.graph.crossAll : L.graph.crossOnly } : undefined}
+      view={cross ? 'cross' : ''}
       bundle={focused ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
           lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.graph.also} dash="8 4" /></>}
           text={byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped}
           focus={`${L.graph.actionsFocus} ${L.graph.alsoFocus}`}
-          note={[L.graph.aiCards, lines === 'frames' && !focused ? L.graph.bundled : '', milestone ? L.graph.milestoneLaidOut : ''].filter(Boolean).join(' ')}
+          note={[cross ? L.graph.crossNote : '', L.graph.aiCards, lines === 'frames' && !focused ? L.graph.bundled : '', milestone ? L.graph.milestoneLaidOut : ''].filter(Boolean).join(' ')}
         />
       )}
     />

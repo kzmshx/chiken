@@ -21,7 +21,7 @@ export type AlsoLine = { from: string; to: string; title: string };
 export type OutsideLink = { inside: string; other: string; dir: 'in' | 'out'; kind: GraphEdge['kind'] | 'also'; title: string; dim?: boolean };
 
 export function FramedGraph({
-  layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, bundle, over = true, also, outside,
+  layout, edges, focus, chain, reveal: revealId, onClear, renderCard, renderFrame, help, bundle, over = true, also, outside, cross, view: viewName = '',
 }: {
   layout: FlowLayout;
   edges: GraphEdge[];
@@ -36,11 +36,13 @@ export function FramedGraph({
   over?: boolean; // Whether cross-frame lines of the highlighted path go above the cards. Diagrams without frames keep them under
   also?: AlsoLine[]; // Lines of "also" to draw, for what is pressed or pointed at
   outside?: { links: OutsideLink[]; pick: (id: string) => void; tip?: (id: string) => string }; // Links leaving the focused goals, what pressing the mark of the other item does, and what the mark says on hover
+  cross?: { on: boolean; toggle: () => void; label: string }; // The switch for drawing the links across focused goals alone (ADR-0082)
+  view?: string; // The name of the way it is drawn. Switching it fits the diagram again, as frames added to a focus do
 }) {
   const { w: W, h: H } = layout.card;
   // Focused on goals (outside is given), the diagram is read card by card: it is not fitted below FLOW.readable, where the 14px names would be under 10px
   // What is drawn: the outer frames, or the width when there are none. A write in edit mode makes a new layout with the same frames, and the view stays where it was (ADR-0080)
-  const shape = layout.frames.filter(isOuter).map((f) => `${f.kind}:${f.id}`).join(',') || String(layout.width);
+  const shape = `${viewName}|${layout.frames.filter(isOuter).map((f) => `${f.kind}:${f.id}`).join(',') || String(layout.width)}`;
   const { box, stage, transform, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width, outside ? FLOW.readable : undefined, shape);
   const clear = useCallback(() => onClear(), [onClear]);
   useEsc(!!revealId, clear);
@@ -103,6 +105,7 @@ export function FramedGraph({
         <CanvasControls
           k={view.k} zoomBy={zoomBy} fit={fit} help={help}
           lines={bundle && { on: bundle.on, toggle: bundle.toggle, label: bundle.on ? L.graph.unbundle : layout.frames.some(isOuter) ? L.graph.bundle : L.graph.bundleFlat }}
+          cross={cross}
         />
       </div>
     </div>

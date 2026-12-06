@@ -7,7 +7,7 @@ import { REPO } from './helpers';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { flowLayouts, nameLines } from '../src/export/flow';
 import { problemOfAction } from '../src/domain/levels';
-import { FOCUS_ROW_GAP, FOCUS_SIDE, focusLayout, focusRoom } from '../src/screen/state/focus';
+import { CHAIN_GAP, chainLayout, FOCUS_ROW_GAP, FOCUS_SIDE, focusLayout, focusRoom } from '../src/screen/state/focus';
 
 type FlowLayout = Awaited<ReturnType<typeof flowLayouts>>['actionsByGoal'];
 type FlowFrame = FlowLayout['frames'][number];
@@ -171,4 +171,26 @@ test('each milestone, and what no milestone has, is laid out again with only wha
   assert.deepEqual(cards(none.problemsByGoal), ['P01', 'P03']);
   // The whole map stays as it was
   assert.deepEqual(cards(flows.actionsByGoal), ['A001', 'A002', 'A003', 'A004']);
+});
+
+test('the links across focused goals are drawn alone with the cards before and after them, in columns by how many come before (ADR-0082)', () => {
+  // G1 holds a1 → a2 → a3 and a stray s1; G2 holds b1 → b2. a2 → b1 crosses the goals
+  const frames = [{ kind: 'goal', id: 'G1', x: 0, y: 0, w: 2000, h: 600 }, { kind: 'goal', id: 'G2', x: 0, y: 800, w: 2000, h: 400 }];
+  const cards = { a1: { x: 20, y: 60 }, a2: { x: 400, y: 60 }, a3: { x: 800, y: 60 }, s1: { x: 20, y: 300 }, b1: { x: 20, y: 860, h: 71 }, b2: { x: 400, y: 860 } };
+  const layout = { width: 2000, height: 1200, card: { w: 200, h: 92 }, frames, cards, routes: { 'a1>a2': [] } } as unknown as FlowLayout;
+  const links = [{ from: 'a1', to: 'a2' }, { from: 'a2', to: 'a3' }, { from: 'a2', to: 'b1' }, { from: 'b1', to: 'b2' }];
+  assert.equal(chainLayout(layout, links.filter((l) => l.to !== 'b1')), null, 'no link across goals');
+  const c = chainLayout(layout, links)!;
+  assert.deepEqual(Object.keys(c.cards).sort(), ['a1', 'a2', 'b1', 'b2'], 'a3 follows a2 but not the link across; s1 is on no chain');
+  const col = (id: string) => (c.cards[id].x - c.cards.a1.x) / (200 + CHAIN_GAP.x);
+  assert.deepEqual(['a1', 'a2', 'b1', 'b2'].map(col), [0, 1, 2, 3]);
+  assert.equal(c.cards.b1.h, 71, 'cards keep their height');
+  const [g1, g2] = c.frames;
+  assert.deepEqual([g1.id, g2.id], ['G1', 'G2']);
+  assert.ok(g2.y >= g1.y + g1.h, 'a band per goal, one below the other');
+  for (const id of Object.keys(c.cards)) {
+    const g = id.startsWith('a') ? g1 : g2;
+    assert.ok(c.cards[id].x >= g.x && c.cards[id].x + 200 <= g.x + g.w && c.cards[id].y >= g.y && c.cards[id].y + (c.cards[id].h ?? 92) <= g.y + g.h, `${id} inside ${g.id}`);
+  }
+  assert.deepEqual(c.routes, {});
 });
