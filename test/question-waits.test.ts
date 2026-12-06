@@ -6,12 +6,9 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { buildTree, heldBy, ledgerOf, nowOf, prerequisites } from '../src/domain/levels';
 import { readDataFolder } from '../src/store/markdown-folder/read';
-import { check } from '../src/store/markdown-folder/file-check';
 import { narrow } from '../src/export/scope';
-import { fixture, inproc } from './helpers';
+import { fixture, inproc, checkCodes, fileOf } from './helpers';
 
-const codes = (root: string) => check(readDataFolder(root)).map((f) => `${f.code} ${f.id ?? ''}`.trim());
-const fileOf = (d: string, dir: string, id: string) => path.join(d, dir, fs.readdirSync(path.join(d, dir)).find((f) => f.startsWith(`${id} `))!);
 const REASON = 'The renewal terms depend on how short the waits can be';
 
 test('a question in needs of an action is read as a question wait, apart from the action links, and holds the action back while it is open', async (t) => {
@@ -93,7 +90,7 @@ test('the check stops a wait on a missing question and cycles through questions,
   // A question that does not exist
   const p = fileOf(d, 'actions', 'A001');
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('problem: P01\n', 'problem: P01\nneeds:\n  - {id: Q09, kind: pre, reason: x}\n'));
-  const got = codes(d);
+  const got = checkCodes(d);
   assert.ok(got.includes('missing_ref A001'), got.join(', '));
   assert.ok(!got.some((c) => c.startsWith('cycle')), got.join(', '));
 });
@@ -137,7 +134,7 @@ test('an open question passes on what it needs first to the actions waiting for 
   assert.ok(ledgerOf(m, '2027Q1', tree).goals.find((g) => g.id === 'G02')!.waitsOn.includes('Q01'));
   // A prerequisite in no milestone, reached through the question, is outside the milestone of the waiting action
   await run('link', '--from', 'A001', '--to', 'Q01', '--kind=pre', '--reason', 'The split shows how long a screen can wait');
-  assert.ok(codes(d).includes('pre_outside_milestone A005'));
+  assert.ok(checkCodes(d).includes('pre_outside_milestone A005'));
   // Settled, the question passes nothing on
   await run('question', 'set', 'Q01', 'status', 'dropped');
   m = readDataFolder(d).map;
@@ -145,7 +142,7 @@ test('an open question passes on what it needs first to the actions waiting for 
   pre = prerequisites(m, tree);
   assert.deepEqual(pre.direct('A005'), []);
   assert.ok(!ledgerOf(m, '2027Q1', tree).goals.find((g) => g.id === 'G02')!.waitsOn.includes('Q01'));
-  assert.ok(!codes(d).includes('pre_outside_milestone A005'));
+  assert.ok(!checkCodes(d).includes('pre_outside_milestone A005'));
 });
 
 test('an order through an open question does not make a link redundant, and a dropped action waiting for a question does not make it decidable now', async (t) => {
@@ -230,7 +227,7 @@ test('an open question waited for by an approach passes on what it needs first t
   assert.ok(!pre.redundant().length);
   // Q03 is under G02, the actions of AP01 under G01: G01 lists it only through the wait
   assert.ok(ledgerOf(m, '2027Q1', tree).goals.find((g) => g.id === 'G01')!.waitsOn.includes('Q03'));
-  const got = codes(d);
+  const got = checkCodes(d);
   assert.ok(got.includes('pre_outside_milestone A003') && got.includes('pre_outside_milestone A004'), got.join(', '));
   await run('question', 'set', 'Q03', 'status', 'dropped');
   m = readDataFolder(d).map;
@@ -275,7 +272,7 @@ test('the check stops an approach waiting for a missing question and a cycle thr
   assert.doesNotMatch(fs.readFileSync(fileOf(d, 'approaches', 'AP01'), 'utf8'), /Q01/);
   const p = fileOf(d, 'approaches', 'AP01');
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace('problem: P02\n', 'problem: P02\nneeds:\n  - {id: Q09, kind: pre, reason: x}\n'));
-  const got = codes(d);
+  const got = checkCodes(d);
   assert.ok(got.includes('missing_ref AP01'), got.join(', '));
   assert.ok(!got.some((c) => c.startsWith('cycle')), got.join(', '));
 });

@@ -8,7 +8,7 @@ import { readDataFolder } from '../src/store/markdown-folder/read';
 import { check } from '../src/store/markdown-folder/file-check';
 import { fixture, inproc } from './helpers';
 
-const fileOf = (d: string, dir: string, id: string) => {
+const fileIfAny = (d: string, dir: string, id: string) => {
   const f = fs.readdirSync(path.join(d, dir)).find((x) => x.startsWith(`${id} `));
   return f ? path.join(d, dir, f) : undefined;
 };
@@ -61,7 +61,7 @@ test('problem merge moves what is under and around a problem, appends its body, 
   await run('link', '--from', p, '--to', 'P03', '--kind', 'pre', '--reason', 'Seeing locks early comes first');
   await run('tag', 'conf/talk2#1', p, '--reason', 'Slides show the late locks');
   await run('problem', 'merge', p, '--into', 'P02');
-  assert.equal(fileOf(d, 'problems', p), undefined);
+  assert.equal(fileIfAny(d, 'problems', p), undefined);
   const m = readDataFolder(d).map;
   const t2 = m.problems.find((x) => x.id === 'P02')!;
   assert.ok(t2.now.includes('Locks show up only in production'));
@@ -90,4 +90,31 @@ test('action split, fold and promote write where the new or remaining item came 
   // The folded step had come from A004; its own lineage goes with it, and A003 keeps the fold
   assert.equal(m.actions.find((x) => x.id === step), undefined);
   assert.deepEqual(errors(d), []);
+});
+
+test('problem split moves a question directly under a goal of the problem, and writes the cost and risk of the new problem', async (t) => {
+  const d = fixture(t);
+  const { json, exec } = inproc(d);
+  const r = (await json('problem', 'split', 'P02', '--name', 'The longest lock wait is not known', '--now', 'No one has measured the waits', '--origin', 'ai', '--questions', 'Q01', '--cost', '4-8', '--risk', 'medium')) as { id: string };
+  const m = readDataFolder(d).map;
+  const q = m.questions.find((x) => x.id === 'Q01')!;
+  assert.equal(q.problem, r.id);
+  assert.equal(q.goal, undefined);
+  const p = m.problems.find((x) => x.id === r.id)!;
+  assert.deepEqual(p.cost, [4, 8]);
+  assert.equal(p.risk, 'medium');
+  // A question under another goal is refused, with the way to move it on its own
+  const other = await exec('problem', 'split', 'P01', '--name', 'x', '--now', 'y', '--origin', 'ai', '--questions', 'Q02');
+  assert.notEqual(other.status, 0);
+  assert.match(`${other.out}${other.err}`, /chiken question set Q02 problem <problem>/);
+});
+
+test('problem split gives the goal a reason of its own and another area', async (t) => {
+  const d = fixture(t);
+  const { json } = inproc(d);
+  const area = readDataFolder(d).map.areas.find((x) => x.id !== readDataFolder(d).map.problems.find((p) => p.id === 'P02')!.area)!.id;
+  const r = (await json('problem', 'split', 'P02', '--name', 'Releases wait for a person to watch', '--now', 'Someone stays up for each release', '--origin', 'ai', '--actions', 'A002', '--goals', 'G01=A person still has to watch each release', '--area', area)) as { id: string };
+  const m = readDataFolder(d).map;
+  assert.equal(m.goalLinks.find((l) => l.problem === r.id && l.goal === 'G01')!.reason, 'A person still has to watch each release');
+  assert.equal(m.problems.find((p) => p.id === r.id)!.area, area);
 });

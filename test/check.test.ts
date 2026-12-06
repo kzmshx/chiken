@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { en } from '../src/i18n/en';
-import { fixture, REPO, inproc } from './helpers';
+import { checkCodes, fixture, REPO, inproc } from './helpers';
 
 test('the data folder passes the check', async (t) => {
   const { cli } = inproc(fixture(t));
@@ -92,4 +92,11 @@ test('a heading with a comment after it, as the data layout shows, is still read
   assert.ok(before?.length);
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(`## ${en.sections.problem.now}\n`, `## ${en.sections.problem.now}   <!-- now -->\n`));
   assert.deepEqual((await inproc(d).json('show', 'P02')).now, before);
+});
+
+test('a closed problem is not told it has no actions', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  await run('problem', 'set', 'P03', 'status', 'archived');
+  assert.ok(!checkCodes(d).some((c) => c === 'no_action P03' || c === 'isolated_problem P03'));
 });

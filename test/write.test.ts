@@ -5,7 +5,10 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fixture, REPO, inproc, runner, tempDir } from './helpers';
+import { checkCodes, fileOf, fixture, REPO, inproc, runner, tempDir } from './helpers';
+import os from 'node:os';
+import { lines } from '../src/cli/args';
+import { readDataFolder } from '../src/store/markdown-folder/read';
 
 const TALK1 = path.join('sources', 'events', '2026-01 Example Conf', 'D1-1000 Talk One.md');
 
@@ -253,4 +256,27 @@ test('a file with CRLF line breaks keeps CRLF after a write', async (t) => {
   const after = fs.readFileSync(f, 'utf8');
   assert.ok(after.includes('crlf') && !/[^\r]\n/.test(after));
   assert.ok((await cli('check')).ok);
+});
+
+test('now keeps a comma inside a number, takes lines, and set turns lines into bullets', async (t) => {
+  assert.deepEqual(lines('1,929/2,000 are used,the rest is free'), ['1,929/2,000 are used', 'the rest is free']);
+  assert.deepEqual(lines('a, b\nc'), ['a, b', 'c']);
+  const d = fixture(t);
+  const { run } = inproc(d);
+  await run('problem', 'set', 'P02', 'now', 'Every change locks\nSomeone watches each release');
+  assert.match(fs.readFileSync(fileOf(d, 'problems', 'P02'), 'utf8'), /- Every change locks\n- Someone watches each release/);
+  assert.ok(!checkCodes(d).some((c) => c.startsWith('missing_section')));
+});
+
+test('apply names the action that action split makes', async (t) => {
+  const d = fixture(t);
+  const { exec } = inproc(d);
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'chiken-apply-')), 'x.ndjson');
+  fs.writeFileSync(file, [
+    JSON.stringify({ cmd: 'action split', args: ['A004'], flags: { name: 'Measure the lock waits of one release' }, as: '$first' }),
+    JSON.stringify({ cmd: 'action set', args: ['$first', 'until', 'The longest wait is written down'] }),
+  ].join('\n'));
+  const r = await exec('apply', file);
+  assert.equal(r.status, 0, `${r.out}${r.err}`);
+  assert.ok(readDataFolder(d).map.actions.some((a) => a.name === 'Measure the lock waits of one release' && a.until === 'The longest wait is written down'));
 });

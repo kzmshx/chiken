@@ -6,7 +6,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { en, enMigrate } from '../src/i18n/en';
 import { ja, jaMigrate } from '../src/i18n/ja';
-import { fixture, inproc } from './helpers';
+import { fixture, inproc, fileOf } from './helpers';
 import { schemaLine } from '../src/store/markdown-folder/schema-line';
 import { PACKAGE } from '../src/runtime/paths';
 
@@ -87,7 +87,6 @@ const beforeQuestions = (d: string, format: number, extra = '') => {
   }
   return cfg;
 };
-const fileOf = (d: string, dir: string, id: string) => path.join(d, dir, fs.readdirSync(path.join(d, dir)).find((f) => f.startsWith(`${id} `))!);
 
 test('migration from format 7 renames the old default goal headings of the lang of the data folder, unless sections.goal sets them (ADR-0049), then moves the uncertainties into questions (ADR-0053)', async (t) => {
   const setup = (lang: 'en' | 'ja', extra = '') => {
@@ -339,8 +338,8 @@ test('migration from 17 to 18 renames the done when heading of a folder written 
   const d = fixture(t);
   const cfg = path.join(d, 'chiken.yaml');
   fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 18/m, 'format: 17').replace(/^writtenIn: en$/m, 'writtenIn: ja'));
-  const goal = path.join(d, 'goals', fs.readdirSync(path.join(d, 'goals')).find((x) => x.startsWith('G01 '))!);
-  const action = path.join(d, 'actions', fs.readdirSync(path.join(d, 'actions')).find((x) => x.startsWith('A003 '))!);
+  const goal = fileOf(d, 'goals', 'G01');
+  const action = fileOf(d, 'actions', 'A003');
   fs.writeFileSync(goal, fs.readFileSync(goal, 'utf8').replace(/^## Done when$/m, `## ${jaMigrate.untilBefore18}`));
   fs.writeFileSync(action, fs.readFileSync(action, 'utf8').replace(/^## Done when$/m, `## ${jaMigrate.untilBefore18} <!-- until -->`));
   // The action headings are set in chiken.yaml, so they stay as they are

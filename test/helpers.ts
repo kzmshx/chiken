@@ -16,6 +16,8 @@ import path from 'node:path';
 import type { TestContext } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { main } from '../src/cli/main';
+import { readDataFolder } from '../src/store/markdown-folder/read';
+import { check } from '../src/store/markdown-folder/file-check';
 
 export const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // The CLI runs on node with tsx loaded (npx cannot start on Windows without a shell)
@@ -102,3 +104,8 @@ export const inproc = <R extends string | null>(root: R, env?: NodeJS.ProcessEnv
   };
   return { root, cli, json, exec, run };
 };
+
+// The findings of the check of a data folder, as "<code> <ID>" (the code alone when a finding has no ID)
+export const checkCodes = (d: string) => check(readDataFolder(d)).map((f) => `${f.code} ${f.id ?? ''}`.trim());
+// The file of the note with an ID in a folder of the data folder (goals, problems, actions, …)
+export const fileOf = (d: string, dir: string, id: string) => path.join(d, dir, fs.readdirSync(path.join(d, dir)).find((f) => f.startsWith(`${id} `))!);

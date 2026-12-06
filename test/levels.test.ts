@@ -8,9 +8,8 @@ import { buildTree, derivedStatus, milestoneOn, plannedIn, suggestMilestone, led
 import { levelOf } from '../src/domain/ids';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { check } from '../src/store/markdown-folder/file-check';
-import { fixture, inproc } from './helpers';
+import { fixture, inproc, checkCodes } from './helpers';
 
-const codes = (root: string) => check(readDataFolder(root)).map((f) => `${f.code} ${f.id ?? ''}`.trim());
 
 test('tree: the level comes from the ID, main parents are followed, and SP and hours add up along the tree of main parents', (t) => {
   assert.deepEqual(['G01', 'P02', 'AP01', 'A001', 'A1', 'conf/talk1'].map(levelOf), ['goal', 'problem', 'approach', 'action', undefined, undefined]);
@@ -156,24 +155,24 @@ test('check: number of main parents, keep goals, milestones, budgets and capacit
   const file = (dir: string, id: string) => path.join(d, dir, fs.readdirSync(path.join(d, dir)).find((f) => f.startsWith(id))!);
   const edit = (dir: string, id: string, f: (s: string) => string) => fs.writeFileSync(file(dir, id), f(fs.readFileSync(file(dir, id), 'utf8')));
   // The fixture has links with and without reasons (the reason is optional, ADR-0034)
-  assert.deepEqual(codes(d).filter((c) => !c.startsWith('isolated_problem') && c !== 'link_without_reason' && !c.startsWith('end_unmoved')), []);
+  assert.deepEqual(checkCodes(d).filter((c) => !c.startsWith('isolated_problem') && c !== 'link_without_reason' && !c.startsWith('end_unmoved')), []);
   // Reasons and grounds are not required under an approach or directly under a keep goal (A003, A004 and A005 of the fixture have none)
   edit('actions', 'A003', (s) => s.replace('approach: AP01', 'approach: AP01\nproblem: P02').replace('milestone: 2027Q1', 'milestone: 2030Q9').replace('sp: 1\n', ''));
   edit('actions', 'A005', (s) => s.replace('goal: G02', 'goal: G01'));
   edit('actions', 'A004', (s) => s.replace('approach: AP01', 'problem: P02'));
   edit('goals', 'G01', (s) => s.replace('budget: {2027Q1: 6}', 'budget: {2027Q2: 6, 2031Q1: 1}'));
   edit('problems', 'P02', (s) => s.replace('origin: ai\n', 'origin: ai\nstatus: resolved\n'));
-  const got = codes(d);
+  const got = checkCodes(d);
   for (const c of ['parent_count A003', 'missing_ref A003', 'no_sp A003', 'keep_only A005', 'missing_ref G01', 'approach_one_action AP01', 'active_under_closed A004']) assert.ok(got.includes(c), `${c} in ${got.join(', ')}`);
   // The budget is a plan, so neither a goal without a budget nor a goal whose SP exceed its budget is reported. Only allocating over the capacity is
   assert.ok(!got.some((c) => c.startsWith('no_budget') || c.startsWith('over_capacity')));
   const y = path.join(d, 'chiken.yaml');
   fs.writeFileSync(y, fs.readFileSync(y, 'utf8').replace('{id: 2027Q2, start: 2027-04-01, end: 2027-06-30}', '{id: 2027Q2, start: 2027-04-01, end: 2027-06-30, capacity: 5}'));
-  assert.ok(codes(d).includes('over_capacity'));
+  assert.ok(checkCodes(d).includes('over_capacity'));
   // When a goal is reached, actions in progress under it are reported
   edit('problems', 'P02', (s) => s.replace('status: resolved\n', ''));
   edit('goals', 'G01', (s) => s.replace('origin: self\n', 'origin: self\nstatus: done\n'));
-  assert.ok(codes(d).includes('active_under_closed A004'));
+  assert.ok(checkCodes(d).includes('active_under_closed A004'));
 });
 
 test('the export for the organization leaves out private goals and approaches, and the report lists goals and approaches', async (t) => {
@@ -326,22 +325,22 @@ test('an open problem with 8 or more actions not dropped right under it warns pr
   // P01 holds A001; six more make seven
   const ids = [];
   for (let i = 0; i < 6; i++) ids.push(await add(i));
-  assert.ok(!codes(d).includes('problem_wide P01'));
+  assert.ok(!checkCodes(d).includes('problem_wide P01'));
   ids.push(await add(6));
   const wide = check(readDataFolder(d)).find((f) => f.code === 'problem_wide');
   assert.equal(wide?.id, 'P01');
   assert.match(wide!.msg, /holds 8 actions/);
   assert.match(wide!.msg, /approach/);
   await run('action', 'set', ids[0], 'status', 'dropped');
-  assert.ok(!codes(d).includes('problem_wide P01'));
+  assert.ok(!checkCodes(d).includes('problem_wide P01'));
   await run('action', 'set', ids[0], 'status', 'idea');
   // Grouping two of them under an approach takes them off the count
   const ap = (await json('approach', 'add', '--name', 'Move the screens one by one', '--problem', 'P01', '--origin', 'ai')).id as string;
   await run('action', 'set', ids[1], 'approach', ap);
-  assert.ok(!codes(d).includes('problem_wide P01'));
+  assert.ok(!checkCodes(d).includes('problem_wide P01'));
   // A problem that is not open is not told
   await run('action', 'set', ids[1], 'problem', 'P01');
-  assert.ok(codes(d).includes('problem_wide P01'));
+  assert.ok(checkCodes(d).includes('problem_wide P01'));
   await run('problem', 'set', 'P01', 'status', 'archived');
-  assert.ok(!codes(d).includes('problem_wide P01'));
+  assert.ok(!checkCodes(d).includes('problem_wide P01'));
 });
