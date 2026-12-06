@@ -1,5 +1,6 @@
 // The entry of the action map grouped by goal (ADR-0072): a list of the goals, each with the problems, actions and SP under it that the filters keep.
 // Pressing a goal focuses the map on it (ADR-0063); "Draw all goals" focuses on every goal in the order of the list. The problems bundled into no goal come last.
+// With the milestone filter, the list holds only the goals with something in that milestone: actions the filters keep, or a budget there. The problems counted are those holding such actions
 // Each card also reads the ledger of one milestone (ADR-0073): the one the milestone filter picks, else the one being planned. Its budget and SP, what it returns and the highest risk
 
 import type { CSSProperties } from 'react';
@@ -14,7 +15,7 @@ import { Badge, cx, StatusBadge } from '../parts/ui';
 import { Tip } from '../controls/controls';
 import { ledgerOf, planningOn, plannedIn, type LedgerGoal } from '../../domain/levels';
 import { NO_MILESTONE } from '../state/state';
-import { frameGoalOf, mainGoal } from './groups';
+import { frameGoalOf, mainGoal, MilestoneEmpty } from './groups';
 
 export function GoalIndex() {
   const { m, sel, keepAction, visible, setMapGoal, setMapGoals, mapMilestone, today } = useStore();
@@ -25,16 +26,23 @@ export function GoalIndex() {
   // Each problem and action counts under the goal whose frame holds it: the main goal of its problem
   const rows = new Map<string, { problems: number; actions: number; sp: number }>();
   const row = (g: string) => rows.get(g) ?? (rows.set(g, { problems: 0, actions: 0, sp: 0 }), rows.get(g)!);
-  for (const [pid] of m.problems) if (visible(pid)) row(mainGoal(m, pid) ?? NO_GOAL).problems++;
+  const held = new Set<string>();
   for (const a of m.d.actions) {
     const pid = m.problemOf(a);
     if (!pid || !keepAction(a)) continue;
+    held.add(pid);
     const r = row(mainGoal(m, pid) ?? NO_GOAL);
     r.actions++;
     r.sp += a.sp ?? 0;
   }
-  const goals = [...m.d.goals.filter((g) => !closed(g.status)), ...m.d.goals.filter((g) => closed(g.status))];
-  const ids = [...goals.map((g) => g.id), ...(rows.has(NO_GOAL) ? [NO_GOAL] : [])];
+  for (const [pid] of m.problems) if (visible(pid) && (!mapMilestone || held.has(pid))) row(mainGoal(m, pid) ?? NO_GOAL).problems++;
+  // A goal with nothing kept in the milestone picked leaves the list; one with a budget there stays, as the ledger reads it
+  const inMs = (id: string) => !mapMilestone || (rows.get(id)?.actions ?? 0) > 0 || (mapMilestone !== NO_MILESTONE && led?.goals.some((x) => x.id === id && x.budget !== undefined));
+  const all = m.d.goals.filter((g) => inMs(g.id));
+  const goals = [...all.filter((g) => !closed(g.status)), ...all.filter((g) => closed(g.status))];
+  const loose = inMs(NO_GOAL) && rows.has(NO_GOAL);
+  const ids = [...goals.map((g) => g.id), ...(loose ? [NO_GOAL] : [])];
+  if (mapMilestone && !ids.length) return <MilestoneEmpty milestone={mapMilestone} />;
   const counts = (id: string) => { const r = rows.get(id) ?? { problems: 0, actions: 0, sp: 0 }; return L.focus.counts(r.problems, r.actions, r.sp); };
   return (
     <div className="absolute inset-0 overflow-y-auto px-8 pb-16 pt-6">
@@ -58,7 +66,7 @@ export function GoalIndex() {
               </button>
             </li>
           ))}
-          {rows.has(NO_GOAL) && (
+          {loose && (
             <li className="grid">
               <button type="button" onClick={() => setMapGoal(NO_GOAL)} aria-current={at === NO_GOAL || undefined} className={cx('grid content-start gap-2 rounded-2xl border border-dashed border-hair bg-sunken/40 px-4 py-3 text-left transition-shadow hover:shadow-[0_0_0_2px_var(--ink)]', at === NO_GOAL && 'shadow-[0_0_0_2px_var(--ink)]')}>
                 <span className="text-[15px] font-bold leading-snug">{L.group.noGoal}</span>
