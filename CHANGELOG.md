@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.40.0](https://github.com/kzmshx/chiken/compare/v0.39.0...v0.40.0) (2026-12-06)
+
+
+### Features
+
+* draw approach and action IDs in the color of their problem (ADR-0092) ([#259](https://github.com/kzmshx/chiken/issues/259)) ([c286ef5](https://github.com/kzmshx/chiken/commit/c286ef51f0e748e39993fe7026d0c07f9e177b07))
+
+
+### Bug Fixes
+
+* count only live serves to the goal's own conditions as moving it, accept every goal of the problem in serves_outside, tell approaches the conditions nothing moves, ask grounds only of actions to do, and warn actions in progress that were not chosen or wait (ADR-0091) ([#257](https://github.com/kzmshx/chiken/issues/257)) ([894fa35](https://github.com/kzmshx/chiken/commit/894fa352495596f9306b63c5c2938c8c8caa7d02))
+* drop script addresses from links and images, keep other pages from framing the edit screen, remake thumbnails of replaced images and leave out photos that cannot be read ([#253](https://github.com/kzmshx/chiken/issues/253)) ([9940dbf](https://github.com/kzmshx/chiken/commit/9940dbf1ad292bb0c9486240f468f287666ea389))
+* let the empty-value box grow with its words, and show not set in the cost boxes instead of repeating the label above them ([#258](https://github.com/kzmshx/chiken/issues/258)) ([48ef619](https://github.com/kzmshx/chiken/commit/48ef6191300816ad437b7d27bea7ce72aa5ceb49))
+* report a frontmatter field of the wrong shape with its file and field instead of stopping every command, and read a heading with a comment after it ([#256](https://github.com/kzmshx/chiken/issues/256)) ([e28c074](https://github.com/kzmshx/chiken/commit/e28c07496a56d38ee72f5d92b20248351ac2b0ec))
+
+
+### Documentation
+
+* bring the agent guides up to 0.39, and check what they name ([#255](https://github.com/kzmshx/chiken/issues/255)) ([501fe5c](https://github.com/kzmshx/chiken/commit/501fe5c776e3752271af40270066759a4a812d7c))
+
 ## [0.39.0](https://github.com/kzmshx/chiken/compare/v0.38.0...v0.39.0) (2026-12-06)
 
 

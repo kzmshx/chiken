@@ -17,9 +17,9 @@ Add one entry to `exports` in `chiken.yaml`. Besides `name`, `title` and `out`, 
 
 ## Hide what should not be shown
 
-- Add `groups: [private]` to the insights, sources, problems and actions that should not be shared
+- Add `groups: [private]` to the items that should not be shared: insights, sources, goals, problems, approaches, actions and questions
     - Insight: `chiken insight set <source>#<n> groups private` (this replaces the insight's `groups`, so list its current values too)
-    - Source, problem, action: `chiken <source|problem|action> set <ID> groups private --add`
+    - The others: `chiken <source|goal|problem|approach|action|question> set <ID> groups private --add`
 - Write `exclude: [private]` in the export to drop them. To keep only certain groups, use `include`
 - A source's body can still contain the content of dropped insights or the user's notes. If the body should not be shared, write `body: false`. If an export narrows by groups and does not set `body`, the check warns about it
 - The user decides what is `private`. The AI shows candidates

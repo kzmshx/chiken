@@ -331,7 +331,7 @@ export function readDataFolder(root: string): DataFolder {
     const own = HA[contentKey(a.kind)];
     const other = own === HA.change ? HA.verify : HA.change;
     const verify = section(body, own) ?? section(body, other);
-    if (!section(body, own) && section(body, other) !== undefined) issues.push({ level: 'warn', code: 'content_heading', msg: `${rel(f)}: the content of a ${a.kind} action goes under "${own}", not "${other}" (rename the heading; chiken migrate does it for change actions)` });
+    if (!section(body, own) && section(body, other) !== undefined) issues.push({ level: 'warn', code: 'content_heading', msg: `${rel(f)}: the content of a ${a.kind} action goes under "${own}", not "${other}" (chiken action set ${id} verify "<the text>" writes it under the right heading)` });
     const until = section(body, HA.until);
     const why = section(body, HA.why);
     // An action with details shows its whole body, whatever the headings

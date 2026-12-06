@@ -27,6 +27,13 @@ function replaceSection(body: string, h: string, text: string): string {
   return `${body.slice(0, m.index)}## ${h}\n\n${text.trim()}\n${end < body.length ? '\n' : ''}${body.slice(end)}`;
 }
 
+// Puts the "## from" section under the heading to: renamed in place when there is no "## to" section, removed when there is
+function moveHeading(body: string, from: string, to: string): string {
+  const has = (h: string) => new RegExp(`^## ${escRe(h)}[ \\t]*$`, 'm').test(body);
+  if (!has(from)) return body;
+  return has(to) ? dropSection(body, from) : body.replace(new RegExp(`^## ${escRe(from)}[ \\t]*$`, 'm'), `## ${to}`);
+}
+
 // The sections that hold the user's own words on an item with origin: self. An AI does not rewrite them without --force
 const OWN_WORDS: Partial<Record<keyof typeof SECTION_KEYS, readonly string[]>> = { problem: ['now', 'concern', 'own'] };
 
@@ -39,12 +46,16 @@ export function setSection(e: Edit, s: Snapshot, id: string, key: string, text: 
   if (!keys.includes(key)) fail(`sections of ${id}: ${keys.join(', ')}`);
   const item = [...s.kb.goals, ...s.kb.problems, ...s.kb.approaches, ...s.kb.actions, ...s.kb.questions].find((x) => x.id === id);
   if (!force && item?.origin === 'self' && OWN_WORDS[kk]?.includes(key)) fail(`${id} has origin: self and its "${key}" section is in the user's own words; add --force only when the user asked for this change`);
-  // The content of an action is one section whose heading follows its kind (ADR-0086): verify and change both write it
+  // The content of an action is one section whose heading follows its kind (ADR-0086): verify and change both write it, and the heading of the other kind
+  // is removed, so content written under the wrong heading (content_heading) moves under the right one
   const act = kk === 'action' ? s.kb.actions.find((x) => x.id === id) : undefined;
-  const h = (s.headings[kk] as Record<string, string>)[act && (key === 'verify' || key === 'change') ? contentKey(act.kind) : key];
+  const content = act && (key === 'verify' || key === 'change') ? contentKey(act.kind) : undefined;
+  const H = s.headings[kk] as Record<string, string>;
+  const h = H[content ?? key];
+  const other = content && H[content === 'change' ? 'verify' : 'change'];
   // The current state, concerns and own view of a problem are read as a bulleted list: lines written without bullets become one item each
   const listed = kk === 'problem' && ['now', 'concern', 'own'].includes(key) && text.trim() && !/^\s*[-*] /m.test(text) ? text.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => `- ${x}`).join('\n') : text;
-  e.update(id, (f) => { if (isNote(kk)) f.updated = today(); }, { body: (b) => replaceSection(b, h, listed) });
+  e.update(id, (f) => { if (isNote(kk)) f.updated = today(); }, { body: (b) => replaceSection(other && other !== h ? moveHeading(b, other, h) : b, h, listed) });
   return { id, field: key, value: listed.trim() };
 }
 
