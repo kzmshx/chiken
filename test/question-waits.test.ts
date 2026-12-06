@@ -164,3 +164,14 @@ test('an order through an open question does not make a link redundant, and a dr
   await run('action', 'set', 'A005', 'status', 'dropped');
   assert.ok(!nowOf(readDataFolder(d).map, '2027-01-10').settleable.some((q) => q.id === 'Q03'));
 });
+
+test('a question is offered to decide now only for the actions waiting for it, not for waits on other questions', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  await run('question', 'add', '--name', 'Which vendor renews the license?', '--goal', 'G02', '--origin', 'ai');
+  await run('question', 'add', '--name', 'Who signs the renewal?', '--goal', 'G02', '--origin', 'ai');
+  await run('link', '--from', 'Q03', '--to', 'A005', '--reason', 'The renewal goes to the vendor chosen');
+  const settleable = nowOf(readDataFolder(d).map, '2027-01-10').settleable.map((q) => q.id);
+  assert.ok(settleable.includes('Q03'));
+  assert.ok(!settleable.includes('Q04'));
+});

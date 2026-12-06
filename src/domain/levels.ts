@@ -254,7 +254,7 @@ export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
   const needs = (q: string) => (m.questionLinks ?? []).filter((l) => l.to === q);
   const finished = (id: string) => (isQuestionId(id) ? qById.get(id)?.status === 'settled' : byId.get(id)?.status === 'done');
   const inMilestone = (q: string) => !!ms && (tree.optionsOf(q).some((o) => tree.actionsUnder(o).some((a) => a.milestone === ms.id))
-    || (m.questionWaits ?? []).some((l) => { const a = byId.get(l.to); return a?.milestone === ms.id && (a.status === 'idea' || a.status === 'doing') && tree.optionState(a.id) !== 'notChosen'; }));
+    || (m.questionWaits ?? []).some((l) => { const a = l.from === q ? byId.get(l.to) : undefined; return a?.milestone === ms.id && (a.status === 'idea' || a.status === 'doing') && tree.optionState(a.id) !== 'notChosen'; }));
   return {
     ...(on ? { milestone: on } : {}),
     ready: planned.filter((a) => !held(a).length),
