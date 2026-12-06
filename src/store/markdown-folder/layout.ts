@@ -170,6 +170,36 @@ const metaOf = (x: z.ZodType | undefined) => (x?.meta() ?? {}) as { title?: stri
 // Titles and descriptions are looked up on the optional wrapper first, then on the inner type. CLI messages use hint (description is for the docs and the JSON Schema)
 const rawOf = (k: SetKind, f: string) => (SHAPES[k] as Record<string, z.ZodType>)[f];
 
+// ---- The shape of what a note holds ----
+// A list written as one value (goals: G01) or an entry left empty would break reading, which takes the shapes above on trust.
+// Takes out what does not have the shape of its field (a whole field, or one entry of a list), so the rest of the folder still reads,
+// and returns a message per piece taken out, naming the field. The values themselves are checked later by the definition of the knowledge base
+const FILE_SHAPES = { ...SHAPES, collection: CollectionFile.shape };
+const plain = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date);
+const fits = (x: z.ZodType, v: unknown): boolean => {
+  const d = def(unwrap(x));
+  if (d.type === 'object' || d.type === 'record') return plain(v);
+  if (d.type === 'array') return Array.isArray(v);
+  if (d.type === 'union') return (d as unknown as { options: z.ZodType[] }).options.some((o) => fits(o, v));
+  return v !== null && v !== undefined && !Array.isArray(v) && !plain(v);
+};
+export function takeOutMisshaped(kind: keyof typeof FILE_SHAPES, fm: Record<string, unknown>, where: string): string[] {
+  const out: string[] = [];
+  for (const [k, x] of Object.entries(FILE_SHAPES[kind] as Record<string, z.ZodType>)) {
+    const v = fm[k];
+    if (v === undefined || v === null) continue;
+    const d = def(unwrap(x));
+    if (d.type === 'array') {
+      if (!Array.isArray(v)) { out.push(`${where}: ${k} must be a list (write each entry on its own line starting with "- "), not ${JSON.stringify(v)}`); delete fm[k]; continue; }
+      const kept = v.filter((e) => fits(d.element!, e));
+      if (kept.length < v.length) { out.push(`${where}: ${k} has ${v.length - kept.length} entr${v.length - kept.length === 1 ? 'y' : 'ies'} of the wrong shape, left out: ${v.filter((e) => !fits(d.element!, e)).map((e) => JSON.stringify(e)).join(', ')}`); fm[k] = kept; }
+    } else if ((d.type === 'object' || d.type === 'record') && !plain(v)) {
+      out.push(`${where}: ${k} must be a map of keys and values, not ${JSON.stringify(v)}`); delete fm[k];
+    }
+  }
+  return out;
+}
+
 export const settable = (k: SetKind, f: string) => (SETTABLE[k] as readonly string[]).includes(f);
 // Fields held as comma-separated lists
 export const isList = (k: SetKind, f: string) => def(fieldOf(k, f)).type === 'array';

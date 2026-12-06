@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
-import { KEYS, type Config, type ExportConf, type Checks } from './layout';
+import { KEYS, takeOutMisshaped, type Config, type ExportConf, type Checks } from './layout';
 import { contentKey, COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headings, type Icon } from '../../domain/fixed-values';
 import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
@@ -99,9 +99,10 @@ export function unknownKeys(o: unknown, kind: keyof typeof KEYS, where: string, 
 export const readMd = (file: string) => parseMd(fs.readFileSync(file, 'utf8'), file);
 export const mdFiles = (dir: string): string[] => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).filter((f) => f.endsWith('.md')).map((f) => path.join(dir, f)) : []);
 const title = (body: string) => /^#\s+(.+)$/m.exec(body)?.[1].trim() ?? '';
-// Takes what is under a "## heading" of the body: an array of lines for a bullet list, otherwise the text as is
+// Takes what is under a "## heading" of the body: an array of lines for a bullet list, otherwise the text as is.
+// A comment after the heading (## Target state <!-- state -->, as docs/data-layout.md shows) is allowed, as the migration and the heading check allow it
 export function section(body: string, h: string): string | undefined {
-  const m = new RegExp(`^## ${esc(h)}\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(body);
+  const m = new RegExp(`^## ${esc(h)}[ \\t]*(?:<!--.*?-->)?\\s*\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(body);
   const t = m?.[1].trim();
   return t || undefined;
 }
@@ -169,6 +170,8 @@ export function readDataFolder(root: string): DataFolder {
   if (formatOf(config) > CURRENT_FORMAT) throw new Error(tooNew(formatOf(config)));
   const issues: Issue[] = [];
   const rel = (f: string) => path.relative(root, f);
+  // What does not have the shape of its field is taken out before reading, so one note written wrong does not stop every command
+  const shaped = (kind: Parameters<typeof takeOutMisshaped>[0], fm: Fm, where: string) => { for (const msg of takeOutMisshaped(kind, fm, where)) issues.push({ level: 'error', code: 'invalid_value', msg }); };
   unknownKeys(config, 'config', LAYOUT.config, issues);
   for (const e of config.exports ?? []) unknownKeys(e, 'export', `${LAYOUT.config} exports ${e.name}`, issues);
   for (const [n, r] of Object.entries(config.checks ?? {})) unknownKeys(r, 'checks', `${LAYOUT.config} checks ${n}`, issues);
@@ -221,6 +224,7 @@ export function readDataFolder(root: string): DataFolder {
   const goals: Goal[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.goals)).sort()) {
     const { fm, body } = readMd(f);
+    shaped('goal', fm, rel(f));
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     unknownKeys(fm, 'goal', rel(f), issues);
@@ -242,6 +246,7 @@ export function readDataFolder(root: string): DataFolder {
   const goalLinks: GoalLink[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.problems)).sort()) {
     const { fm, body } = readMd(f);
+    shaped('problem', fm, rel(f));
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     unknownKeys(fm, 'problem', rel(f), issues);
@@ -276,6 +281,7 @@ export function readDataFolder(root: string): DataFolder {
   const serveLinks: ServeLink[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.approaches)).sort()) {
     const { fm, body } = readMd(f);
+    shaped('approach', fm, rel(f));
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     unknownKeys(fm, 'approach', rel(f), issues);
@@ -301,6 +307,7 @@ export function readDataFolder(root: string): DataFolder {
   const actionLinks: ActionLink[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.actions)).sort()) {
     const { fm, body } = readMd(f);
+    shaped('action', fm, rel(f));
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     // An action has details if it has the "steps" heading. Without it, it is the short form with only three headings
@@ -346,6 +353,7 @@ export function readDataFolder(root: string): DataFolder {
   const questionLinks: QuestionLink[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.questions)).sort()) {
     const { fm, body } = readMd(f);
+    shaped('question', fm, rel(f));
     const id = need(fm.id, f, 'id');
     files.set(id, f);
     unknownKeys(fm, 'question', rel(f), issues);
@@ -383,6 +391,7 @@ export function readDataFolder(root: string): DataFolder {
   const indexFiles = mdFiles(path.join(root, LAYOUT.sources)).filter((f) => path.basename(f) === '_index.md');
   const collectionDirs = new Map(indexFiles.map((f) => [path.dirname(f), readMd(f).fm]));
   for (const [dir, fm] of collectionDirs) {
+    shaped('collection', fm, rel(path.join(dir, '_index.md')));
     const idx = path.join(dir, '_index.md');
     if (!fm.id) { issues.push({ level: 'error', code: 'missing_id', msg: `${rel(idx)}: no id (not read as a collection)` }); continue; }
     if (collections.some((c) => c.id === String(fm.id))) issues.push({ level: 'error', code: 'duplicate_id', msg: `duplicate collection ID: ${fm.id} (${rel(idx)})` });
@@ -396,6 +405,7 @@ export function readDataFolder(root: string): DataFolder {
   const collectionOf = (f: string) => [...collectionDirs.entries()].find(([dir]) => f.startsWith(dir + path.sep));
   for (const f of mdFiles(path.join(root, LAYOUT.sources)).filter((x) => path.basename(x) !== '_index.md').sort()) {
     const { fm, body } = readMd(f);
+    shaped('source', fm, rel(f));
     if (!fm.id) {
       // Markdown without frontmatter (a plain memo) is not read. Frontmatter without id is an error
       if (Object.keys(fm).length) issues.push({ level: 'error', code: 'missing_id', msg: `${rel(f)}: no id (not read as a source)` });
@@ -467,6 +477,7 @@ export function readDataFolder(root: string): DataFolder {
     sources.push(src);
     const list = (fm.insights as Fm[] | undefined) ?? [];
     for (const i of list) {
+      shaped('insight', i, `${rel(f)} insight ${String(i.n ?? '?')}`);
       if (i.n === undefined || i.n === null || !/^\d+$/.test(String(i.n))) { issues.push({ level: 'error', code: 'missing_n', msg: `${rel(f)}: an insight has no number n (${String(i.text ?? '').slice(0, 30)}…)` }); continue; }
       unknownKeys(i, 'insight', `${rel(f)} insight ${i.n}`, issues);
       const ins: Insight = { id: `${sid}#${i.n}`, source: sid, text: String(i.text), kind: i.kind as Insight['kind'], author: i.author as Insight['author'] };
