@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.38.0](https://github.com/kzmshx/chiken/compare/v0.37.0...v0.38.0) (2026-12-06)
+
+
+### Features
+
+* say when a goal has no end conditions, mark actions with a why, move goal questions and cost in a split, and list only the questions a milestone waits on (ADR-0088) ([#248](https://github.com/kzmshx/chiken/issues/248)) ([e9cfd2b](https://github.com/kzmshx/chiken/commit/e9cfd2b93e8f03e9a02db434c0b39e17992ed870))
+* show end conditions, what moves them and history on the detail panels (ADR-0087) ([#247](https://github.com/kzmshx/chiken/issues/247)) ([336294f](https://github.com/kzmshx/chiken/commit/336294f5391bccea42c69a21647d08281038e000))
+
+
+### Bug Fixes
+
+* end an end condition at a paragraph after a blank line, instead of reading it into the item above ([#245](https://github.com/kzmshx/chiken/issues/245)) ([ded3342](https://github.com/kzmshx/chiken/commit/ded3342656fac998b646d658b2c583bc22388ea8))
+
 ## [0.37.0](https://github.com/kzmshx/chiken/compare/v0.36.0...v0.37.0) (2026-12-06)
 
 
