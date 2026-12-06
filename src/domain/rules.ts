@@ -106,6 +106,12 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     if (seenGoal.has(`${l.problem}>${l.goal}`)) err('duplicate_link', `${l.problem}: goals lists ${l.goal} twice`, l.problem);
     seenGoal.add(`${l.problem}>${l.goal}`);
   }
+  // An open problem that says what it costs (hours lost, a risk, others' hours) gives the grounds in "why it is a problem": what was counted and how often, or what happened (ADR-0097)
+  for (const p of m.problems) {
+    if (p.status !== 'open' || p.why) continue;
+    const said = [typeof p.cost === 'number' || Array.isArray(p.cost) ? 'cost' : '', p.risk ? 'risk' : '', p.outsideCost !== undefined ? 'outsideCost' : ''].filter(Boolean);
+    if (said.length) warn('no_why', `${p.id} has ${said.join(', ')} but no "${H.problem.why}" section with its grounds: what was counted and how often, or what happened (chiken problem set ${p.id} why "…")`, p.id);
+  }
   for (const x of m.approaches) {
     if (!P.has(x.problem)) err('missing_ref', `${x.id}: problem points to a missing problem: ${x.problem}`, x.id);
     for (const y of x.also ?? []) if (!P.has(y)) err('missing_ref', `${x.id}: also lists a missing problem: ${y}`, x.id);
