@@ -42,6 +42,7 @@ export function FramedGraph({
   const { w: W, h: H } = layout.card;
   // Focused on goals (outside is given), the diagram is read card by card: it is not fitted below FLOW.readable, where the 14px names would be under 10px
   // What is drawn: the outer frames, or the width when there are none. A write in edit mode makes a new layout with the same frames, and the view stays where it was (ADR-0080)
+  // The view name carries what changes the drawing but not its frames (the milestone filter, the links across goals alone), so those fit again too
   const shape = `${viewName}|${layout.frames.filter(isOuter).map((f) => `${f.kind}:${f.id}`).join(',') || String(layout.width)}`;
   const { box, stage, transform, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width, outside ? FLOW.readable : undefined, shape);
   const clear = useCallback(() => onClear(), [onClear]);

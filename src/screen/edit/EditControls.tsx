@@ -132,8 +132,8 @@ export function ActionLinkAdder({ id }: { id: string }) {
   const e = useEdit();
   const { m } = useStore();
   if (!e) return null;
-  const has = new Set(m.waitsFor(id).map((l) => l.from));
-  const options: [string, string][] = [...m.d.actions.filter((x) => x.id !== id), ...(m.d.questions ?? []).filter((q) => !has.has(q.id))].map((x) => [x.id, `${x.id} ${x.name}`]);
+  // Linked ones stay offered, as linking again rewrites the reason
+  const options: [string, string][] = [...m.d.actions.filter((x) => x.id !== id), ...(m.d.questions ?? [])].map((x) => [x.id, `${x.id} ${x.name}`]);
   return <LinkAdder label={L.edit.addNeeds} options={options} kinds={Object.entries(L.actionLinkKind)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 

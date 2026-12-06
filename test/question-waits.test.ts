@@ -146,3 +146,21 @@ test('an open question passes on what it needs first to the actions waiting for 
   assert.ok(!ledgerOf(m, '2027Q1', tree).goals.find((g) => g.id === 'G02')!.waitsOn.includes('Q01'));
   assert.ok(!codes(d).includes('pre_outside_milestone A005'));
 });
+
+test('an order through an open question does not make a link redundant, and a dropped action waiting for a question does not make it decidable now', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  // A005 needs A001 by a link, and through Q01 it needs A003, which needs A001
+  await run('link', '--from', 'A001', '--to', 'A005', '--kind=pre', '--reason', 'The split comes first');
+  await run('link', '--from', 'A001', '--to', 'A003', '--kind=pre', '--reason', 'The split shows the screens');
+  await run('link', '--from', 'Q01', '--to', 'A005', '--reason', REASON);
+  const m = readDataFolder(d).map;
+  const pre = prerequisites(m, buildTree(m));
+  assert.ok(pre.undone('A005').includes('A003'));
+  assert.ok(!pre.redundant().some((r) => r.from === 'A001' && r.to === 'A005'));
+  // A question waited for only by a dropped action in the milestone is not offered to decide now
+  await run('question', 'add', '--name', 'Which vendor renews the license?', '--goal', 'G02', '--origin', 'ai');
+  await run('link', '--from', 'Q03', '--to', 'A005', '--reason', 'The renewal goes to the vendor chosen');
+  await run('action', 'set', 'A005', 'status', 'dropped');
+  assert.ok(!nowOf(readDataFolder(d).map, '2027-01-10').settleable.some((q) => q.id === 'Q03'));
+});

@@ -254,7 +254,7 @@ export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
   const needs = (q: string) => (m.questionLinks ?? []).filter((l) => l.to === q);
   const finished = (id: string) => (isQuestionId(id) ? qById.get(id)?.status === 'settled' : byId.get(id)?.status === 'done');
   const inMilestone = (q: string) => !!ms && (tree.optionsOf(q).some((o) => tree.actionsUnder(o).some((a) => a.milestone === ms.id))
-    || (m.questionWaits ?? []).some((l) => l.from === q && byId.get(l.to)?.milestone === ms.id));
+    || (m.questionWaits ?? []).some((l) => { const a = byId.get(l.to); return a?.milestone === ms.id && (a.status === 'idea' || a.status === 'doing') && tree.optionState(a.id) !== 'notChosen'; }));
   return {
     ...(on ? { milestone: on } : {}),
     ready: planned.filter((a) => !held(a).length),
@@ -313,6 +313,8 @@ export function prerequisites(m: { actions: Action[]; actionLinks: ActionLink[];
     seen.add(q);
     return (m.questionLinks ?? []).filter((l) => l.to === q && l.kind === 'pre').flatMap((l) => (isQuestionId(l.from) ? qNeeds(l.from, seen) : byId.has(l.from) ? [l.from] : []));
   };
+  // What links say, kept apart: an order through a question holds only while the question is open, so it cannot make a link redundant
+  const linked = new Map([...direct].map(([k, v]) => [k, [...v]]));
   if (isOpen.size) {
     const approachOption = new Map((m.approaches ?? []).filter((x) => x.option).map((x) => [x.id, x.option!]));
     for (const a of m.actions) {
@@ -349,15 +351,15 @@ export function prerequisites(m: { actions: Action[]; actionLinks: ActionLink[];
     depth: (id: string) => depthOf(id, new Set()),
     // A pre link from → to that another chain from → … → to already makes: removing it changes no order. via is the first step of the other chain
     redundant: (): { from: string; to: string; via: string }[] => {
-      // Whether from is reached by following prerequisites back from x
+      // Whether from is reached by following prerequisites back from x, through links alone
       const above = (x: string, from: string): boolean => {
         const seen = new Set<string>();
         const st = [x];
-        while (st.length) { const y = st.pop()!; if (y === from) return true; if (seen.has(y)) continue; seen.add(y); st.push(...(direct.get(y) ?? [])); }
+        while (st.length) { const y = st.pop()!; if (y === from) return true; if (seen.has(y)) continue; seen.add(y); st.push(...(linked.get(y) ?? [])); }
         return false;
       };
       return m.actionLinks.filter((l) => l.kind === 'pre' && byId.has(l.from) && byId.has(l.to)).flatMap((l) => {
-        const via = (direct.get(l.to) ?? []).find((x) => x !== l.from && above(x, l.from));
+        const via = (linked.get(l.to) ?? []).find((x) => x !== l.from && above(x, l.from));
         return via ? [{ from: l.from, to: l.to, via }] : [];
       });
     },

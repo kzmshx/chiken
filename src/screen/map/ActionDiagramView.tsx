@@ -165,7 +165,7 @@ export function ActionDiagramView() {
       also={also}
       outside={focused ? { links: outside, pick, tip: L.focus.pick } : undefined}
       cross={crossLayout ? { on: cross, toggle: () => setCrossOnly(!cross), label: cross ? L.graph.crossAll : L.graph.crossOnly } : undefined}
-      view={cross ? 'cross' : ''}
+      view={`${cross ? 'cross' : ''}|${milestone ?? ''}`}
       bundle={focused ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       help={(
         <GraphHelp
