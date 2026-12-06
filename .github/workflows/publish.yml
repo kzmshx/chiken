@@ -48,7 +48,7 @@ jobs:
             exit 1
           fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
-      - uses: jdx/mise-action@v5.4.0
+      - uses: jdx/mise-action@v5.5.0
       - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install --frozen-lockfile
       - name: Build the screen templates and the CLI
@@ -86,7 +86,7 @@ jobs:
         with:
           name: package
           path: pkg
-      - uses: actions/setup-node@v7.1.0
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: lts/*
       # A fixed npm that supports trusted publishing and stage, not @latest: a new npm does not change how a release goes out unseen
