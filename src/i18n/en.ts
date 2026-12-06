@@ -669,6 +669,8 @@ export const en = {
     setGoal: 'Set a goal (drag a line)',
     bindProblems: 'Bind problems (drag a line)',
     reachHint: 'Release on a card, or click one. Esc cancels',
+    drawNeeds: 'Draw a line to an action that needs this first',
+    needsReason: 'Why it is needed first',
     newGoal: 'New goal',
     newGoalDrop: 'Release here to write a new goal',
     newProblem: 'New problem',

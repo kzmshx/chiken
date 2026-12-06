@@ -39,7 +39,7 @@ export function focusLayout(layout: FlowLayout, goals: string[], links: { from: 
   if (!gs.length) return null;
   const pad = FLOW.rootPad;
   const { w: W, h: H } = layout.card;
-  const slot = (g: (typeof gs)[number]) => g.w + FOCUS_SIDE * 2;
+  const slot = (g: { w: number }) => g.w + FOCUS_SIDE * 2;
   const inFrame = (g: (typeof gs)[number], c: { x: number; y: number; h?: number }) => c.x >= g.x && c.y >= g.y && c.x + W <= g.x + g.w && c.y + (c.h ?? H) <= g.y + g.h;
   // The frame each card of the focused goals is in, and the links that join two of them
   const frameOf = new Map<string, number>();
@@ -83,12 +83,13 @@ export function focusLayout(layout: FlowLayout, goals: string[], links: { from: 
   const tried = orders.flatMap((o) => limits.map((limit) => place(o, Math.min(limit, room)))).filter((p) => p.width <= room + 1e-9);
   const least = Math.min(...tried.map(down));
   const best = tried.filter((p) => down(p) <= least / (between.length ? FOCUS_KEEP : 1) + 1e-9).reduce((a, b) => (span(b) < span(a) - 1e-9 ? b : a));
+  const at = slide(best, gs, between, frameOf, layout.cards, slot);
   const frames: FlowLayout['frames'] = [];
   const cards: FlowLayout['cards'] = {};
   const routes: FlowLayout['routes'] = {};
   gs.forEach((g, i) => {
-    const dx = g.x - best.at[i].left;
-    const dy = g.y - best.at[i].top;
+    const dx = g.x - at[i].left;
+    const dy = g.y - at[i].top;
     const inside = (x: number, y: number, w: number, h: number) => x >= g.x && y >= g.y && x + w <= g.x + g.w && y + h <= g.y + g.h;
     const mine = new Set<string>();
     for (const [id, c] of Object.entries(layout.cards)) if (inside(c.x, c.y, W, c.h ?? H)) { cards[id] = { ...c, x: c.x - dx, y: c.y - dy }; mine.add(id); }
@@ -96,4 +97,39 @@ export function focusLayout(layout: FlowLayout, goals: string[], links: { from: 
     for (const [k, pts] of Object.entries(layout.routes)) { const [a, b] = k.split('>'); if (mine.has(a) && mine.has(b)) routes[k] = pts.map((q) => ({ x: q.x - dx, y: q.y - dy })); }
   });
   return { ...layout, width: best.width, height: best.height, frames, cards, routes };
+}
+
+// Rows start at the left and frames at the top of their row. Where links join frames, slides them toward the other ends of those links, within the room they already have,
+// so the size of the whole does not change (ADR-0079): a row to the right, into the space its row leaves, toward the frames above it is linked with;
+// then a frame shorter than its row down, toward the frames above and beside it is linked with. Each moves by the mean of what its links ask, as far as the room goes
+function slide(
+  best: { at: { left: number; top: number }[]; width: number },
+  gs: { x: number; y: number; w: number; h: number }[],
+  between: { from: string; to: string }[],
+  frameOf: Map<string, number>,
+  cards: FlowLayout['cards'],
+  slot: (g: { w: number }) => number,
+) {
+  const at = best.at.map((p) => ({ ...p }));
+  if (!between.length) return at;
+  const pos = (i: number, id: string) => ({ x: cards[id].x - gs[i].x + at[i].left, y: cards[id].y - gs[i].y + at[i].top });
+  const mean = (xs: number[]) => xs.reduce((n, x) => n + x, 0) / xs.length;
+  const clamp = (v: number, hi: number) => Math.min(hi, Math.max(0, v));
+  // Each link as seen from frame i: the card of i and the card at the other end, in frame j
+  const ends = (i: number) => between.flatMap((l) => {
+    const [a, b] = [frameOf.get(l.from)!, frameOf.get(l.to)!];
+    return a === i ? [{ mine: l.from, j: b, other: l.to }] : b === i ? [{ mine: l.to, j: a, other: l.from }] : [];
+  });
+  for (const top of [...new Set(at.map((p) => p.top))].sort((a, b) => a - b)) {
+    const row = gs.map((_, i) => i).filter((i) => at[i].top === top);
+    const free = best.width - (Math.max(...row.map((i) => at[i].left + slot(gs[i]))) - FOCUS_SIDE);
+    const up = row.flatMap((i) => ends(i).filter((e) => at[e.j].top < top).map((e) => pos(e.j, e.other).x - pos(i, e.mine).x));
+    if (up.length && free > 0) { const dx = clamp(mean(up), free); for (const i of row) at[i].left += dx; }
+    const rowH = Math.max(...row.map((i) => gs[i].h));
+    for (const i of row) {
+      const near = ends(i).filter((e) => at[e.j].top <= top).map((e) => pos(e.j, e.other).y - pos(i, e.mine).y);
+      if (near.length && rowH > gs[i].h) at[i].top += clamp(mean(near), rowH - gs[i].h);
+    }
+  }
+  return at;
 }
