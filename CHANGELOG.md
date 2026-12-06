@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.34.0](https://github.com/kzmshx/chiken/compare/v0.33.0...v0.34.0) (2026-12-06)
+
+
+### Features
+
+* **domain:** let an action wait for a question through its needs (ADR-0081) ([#228](https://github.com/kzmshx/chiken/issues/228)) ([f396877](https://github.com/kzmshx/chiken/commit/f396877dd098713ca75ee76c12da7f936f604e78))
+* **domain:** let an open question pass on what it needs first to the actions waiting for it (ADR-0081) ([#230](https://github.com/kzmshx/chiken/issues/230)) ([fe67a01](https://github.com/kzmshx/chiken/commit/fe67a01d3e6b8c8a7fb38a1a0ec5c1043d94faa2))
+* **edit:** draw links between actions and add actions to frames on the action diagram, and keep the view after a write (ADR-0080) ([#226](https://github.com/kzmshx/chiken/issues/226)) ([44a6adb](https://github.com/kzmshx/chiken/commit/44a6adb6ebcc74997fd9e65563c05378d8c6f368))
+* **map:** draw the links across focused goals alone (ADR-0082) ([#227](https://github.com/kzmshx/chiken/issues/227)) ([6b8fbbc](https://github.com/kzmshx/chiken/commit/6b8fbbc81953f90eaa4a84b1595c356b3aeb5109))
+* **map:** make each action card two rows and as tall as its name, and tell AI cards by the dashed border alone (ADR-0078) ([#223](https://github.com/kzmshx/chiken/issues/223)) ([17bbc9b](https://github.com/kzmshx/chiken/commit/17bbc9be5ad632b96c4ae4ef2021711f25471da2))
+* **map:** slide linked goal frames toward their links within the room they have (ADR-0079) ([#225](https://github.com/kzmshx/chiken/issues/225)) ([8c93e2f](https://github.com/kzmshx/chiken/commit/8c93e2f0dc3965c0ab7489f78ce7de4851afea37))
+* **ui:** name the scene problems and actions, leave unset values off cards and say not set in panels (ADR-0077) ([#221](https://github.com/kzmshx/chiken/issues/221)) ([0968f16](https://github.com/kzmshx/chiken/commit/0968f16b98ccf32bb32cbe1d695c6bb1afe3b423))
+
+
+### Bug Fixes
+
+* **i18n:** make the Japanese labels say what they do, and drop two tooltips that repeat their labels ([#229](https://github.com/kzmshx/chiken/issues/229)) ([98b10c4](https://github.com/kzmshx/chiken/commit/98b10c497cb88b1423066a1e9516a64485ca837b))
+* keep links redundant only by links, offer questions to decide only for live waiting actions, and fit the diagram again when the milestone filter changes ([#231](https://github.com/kzmshx/chiken/issues/231)) ([b6a83c0](https://github.com/kzmshx/chiken/commit/b6a83c04bc8315b48e772670b24958dcbd5999f4))
+* say where a heading's note goes, stack goal cards by column, cite ADR-0076 ([#224](https://github.com/kzmshx/chiken/issues/224)) ([a1cf11d](https://github.com/kzmshx/chiken/commit/a1cf11d343e65d2eb6b246ac83eb3725b233edff))
+
 ## [0.33.0](https://github.com/kzmshx/chiken/compare/v0.32.0...v0.33.0) (2026-12-05)
 
 
