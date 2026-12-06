@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.36.0](https://github.com/kzmshx/chiken/compare/v0.35.0...v0.36.0) (2026-12-06)
+
+
+### Features
+
+* read one goal with its text, point at settled questions without an answer and problems holding many actions, and add the tend guide ([#238](https://github.com/kzmshx/chiken/issues/238)) ([edbb23a](https://github.com/kzmshx/chiken/commit/edbb23a0a929978757e77f8e3d9d1c529b7cb238))
+* write any body section through set, settle a question only with an answer, and warn a settled question whose input is still to do (ADR-0083) ([#240](https://github.com/kzmshx/chiken/issues/240)) ([1f41c88](https://github.com/kzmshx/chiken/commit/1f41c8832e46edd7289b6b9b8e44435dc3329f89))
+
 ## [0.35.0](https://github.com/kzmshx/chiken/compare/v0.34.2...v0.35.0) (2026-12-06)
 
 
