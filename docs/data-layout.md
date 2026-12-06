@@ -532,7 +532,7 @@ Errors (after a write command, the write is rolled back):
 Warnings (only reported):
 
 - Problems with no links and no insights, problems with no actions
-- Actions and approaches directly under a problem without grounding insights or without "why it may work" (not required of actions under an approach or directly under a keep goal)
+- Actions and approaches directly under a problem without grounding insights or without "why it may work" (`no_basis`, `no_why`; not asked of actions under an approach or directly under a keep goal, nor of actions done, dropped or not chosen. `show <goal> --gaps` counts `noGrounds` the same way, [ADR-0091](adr/0091-count-what-moves-a-goal-and-what-needs-grounds-the-same-way-everywhere.md))
 - Approaches with only one action under them (`approach_one_action`)
 - Open problems with 8 or more actions not dropped right under them, not through an approach (`problem_wide`): the actions may belong to separate concerns. Group the ones that share a way under an approach (`chiken approach add`, then `chiken action set <action> approach <approach>`), or split the problem
 - Settled questions with nothing under their answer heading and no `chosen` (`answer_missing`): write what was decided or found out, and why, under the answer heading. A choice settled with `chosen` is not told
@@ -544,6 +544,7 @@ Warnings (only reported):
 - Actions in a milestone whose prerequisites not done, followed through, are in no milestone or in one that starts later (`pre_outside_milestone`, [ADR-0070](adr/0070-answer-the-questions-of-planning-a-milestone-at-once.md)). What an open question needs first counts for the actions that wait for it or are its options ([ADR-0081](adr/0081-let-an-action-wait-for-a-question.md)). Deep chains and pre links another chain already makes are not warnings: `chiken shape` lists them
 - The same ticket of another tool held by two or more actions (`ticket_shared`, [ADR-0069](adr/0069-let-an-action-hold-the-tickets-of-another-tool.md))
 - Actions in progress under resolved or archived problems, or under reached or dropped goals (`active_under_closed`)
+- Actions in progress that were not chosen in their question, or that (or whose approach) wait for a question still open (`active_undecided`, [ADR-0091](adr/0091-count-what-moves-a-goal-and-what-needs-grounds-the-same-way-everywhere.md))
 - Milestones whose capacity (`capacity`) minus the SP kept back (`reserve`) and what counts against it is negative (`over_capacity`). What counts is, for each goal, the larger of its budget and the user's SP in it, and the user's SP under no goal ([ADR-0073](adr/0073-read-a-milestone-in-two-rows-the-users-hands-and-the-teams.md)): a budget is a placeholder until actions are sized
 - Milestones that keep back more than their capacity (`reserve_over_capacity`, an error), and those that keep SP back (`reserve`) but have no capacity to take it from (`reserve_without_capacity`)
 - Problems with a cost of 0 (`zero_cost`): write `cost: none` when no time is lost that can be counted per week (ADR-0090)

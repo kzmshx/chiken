@@ -98,5 +98,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0088](0088-say-what-tending-a-goal-is-missing-and-what-a-milestone-waits-on.md) | Say what tending a goal is missing, and what a milestone waits on | accepted | 2026-12-06 | Domain, Operations, CLI |
 | [ADR-0089](0089-call-the-done-condition-and-the-role-by-the-users-words.md) | Call the done condition and the role by the user's words | accepted | 2026-12-06 | Markdown folder, Detail panel |
 | [ADR-0090](0090-close-what-tending-goals-still-left-open.md) | Close what tending goals still left open | accepted | 2026-12-06 | Domain, Operations, Markdown folder, CLI, Detail panel |
+| [ADR-0091](0091-count-what-moves-a-goal-and-what-needs-grounds-the-same-way-everywhere.md) | Count what moves a goal, and what needs grounds, the same way everywhere | accepted | 2026-12-06 | Domain, CLI |
 
 <!-- adr-index:end -->

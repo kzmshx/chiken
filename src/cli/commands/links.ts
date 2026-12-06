@@ -6,6 +6,7 @@ import { usage } from '../args';
 import { relOf, writeCmd, type Cmd } from '../command';
 import { buildTree } from '../../domain/levels';
 import { endGaps } from '../../domain/ends';
+import { needsOwnGrounds } from '../../domain/rules';
 import { indexInsightLinks } from '../../domain/insight-links';
 import { dump, dumpLines } from '../../domain/dump';
 import { shapeLines, shapeOf } from '../../domain/shape';
@@ -74,9 +75,10 @@ export const LINKS: Record<string, Cmd> = {
           const gaps = {
             // A problem bound with also keeps its actions under its main goal: count them wherever they are counted
             noAction: probs.filter((p) => !m.actions.some((x) => toDo(x) && t.problemOf(x) === p.id)).map((p) => p.id),
-            // No insight behind it. "Why it may work" is written apart: those with one are also listed in noGroundsWithWhy, as an insight is still missing behind them
-            noGrounds: live.filter((x) => !L.insights(x.id).length).map((x) => x.id),
-            noGroundsWithWhy: live.filter((x) => !L.insights(x.id).length && !!x.why).map((x) => x.id),
+            // No insight behind it, counted as the check counts no_basis (needsOwnGrounds: under an approach the approach holds them, directly under a keep goal none are needed).
+            // "Why it may work" is written apart: those with one are also listed in noGroundsWithWhy, as an insight is still missing behind them
+            noGrounds: live.filter((x) => needsOwnGrounds(x, t) && !L.insights(x.id).length).map((x) => x.id),
+            noGroundsWithWhy: live.filter((x) => needsOwnGrounds(x, t) && !L.insights(x.id).length && !!x.why).map((x) => x.id),
             noSp: live.filter((x) => x.sp === undefined).map((x) => x.id),
             noMilestone: live.filter((x) => !x.milestone).map((x) => x.id),
             deadEnds: acts.filter((x) => x.status === 'done' && !after.has(x.id) && openProb.has(t.problemOf(x) ?? '')).map((x) => x.id),
