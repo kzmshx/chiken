@@ -1,6 +1,6 @@
 // Reshapes the problem map data (the shape in src/domain/model.ts) into a form the screen can look up easily.
 
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, Session, SourceLink } from '../../domain/types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, Source, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, ServeLink, Session, SourceLink } from '../../domain/types';
 import { COLOR, type SourceGroup } from '../../domain/fixed-values';
 import type { LaidOutKnowledgeBase } from '../payload';
 import { buildTree, problemOfAction, type Tree } from '../../domain/levels';
@@ -70,6 +70,9 @@ export interface Model {
   // The questions an action or an approach waits for, and the actions and approaches waiting for a question (ADR-0081)
   waitsFor: (id: string) => QuestionWait[];
   waitersOf: (qid: string) => QuestionWait[];
+  servesOf: (id: string) => ServeLink[]; // The end conditions an action or approach moves (ADR-0085)
+  movedBy: (ref: string) => ServeLink[]; // What moves an end condition (<goal or approach>#<n>)
+  sprungFrom: (id: string) => { id: string; how: string; date: string }[]; // The items whose lineage points at this one (ADR-0084)
   groupNames: string[]; // The names put in groups anywhere in the data (ADR-0011), offered when picking groups in edit mode
 }
 
@@ -135,6 +138,9 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
   const waitedBy = group(d.questionLinks ?? [], (l) => [l.from]);
   const waitsFor = group(d.questionWaits ?? [], (l) => [l.to]);
   const waitersOf = group(d.questionWaits ?? [], (l) => [l.from]);
+  const servesOf = group(d.serveLinks ?? [], (l) => [l.from]);
+  const movedBy = group(d.serveLinks ?? [], (l) => [l.to]);
+  const sprung = group([...d.problems, ...d.approaches, ...d.actions].flatMap((x) => (x.lineage ?? []).map((l) => ({ id: x.id, how: l.how, date: l.date, from: l.id }))), (x) => [x.from]);
   const tree = buildTree(d);
   const weights = weighProblems(d, tree);
   const none: ProblemWeight = { id: '', downstream: [], upstream: [], strategy: [], goals: [], sp: 0, unsized: 0 };
@@ -197,5 +203,8 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
     waitedBy: (id) => waitedBy.get(id) ?? [],
     waitsFor: (id) => waitsFor.get(id) ?? [],
     waitersOf: (qid) => waitersOf.get(qid) ?? [],
+    servesOf: (id) => servesOf.get(id) ?? [],
+    movedBy: (ref) => movedBy.get(ref) ?? [],
+    sprungFrom: (id) => sprung.get(id) ?? [],
   };
 }
