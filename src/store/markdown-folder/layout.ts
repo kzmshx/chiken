@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from '../../domain/fixed-values';
 import { ja } from '../../i18n/ja';
 import { en } from '../../i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, At, Author, CollectionKind, Color, Cost, Day, GoalKind, GoalStatus, Group, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, Risk, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, LineageHow, At, Author, CollectionKind, Color, Cost, Day, GoalKind, GoalStatus, Group, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, Risk, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -69,6 +69,8 @@ const ContextEntry = z.object({ id: z.string(), name: z.string(), sum: z.string(
 const AreaEntry = z.object({ id: z.string(), name: z.string(), context: z.string().optional(), sum: z.string(), sumFor: z.record(z.string(), z.string()).optional().meta({ description: 'The summary shown instead in exports for a name of checks, such as team (ADR-0060)' }) });
 export const AreasFile = z.object({ contexts: z.array(ContextEntry).optional(), areas: z.array(AreaEntry) }).meta({ title: 'frontmatter of areas.md' });
 
+// Where an item came from (ADR-0084), written by split, merge, fold and promote
+const lineage = z.array(z.object({ id: z.string(), how: LineageHow, date: Day })).optional().meta({ description: 'Where it came from: [{id, how: split|merge|fold|promote, date}] (ADR-0084)' });
 const link = <K extends z.ZodType>(kind: K) => z.array(z.object({ id: z.string(), kind, reason: z.string() })).optional();
 
 export const GoalFile = z.object({
@@ -78,13 +80,13 @@ export const GoalFile = z.object({
 export const ProblemFile = z.object({
   id: z.string(), area: z.string(), origin: Origin, status: ProblemStatus.optional(), color: Color.optional(), goals: z.array(z.object({ id: z.string(), reason: z.string() })).optional().meta({ description: 'The goals that bundle it, and why it stands in the way of each. The first is the main goal' }),
   before: link(LinkKind), cost: Cost.optional().meta({ description: 'The hours a week the team loses to it today, a number or [lower, upper] (ADR-0071)' }),
-  outsideCost: Cost.optional().meta({ description: 'The hours a week people outside the team lose to it, a number or [lower, upper], never added to cost (ADR-0073)' }), risk: Risk.optional().meta({ description: 'How bad the incidents it lets happen are: high, medium or low (ADR-0073)' }), groups, found: z.string().optional(), updated: z.string().optional(),
+  outsideCost: Cost.optional().meta({ description: 'The hours a week people outside the team lose to it, a number or [lower, upper], never added to cost (ADR-0073)' }), risk: Risk.optional().meta({ description: 'How bad the incidents it lets happen are: high, medium or low (ADR-0073)' }), groups, found: z.string().optional(), lineage, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of a problem note' });
 
 export const ApproachFile = z.object({
   id: z.string(), origin: Origin, problem: z.string(), also: strs,
   needs: link(ActionLinkKind).meta({ description: 'Approaches needed first, and questions it waits for: none of its actions can start while one is open (ADR-0081)' }),
-  option: z.string().optional().meta({ description: 'The question this approach is an option of (ADR-0053)' }), groups, updated: z.string().optional(),
+  option: z.string().optional().meta({ description: 'The question this approach is an option of (ADR-0053)' }), groups, lineage, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an approach note' });
 
 // The main parent is exactly one of problem, approach and goal (ADR-0029)
@@ -96,7 +98,7 @@ export const ActionFile = z.object({
   sp: Sp.optional(), milestone: MilestoneId.optional(),
   tickets: z.array(TicketId).optional().meta({ description: 'The tickets in another tool this action stands for (ADR-0069)', hint: 'ticket keys, comma-separated, e.g. INF-5768' }),
   due: Day.optional().meta({ description: 'The day the user expects it done; carry-over expected done before the next milestone starts is listed apart (ADR-0073)' }),
-  groups, updated: z.string().optional(),
+  groups, lineage, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an action note' });
 
 // The parent is exactly one of goal, problem and approach (ADR-0053)

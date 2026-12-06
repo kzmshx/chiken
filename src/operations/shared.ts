@@ -31,6 +31,10 @@ export function nextId(s: Snapshot, k: NoteKind): string {
   return `${p}${String(Math.max(0, ...ids) + 1).padStart(k === 'action' ? 3 : 2, '0')}`;
 }
 
+// Records where an item came from (ADR-0084): appends {id, how, date} to its lineage
+export function addLineage(fm: Fields, from: string, how: 'split' | 'merge' | 'fold' | 'promote') {
+  fm.lineage = [...((fm.lineage as Fields[] | undefined) ?? []), { id: from, how, date: today() }];
+}
 // Edits the fields of the item with the given ID. Level items get updated set to today
 export function touch(e: Edit, s: Snapshot, id: string, fn: (f: Fields) => void) {
   if (!e.has(id)) notFound(`not found: ${id}`);

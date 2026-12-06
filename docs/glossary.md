@@ -64,6 +64,7 @@ The words chiken uses in its docs, on its screen and in its data, with their Jap
 | Kept back for | 取り置きの内訳 | `reserveNote` of a milestone | One line on what the reserve is kept for (ADR-0073) |
 | Hours lost a week by others | ほかの人が失う時間/週 | `outsideCost` of a problem (a number, or a range `[lower, upper]`) | The hours a week people outside the team lose to a problem (ADR-0073). Summed apart, never added to cost |
 | Risk | 危険度 | `risk` of a problem (`high` / `medium` / `low`) | How bad the incidents a problem lets happen are (ADR-0073). Its grounds go in the body. A goal shows the highest risk of its open problems beside its returns |
+| History | 経緯 | `lineage` of a problem, approach or action (`[{id, how, date}]`) | Where an item came from: the items it was split off, merged from, folded from or promoted from, with the day (ADR-0084). Written by the commands that split, merge, fold and promote; the ID may point to an item that no longer exists |
 | Expected done | 済む見込み | `due` of an action (YYYY-MM-DD) | The day the user expects an action done (ADR-0073). Carry-over expected done before the next milestone starts is listed apart and does not count against what remains, until the day passes |
 | Carry-over | 持ち越しの見込み | Actions in earlier milestones, not done or dropped | Actions left in milestones that start before the one being planned, whether or not those have ended (ADR-0071). Shown in its ledger; moving them is up to the user |
 | Taken | 受け取り方 | `taken` of a source | Heard live, watched a recording, read in full, or slides or summary only |

@@ -1,9 +1,9 @@
 // Goals, problems, approaches and actions (ADR-0029): adding them, raising an action to an approach, and folding an action into another
 
-import type { Edit, Snapshot } from '../store/store';
+import type { Edit, Fields, Snapshot } from '../store/store';
 import { catalogOf } from '../i18n';
 import { problemOfAction } from '../domain/levels';
-import { isNote, kindOf, nextId, retargetInsights, today, touch } from './shared';
+import { addLineage, editInsight, isNote, kindOf, nextId, reasonOf, retargetInsights, toEntry, toId, today, touch, type ToEntry } from './shared';
 import { SECTION_KEYS } from '../domain/fixed-values';
 import { fail, notFound } from '../runtime/errors';
 
@@ -45,7 +45,8 @@ export function setSection(e: Edit, s: Snapshot, id: string, key: string, text: 
 }
 
 // With goal, ties it to that goal in the same edit (ADR-0037. Goal links are written to the problem's goals)
-export function newProblem(e: Edit, s: Snapshot, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string }; cost?: string; outsideCost?: string; risk?: string }) {
+// extra holds fields written by the commands that make a problem out of another (problem split: goals, before, groups and lineage)
+export function newProblem(e: Edit, s: Snapshot, a: { name: string; area: string; now: string[]; why?: string; origin?: string; goal?: { id: string; reason: string }; cost?: string; outsideCost?: string; risk?: string }, extra: Fields = {}) {
   if (!a.now.length) fail('the current state (now) is required');
   const value = (f: 'cost' | 'outsideCost' | 'risk', v: string | undefined) => {
     const x = e.fieldRules.value('problem', f, v);
@@ -58,12 +59,12 @@ export function newProblem(e: Edit, s: Snapshot, a: { name: string; area: string
   if (a.goal && !s.kb.goals.some((g) => g.id === a.goal!.id)) notFound(`no such goal: ${a.goal.id}`, a.goal.id);
   const id = nextId(s, 'problem');
   const H = s.headings.problem;
-  const file = e.create('problem', id, a.name, { id, area: a.area, origin: a.origin ?? 'ai', goals: a.goal ? [a.goal] : undefined, cost, outsideCost, risk, updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`);
+  const file = e.create('problem', id, a.name, { id, area: a.area, origin: a.origin ?? 'ai', goals: a.goal ? [a.goal] : undefined, cost, outsideCost, risk, ...extra, updated: today() }, `# ${a.name}\n\n## ${H.now}\n\n${a.now.map((t) => `- ${t}`).join('\n')}\n${a.why ? `\n## ${H.why}\n\n${a.why}\n` : ''}`);
   return { id, file };
 }
 
 // One main parent (problem, approach or goal). Directly under an approach or a keep goal, no "why it may work" section is written (the approach holds it, or none is needed)
-export function newAction(e: Edit, s: Snapshot, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; sp?: string; milestone?: string; tickets?: string[]; verify?: string; until?: string; why?: string; origin?: string }) {
+export function newAction(e: Edit, s: Snapshot, a: { name: string; problem?: string; approach?: string; goal?: string; kind: string; also?: string[]; sp?: string; milestone?: string; tickets?: string[]; verify?: string; until?: string; why?: string; origin?: string }, extra: Fields = {}) {
   const parents = [a.problem, a.approach, a.goal].filter(Boolean);
   if (parents.length !== 1) fail(`give exactly one of --problem, --approach and --goal (got ${parents.length})`);
   const R = e.fieldRules;
@@ -73,7 +74,7 @@ export function newAction(e: Edit, s: Snapshot, a: { name: string; problem?: str
   const id = nextId(s, 'action');
   const H = s.headings.action;
   const why = a.problem || a.why ? `\n## ${H.why}\n\n${a.why ?? ''}\n` : '';
-  const file = e.create('action', id, a.name, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, sp, milestone: a.milestone, tickets: a.tickets?.length ? a.tickets : undefined, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`);
+  const file = e.create('action', id, a.name, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, sp, milestone: a.milestone, tickets: a.tickets?.length ? a.tickets : undefined, ...extra, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`);
   return { id, file };
 }
 
@@ -120,7 +121,7 @@ export function promote(e: Edit, s: Snapshot, id: string, name?: string, force =
   const why = e.section(id, H.action.why);
   const ap = nextId(s, 'approach');
   // The approach is made by the promotion: AI may rename it, while the first PBI keeps the owner's name and origin (so the two can be told apart without force)
-  const approachFile = e.create('approach', ap, a.name, { id: ap, origin: 'ai', problem: a.problem, also: a.also, option: a.option, groups: a.groups, updated: today() }, `# ${a.name}\n\n## ${H.approach.why}\n\n${why ?? ''}\n`, { mustBeNew: true });
+  const approachFile = e.create('approach', ap, a.name, { id: ap, origin: 'ai', problem: a.problem, also: a.also, option: a.option, groups: a.groups, lineage: [{ id, how: 'promote', date: today() }], updated: today() }, `# ${a.name}\n\n## ${H.approach.why}\n\n${why ?? ''}\n`, { mustBeNew: true });
   const r = e.rename(id, name, (fm) => {
     delete fm.problem;
     delete fm.also;
@@ -141,7 +142,7 @@ export function promote(e: Edit, s: Snapshot, id: string, name?: string, force =
 export function split(e: Edit, s: Snapshot, id: string, a: { name: string; kind?: string; sp?: string; reason?: string }) {
   const x = s.kb.actions.find((y) => y.id === id) ?? notFound(`no such action: ${id}`, id);
   if (x.status === 'done' || x.status === 'dropped') fail(`${id} is ${x.status}; split an action that is still to do`);
-  const r = newAction(e, s, { name: a.name, problem: x.problem, approach: x.approach, goal: x.goal, kind: a.kind ?? x.kind, sp: a.sp, milestone: x.milestone, origin: 'ai' });
+  const r = newAction(e, s, { name: a.name, problem: x.problem, approach: x.approach, goal: x.goal, kind: a.kind ?? x.kind, sp: a.sp, milestone: x.milestone, origin: 'ai' }, { lineage: [{ id, how: 'split', date: today() }] });
   // Written as the action's needs directly: the new action is not in the snapshot the link checks read
   touch(e, s, id, (fm) => { fm.needs = [...((fm.needs as { id: string }[] | undefined) ?? []), { id: r.id, kind: 'pre', reason: a.reason ?? catalogOf(s.lang).write.splitFrom(id) }]; });
   return { id: r.id, file: r.file, from: id };
@@ -172,6 +173,7 @@ export function fold(e: Edit, s: Snapshot, id: string, into: string, force = fal
     fm.needs = needs.length ? needs : undefined;
     // An option folded into an action that is no option yet makes the target the option, so the question keeps its choice (ADR-0053)
     if (a.option && !fm.option) fm.option = a.option;
+    addLineage(fm, id, 'fold');
     fm.updated = today();
   }, { body: (b) => appendToSection(b, H.steps, step) });
   const touched: string[] = [into, ...retargetInsights(e, s, id, into)];
@@ -200,4 +202,103 @@ export function fold(e: Edit, s: Snapshot, id: string, into: string, force = fal
   const relinked = e.relink(id, into);
   e.remove(id);
   return { id, into, touched, relinked };
+}
+
+type Link = { id: string; kind: string; reason: string };
+type GoalEntry = { id: string; reason: string };
+
+// Splits a problem that holds separate concerns (ADR-0084): adds a problem in the same area with the given actions, approaches and questions moved to it.
+// It takes the goals of the problem with their reasons (goals narrows them; an empty list binds none), the insight links named in insights with their reasons,
+// and the problem links between the problem and those named in links. The problem keeps its name, body and the rest, so an owner's problem can be split without force
+export function splitProblem(e: Edit, s: Snapshot, id: string, a: { name: string; origin: string; now: string[]; why?: string; actions: string[]; approaches: string[]; questions: string[]; insights: string[]; links: string[]; goals?: string[] }) {
+  const m = s.kb;
+  const p = m.problems.find((x) => x.id === id) ?? notFound(`no such problem: ${id}`, id);
+  if (!a.actions.length && !a.approaches.length && !a.questions.length) fail(`name what moves to the new problem with --actions, --approaches or --questions`);
+  for (const x of a.actions) if (m.actions.find((y) => y.id === x)?.problem !== id) fail(`${x} is not an action directly under ${id} (an action under an approach moves with the approach)`);
+  for (const x of a.approaches) if (m.approaches.find((y) => y.id === x)?.problem !== id) fail(`${x} is not an approach of ${id}`);
+  for (const x of a.questions) if (m.questions.find((y) => y.id === x)?.problem !== id) fail(`${x} is not a question under ${id}`);
+  for (const r of a.insights) if (!m.insightLinks.some((l) => l.insight === r && l.to === id)) fail(`${r} is not linked to ${id}`);
+  for (const q of a.links) if (!m.problemLinks.some((l) => (l.up === id && l.down === q) || (l.up === q && l.down === id))) fail(`${q} has no link with ${id}`);
+  const goalsOf = m.goalLinks.filter((l) => l.problem === id).map((l) => ({ id: l.goal, reason: l.reason }));
+  for (const g of a.goals ?? []) if (!goalsOf.some((x) => x.id === g)) fail(`${g} is not a goal of ${id}`);
+  const goals = a.goals ? goalsOf.filter((x) => a.goals!.includes(x.id)) : goalsOf;
+  const before = (e.fields(id).before as Link[] | undefined) ?? [];
+  const moving = before.filter((x) => a.links.includes(x.id));
+  const r = newProblem(e, s, { name: a.name, area: p.area, now: a.now, why: a.why, origin: a.origin }, { goals: goals.length ? goals : undefined, before: moving.length ? moving : undefined, groups: p.groups?.length ? p.groups : undefined, lineage: [{ id, how: 'split', date: today() }] });
+  // The links written on the problem move with it; those written on the other side point to the new problem
+  if (moving.length) touch(e, s, id, (fm) => { const xs = before.filter((x) => !a.links.includes(x.id)); fm.before = xs.length ? xs : undefined; });
+  for (const q of a.links.filter((x) => !moving.some((y) => y.id === x))) touch(e, s, q, (fm) => { fm.before = ((fm.before as Link[] | undefined) ?? []).map((x) => (x.id === id ? { ...x, id: r.id } : x)); });
+  for (const x of [...a.actions, ...a.approaches, ...a.questions]) touch(e, s, x, (fm) => { fm.problem = r.id; });
+  for (const ref of a.insights) {
+    editInsight(e, ref, (it) => {
+      const list = (it.to as ToEntry[] | undefined) ?? [];
+      it.to = list.map((t) => (toId(t) === id ? toEntry(r.id, reasonOf(t)?.reason, reasonOf(t)?.by) : t));
+    });
+  }
+  return { id: r.id, file: r.file, from: id, moved: [...a.actions, ...a.approaches, ...a.questions], insights: a.insights, links: a.links, goals: goals.map((g) => g.id) };
+}
+
+// Merges a problem into another (ADR-0084): moves its actions, approaches and questions, the goals it is bound to, its problem links and insight links (with their reasons)
+// and what holds it in also, appends each section of its body to the same section of the problem that stays, records the merge in its lineage and removes it.
+// Either problem with origin: self needs force: the body of the owner's problem changes, or the owner's problem goes
+export function mergeProblem(e: Edit, s: Snapshot, id: string, into: string, force = false) {
+  const m = s.kb;
+  const p = m.problems.find((x) => x.id === id) ?? notFound(`no such problem: ${id}`, id);
+  const t = m.problems.find((x) => x.id === into) ?? notFound(`no such problem: ${into}`, into);
+  if (id === into) fail('cannot merge a problem into itself');
+  if (!force && (p.origin === 'self' || t.origin === 'self')) fail(`${p.origin === 'self' ? id : into} is the owner's problem (origin: self); add force only when the user asked to merge them (the body of ${id} is appended to ${into})`);
+  const touched = new Set<string>([into]);
+  // What has it as the main parent
+  for (const x of [...m.actions.filter((y) => y.problem === id), ...m.approaches.filter((y) => y.problem === id), ...m.questions.filter((y) => y.problem === id)]) {
+    touch(e, s, x.id, (fm) => {
+      fm.problem = into;
+      const also = ((fm.also as string[] | undefined) ?? []).filter((y) => y !== into);
+      fm.also = also.length ? also : undefined;
+    });
+    touched.add(x.id);
+  }
+  // What holds it in also
+  for (const x of [...m.actions, ...m.approaches].filter((y) => y.also?.includes(id))) {
+    touch(e, s, x.id, (fm) => {
+      const main = fm.problem as string | undefined;
+      const also = [...new Set(((fm.also as string[] | undefined) ?? []).map((y) => (y === id ? into : y)))].filter((y) => y !== main);
+      fm.also = also.length ? also : undefined;
+    });
+    touched.add(x.id);
+  }
+  // Problem links written on other problems: point to the one that stays (a link to itself, or one it already has, is dropped)
+  for (const l of m.problemLinks.filter((x) => x.up === id && x.down !== into)) {
+    touch(e, s, l.down, (fm) => {
+      const xs = (fm.before as Link[] | undefined) ?? [];
+      const has = xs.some((x) => x.id === into);
+      const next = xs.flatMap((x) => (x.id !== id ? [x] : has ? [] : [{ ...x, id: into }]));
+      fm.before = next.length ? next : undefined;
+    });
+    touched.add(l.down);
+  }
+  const H = s.headings.problem;
+  const own = (e.fields(id).before as Link[] | undefined) ?? [];
+  e.update(into, (fm) => {
+    const before = ((fm.before as Link[] | undefined) ?? []).filter((x) => x.id !== id);
+    for (const x of own) if (x.id !== into && !before.some((y) => y.id === x.id)) before.push(x);
+    fm.before = before.length ? before : undefined;
+    const goals = (fm.goals as GoalEntry[] | undefined) ?? [];
+    for (const g of m.goalLinks.filter((l) => l.problem === id)) if (!goals.some((x) => x.id === g.goal)) goals.push({ id: g.goal, reason: g.reason });
+    fm.goals = goals.length ? goals : undefined;
+    const groups = [...new Set([...((fm.groups as string[] | undefined) ?? []), ...(p.groups ?? [])])];
+    if (groups.length) fm.groups = groups;
+    addLineage(fm, id, 'merge');
+    fm.updated = today();
+  }, {
+    body: (b) => {
+      let out = b;
+      const lines = (xs?: string[]) => (xs?.length ? xs.map((x) => `- ${x}`).join('\n') : '');
+      for (const [key, text] of [['now', lines(p.now)], ['concern', lines(p.concern)], ['own', lines(p.own)], ['why', p.why ?? '']] as const) if (text.trim()) out = appendToSection(out, H[key], text);
+      return out;
+    },
+  });
+  for (const x of retargetInsights(e, s, id, into)) touched.add(x);
+  const relinked = e.relink(id, into);
+  e.remove(id);
+  return { id, into, touched: [...touched], relinked };
 }

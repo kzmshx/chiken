@@ -6,7 +6,7 @@
 // hint describes the expected form in the error messages of the CLI and check (on values with a fixed form)
 
 import { z } from 'zod';
-import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, RISK, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN } from './fixed-values';
+import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, RISK, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN, LINEAGE_HOW } from './fixed-values';
 import { TERMS } from './glossary';
 
 // Descriptions go into the docs and the JSON Schema, so the display names are the English names of the values
@@ -45,6 +45,7 @@ export const ActionKind = z.enum(ACTION_KIND).meta({ description: 'How deep it g
 export const Author = z.enum(AUTHOR).meta({ description: 'The user (self), an outside speaker, document or article (external), or an AI proposal (ai)' });
 export const InsightKind = z.enum(INSIGHT_KIND).meta({ description: 'A fact (fact) or an impression (impression)' });
 export const InsightTo = z.enum(INSIGHT_TO).meta({ description: 'Goal, Problem, Approach, Action or Question' });
+export const LineageHow = z.enum(LINEAGE_HOW).meta({ description: described(VALUE_NAMES.lineageHow) });
 export const SourceLinkKind = z.enum(SOURCE_LINK_KIND).meta({ description: 'Refers to (refer, has a direction) or the same topic (same, no direction)' });
 export const ActionLinkKind = z.enum(ACTION_LINK_KIND).meta({ description: 'Needed first (pre). Alternatives are the options of a question (ADR-0053)' });
 // Medium and collection kind have core values (held by chiken), and vocab in chiken.yaml can add more (ADR-0016)
@@ -103,6 +104,10 @@ export const Milestone = z.object({
   reserveNote: z.string().optional().meta({ title: V.reserveNote.en, description: V.reserveNote.means }),
 }).meta({ title: T.milestone.en, description: T.milestone.means });
 
+// Where an item came from (ADR-0084). The ID may point to an item that no longer exists (a merged problem, a folded action)
+const LineageEntry = z.object({ id: z.string().meta({ title: 'From' }), how: LineageHow.meta({ title: 'How' }), date: Day.meta({ title: 'Day' }) });
+const lineage = z.array(LineageEntry).optional().meta({ title: V.lineage.en, description: V.lineage.means });
+
 export const Goal = z.object({
   id: GoalId,
   kind: GoalKind.meta({ title: 'Kind' }),
@@ -130,6 +135,7 @@ export const Problem = z.object({
   cost: Cost.optional().meta({ title: V.cost.en, description: V.cost.means }),
   outsideCost: Cost.optional().meta({ title: V.outsideCost.en, description: V.outsideCost.means }),
   risk: Risk.optional().meta({ title: V.risk.en, description: V.risk.means }),
+  lineage,
   groups,
 }).meta({ title: T.problem.en, description: T.problem.means });
 
@@ -212,6 +218,7 @@ export const Approach = z.object({
   problem: ProblemId.meta({ title: 'Main problem', ref: 'Problem' }),
   also: z.array(ProblemId).optional().meta({ title: 'Also moves', ref: 'Problem' }),
   option: QuestionId.optional().meta({ title: TERMS.links.option.en, description: 'The question this approach is an option of (ADR-0053)', ref: 'Question' }),
+  lineage,
   groups,
 }).meta({ title: T.approach.en, description: T.approach.means });
 
@@ -272,6 +279,7 @@ export const Action = z.object({
   due: Day.optional().meta({ title: V.due.en, description: V.due.means }),
   verify: z.string().optional().meta({ title: H.action.verify }),
   until: z.string().optional().meta({ title: H.action.until }),
+  lineage,
   groups,
   doc: z.string().optional().meta({ title: 'Details' }),
 }).meta({ title: T.action.en, description: T.action.means });

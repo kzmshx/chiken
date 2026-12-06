@@ -33,7 +33,8 @@ function ids(kb: KnowledgeBase): Set<string> {
   return new Set([kb.goals, kb.problems, kb.approaches, kb.actions, kb.questions, kb.insights, kb.sources].flatMap((xs) => xs.map((x) => x.id)));
 }
 
-export function droppedLinks(before: KnowledgeBase, after: KnowledgeBase): DroppedLink[] {
+// moved names an item that went into another (rm --into, action fold, problem merge): a link to it is not dropped when its owner now holds the same kind of link to the other
+export function droppedLinks(before: KnowledgeBase, after: KnowledgeBase, moved: { from: string; into: string }[] = []): DroppedLink[] {
   const here = ids(after);
   const key = (l: Owned) => `${l.type}|${l.owner}|${l.other}`;
   const now = owned(after);
@@ -44,6 +45,7 @@ export function droppedLinks(before: KnowledgeBase, after: KnowledgeBase): Dropp
   const gained = new Set(now.filter((l) => !pointedBefore.has(key(l))).map((l) => `${l.type}|${l.owner}`));
   return was
     .filter((l) => here.has(l.owner) && !here.has(l.other) && !kept.has(key(l)) && !gained.has(`${l.type}|${l.owner}`))
+    .filter((l) => !moved.some((x) => l.other === x.from && kept.has(key({ ...l, other: x.into }))))
     .map(({ owner, other, kind, reason }) => ({ owner, other, kind, ...(reason ? { reason } : {}) }));
 }
 

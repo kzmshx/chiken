@@ -28,6 +28,7 @@ export const ja: Catalog = {
   linkKind: { pre: '前提になる', ease: '進めると楽になる', same: '似た構造' },
   actionLinkKind: { pre: '前に要る' },
   sourceLinkKind: { refer: '参照している', same: '同じ話題' },
+  lineageHow: { split: '分けた元', merge: 'まとめた元', fold: '畳んだ元', promote: '格上げした元' },
   insightTo: { Goal: '根拠', Problem: '手がかり', Approach: '根拠', Action: '根拠', Question: '根拠' },
   insightFrom: { Goal: '目指す理由にする目標', Problem: '手がかりにする課題', Approach: '根拠にするアプローチ', Action: '根拠にするアクション', Question: '決める手がかりにする論点' },
   eventType: { conference: 'カンファレンス', meetup: 'ミートアップ', study: '勉強会', webinar: 'ウェビナー' } as Record<string, string>,

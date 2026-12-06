@@ -91,5 +91,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0081](0081-let-an-action-wait-for-a-question.md) | Let an action wait for a question | accepted | 2026-12-06 | Domain, Markdown folder, Operations, CLI, Export, Data access, Detail panel, Edit controls, Now scene, Plan scene |
 | [ADR-0082](0082-draw-the-links-across-focused-goals-alone.md) | Draw the links across focused goals alone | accepted | 2026-12-06 | Screen state, Map scene, Diagram frame, Words of the screen and the report |
 | [ADR-0083](0083-write-body-sections-through-set-and-settle-a-question-only-with-an-answer.md) | Write body sections through set, and settle a question only with an answer | accepted | 2026-12-06 |  |
+| [ADR-0084](0084-keep-where-an-item-came-from-and-split-and-merge-problems.md) | Keep where an item came from, and split and merge problems | accepted | 2026-12-06 |  |
 
 <!-- adr-index:end -->

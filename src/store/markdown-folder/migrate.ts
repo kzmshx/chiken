@@ -638,6 +638,18 @@ const STEPS: Step[] = [
       return done;
     },
   },
+  {
+    from: 15,
+    to: 16,
+    title: 'let problems, approaches and actions keep where they came from (ADR-0084): lineage, written by problem split and merge, action split, fold and promote. Nothing to move; only the format goes up, so that an older chiken does not stop on the new field',
+    run(tx, root) {
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 16);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      return [`${LAYOUT.config}: wrote format: 16`];
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {
