@@ -130,7 +130,7 @@ export interface LedgerGoal {
   overlap: boolean;
   risk?: Risk;
   payback?: Range; // Weeks for the hours of its SP over the returns
-  waitsOn: string[]; // Open questions under the goal
+  waitsOn: string[]; // Open questions under the goal, and the open questions its actions in the milestone wait for (ADR-0081)
 }
 export interface Ledger {
   id: string;
@@ -154,7 +154,7 @@ export const costRange = (c: number | [number, number]): Range => (Array.isArray
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const RISK_ORDER: Risk[] = ['high', 'medium', 'low'];
 const sumRange = (rs: Range[]): Range | undefined => (rs.length ? { min: rs.reduce((n, r) => n + r.min, 0), max: rs.reduce((n, r) => n + r.max, 0) } : undefined);
-export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: string, tree = buildTree(m), today?: string): Ledger {
+export function ledgerOf(m: TreeInput & { milestones: Milestone[]; questionWaits?: QuestionWait[] }, msId: string, tree = buildTree(m), today?: string): Ledger {
   const ms = m.milestones.find((x) => x.id === msId);
   // An option not chosen uses none of the capacity, even if it was put in the milestone before the question was settled
   const counted = (a: Action) => tree.optionState(a.id) !== 'notChosen';
@@ -173,7 +173,9 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[] }, msId: strin
     const spent = hoursOf(xs);
     const payback = returns && returns.min > 0 && spent > 0 ? { min: round1(spent / returns.max), max: round1(spent / returns.min) } : undefined;
     const risk = RISK_ORDER.find((r) => open.some((p) => p.risk === r));
-    const questions = (m.questions ?? []).filter((q) => q.status === 'open' && tree.goalOf(parentOfQuestion(q) ?? '') === g.id).map((q) => q.id);
+    // Open questions under the goal, and open questions the goal's actions in the milestone wait for (ADR-0081)
+    const waited = new Set((m.questionWaits ?? []).filter((l) => xs.some((a) => a.id === l.to)).map((l) => l.from));
+    const questions = (m.questions ?? []).filter((q) => q.status === 'open' && (tree.goalOf(parentOfQuestion(q) ?? '') === g.id || waited.has(q.id))).map((q) => q.id);
     const sp = sum(xs, (a) => a.sp);
     const budget = g.budget?.[msId];
     return {
@@ -296,13 +298,28 @@ export function heldBy(m: { actions: Action[]; approaches: Approach[]; actionLin
 }
 
 // The prerequisites of actions as a graph (ADR-0070): an action needs the actions linked to it with pre, and every action under an approach its approach needs first.
+// An open question in the way passes on what it needs first (ADR-0081): an action that waits for a question, or is an option of one (directly or through its approach),
+// needs the actions the question needs, directly or through the open questions it needs. Questions only join the chain; they are not steps of it.
 // undone gives the prerequisites not done yet, followed through the ones not done; depth is the longest such chain (1 for a prerequisite needed directly)
-export function prerequisites(m: { actions: Action[]; actionLinks: ActionLink[]; approachLinks: ApproachLink[] }, tree: Tree) {
+export function prerequisites(m: { actions: Action[]; actionLinks: ActionLink[]; approachLinks: ApproachLink[]; approaches?: Approach[]; questions?: Question[]; questionLinks?: QuestionLink[]; questionWaits?: QuestionWait[] }, tree: Tree) {
   const byId = new Map(m.actions.map((a) => [a.id, a]));
   const direct = new Map<string, string[]>();
   const add = (to: string, from: string) => { if (from !== to) direct.set(to, [...new Set([...(direct.get(to) ?? []), from])]); };
   for (const l of m.actionLinks) if (l.kind === 'pre' && byId.has(l.from) && byId.has(l.to)) add(l.to, l.from);
   for (const a of m.actions) if (a.approach) for (const l of m.approachLinks) if (l.kind === 'pre' && l.to === a.approach) for (const x of tree.actionsUnder(l.from)) add(a.id, x.id);
+  const isOpen = new Set((m.questions ?? []).filter((q) => q.status === 'open').map((q) => q.id));
+  const qNeeds = (q: string, seen = new Set<string>()): string[] => {
+    if (seen.has(q) || !isOpen.has(q)) return [];
+    seen.add(q);
+    return (m.questionLinks ?? []).filter((l) => l.to === q && l.kind === 'pre').flatMap((l) => (isQuestionId(l.from) ? qNeeds(l.from, seen) : byId.has(l.from) ? [l.from] : []));
+  };
+  if (isOpen.size) {
+    const approachOption = new Map((m.approaches ?? []).filter((x) => x.option).map((x) => [x.id, x.option!]));
+    for (const a of m.actions) {
+      const waits = [...(m.questionWaits ?? []).filter((l) => l.to === a.id).map((l) => l.from), a.option, a.approach ? approachOption.get(a.approach) : undefined];
+      for (const q of waits) if (q) for (const x of qNeeds(q)) add(a.id, x);
+    }
+  }
   const open = (id: string) => byId.get(id)?.status !== 'done';
   const memo = new Map<string, number>();
   const depthOf = (id: string, seen: Set<string>): number => {

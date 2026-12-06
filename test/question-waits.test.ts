@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildTree, heldBy, nowOf } from '../src/domain/levels';
+import { buildTree, heldBy, ledgerOf, nowOf, prerequisites } from '../src/domain/levels';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { check } from '../src/store/markdown-folder/file-check';
 import { narrow } from '../src/export/scope';
@@ -120,4 +120,29 @@ test('an export keeps a question wait only when both the question and the action
   assert.deepEqual(waits().map((l) => `${l.from}>${l.to}`), ['Q01>A005']);
   await run('question', 'set', 'Q01', 'groups', 'private');
   assert.deepEqual(waits(['private']), []);
+});
+
+test('an open question passes on what it needs first to the actions waiting for it, and the goal of a waiting action lists the question in its ledger', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  // Q01 (under G01) needs A003 first; A005 (under G02) waits for Q01
+  await run('link', '--from', 'Q01', '--to', 'A005', '--reason', REASON);
+  let m = readDataFolder(d).map;
+  let tree = buildTree(m);
+  let pre = prerequisites(m, tree);
+  assert.deepEqual(pre.direct('A005'), ['A003']);
+  assert.deepEqual(pre.undone('A005'), ['A003']);
+  assert.equal(pre.depth('A005'), 1);
+  assert.ok(ledgerOf(m, '2027Q1', tree).goals.find((g) => g.id === 'G02')!.waitsOn.includes('Q01'));
+  // A prerequisite in no milestone, reached through the question, is outside the milestone of the waiting action
+  await run('link', '--from', 'A001', '--to', 'Q01', '--kind=pre', '--reason', 'The split shows how long a screen can wait');
+  assert.ok(codes(d).includes('pre_outside_milestone A005'));
+  // Settled, the question passes nothing on
+  await run('question', 'set', 'Q01', 'status', 'dropped');
+  m = readDataFolder(d).map;
+  tree = buildTree(m);
+  pre = prerequisites(m, tree);
+  assert.deepEqual(pre.direct('A005'), []);
+  assert.ok(!ledgerOf(m, '2027Q1', tree).goals.find((g) => g.id === 'G02')!.waitsOn.includes('Q01'));
+  assert.ok(!codes(d).includes('pre_outside_milestone A005'));
 });
