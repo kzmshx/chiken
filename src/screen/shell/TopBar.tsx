@@ -105,10 +105,10 @@ export function ProblemToolbar() {
         </span></Tip>
       )}
       {filterName && (
-        <Tip text={L.filter.srcTitle}><span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">
+        <span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">
           <span className="truncate">{L.filter.src(filterName)}</span>
           <button type="button" aria-label={L.filter.srcClear} onClick={() => setSrcFilter(null)} className="grid size-5 shrink-0 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink"><X size={12} /></button>
-        </span></Tip>
+        </span>
       )}
     </PageToolbar>
   );

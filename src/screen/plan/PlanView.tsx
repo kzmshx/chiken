@@ -102,9 +102,9 @@ function MilestonePicker({ list, value, current, onChange }: { list: Milestone[]
   return (
     <span className="inline-flex shrink-0 items-center gap-1">
       <IconButton label={L.plan.prev} disabled={i <= 0} onClick={() => onChange(list[i - 1].id)}><ChevronLeft {...ICON} /></IconButton>
-      <Tip text={L.plan.milestone}><span className="inline-flex">
+      <span className="inline-flex">
         <Choice label={L.plan.milestone} value={value.id} options={list.map((x): [string, string] => [x.id, name(x)])} onChange={(v) => { if (v) onChange(v); }} className="inline-flex h-7 items-center gap-2 rounded-lg border border-hair bg-surface pl-3 pr-2.5 text-[14px] font-semibold tabular-nums text-ink hover:border-axis" />
-      </span></Tip>
+      </span>
       <IconButton label={L.plan.next} disabled={i >= list.length - 1} onClick={() => onChange(list[i + 1].id)}><ChevronRight {...ICON} /></IconButton>
     </span>
   );
