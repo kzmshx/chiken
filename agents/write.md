@@ -47,7 +47,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 ## Actions
 
 - Name: one piece of work that can be started, ending in a verb ("Measure where the time of one release goes", "Try one screen on the new front end"). One target. Up to about 40 characters in Japanese or 12 words in English. If it holds two pieces of work, split it (`chiken agents size`)
-- What to verify (`verify`): a question
+- Content (`verify`): one section whose heading follows the kind. For study and try, "What to verify": the question the action answers. For change, "What to change": what is changed, not a question ("The DDL job and its lock settings"). `action set <A> verify|change …` writes it under the heading of the kind
 - Done when (`until`): a state someone else can see
 - Why it may work (`why`, only directly under a problem): as for approaches
 - Its role, the end condition of its approach or goal it moves, is a link, not a section: `chiken link --from <action> --to <approach or goal>#<n> --reason "…"`. The reason says how it moves the condition

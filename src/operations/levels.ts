@@ -4,7 +4,7 @@ import type { Edit, Fields, Snapshot } from '../store/store';
 import { catalogOf } from '../i18n';
 import { problemOfAction } from '../domain/levels';
 import { addLineage, editInsight, isNote, kindOf, nextId, reasonOf, retargetInsights, toEntry, toId, today, touch, type ToEntry } from './shared';
-import { SECTION_KEYS } from '../domain/fixed-values';
+import { SECTION_KEYS, contentKey } from '../domain/fixed-values';
 import { fail, notFound } from '../runtime/errors';
 
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -39,7 +39,9 @@ export function setSection(e: Edit, s: Snapshot, id: string, key: string, text: 
   if (!keys.includes(key)) fail(`sections of ${id}: ${keys.join(', ')}`);
   const item = [...s.kb.goals, ...s.kb.problems, ...s.kb.approaches, ...s.kb.actions, ...s.kb.questions].find((x) => x.id === id);
   if (!force && item?.origin === 'self' && OWN_WORDS[kk]?.includes(key)) fail(`${id} has origin: self and its "${key}" section is in the user's own words; add --force only when the user asked for this change`);
-  const h = (s.headings[kk] as Record<string, string>)[key];
+  // The content of an action is one section whose heading follows its kind (ADR-0086): verify and change both write it
+  const act = kk === 'action' ? s.kb.actions.find((x) => x.id === id) : undefined;
+  const h = (s.headings[kk] as Record<string, string>)[act && (key === 'verify' || key === 'change') ? contentKey(act.kind) : key];
   e.update(id, (f) => { if (isNote(kk)) f.updated = today(); }, { body: (b) => replaceSection(b, h, text) });
   return { id, field: key, value: text.trim() };
 }
@@ -74,7 +76,7 @@ export function newAction(e: Edit, s: Snapshot, a: { name: string; problem?: str
   const id = nextId(s, 'action');
   const H = s.headings.action;
   const why = a.problem || a.why ? `\n## ${H.why}\n\n${a.why ?? ''}\n` : '';
-  const file = e.create('action', id, a.name, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, sp, milestone: a.milestone, tickets: a.tickets?.length ? a.tickets : undefined, ...extra, updated: today() }, `# ${a.name}\n\n## ${H.verify}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`);
+  const file = e.create('action', id, a.name, { id, kind: a.kind, origin: a.origin ?? 'ai', problem: a.problem, approach: a.approach, goal: a.goal, also: a.also, sp, milestone: a.milestone, tickets: a.tickets?.length ? a.tickets : undefined, ...extra, updated: today() }, `# ${a.name}\n\n## ${H[contentKey(a.kind)]}\n\n${a.verify ?? ''}\n\n## ${H.until}\n\n${a.until ?? ''}\n${why}`);
   return { id, file };
 }
 

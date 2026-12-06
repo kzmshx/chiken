@@ -15,7 +15,7 @@ updated: 2026-01-10
 
 ## What to verify
 
-What, once known, moves the decision forward. In one sentence.
+What, once known, moves the decision forward. In one sentence. A change action titles this section "What to change" and writes what it changes instead.
 
 ## Done when
 

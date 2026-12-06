@@ -11,7 +11,7 @@ updated: 2026-01-20
 
 # Run E2E tests in parallel and quarantine flaky ones
 
-## What to verify
+## What to change
 
 Whether CI time is cut in half
 

@@ -8,7 +8,7 @@ import { buildTree } from '../../domain/levels';
 import { indexInsightLinks } from '../../domain/insight-links';
 import { dump, dumpLines } from '../../domain/dump';
 import { shapeLines, shapeOf } from '../../domain/shape';
-import { SECTION_KEYS, VALUE_NAMES } from '../../domain/fixed-values';
+import { SECTION_KEYS, VALUE_NAMES, contentKey } from '../../domain/fixed-values';
 import type { Lineage } from '../../domain/types';
 import { headingsOf } from '../../store/markdown-folder/read';
 
@@ -43,7 +43,9 @@ export const LINKS: Record<string, Cmd> = {
         return (SECTION_KEYS[kind] as readonly string[]).flatMap((k) => {
           const raw = f[k];
           const text = Array.isArray(raw) ? raw.map((x) => `- ${String(x)}`).join('\n') : typeof raw === 'string' ? raw.trim() : '';
-          return text ? ['', `## ${(H[kind] as Record<string, string>)[k]}`, '', text] : [];
+          // The content of an action takes the heading of its kind (ADR-0086)
+          const hk = kind === 'action' && k === 'verify' ? contentKey(String(f.kind)) : k;
+          return text ? ['', `## ${(H[kind] as Record<string, string>)[hk]}`, '', text] : [];
         });
       };
       // Where an item came from, and what came from it (ADR-0084). The other ID may no longer exist

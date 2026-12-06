@@ -10,7 +10,7 @@ updated: 2026-01-10
 
 # Renew the license
 
-## What to verify
+## What to change
 
 Whether the renewal quote has the same terms as last year.
 
