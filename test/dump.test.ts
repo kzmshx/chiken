@@ -15,7 +15,7 @@ test('dump --json gives every item of the map and every link between them once, 
   assert.deepEqual(Object.keys(data.items), ['goals', 'problems', 'approaches', 'actions', 'questions']);
   for (const k of ['goals', 'problems', 'approaches', 'actions', 'questions'] as const) assert.deepEqual(data.items[k].map((x: { id: string }) => x.id), m[k].map((x) => x.id));
   const links: Link[] = data.links;
-  assert.equal(links.length, m.goalLinks.length + m.problemLinks.length + m.approachLinks.length + m.actionLinks.length + m.questionLinks.length);
+  assert.equal(links.length, m.goalLinks.length + m.problemLinks.length + m.approachLinks.length + m.actionLinks.length + m.questionLinks.length + m.questionWaits.length);
   assert.deepEqual(links.map((l) => `${l.type} ${l.from}>${l.to}`), ['goal G01>P02', 'problem P01>P02', 'action A001>A002', 'question A003>Q01']);
   assert.deepEqual(links[0], { type: 'goal', from: 'G01', to: 'P02', reason: 'Someone has to watch on release day because every change causes locks', main: true });
   assert.equal(links[1].kind, 'ease');

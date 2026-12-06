@@ -16,13 +16,13 @@ export interface Finding { level: 'error' | 'warn'; code: string; msg: string; i
 // Name of a map list → definition of its items
 const LISTS: Record<string, z.ZodObject> = {
   contexts: S.Context, areas: S.Area, milestones: S.Milestone, goals: S.Goal, goalLinks: S.GoalLink, approaches: S.Approach, approachLinks: S.ApproachLink, problems: S.Problem, problemLinks: S.ProblemLink, sessions: S.Session,
-  sources: S.Source, insights: S.Insight, actions: S.Action, actionLinks: S.ActionLink, questions: S.Question, questionLinks: S.QuestionLink, sourceLinks: S.SourceLink,
+  sources: S.Source, insights: S.Insight, actions: S.Action, actionLinks: S.ActionLink, questions: S.Question, questionLinks: S.QuestionLink, questionWaits: S.QuestionWait, sourceLinks: S.SourceLink,
 };
 
 // English name of the list items shown in error messages (the meta title is the display name for diagrams and tables, so it is not used)
 const NAMES: Record<string, string> = {
   contexts: 'context', areas: 'area', milestones: 'milestone', goals: 'goal', goalLinks: 'goal link', approaches: 'approach', approachLinks: 'approach link', problems: 'problem', problemLinks: 'problem link', sessions: 'session',
-  sources: 'source', insights: 'insight', actions: 'action', actionLinks: 'action link', questions: 'question', questionLinks: 'question link', sourceLinks: 'source link',
+  sources: 'source', insights: 'insight', actions: 'action', actionLinks: 'action link', questions: 'question', questionLinks: 'question link', questionWaits: 'question wait', sourceLinks: 'source link',
 };
 
 type Meta = { hint?: string };
@@ -181,6 +181,8 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     const ok = isQuestionId(l.from) ? Q.has(l.from) : A.has(l.from);
     if (!ok) err('missing_ref', `${l.to}: needs lists a missing action or question: ${l.from}`, l.to);
   }
+  // The questions an action waits for (ADR-0081)
+  for (const l of m.questionWaits) if (!Q.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing question: ${l.from}`, l.to);
   // Report when what counts against the capacity of a milestone (for each goal the larger of its budget and the user's SP, and the user's SP under no goal)
   // goes over the capacity less what is kept back for interrupts (ADR-0071, ADR-0073), and when the team's actions go over the team's room
   for (const x of m.milestones) {
@@ -229,7 +231,36 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   cyc(m.problemLinks.filter((l) => l.kind !== 'same').map((l) => [l.up, l.down]), 'problem order');
   cyc(m.actionLinks.filter((l) => l.kind === 'pre').map((l) => [l.from, l.to]), 'action order');
   cyc(m.approachLinks.filter((l) => l.kind === 'pre').map((l) => [l.from, l.to]), 'approach order');
-  cyc(m.questionLinks.filter((l) => isQuestionId(l.from)).map((l) => [l.from, l.to]), 'question order');
+  // The order through questions (ADR-0053, ADR-0081): what a question needs first (actions and questions), the questions actions wait for, and the order between actions.
+  // Only a cycle through a question is told here; a cycle of actions alone is told above as action order. Each cycle is told once, by the set of what it passes
+  {
+    const g = new Map<string, string[]>();
+    const edge = (a: string, b: string) => g.set(a, [...(g.get(a) ?? []), b]);
+    for (const l of m.questionLinks) edge(l.from, l.to);
+    for (const l of m.questionWaits) edge(l.from, l.to);
+    for (const l of m.actionLinks) if (l.kind === 'pre') edge(l.from, l.to);
+    const told = new Set<string>();
+    for (const q of [...new Set([...m.questionLinks.map((l) => l.to), ...m.questionWaits.map((l) => l.from)])].sort()) {
+      // The shortest way back to the question, found breadth first
+      const prev = new Map<string, string>();
+      const queue = [q];
+      let back: string | undefined;
+      while (queue.length && !back) {
+        const x = queue.shift()!;
+        for (const y of g.get(x) ?? []) {
+          if (y === q) { back = x; break; }
+          if (!prev.has(y)) { prev.set(y, x); queue.push(y); }
+        }
+      }
+      if (!back) continue;
+      const path = [back];
+      while (path[0] !== q) path.unshift(prev.get(path[0])!);
+      const key = [...path].sort().join('|');
+      if (told.has(key)) continue;
+      told.add(key);
+      err('cycle', `cycle in question order: ${[...path, q].join(' → ')}`, q);
+    }
+  }
   // Notices
   for (const p of m.problems) {
     // Also count actions under approaches, and approaches not split yet

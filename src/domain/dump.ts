@@ -1,13 +1,13 @@
 // The whole knowledge base in one shape for AI tools (ADR-0067): every item with its fields and every link, read once instead of showing items one by one or reading the screen.
 // Items keep the field names of the model (as in show --json). The main parent, also, option and chosen stay fields of the item; links lists each link written on one side once,
-// in the direction of link --from --to (earlier → later, goal → problem, input → question, insight → what it supports, referring → referred source).
-// A question also gathers its parent, its options and its inputs, which are written in three places. Milestones come with their ledgers (as in milestone ls --json). Texts of the body leave unless asked (text), since they are not read to grasp the map.
+// in the direction of link --from --to (earlier → later, goal → problem, input → question, question → the action waiting for it, insight → what it supports, referring → referred source).
+// A question also gathers its parent, its options, its inputs and the actions waiting for it, which are written in four places. Milestones come with their ledgers (as in milestone ls --json). Texts of the body leave unless asked (text), since they are not read to grasp the map.
 // Sources, sessions and insights come only when asked (insights): in a data folder of 160 items they are 750 insights and four fifths of the output
 
 import { buildTree, parentOfQuestion, levelOf, localDate, milestoneLedgers } from './levels';
 import type { KnowledgeBase } from './types';
 
-export interface DumpLink { type: 'goal' | 'problem' | 'approach' | 'action' | 'question' | 'source' | 'insight'; from: string; to: string; kind?: string; reason?: string; main?: boolean; by?: string }
+export interface DumpLink { type: 'goal' | 'problem' | 'approach' | 'action' | 'question' | 'wait' | 'source' | 'insight'; from: string; to: string; kind?: string; reason?: string; main?: boolean; by?: string }
 
 // Fields that hold texts of the body, left out unless text is asked for
 const TEXTS = {
@@ -32,6 +32,7 @@ export function dump(kb: KnowledgeBase, opts: { text?: boolean; insights?: boole
     ...kb.approachLinks.map((l) => ({ type: 'approach' as const, from: l.from, to: l.to, kind: l.kind, ...reason(l.reason) })),
     ...kb.actionLinks.map((l) => ({ type: 'action' as const, from: l.from, to: l.to, kind: l.kind, ...reason(l.reason) })),
     ...kb.questionLinks.map((l) => ({ type: 'question' as const, from: l.from, to: l.to, kind: l.kind, ...reason(l.reason) })),
+    ...kb.questionWaits.map((l) => ({ type: 'wait' as const, from: l.from, to: l.to, kind: l.kind, ...reason(l.reason) })),
     ...(opts.insights ? [
       ...kb.sourceLinks.map((l) => ({ type: 'source' as const, from: l.from, to: l.to, kind: l.kind, ...reason(l.reason) })),
       ...kb.insightLinks.map((l) => ({ type: 'insight' as const, from: l.insight, to: l.to, ...reason(l.reason), ...(l.by ? { by: l.by } : {}) })),
@@ -46,6 +47,7 @@ export function dump(kb: KnowledgeBase, opts: { text?: boolean; insights?: boole
       ...(parent ? { parent: { type: levelOf(parent), id: parent } } : {}),
       options: t.optionsOf(q.id).map((id) => ({ id, state: t.optionState(id) ?? 'dropped' })),
       inputs: kb.questionLinks.filter((l) => l.to === q.id).map((l) => ({ id: l.from, ...reason(l.reason) })),
+      waiting: kb.questionWaits.filter((l) => l.from === q.id).map((l) => ({ id: l.to, ...reason(l.reason) })),
     };
   });
   return {
@@ -84,9 +86,9 @@ export function dumpLines(kb: KnowledgeBase): string[] {
     const ap = kb.approaches.find((x) => x.id === id);
     if (ap) return `${id} ${tags([t.approachStatus(id), ap.origin, ap.option && `opt ${ap.option}`])} ${ap.name}${list('needs', kb.approachLinks.filter((l) => l.to === id).map((l) => l.from))}${list('also', ap.also ?? [])}`;
     const a = kb.actions.find((x) => x.id === id);
-    if (a) return `${id} ${tags([a.kind, a.status, a.origin, a.sp !== undefined && `sp ${a.sp}`, a.milestone, a.option && `opt ${a.option}`])} ${a.name}${list('needs', kb.actionLinks.filter((l) => l.to === id).map((l) => l.from))}${list('also', a.also ?? [])}${list('tickets', a.tickets ?? [])}`;
+    if (a) return `${id} ${tags([a.kind, a.status, a.origin, a.sp !== undefined && `sp ${a.sp}`, a.milestone, a.option && `opt ${a.option}`])} ${a.name}${list('needs', [...kb.actionLinks, ...kb.questionWaits].filter((l) => l.to === id).map((l) => l.from))}${list('also', a.also ?? [])}${list('tickets', a.tickets ?? [])}`;
     const q = kb.questions.find((x) => x.id === id)!;
-    return `${id} ${tags([q.status, q.origin])} ${q.name}${list('options', t.optionsOf(id).map((o) => (q.chosen?.includes(o) ? `${o}(chosen)` : o)))}${list('inputs', kb.questionLinks.filter((l) => l.to === id).map((l) => l.from))}`;
+    return `${id} ${tags([q.status, q.origin])} ${q.name}${list('options', t.optionsOf(id).map((o) => (q.chosen?.includes(o) ? `${o}(chosen)` : o)))}${list('inputs', kb.questionLinks.filter((l) => l.to === id).map((l) => l.from))}${list('waiting', kb.questionWaits.filter((l) => l.from === id).map((l) => l.to))}`;
   };
   const out: string[] = [];
   const seen = new Set<string>();
