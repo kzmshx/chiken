@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.44.0](https://github.com/kzmshx/chiken/compare/v0.43.0...v0.44.0) (2026-12-06)
+
+
+### Features
+
+* **screen:** link an insight to an end condition from edit mode, and keep the arrow beside what moves a condition ([#279](https://github.com/kzmshx/chiken/issues/279)) ([47f73a3](https://github.com/kzmshx/chiken/commit/47f73a374208c2629fffa99bcf4169d1bd4ae2da))
+* **screen:** pick filter values from one field each instead of a row of chips ([#282](https://github.com/kzmshx/chiken/issues/282)) ([f3c2326](https://github.com/kzmshx/chiken/commit/f3c23266eb73bb2b487eebe00dfcf4411c6902ca))
+
+
+### Bug Fixes
+
+* **screen:** list only the goals with something in the milestone picked on the action map ([#281](https://github.com/kzmshx/chiken/issues/281)) ([511a7f4](https://github.com/kzmshx/chiken/commit/511a7f43d8370fc0f9c513b921f9e37325d6336a))
+
 ## [0.43.0](https://github.com/kzmshx/chiken/compare/v0.42.0...v0.43.0) (2026-12-06)
 
 
