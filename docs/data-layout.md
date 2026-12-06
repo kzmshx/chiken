@@ -533,6 +533,7 @@ Errors (after a write command, the write is rolled back):
 Warnings (only reported):
 
 - Problems with no links and no insights, problems with no actions
+- Open problems with `cost` (a number or a range), `risk` or `outsideCost` but no "why it is a problem" section, which holds their grounds (`no_why`, [ADR-0097](adr/0097-ask-for-why-a-problem-is-one-where-it-says-what-it-costs.md)). A problem with none of them is not asked
 - Actions and approaches directly under a problem without grounding insights or without "why it may work" (`no_basis`, `no_why`; not asked of actions under an approach or directly under a keep goal, nor of actions done, dropped or not chosen. `show <goal> --gaps` counts `noGrounds` the same way, [ADR-0091](adr/0091-count-what-moves-a-goal-and-what-needs-grounds-the-same-way-everywhere.md))
 - Approaches with only one action under them (`approach_one_action`)
 - Open problems with 8 or more actions not dropped right under them, not through an approach (`problem_wide`): the actions may belong to separate concerns. Group the ones that share a way under an approach (`chiken approach add`, then `chiken action set <action> approach <approach>`), or split the problem
