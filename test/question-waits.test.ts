@@ -31,6 +31,7 @@ test('a question in needs of an action is read as a question wait, apart from th
   assert.ok(now.blocked.some((a) => a.id === 'A005'));
   assert.ok(!now.ready.some((a) => a.id === 'A005'));
   // Settled or dropped, the question no longer holds it
+  await run('question', 'set', 'Q01', 'answer', 'Two seconds');
   for (const status of ['settled', 'dropped']) {
     await run('question', 'set', 'Q01', 'status', status);
     m = readDataFolder(d).map;
@@ -189,6 +190,7 @@ test('a question in needs of an approach is read as a question wait, and holds e
   tree = buildTree(m);
   assert.deepEqual(heldBy(m, tree)(act('A003')), [{ kind: 'question', id: 'Q03', via: 'needs' }]);
   // Settled, it holds nothing
+  await run('question', 'set', 'Q03', 'answer', 'Yes');
   await run('question', 'set', 'Q03', 'status', 'settled');
   m = readDataFolder(d).map;
   tree = buildTree(m);

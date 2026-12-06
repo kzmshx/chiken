@@ -179,6 +179,12 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     }
     // Settled with nothing to read: a choice says what was taken with chosen, a question of fact says what was found out under its answer
     if (q.status === 'settled' && !q.chosen?.length && !q.answer?.trim()) warn('answer_missing', `${q.id} is settled but its "${H.question.answer}" section is empty (write what was decided or found out, and why, under ## ${H.question.answer} in the body; if it was a choice, chiken question set ${q.id} chosen <option>,…)`, q.id);
+    // Settled while an input is still to do: it was decided without it (unlink it) or the decision waits for it (open the question again)
+    if (q.status === 'settled') for (const l of m.questionLinks.filter((y) => y.to === q.id)) {
+      const input = isQuestionId(l.from) ? m.questions.find((y) => y.id === l.from) : m.actions.find((y) => y.id === l.from);
+      const pending = input && (isQuestionId(l.from) ? input.status === 'open' : input.status === 'idea' || input.status === 'doing');
+      if (pending) warn('settled_open_input', `${q.id} is settled while its input ${l.from} is still ${input.status} (if it was decided without it, chiken unlink --from ${l.from} --to ${q.id}; if the decision waits for it, chiken question set ${q.id} status open)`, q.id);
+    }
     if (q.status === 'open' && opts.length === 1) warn('one_option', `${q.id} has only one option (${opts[0]}); a choice needs two or more, a question of fact needs none`, q.id);
   }
   for (const x of [...m.approaches, ...m.actions]) if (x.option && !Q.has(x.option)) err('missing_ref', `${x.id}: option points to a missing question: ${x.option}`, x.id);

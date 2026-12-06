@@ -63,3 +63,12 @@ test('show <goal> --gaps lists what is missing around one goal', async (t) => {
   assert.deepEqual(Object.keys(g.gaps), ['noAction', 'noGrounds', 'noSp', 'noMilestone', 'deadEnds', 'openQuestions']);
   assert.ok(g.gaps.openQuestions.includes('Q01'));
 });
+
+test('show <goal> --gaps counts the actions of a problem bound with also wherever they sit (ADR-0083)', async (t) => {
+  const { run, json } = inproc(fixture(t));
+  // P01 sits under G02 as its main goal and is bound to G01 with also; its action A001 is still to do
+  await run('link', '--from', 'G02', '--to', 'P01', '--reason', 'The license covers the API tools');
+  await run('link', '--from', 'G01', '--to', 'P01', '--reason', 'Owning tables needs the API split');
+  const g = (await json('show', 'G01', '--gaps')) as { gaps: Record<string, string[]> };
+  assert.ok(!g.gaps.noAction.includes('P01'));
+});

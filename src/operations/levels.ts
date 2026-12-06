@@ -3,7 +3,8 @@
 import type { Edit, Snapshot } from '../store/store';
 import { catalogOf } from '../i18n';
 import { problemOfAction } from '../domain/levels';
-import { nextId, retargetInsights, today, touch } from './shared';
+import { isNote, kindOf, nextId, retargetInsights, today, touch } from './shared';
+import { SECTION_KEYS } from '../domain/fixed-values';
 import { fail, notFound } from '../runtime/errors';
 
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -26,12 +27,21 @@ function replaceSection(body: string, h: string, text: string): string {
   return `${body.slice(0, m.index)}## ${h}\n\n${text.trim()}\n${end < body.length ? '\n' : ''}${body.slice(end)}`;
 }
 
-// Writes the "why it is a problem" section of a problem (where the grounds of its cost go), so it can be written and rewritten from the CLI and apply like its fields
-export function setProblemWhy(e: Edit, s: Snapshot, id: string, text: string) {
-  if (!s.kb.problems.some((p) => p.id === id)) notFound(`no such problem: ${id}`, id);
-  const h = s.headings.problem.why;
-  e.update(id, (f) => { f.updated = today(); }, { body: (b) => replaceSection(b, h, text) });
-  return { id, field: 'why', value: text.trim() };
+// The sections that hold the user's own words on an item with origin: self. An AI does not rewrite them without --force
+const OWN_WORDS: Partial<Record<keyof typeof SECTION_KEYS, readonly string[]>> = { problem: ['now', 'concern', 'own'] };
+
+// Writes one section of the body of a goal, problem, approach, action or question, so it can be written and rewritten from the CLI and apply like a field (ADR-0083). Empty text removes the section
+export function setSection(e: Edit, s: Snapshot, id: string, key: string, text: string, force = false) {
+  const k = kindOf(s, id);
+  if (!k || !(k in SECTION_KEYS)) notFound(`not found: ${id}`, id);
+  const kk = k as keyof typeof SECTION_KEYS;
+  const keys = SECTION_KEYS[kk] as readonly string[];
+  if (!keys.includes(key)) fail(`sections of ${id}: ${keys.join(', ')}`);
+  const item = [...s.kb.goals, ...s.kb.problems, ...s.kb.approaches, ...s.kb.actions, ...s.kb.questions].find((x) => x.id === id);
+  if (!force && item?.origin === 'self' && OWN_WORDS[kk]?.includes(key)) fail(`${id} has origin: self and its "${key}" section is in the user's own words; add --force only when the user asked for this change`);
+  const h = (s.headings[kk] as Record<string, string>)[key];
+  e.update(id, (f) => { if (isNote(kk)) f.updated = today(); }, { body: (b) => replaceSection(b, h, text) });
+  return { id, field: key, value: text.trim() };
 }
 
 // With goal, ties it to that goal in the same edit (ADR-0037. Goal links are written to the problem's goals)
