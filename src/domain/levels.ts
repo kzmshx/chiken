@@ -108,7 +108,7 @@ export function suggestMilestone(ms: Milestone[], today: string): { id: string; 
   return { id: '', start: d.toISOString().slice(0, 10), end: '' };
 }
 
-// The ledger of a milestone (ADR-0029, ADR-0071, ADR-0073, ADR-0075): the user's actions against the capacity. chiken counts the user's hands only (ADR-0075).
+// The ledger of a milestone (ADR-0029, ADR-0071, ADR-0073, ADR-0076): the user's actions against the capacity. chiken counts the user's hands only (ADR-0076).
 // What remains is the capacity less the SP kept back for interrupts, for each goal the larger of its budget and the user's SP in it (a budget is a placeholder
 // until actions are sized), and the user's SP under no goal.
 // Each goal also shows what it returns: the sum of the hours a week its open problems lose to the team (cost) and, apart, to people outside it (outsideCost),

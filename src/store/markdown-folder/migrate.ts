@@ -620,7 +620,7 @@ const STEPS: Step[] = [
   {
     from: 14,
     to: 15,
-    title: 'drop the hands of actions and the team room of milestones (ADR-0075): chiken counts the user\'s hands only. An action with hand: team becomes the user\'s own, kept as it is otherwise, and teamCapacity is removed from milestones. What the team\'s actions add to the capacity is reported by the check (over_capacity)',
+    title: 'drop the hands of actions and the team room of milestones (ADR-0076): chiken counts the user\'s hands only. An action with hand: team becomes the user\'s own, kept as it is otherwise, and teamCapacity is removed from milestones. What the team\'s actions add to the capacity is reported by the check (over_capacity)',
     run(tx, root) {
       const done: string[] = [];
       const rel = (f: string) => path.relative(root, f);
