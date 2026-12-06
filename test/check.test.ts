@@ -62,3 +62,34 @@ test('sections in chiken.yaml rename the body headings, and headings that are no
   assert.equal(shown.data.verify, 'v');
   assert.deepEqual(shown.data.before, []);
 });
+
+test('a field of the wrong shape is reported with its file and field, and does not stop the other commands', async (t) => {
+  const d = fixture(t);
+  const { cli } = inproc(d);
+  const p = path.join(d, 'problems', 'P02 Changes to large tables cause locks.md');
+  const src = fs.readFileSync(p, 'utf8');
+  // A list written as one value, and a list with an empty entry
+  fs.writeFileSync(p, src.replace(/goals:\n  - \{id: G01, reason: [^}]*\}\n/, 'goals: G01\n').replace(/before:\n/, 'before:\n  -\n'));
+  const a = path.join(d, 'actions', 'A001 Split one screen out into an API.md');
+  fs.writeFileSync(a, fs.readFileSync(a, 'utf8').replace('problem: P01\n', 'problem: P01\nserves: [[null]]\ngroups: private\n'));
+  const r = await cli('check');
+  assert.equal(r.ok, false);
+  assert.match(r.out, /P02 Changes to large tables cause locks\.md: goals must be a list/);
+  assert.match(r.out, /P02 Changes to large tables cause locks\.md: before has 1 entry of the wrong shape/);
+  assert.match(r.out, /A001 Split one screen out into an API\.md: serves has 1 entry of the wrong shape/);
+  assert.match(r.out, /A001 Split one screen out into an API\.md: groups must be a list/);
+  // Reading still works: the rest of the problem and the other notes are there
+  assert.ok((await cli('show', 'P02')).ok);
+  assert.ok((await cli('problem', 'ls')).ok);
+  // and fixing the note through the CLI is not stopped by it
+  assert.ok((await cli('problem', 'set', 'P01', 'status', 'open')).ok);
+});
+
+test('a heading with a comment after it, as the data layout shows, is still read', async (t) => {
+  const d = fixture(t);
+  const p = path.join(d, 'problems', 'P02 Changes to large tables cause locks.md');
+  const before = (await inproc(d).json('show', 'P02')).now;
+  assert.ok(before?.length);
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(`## ${en.sections.problem.now}\n`, `## ${en.sections.problem.now}   <!-- now -->\n`));
+  assert.deepEqual((await inproc(d).json('show', 'P02')).now, before);
+});
