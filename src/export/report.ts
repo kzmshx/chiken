@@ -16,7 +16,7 @@ import type { Action, Insight, KnowledgeBase, Summary } from '../domain/types';
 import { contentKey } from '../domain/fixed-values';
 import { catalogOf, type Lang } from '../i18n';
 import { buildTree } from '../domain/levels';
-import { indexInsightLinks } from '../domain/insight-links';
+import { indexInsightLinks, refOf } from '../domain/insight-links';
 import { weighProblems } from '../domain/priority-inputs';
 import { strategyAims } from '../domain/goal-inputs';
 
@@ -93,7 +93,7 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
   // One line per insight. withTargets adds its targets; reason adds why it supports the target
   const insightLine = (i: Insight, withTargets: boolean, reason?: string) => {
     const meta = [srcName(i), i.who && i.who !== srcName(i) ? i.who : null, i.kind === 'impression' ? c.insightKind.impression : null, c.author[i.author], i.cite].filter(Boolean).join(c.fmt.sep);
-    const ts = L.targets(i.id);
+    const ts = L.from(i.id).map(refOf);
     const targets = withTargets && ts.length ? R.supports(ts.join(c.fmt.comma)) : '';
     return `- ${i.text}${c.fmt.gap}[${meta}]${targets}${reason ? R.because(reason) : ''}${i.scope ? `\n  - ${R.scope}: ${i.scope}` : ''}`;
   };

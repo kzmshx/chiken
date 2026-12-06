@@ -52,6 +52,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 - Done when (`until`): a state someone else can see
 - Why it may work (`why`, only directly under a problem): as for approaches
 - Its role, the end condition of its approach or goal it moves, is a link, not a section: `chiken link --from <action> --to <approach or goal>#<n> --reason "…"`. The reason says how it moves the condition
+- Size: 1, 2 or 3 SP. There is no 0.5: a piece smaller than 1 SP (one lookup, a one-line fix) goes into one action with nearby work of the same problem, as its steps. Listed apart, each is counted as 1 SP and the milestone looks heavier than the work (`chiken agents size`)
 - Where it came from (split off, folded, promoted) is kept by the commands in `lineage`. Do not write it in any section, nor who else takes over part of the work: that is the role of the other action
 - An action that cannot start until a question is settled waits for it: `chiken link --from <question> --to <action> --reason "…"` writes the question into its `needs`. The reason says what the action needs from the answer ("The retries depend on how short the waits can be"). Use it when the action is done whichever way the question goes. When the action is one of the ways the question chooses between, make it an option instead (`chiken action set <action> option <question>`); do both only if it is an option of one question and waits for another
 
@@ -66,6 +67,8 @@ These rules are for what you write. Names and sections with `origin: self` and i
 ## Reasons
 
 A reason goes on the link from an insight to what it supports (`chiken tag … --reason`), and on the link from a goal to a problem (`chiken link --from <goal> --to <problem> --reason`).
+
+When an insight is grounds for one end condition of a goal or approach rather than for the whole of it, link it to the condition (`chiken tag <source>#<n> G04#3 --reason …`). It still counts among the grounds of the goal, and the condition lists it under what moves it.
 
 - One line. Say what the insight tells us about this item (what it shows, or what it lets us try), or why the problem stands in the way of the goal
 - Not a summary of the insight. If the reason only repeats the insight, leave it out and let the user decide

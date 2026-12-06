@@ -13,6 +13,7 @@ import { dayOf, mediumOf } from '../data/source';
 import { L } from '../data/i18n';
 import type { Insight } from '../../domain/types';
 import type { Author, InsightKind, Taken } from '../../domain/fixed-values';
+import { refOf } from '../../domain/insight-links';
 import { PanelHead, PointList, Title } from './parts';
 import { Markdown } from './Markdown';
 import type { Model } from '../data/map';
@@ -110,7 +111,9 @@ function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean
           const x = l.toEntity === 'Goal' ? m.goalById.get(l.to) : l.toEntity === 'Approach' ? m.approachById.get(l.to) : l.toEntity === 'Question' ? m.questionById.get(l.to) : m.actionById.get(l.to);
           if (!x) return null;
           const sel = l.toEntity === 'Goal' ? { k: 'goal' as const, id: l.to } : l.toEntity === 'Approach' ? { k: 'approach' as const, id: l.to } : l.toEntity === 'Question' ? { k: 'question' as const, id: l.to } : { k: 'action' as const, id: l.to, insight: i.id };
-          return <Tip key={l.to} text={`${L.insightFrom[l.toEntity]}: ${x.name}`}><button type="button" onClick={() => select(sel)}><IdPill code={l.to} /></button></Tip>;
+          // A link to one end condition (ADR-0093) shows as G04#3 with the condition on hover
+          const end = l.end ? (x as { ends?: { n: number; text: string }[] }).ends?.find((c) => c.n === l.end)?.text : undefined;
+          return <Tip key={refOf(l)} text={end ? `${refOf(l)}: ${end}` : `${L.insightFrom[l.toEntity]}: ${x.name}`}><button type="button" onClick={() => select(sel)}><IdPill code={refOf(l)} /></button></Tip>;
         })}
         {i.verify && <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ml-auto underline decoration-axis underline-offset-4 hover:text-ink">{open ? L.common.close : L.insight.verify}</button>}
       </div>
@@ -119,7 +122,7 @@ function InputInsight({ i, hide, on }: { i: Insight; hide?: string; on?: boolean
           <EditableText value={i.verify} label={L.insight.verify} block onSave={(v) => edit ? edit.run(['insight', 'set', i.id, 'verify', v]) : Promise.resolve(false)}><p className="m-0">{i.verify}</p></EditableText>
         </div>
       )}
-      {__EDIT__ && <InsightTags id={i.id} targets={m.links.targets(i.id)} />}
+      {__EDIT__ && <InsightTags id={i.id} targets={m.links.from(i.id).map(refOf)} />}
     </li>
   );
 }

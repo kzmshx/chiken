@@ -4,11 +4,15 @@
 import type { Insight, InsightLink } from './types';
 import type { InsightTo } from './fixed-values';
 
+// How a link is written in to: the item, or <goal or approach>#<n> for one of its end conditions (ADR-0093)
+export const refOf = (l: Pick<InsightLink, 'to' | 'end'>) => (l.end ? `${l.to}#${l.end}` : l.to);
+
 export interface InsightLinks {
   from(insight: string, to?: InsightTo): InsightLink[]; // What the insight supports (can be narrowed by the target model)
-  to(target: string): InsightLink[]; // The insights that support the item
-  targets(insight: string, to?: InsightTo): string[];
-  insights(target: string): string[];
+  to(target: string): InsightLink[]; // The insights that support the item, including those that support one of its end conditions
+  ofEnd(owner: string, n: number): InsightLink[]; // The insights that support one end condition (ADR-0093)
+  targets(insight: string, to?: InsightTo): string[]; // The items, once each (a link to an end condition gives its goal or approach)
+  insights(target: string): string[]; // Once each
 }
 
 export function indexInsightLinks(links: InsightLink[]): InsightLinks {
@@ -22,8 +26,9 @@ export function indexInsightLinks(links: InsightLink[]): InsightLinks {
   return {
     from,
     to: (target) => byTarget.get(target) ?? [],
-    targets: (insight, to) => from(insight, to).map((l) => l.to),
-    insights: (target) => (byTarget.get(target) ?? []).map((l) => l.insight),
+    ofEnd: (owner, n) => (byTarget.get(owner) ?? []).filter((l) => l.end === n),
+    targets: (insight, to) => [...new Set(from(insight, to).map((l) => l.to))],
+    insights: (target) => [...new Set((byTarget.get(target) ?? []).map((l) => l.insight))],
   };
 }
 

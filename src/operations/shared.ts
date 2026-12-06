@@ -59,13 +59,15 @@ export const toId = (t: ToEntry) => (typeof t === 'string' ? t : String(t.id));
 export const toEntry = (id: string, reason?: string, by?: 'ai'): ToEntry => (reason ? (by ? { id, reason, by } : { id, reason }) : id);
 export const reasonOf = (t: ToEntry | undefined) => (t && typeof t !== 'string' ? { reason: t.reason, by: t.by } : undefined);
 // Moves insight links pointing to target over to into (removes them if null). If into is already linked, keeps the one with a reason
+// A link to one of the end conditions of target (target#n, ADR-0093) moves to into as a whole, since into has its own conditions
 export function retargetInsights(e: Edit, s: Snapshot, target: string, into: string | null): string[] {
   const touched = [...new Set(s.kb.insightLinks.filter((l) => l.to === target).map((l) => l.insight))];
+  const mine = (t: ToEntry) => toId(t) === target || toId(t).startsWith(`${target}#`);
   for (const ref of touched) {
     editInsight(e, ref, (it) => {
       const list = ((it.to as ToEntry[] | undefined) ?? []);
-      const old = list.find((t) => toId(t) === target);
-      let out = list.filter((t) => toId(t) !== target);
+      const old = list.find((t) => toId(t) === target) ?? list.find(mine);
+      let out = list.filter((t) => !mine(t));
       if (into) {
         const cur = out.find((t) => toId(t) === into);
         const r = reasonOf(cur) ?? reasonOf(old);

@@ -367,7 +367,7 @@ export const ja: Catalog = {
     status: '下のアクションから決まった状態',
     links: 'つながり',
   },
-  ends: { none: 'まだ何も効いていない' },
+  ends: { none: 'まだ何も効いていない', grounds: 'この条件の根拠の知見' },
   serves: { title: '役割' },
   lineage: { title: '経緯', gone: 'もうない', into: { split: '分けた先', merge: 'まとめた先', fold: '畳んだ先', promote: '格上げした先' } },
   question: {
