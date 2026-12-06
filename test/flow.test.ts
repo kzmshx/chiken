@@ -133,6 +133,21 @@ test('frames that links join leave the order they were added in when that shorte
   for (const g of linked.frames) assert.ok(g.x + g.w <= linked.width, `${g.id} fits`);
 });
 
+test('linked frames slide toward the other ends of their links within the room they have, and the whole keeps its size (ADR-0079)', () => {
+  // A wide frame over a narrow one: the narrow one goes below, and its card at the left links to a card at the right of the wide one
+  const frames = [{ kind: 'goal', id: 'A', x: 0, y: 0, w: 2400, h: 900 }, { kind: 'goal', id: 'B', x: 3000, y: 0, w: 600, h: 300 }];
+  const cards = { Ar: { x: 1700, y: 400 }, Bl: { x: 3010, y: 10 } };
+  const layout = { width: 3600, height: 900, card: { w: 200, h: 60 }, frames, cards, routes: {} } as unknown as FlowLayout;
+  const plain = focusLayout(layout, ['A', 'B'], [], 1600)!;
+  const linked = focusLayout(layout, ['A', 'B'], [{ from: 'Ar', to: 'Bl' }], 1600)!;
+  const b = (l: FlowLayout) => l.frames.find((f) => f.id === 'B')!;
+  assert.ok(b(plain).y > 900 && b(linked).y === b(plain).y, 'B goes below A');
+  assert.equal(b(plain).x, FOCUS_SIDE, 'without links, B starts at the left');
+  assert.equal(linked.cards.Bl.x, linked.cards.Ar.x, 'B slides right until its card is under the card it links to');
+  assert.deepEqual([linked.width, linked.height], [plain.width, plain.height]);
+  for (const g of linked.frames) assert.ok(g.x >= FOCUS_SIDE && g.x + g.w <= linked.width + FOCUS_SIDE, `${g.id} stays inside`);
+});
+
 test('each milestone, and what no milestone has, is laid out again with only what the milestone filter keeps (ADR-0068)', async () => {
   const d = readDataFolder(path.join(REPO, 'test', 'fixtures', 'root')).map;
   const flows = await flowLayouts(d);
