@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import * as S from './model';
 import type { KnowledgeBase } from './types';
 import type { Headings } from './fixed-values';
-import { endGaps, endOf } from './ends';
+import { endGaps, endOf, unmovedEnds } from './ends';
 import { buildTree, isQuestionId, ledgerOf, parentOfQuestion, prerequisites } from './levels';
 import { indexInsightLinks } from './insight-links';
 
@@ -129,6 +129,7 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   const holders = new Map<string, string[]>();
   for (const a of m.actions) for (const k of new Set(a.tickets ?? [])) holders.set(k, [...(holders.get(k) ?? []), a.id]);
   for (const [k, ids] of holders) if (ids.length > 1) warn('ticket_shared', `${k} is held by ${ids.join(', ')} (the same work in two places? fold one into the other, or take the ticket off one with chiken action set <action> tickets ${k} --remove)`, ids[0]);
+  const Q0 = new Map(m.questions.map((q) => [q.id, q]));
   for (const a of m.actions) {
     // The main parent is exactly one of problem, approach or goal
     const parents = [a.problem, a.approach, a.goal].filter((x) => x !== undefined);
@@ -143,8 +144,8 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     }
     if (a.milestone !== undefined && !MS.has(a.milestone)) err('missing_ref', `${a.id}: milestone points to a missing milestone: ${a.milestone} (milestones in chiken.yaml)`, a.id);
     for (const x of a.also ?? []) if (!P.has(x)) err('missing_ref', `${a.id}: also lists a missing problem: ${x}`, a.id);
-    // Reasons and grounds are required of actions directly under a problem. Under an approach the approach holds them, and directly under a keep goal no reason is needed
-    if (a.problem !== undefined) {
+    // Reasons and grounds are required of actions to do directly under a problem (needsOwnGrounds)
+    if (needsOwnGrounds(a, tree)) {
       if (!links.to(a.id).length) warn('no_basis', `${a.id} has no insights behind it (chiken tag <insight> ${a.id} --reason …)`, a.id);
       if (!a.why) warn('no_why', `${a.id} has no "${H.action.why}" section (write it under ## ${H.action.why} in the body)`, a.id);
     }
@@ -157,6 +158,10 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
       if (p?.status === 'resolved' || p?.status === 'archived') warn('active_under_closed', `${a.id} is in progress under ${p.id}, which is ${p.status}`, a.id);
       const g = G.get(tree.goalOf(a.id) ?? '');
       if (g && (g.status === 'done' || g.status === 'dropped')) warn('active_under_closed', `${a.id} is in progress under ${g.id}, which is ${g.status}`, a.id);
+      // In progress, but it was not chosen, or it (or its approach) waits for a question still open (ADR-0091)
+      if (tree.optionState(a.id) === 'notChosen') warn('active_undecided', `${a.id} is in progress, but it was not chosen in ${[a.option, a.approach && m.approaches.find((x) => x.id === a.approach)?.option].filter(Boolean).join(' / ')} (if it was taken after all, add it to chosen; if not, chiken action set ${a.id} status dropped)`, a.id);
+      const waits = m.questionWaits.filter((l) => (l.to === a.id || l.to === a.approach) && Q0.get(l.from)?.status === 'open').map((l) => l.from);
+      if (waits.length) warn('active_undecided', `${a.id} is in progress while it waits for ${waits.join(', ')}, still open (if it does not wait after all, chiken unlink --from ${waits[0]} --to ${a.id}; if it does, settle the question first)`, a.id);
     }
   }
   for (const l of m.actionLinks) { if (!A.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing action: ${l.from}`, l.to); }
@@ -202,7 +207,11 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     if (!end || !owner) { err('missing_ref', `${l.from}: serves points to a missing goal or approach: ${l.to}`, l.from); continue; }
     if (!owner.ends?.some((c) => c.n === end.n)) { err('missing_end', `${l.from}: serves ${l.to}, but ${end.owner} has no end condition ${end.n} (its conditions: ${owner.ends?.map((c) => c.n).join(', ') || 'none'}; the number is read as written in its "done when" list)`, l.from); continue; }
     // An action moves the conditions of the approach it is under or of its goal; an approach those of its goal
-    const up = [tree.parentOf(l.from), tree.goalOf(l.from)];
+    // A problem bound to more than one goal (and a problem listed in also) lets it move the conditions of those goals too
+    const item = m.actions.find((y) => y.id === l.from) ?? m.approaches.find((y) => y.id === l.from);
+    const via = item && 'kind' in item ? item.approach : undefined;
+    const probs = new Set([item && 'kind' in item ? tree.problemOf(item) : item?.problem, ...(item?.also ?? []), ...(m.approaches.find((y) => y.id === via)?.also ?? [])].filter((p): p is string => !!p));
+    const up = [tree.parentOf(l.from), tree.goalOf(l.from), ...m.goalLinks.filter((y) => probs.has(y.problem)).map((y) => y.goal)];
     if (!up.includes(end.owner)) warn('serves_outside', `${l.from} serves ${l.to}, but it is not under ${end.owner}`, l.from);
   }
   // A goal with end conditions: the actions to do under it that move none of them, directly or through their approach, and the conditions nothing moves (ADR-0090)
@@ -210,6 +219,12 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     const { idle, unmoved } = endGaps(m, tree, g);
     if (idle.length) f.push({ level: 'warn', code: 'no_end_moved', id: g.id, msg: `${g.id}: ${idle.length} actions to do move none of its end conditions: ${idle.join(' ')} (chiken link --from <action or its approach> --to ${g.id}#<n> --reason …, or move the action out of the goal)`, tally: { of: `no_end_moved:${g.id}`, n: idle.length } });
     if (unmoved.length) f.push({ level: 'warn', code: 'end_unmoved', id: g.id, msg: `${g.id}: nothing moves its end conditions ${unmoved.join(' ')} (chiken link --from <action or approach> --to <condition> --reason …, or add the action that moves it)`, tally: { of: `end_unmoved:${g.id}`, n: unmoved.length } });
+  }
+  // An approach with end conditions: the conditions nothing moves (ADR-0091). Not for an approach not chosen, done or dropped, or under a closed problem
+  for (const x of m.approaches.filter((y) => y.ends?.length)) {
+    if (tree.optionState(x.id) === 'notChosen' || ['done', 'dropped'].includes(tree.approachStatus(x.id)) || m.problems.find((p) => p.id === x.problem)?.status !== 'open') continue;
+    const unmoved = unmovedEnds(m, tree, x);
+    if (unmoved.length) f.push({ level: 'warn', code: 'end_unmoved', id: x.id, msg: `${x.id}: nothing moves its end conditions ${unmoved.join(' ')} (chiken link --from <action under it> --to <condition> --reason …, or add the action that moves it)`, tally: { of: `end_unmoved:${x.id}`, n: unmoved.length } });
   }
   // The questions an action or an approach waits for (ADR-0081)
   for (const l of m.questionWaits) if (!Q.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing question: ${l.from}`, l.to);
@@ -317,4 +332,10 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   const bare = m.insightLinks.filter((l) => !l.reason).length;
   if (bare) f.push({ level: 'warn', code: 'link_without_reason', msg: `insight links without a reason: ${bare} of ${m.insightLinks.length} (chiken tag <insight> <target> --reason …)`, tally: { of: 'link_without_reason', n: bare } });
   return f;
+}
+
+// Whether an action holds its own grounds and why (no_basis, no_why, and noGrounds of show --gaps; ADR-0091): an action to do directly under a problem.
+// Under an approach the approach holds them, directly under a keep goal none are needed, and one done, dropped or not chosen is not planned any more
+export function needsOwnGrounds(a: { id: string; problem?: string; status: string }, tree: { optionState(id: string): string | undefined }): boolean {
+  return a.problem !== undefined && (a.status === 'idea' || a.status === 'doing') && tree.optionState(a.id) !== 'notChosen';
 }
