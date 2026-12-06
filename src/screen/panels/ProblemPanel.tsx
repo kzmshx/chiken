@@ -65,8 +65,8 @@ function Costs({ pid }: { pid: string }) {
     if (c === undefined && field === 'outsideCost' && !edit) return null;
     return (
       <span className="grid justify-items-start gap-0.5">
-        <span className="text-[12px] font-semibold text-ink2">{label}</span>
-        <EditableText value={rangeText(c)} label={label} hint={L.problem.costHint} fail={L.problem.costFail} onSave={(v) => (edit ? edit.run(['problem', 'set', pid, field, v.trim()]) : Promise.resolve(false))}>
+        <span className="text-[12px] font-semibold text-ink2 [word-break:auto-phrase]">{label}</span>
+        <EditableText value={rangeText(c)} label={label} entryText={L.problem.noCost} hint={L.problem.costHint} fail={L.problem.costFail} onSave={(v) => (edit ? edit.run(['problem', 'set', pid, field, v.trim()]) : Promise.resolve(false))}>
           {c === 'none' ? <span className="text-ink2">{L.problem.uncounted}</span> : c !== undefined ? L.problem.costValue(rangeShown(c)!) : <span className="text-ink2">{L.problem.noCost}</span>}
         </EditableText>
       </span>
