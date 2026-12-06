@@ -5,14 +5,14 @@ import { indexInsightLinks, overlapsOf } from '../domain/insight-links';
 import { editInsight, toEntry, toId, type ToEntry } from './shared';
 import { fail, notFound } from '../runtime/errors';
 
-// to may carry a reason per target (ADR-0034); a reason of an insight by AI is marked as by AI (ADR-0038)
-export function addInsight(e: Edit, s: Snapshot, sid: string, a: { text: string; kind: string; author: string; who?: string; to?: { id: string; reason?: string }[]; verify?: string; scope?: string; cite?: string }) {
+// to may carry a reason per target (ADR-0034). The reasons are marked as by AI with byAi, and always on an insight by AI (ADR-0038)
+export function addInsight(e: Edit, s: Snapshot, sid: string, a: { text: string; kind: string; author: string; who?: string; to?: { id: string; reason?: string }[]; verify?: string; scope?: string; cite?: string }, byAi = false) {
   if (!e.has(sid)) notFound(`no such source: ${sid}`);
   let n = 0;
   e.update(sid, (fm) => {
     const list = (fm.insights as Fields[] | undefined) ?? [];
     n = Math.max(0, ...list.map((x) => Number(x.n) || 0)) + 1;
-    const to: ToEntry[] | undefined = a.to?.length ? a.to.map((t) => toEntry(t.id, t.reason, a.author === 'ai' ? 'ai' : undefined)) : undefined;
+    const to: ToEntry[] | undefined = a.to?.length ? a.to.map((t) => toEntry(t.id, t.reason, a.author === 'ai' || byAi ? 'ai' : undefined)) : undefined;
     list.push(Object.fromEntries(Object.entries({ n, ...a, to }).filter(([, x]) => x !== undefined)));
     fm.insights = list;
   });

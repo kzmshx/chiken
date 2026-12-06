@@ -28,7 +28,7 @@ Write them in the frontmatter of `areas.md`. The scaffold has one context `main`
 
 Add the problems the user named with `chiken problem add --name <name> --area <area> --now <current-state> --origin self`.
 
-- Phrase the name as a wish or a pain ("we want to …", "we struggle with …"). Do not phrase it as a method ("how to …")
+- The name is the user's words. When you phrase one yourself (`--origin ai`), state the trouble as it is now, not a method ("how to …") or a wish ("we want to …"), as in `chiken agents write` (Problems)
 - Write the current state in `--now`, comma-separated. Use the user's own words as they are. Do not paraphrase them
 - Use `--origin self` for what the user raised and `--origin ai` for what the AI filled in
 

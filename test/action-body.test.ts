@@ -39,6 +39,12 @@ test('changing the kind of an action renames the heading of its content, and con
   fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('## What to change', '## What to verify'));
   assert.ok((await json('show', 'A005')).verify);
   assert.ok(codes(d).includes('content_heading'));
+  // set writes it under the right heading, in place, and the heading of the other kind is gone
+  await run('action', 'set', 'A005', 'verify', 'The runner job');
+  const text = fs.readFileSync(f, 'utf8');
+  assert.match(text, /^## What to change\n\nThe runner job\n/m);
+  assert.doesNotMatch(text, /What to verify/);
+  assert.ok(!codes(d).includes('content_heading'));
 });
 
 test('migration from format 16 to 17 renames the heading of what to verify to what to change on change actions only, keeping the text', async (t) => {
