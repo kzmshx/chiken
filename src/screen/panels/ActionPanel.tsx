@@ -11,6 +11,7 @@ import { heldBy } from '../../domain/levels';
 import { contentKey } from '../../domain/fixed-values';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Markdown, splitSections } from './Markdown';
+import { LineageFold, ServesList } from './EndBlocks';
 import { ApLink, Fold, GLink, InsightList, InsightsBehind, PLink } from '../blocks/blocks';
 import { OptionMark, QuestionLine } from '../blocks/QuestionBlocks';
 import { Badge, IdPill, StatusBadge } from '../parts/ui';
@@ -123,6 +124,8 @@ export function ActionPanel({ a }: { a: Action }) {
         <dd className="m-0 flex items-start gap-1"><GLink id={a.goal} /><ParentPick id={a.id} kind="action" parent={a.goal} /></dd></>)}
         {!a.goal && m.tree.goalOf(a.id) && (<><dt className="text-[12px] font-semibold text-ink2">{L.action.goal}</dt>
         <dd className="m-0"><GLink id={m.tree.goalOf(a.id)!} /></dd></>)}
+        {m.servesOf(a.id).length > 0 && (<><dt className="text-[12px] font-semibold text-ink2">{L.serves.title}</dt>
+        <dd className="m-0"><ServesList id={a.id} /></dd></>)}
         <Held a={a} />
         <dt className="sr-only">{L.action.plan}</dt>
         <dd className="m-0 text-[14px] tabular-nums"><PlanPicks a={a} /></dd>
@@ -178,6 +181,7 @@ export function ActionPanel({ a }: { a: Action }) {
           </div>
         </Fold>
       )}
+      <LineageFold id={a.id} lineage={a.lineage} fold="action-lineage" />
       <InsightsBehind target={a.id} to="Action" />
     </>
   );

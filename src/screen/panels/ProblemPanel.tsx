@@ -10,6 +10,7 @@ import { useEdit } from '../edit/edit';
 import { ActionLine } from '../blocks/ActionRow';
 import { ChildAdder } from '../edit/Drafts';
 import { ApLink, Bullets, Fold, GLink, InsightsBehind } from '../blocks/blocks';
+import { LineageFold } from './EndBlocks';
 import { notChosen, OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { ColorPick, EditableText, EditableTitle, GroupsPick, OpenFile, OriginPick, Pick, ProblemLinkAdder, ProblemStatusPick } from '../edit/EditControls';
 import { AiMark, Badge, CodePill, cx, Dot, SectionTitle, StatusBadge } from '../parts/ui';
@@ -252,6 +253,7 @@ export function ProblemPanel({ r, focus }: { r: PRef; focus?: string }) {
       ) : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
       <ChildAdder parent={pr.id} kinds={['approach', 'action']} />
       </Fold>
+      <LineageFold id={pr.id} lineage={pr.lineage} fold="problem-lineage" />
       <InsightsBehind target={pr.id} to="Problem" focus={focus} />
     </>
   );
