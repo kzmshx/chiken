@@ -60,6 +60,8 @@ export const Sp = z.union([z.literal(1), z.literal(2), z.literal(3)]).meta({ des
 export const Hours = z.number().min(0).meta({ description: 'A number, 0 or more', hint: 'a number of hours, 0 or more' });
 // The hours a week the team loses to a problem today (ADR-0071): one number, or a range from the lower to the upper estimate
 export const Cost = z.union([Hours, z.tuple([Hours, Hours]).refine(([a, b]) => a <= b, 'the lower estimate comes first')]).meta({ description: 'Hours a week: a number, or a range [lower, upper]', hint: 'hours a week, a number or a range like 8-20' });
+// The cost of a problem may also say that it loses no hours a week that can be counted, on purpose (none, ADR-0090): it is not a cost left to fill in
+export const ProblemCost = z.union([Hours, z.tuple([Hours, Hours]).refine(([a, b]) => a <= b, 'the lower estimate comes first'), z.literal('none')]).meta({ description: 'Hours a week: a number, a range [lower, upper], or none when it loses no time that can be counted', hint: 'hours a week, a number or a range like 8-20, or none when no time can be counted' });
 // SP the team can give in a milestone (ADR-0073): one number, or a range, since what members can give swings with interrupts
 export const SpRange = z.union([z.number().min(0), z.tuple([z.number().min(0), z.number().min(0)]).refine(([a, b]) => a <= b, 'the lower estimate comes first')]).meta({ description: 'SP: a number, or a range [lower, upper]', hint: 'SP, a number or a range like 15-40' });
 export const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((x) => !Number.isNaN(Date.parse(x))).meta({ hint: 'YYYY-MM-DD' });
@@ -138,7 +140,7 @@ export const Problem = z.object({
   why: z.string().optional().meta({ title: H.problem.why }),
   found: SourceId.optional().meta({ title: TERMS.links.found.en, ref: 'Source' }),
   color: Color.optional().meta({ title: V.color.en, description: 'The color of the problem on the screen (ADR-0055). Without it, the color of its area' }),
-  cost: Cost.optional().meta({ title: V.cost.en, description: V.cost.means }),
+  cost: ProblemCost.optional().meta({ title: V.cost.en, description: V.cost.means }),
   outsideCost: Cost.optional().meta({ title: V.outsideCost.en, description: V.outsideCost.means }),
   risk: Risk.optional().meta({ title: V.risk.en, description: V.risk.means }),
   lineage,
@@ -248,6 +250,7 @@ export const Question = z.object({
   problem: ProblemId.optional().meta({ title: T.problem.en, description: 'The parent', ref: 'Problem' }),
   approach: ApproachId.optional().meta({ title: T.approach.en, description: 'The parent', ref: 'Approach' }),
   chosen: z.array(z.union([ApproachId, ActionId])).optional().meta({ title: TERMS.links.chosen.en, description: 'The options chosen, written only on a settled question that was a choice. One or more', ref: 'Action' }),
+  statusQuo: z.string().optional().meta({ title: 'Status quo', description: 'Keeping things as they are, as one of the options: what staying as is means (ADR-0090). It counts as an option, so one option and the status quo make a choice' }),
   criteria: z.string().optional().meta({ title: H.question.criteria }),
   answer: z.string().optional().meta({ title: H.question.answer }),
   groups,

@@ -372,6 +372,7 @@ export const en = {
   lineage: { title: 'History', gone: 'no longer exists', into: { split: 'Split into', merge: 'Merged into', fold: 'Folded into', promote: 'Promoted to' } },
   question: {
     options: 'Options',
+    statusQuo: 'As it is',
     fact: 'No options: a question of what is true',
     needs: 'Needs first',
     waitedBy: 'Questions waiting for this',
@@ -420,10 +421,11 @@ export const en = {
     cost: 'Hours lost a week (team)',
     costValue: (r: string) => `${r} h`,
     noCost: 'Not set',
+    uncounted: 'Not counted in hours',
     outsideCost: 'Hours others lose a week',
     risk: 'Risk',
-    costFail: 'Not a form it takes. Write hours a week as a number or a range, like 8 or 8-20',
-    costHint: 'hours a week: 8, or a range like 8-20',
+    costFail: 'Not a form it takes. Write hours a week as a number or a range, like 8 or 8-20, or none when no time can be counted',
+    costHint: 'hours a week: 8, a range like 8-20, or none',
     weighNote: 'Before and after include indirect ones; similar ones are not followed. SP sums only actions that are ideas or in progress, and the count beside it is the number of those with SP not set',
   },
   action: {

@@ -52,7 +52,7 @@ function Links({ pid }: { pid: string }) {
 
 // What the problem costs (ADR-0071, ADR-0073), next to why it is a problem, where its grounds are written: the hours a week the team loses, the hours others lose
 // (never added to the team's) and the risk of the incidents it lets happen. Not filled in is shown as such, never as 0. In edit mode each is written in place
-const rangeText = (c?: number | [number, number]) => (c === undefined ? undefined : Array.isArray(c) ? c.join('-') : String(c));
+const rangeText = (c?: number | [number, number] | 'none') => (c === undefined ? undefined : Array.isArray(c) ? c.join('-') : String(c));
 const rangeShown = (c?: number | [number, number]) => (c === undefined ? undefined : Array.isArray(c) ? L.plan.span(c[0], c[1]) : L.plan.span(c, c));
 function Costs({ pid }: { pid: string }) {
   const { m } = useStore();
@@ -67,7 +67,7 @@ function Costs({ pid }: { pid: string }) {
       <span className="grid justify-items-start gap-0.5">
         <span className="text-[12px] font-semibold text-ink2">{label}</span>
         <EditableText value={rangeText(c)} label={label} hint={L.problem.costHint} fail={L.problem.costFail} onSave={(v) => (edit ? edit.run(['problem', 'set', pid, field, v.trim()]) : Promise.resolve(false))}>
-          {c !== undefined ? L.problem.costValue(rangeShown(c)!) : <span className="text-ink2">{L.problem.noCost}</span>}
+          {c === 'none' ? <span className="text-ink2">{L.problem.uncounted}</span> : c !== undefined ? L.problem.costValue(rangeShown(c)!) : <span className="text-ink2">{L.problem.noCost}</span>}
         </EditableText>
       </span>
     );

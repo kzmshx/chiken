@@ -364,6 +364,7 @@ export const ja: Catalog = {
   lineage: { title: '経緯', gone: 'もうない', into: { split: '分けた先', merge: 'まとめた先', fold: '畳んだ先', promote: '格上げした先' } },
   question: {
     options: '選択肢',
+    statusQuo: '今のまま',
     fact: '選択肢はない。事実を確かめる論点',
     needs: '先に済ませること',
     waitedBy: 'これを待っている論点',
@@ -412,10 +413,11 @@ export const ja: Catalog = {
     cost: '失っている時間/週（チーム）',
     costValue: (r: string) => `${r} 時間`,
     noCost: '未設定',
+    uncounted: '時間では数えない',
     outsideCost: 'ほかの人が失う時間/週',
     risk: 'リスク',
-    costFail: '書き方が違う。週あたりの時間を、8 のような数か 8-20 のような幅で書く',
-    costHint: '週あたりの時間。8、または 8-20 のような幅',
+    costFail: '書き方が違う。週あたりの時間を、8 のような数か 8-20 のような幅で書く。時間で数えられないなら none',
+    costHint: '週あたりの時間。8、8-20 のような幅、または none',
     weighNote: '前後は間接のものも含む。似た構造はたどらない。残りの SP は候補と進行中のアクションの SP の和で、横の件数は SP が未設定のアクションの数',
   },
   action: {

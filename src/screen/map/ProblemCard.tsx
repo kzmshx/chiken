@@ -3,7 +3,7 @@
 // Earlier and later problems are read from the lines of the map, so they are not counted here (ADR-0074)
 
 import { Lightbulb, ListChecks } from 'lucide-react';
-import { costRange } from '../../domain/levels';
+import { hoursOfCost } from '../../domain/levels';
 import { useStore } from '../state/state';
 import { type PRef } from '../data/map';
 import { CodePill, cx, StatusBadge } from '../parts/ui';
@@ -16,7 +16,7 @@ export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim
   const active = (sel.k === 'problem' && sel.id === r.p.id) || (sel.k === 'cell' && sel.p === r.p.id);
   const nh = m.insightsOf(r.p.id).length;
   const nc = m.actionsOf(r.p.id).length + m.actionsAlso(r.p.id).length;
-  const cost = r.p.cost !== undefined ? costRange(r.p.cost) : undefined;
+  const cost = hoursOfCost(r.p.cost);
   return (
     <button
       type="button"

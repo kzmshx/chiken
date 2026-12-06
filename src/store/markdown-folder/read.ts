@@ -355,6 +355,7 @@ export function readDataFolder(root: string): DataFolder {
     if (fm.approach !== undefined) q.approach = String(fm.approach);
     const chosen = arr(fm.chosen);
     if (chosen?.length) q.chosen = chosen;
+    if (fm.statusQuo !== undefined && fm.statusQuo !== null && String(fm.statusQuo).trim()) q.statusQuo = String(fm.statusQuo);
     const criteria = section(body, HQ.criteria);
     const answer = section(body, HQ.answer);
     if (criteria) q.criteria = criteria;

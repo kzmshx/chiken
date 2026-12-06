@@ -52,7 +52,9 @@ export function QuestionPanel({ q }: { q: Question }) {
       </div>
       {q.criteria && <Fold id="question-criteria" tier="body" title={L.sections.question.criteria}><Markdown src={q.criteria} compact /></Fold>}
       {q.answer && <Fold id="question-answer" tier="body" title={L.sections.question.answer}><Markdown src={q.answer} compact /></Fold>}
-      <Fold id="question-options" title={L.fmt.withCount(L.question.options, options.length)}>
+      <Fold id="question-options" title={L.fmt.withCount(L.question.options, options.length + (q.statusQuo ? 1 : 0))}>
+        {/* Keeping things as they are, as one of the ways (ADR-0090) */}
+        {q.statusQuo && <p className="m-0 mb-1 px-0 text-[14px]"><span className="mr-2 text-[12px] font-semibold text-ink2">{L.question.statusQuo}</span>{q.statusQuo}</p>}
         {options.length ? (
           <ul className="m-0 -mx-2 grid list-none gap-0.5 p-0">
             {options.map((id) => {

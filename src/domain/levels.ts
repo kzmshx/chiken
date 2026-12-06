@@ -154,6 +154,8 @@ export interface Ledger {
 }
 // A cost as a range (ADR-0071)
 export const costRange = (c: number | [number, number]): Range => (Array.isArray(c) ? { min: c[0], max: c[1] } : { min: c, max: c });
+// The hours of a cost, or nothing when it is not set or set to none (ADR-0090)
+export const hoursOfCost = (c: number | [number, number] | 'none' | undefined): Range | undefined => (c === undefined || c === 'none' ? undefined : costRange(c));
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const RISK_ORDER: Risk[] = ['high', 'medium', 'low'];
 const sumRange = (rs: Range[]): Range | undefined => (rs.length ? { min: rs.reduce((n, r) => n + r.min, 0), max: rs.reduce((n, r) => n + r.max, 0) } : undefined);
@@ -170,7 +172,7 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[]; questionWaits
   const goals = m.goals.map((g) => {
     const xs = acts.filter((a) => tree.goalOf(a.id) === g.id);
     const open = [...new Set(m.goalLinks.filter((l) => l.goal === g.id).map((l) => l.problem))].map((id) => problems.get(id)).filter((p): p is Problem => !!p && p.status !== 'resolved' && p.status !== 'archived');
-    const priced = open.filter((p) => p.cost !== undefined).map((p) => costRange(p.cost!));
+    const priced = open.map((p) => hoursOfCost(p.cost)).filter((r): r is Range => !!r);
     const returns = sumRange(priced);
     const outsideReturns = sumRange(open.filter((p) => p.outsideCost !== undefined).map((p) => costRange(p.outsideCost!)));
     const spent = hoursOf(xs);

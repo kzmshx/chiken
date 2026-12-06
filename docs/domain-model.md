@@ -76,6 +76,7 @@ classDiagram
     Origin : self / ai
     Status : open / settled / dropped
     Name
+    Status quo?
     Criteria?
     Answer?
     Groups? : list

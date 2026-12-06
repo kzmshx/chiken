@@ -28,3 +28,17 @@ export function endOf(ref: string): { owner: string; n: number } | undefined {
   const m = END_REF.exec(ref);
   return m ? { owner: m[1], n: Number(m[2]) } : undefined;
 }
+
+// What a goal's end conditions leave open (ADR-0090): the actions to do under it that move none of them, directly or through their approach,
+// and the conditions nothing moves. The check and show --gaps both read this, so they list the same things
+export function endGaps(
+  m: { serveLinks: { from: string; to: string }[] },
+  tree: { actionsUnder(id: string): { id: string; status: string; approach?: string }[]; optionState(id: string): string | undefined },
+  g: { id: string; ends?: End[] },
+): { idle: string[]; unmoved: string[] } {
+  if (!g.ends?.length) return { idle: [], unmoved: [] };
+  const moving = new Set(m.serveLinks.map((l) => l.from));
+  const moved = new Set(m.serveLinks.map((l) => l.to));
+  const idle = tree.actionsUnder(g.id).filter((a) => (a.status === 'idea' || a.status === 'doing') && tree.optionState(a.id) !== 'notChosen' && !moving.has(a.id) && !(a.approach && moving.has(a.approach))).map((a) => a.id);
+  return { idle, unmoved: g.ends.map((c) => `${g.id}#${c.n}`).filter((ref) => !moved.has(ref)) };
+}

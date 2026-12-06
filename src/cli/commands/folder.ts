@@ -51,7 +51,7 @@ function readEntries(file: string): Read[] {
 }
 
 // The ID a command makes, where it is not the id of its result: promote keeps the action and makes an approach above it
-const MADE: Record<string, string> = { 'action promote': 'approach', 'action split': 'action' };
+const MADE: Record<string, string> = { 'action promote': 'approach' };
 
 // Plans the entries of an apply. An entry that uses names is planned again when it runs, with the IDs the earlier entries made put in place of the names.
 // Planning it first with the names left in checks the command and its options before anything is written

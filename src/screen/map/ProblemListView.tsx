@@ -7,7 +7,7 @@
 import { useEffect } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { NO_MILESTONE, useStore, type PSort } from '../state/state';
-import { costRange, plannedIn, planningOn } from '../../domain/levels';
+import { hoursOfCost, plannedIn, planningOn } from '../../domain/levels';
 import type { Action } from '../../domain/types';
 import { ViewBar } from './ViewBar';
 import { AiMark, CodePill, cx, FoldHead, IdPill, reveal, ROW_ON, StatusBadge } from '../parts/ui';
@@ -40,7 +40,7 @@ export function ProblemListView() {
   const groups = useProblemGroups({ goal: 'bg:', area: 'ba:' });
   const total = groups.reduce((n, g) => n + g.list.length, 0);
   const key = (r: PRef) => {
-    if (psort === 'cost') return r.p.cost === undefined ? -1 : costRange(r.p.cost).max;
+    if (psort === 'cost') return hoursOfCost(r.p.cost)?.max ?? -1;
     if (psort === 'risk') return r.p.risk ? RISK_RANK[r.p.risk] : 0;
     if (psort === 'msSp') return msSp.of(r.p.id);
     const w = m.weight(r.p.id);
@@ -116,7 +116,7 @@ function Table({ list, focus, className }: { list: PRef[]; focus: string | null;
       {list.map((r) => {
         const active = focus === r.p.id;
         const w = m.weight(r.p.id);
-        const cost = r.p.cost !== undefined ? costRange(r.p.cost) : undefined;
+        const cost = hoursOfCost(r.p.cost);
         const inMs = msSp.of(r.p.id);
         // By goal, the goals other than the one it is listed under. In one sorted table, every goal it is bundled into
         const main = mainGoal(m, r.p.id);
