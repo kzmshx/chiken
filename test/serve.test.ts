@@ -31,6 +31,11 @@ test('the edit mode server refuses API calls without the token and files that ar
   const { base, token, stop } = await start(argv, []);
   try {
     assert.equal((await fetch(`${base}/api/payload`)).status, 403);
+    // No other page may frame the edit screen
+    const page = await fetch(`${base}/`);
+    assert.equal(page.headers.get('x-frame-options'), 'DENY');
+    assert.match(page.headers.get('content-security-policy') ?? '', /frame-ancestors 'none'/);
+    assert.equal(page.headers.get('x-content-type-options'), 'nosniff');
     assert.equal((await fetch(`${base}/api/payload`, { headers: { 'x-chiken-token': token } })).status, 200);
     assert.equal((await fetch(`${base}/api/op`, { method: 'POST', headers: { 'x-chiken-token': token, 'content-type': 'text/plain' }, body: '{"argv":["problem","rm","P01"]}' })).status, 415);
     // Writes from the screen arrive as the same argv as the CLI and run through the same command table. Read commands are not run
