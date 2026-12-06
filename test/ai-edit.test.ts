@@ -60,7 +60,7 @@ test('show <goal> --gaps lists what is missing around one goal', async (t) => {
   const d = fixture(t);
   const { json } = inproc(d);
   const g = (await json('show', 'G01', '--gaps')) as { gaps: Record<string, string[]> };
-  assert.deepEqual(Object.keys(g.gaps), ['noAction', 'noGrounds', 'noSp', 'noMilestone', 'deadEnds', 'openQuestions', 'endsUnmoved']);
+  assert.deepEqual(Object.keys(g.gaps), ['noAction', 'noGrounds', 'noGroundsWithWhy', 'noSp', 'noMilestone', 'deadEnds', 'openQuestions', 'endsUnmoved', 'noEnds']);
   assert.ok(g.gaps.openQuestions.includes('Q01'));
 });
 

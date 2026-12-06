@@ -133,7 +133,7 @@ export interface LedgerGoal {
   overlap: boolean;
   risk?: Risk;
   payback?: Range; // Weeks for the hours of its SP over the returns
-  waitsOn: string[]; // Open questions under the goal, and the open questions its actions in the milestone wait for (ADR-0081)
+  waitsOn: string[]; // The open questions its actions in the milestone wait for, are options of or are an input to (ADR-0081, ADR-0088)
 }
 export interface Ledger {
   id: string;
@@ -157,7 +157,7 @@ export const costRange = (c: number | [number, number]): Range => (Array.isArray
 const round1 = (n: number) => Math.round(n * 10) / 10;
 const RISK_ORDER: Risk[] = ['high', 'medium', 'low'];
 const sumRange = (rs: Range[]): Range | undefined => (rs.length ? { min: rs.reduce((n, r) => n + r.min, 0), max: rs.reduce((n, r) => n + r.max, 0) } : undefined);
-export function ledgerOf(m: TreeInput & { milestones: Milestone[]; questionWaits?: QuestionWait[] }, msId: string, tree = buildTree(m), today?: string): Ledger {
+export function ledgerOf(m: TreeInput & { milestones: Milestone[]; questionWaits?: QuestionWait[]; questionLinks?: QuestionLink[] }, msId: string, tree = buildTree(m), today?: string): Ledger {
   const ms = m.milestones.find((x) => x.id === msId);
   // An option not chosen uses none of the capacity, even if it was put in the milestone before the question was settled
   const counted = (a: Action) => tree.optionState(a.id) !== 'notChosen';
@@ -176,9 +176,16 @@ export function ledgerOf(m: TreeInput & { milestones: Milestone[]; questionWaits
     const spent = hoursOf(xs);
     const payback = returns && returns.min > 0 && spent > 0 ? { min: round1(spent / returns.max), max: round1(spent / returns.min) } : undefined;
     const risk = RISK_ORDER.find((r) => open.some((p) => p.risk === r));
-    // Open questions under the goal, and open questions the goal's actions in the milestone wait for, themselves or through their approach (ADR-0081)
-    const waited = new Set(xs.flatMap((a) => waitsOfAction(m.questionWaits, a).map((l) => l.from)));
-    const questions = (m.questions ?? []).filter((q) => q.status === 'open' && (tree.goalOf(parentOfQuestion(q) ?? '') === g.id || waited.has(q.id))).map((q) => q.id);
+    // The open questions the goal's actions in the milestone wait on: ones they wait for, themselves or through their approach (ADR-0081), ones they are options of,
+    // themselves or through their approach (ADR-0053), and ones they are an input to. An open question under the goal that none of them waits on does not hold the returns back
+    const ids = new Set(xs.map((a) => a.id));
+    const approachById = new Map(m.approaches.map((x) => [x.id, x]));
+    const waited = new Set([
+      ...xs.flatMap((a) => waitsOfAction(m.questionWaits, a).map((l) => l.from)),
+      ...xs.flatMap((a) => [a.option, a.approach ? approachById.get(a.approach)?.option : undefined]).filter((q): q is string => !!q),
+      ...(m.questionLinks ?? []).filter((l) => ids.has(l.from)).map((l) => l.to),
+    ]);
+    const questions = (m.questions ?? []).filter((q) => q.status === 'open' && waited.has(q.id)).map((q) => q.id);
     const sp = sum(xs, (a) => a.sp);
     const budget = g.budget?.[msId];
     return {
