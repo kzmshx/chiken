@@ -11,7 +11,7 @@ import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { type Fm } from './frontmatter';
 import { readNote } from './note-cache';
 import { isQuestionId } from '../../domain/levels';
-import { parseEnds } from '../../domain/ends';
+import { endOf, parseEnds } from '../../domain/ends';
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Lineage, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, ServeLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
 
 // Config types come from the file definitions (src/store/markdown-folder/layout.ts)
@@ -500,9 +500,11 @@ export function readDataFolder(root: string): DataFolder {
         const to = String(typeof t === 'object' && t ? (t as Fm).id : t);
         const reason = typeof t === 'object' && t && (t as Fm).reason ? String((t as Fm).reason) : undefined;
         const by = reason && (t as Fm).by === 'ai' ? 'ai' as const : undefined;
-        const toEntity = entityOf.get(to);
-        if (!toEntity) { issues.push({ level: 'error', code: 'missing_ref', msg: `${ins.id}: to points to a missing goal, problem, approach, action or question: ${to}` }); continue; }
-        insightLinks.push({ insight: ins.id, to, toEntity, ...(reason ? { reason } : {}), ...(by ? { by } : {}) });
+        // An end condition (G04#3, ADR-0093) is held as its goal or approach with the number of the condition; the check tells a number the list does not have
+        const end = endOf(to);
+        const toEntity = entityOf.get(end ? end.owner : to);
+        if (!toEntity || (end && toEntity !== 'Goal' && toEntity !== 'Approach')) { issues.push({ level: 'error', code: 'missing_ref', msg: `${ins.id}: to points to a missing goal, problem, approach, action, question or end condition: ${to}` }); continue; }
+        insightLinks.push({ insight: ins.id, to: end ? end.owner : to, toEntity, ...(end ? { end: end.n } : {}), ...(reason ? { reason } : {}), ...(by ? { by } : {}) });
       }
       const ig = arr(i.groups);
       if (ig?.length) ins.groups = ig;

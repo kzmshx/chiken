@@ -77,7 +77,8 @@ export function GoalListView() {
   const unbound = new Set([...aimed, ...others]);
 
   const edges: Edge[] = [
-    ...m.d.insightLinks.filter((l) => l.toEntity === 'Goal' && aimIx.has(l.insight)).map((l) => ({ from: l.insight, to: l.to })),
+    // A strategy insight linked to the goal and to one of its end conditions draws one line (ADR-0093)
+    ...m.d.insightLinks.filter((l, i, all) => l.toEntity === 'Goal' && aimIx.has(l.insight) && all.findIndex((x) => x.insight === l.insight && x.to === l.to) === i).map((l) => ({ from: l.insight, to: l.to })),
     ...m.d.goalLinks.filter((l) => m.problems.has(l.problem)).map((l) => ({ from: l.goal, to: l.problem })),
   ];
   const focusAim = hover && aimIx.has(hover) ? hover : null;

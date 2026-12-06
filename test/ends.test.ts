@@ -133,3 +133,27 @@ test('an action in progress that was not chosen, or that waits for an open quest
   await run('action', 'set', 'A005', 'status', 'doing');
   assert.ok(codes(d).includes('active_undecided A005'));
 });
+
+test('an insight supports one end condition of a goal, counts among the goal\'s grounds, and a condition the goal does not have is stopped (ADR-0093)', async (t) => {
+  const d = fixture(t);
+  const { cli, json, run } = inproc(d);
+  await run('tag', 'article1#1', 'G01#2', '--reason', 'A swap can be undone without a hand-run step');
+  assert.match((await cli('show', 'G01')).out, /G01#2 {2}A failed change is rolled back without a hand-run step {2}← .*insights article1#1/);
+  // The insight was already linked to G01: it counts once among the goal's insights, and is listed both ways
+  assert.equal((await json('goal', 'ls')).find((g: { id: string }) => g.id === 'G01').insights.filter((x: string) => x === 'article1#1').length, 1);
+  assert.match((await run('insight', 'ls', '--to', 'G01#2')), /article1#1 {2}\[P02,AP01,A002,G01,G01#2\]/);
+  assert.match((await run('insight', 'ls', '--to', 'G01')), /article1#1/);
+  assert.doesNotMatch((await run('insight', 'ls', '--to', 'G01#1')), /article1#1/);
+  const edges = (await json('dump', '--insights')).links as { type: string; from: string; to: string; reason?: string }[];
+  assert.ok(edges.some((x) => x.type === 'insight' && x.from === 'article1#1' && x.to === 'G01#2' && x.reason === 'A swap can be undone without a hand-run step'));
+  assert.ok((await cli('check')).ok);
+  // A condition the goal does not have is stopped when tagging, and an error of the check when written by hand
+  const bad = await cli('tag', 'article1#1', 'G01#9');
+  assert.equal(bad.ok, false);
+  assert.match(bad.out, /G01 has no end condition 9 \(its conditions: 1, 2\)/);
+  assert.match((await cli('insight', 'add', 'article1', '--text', 'Swaps are quick', '--kind', 'fact', '--author', 'external', '--to', 'G01#9=why')).out, /has no end condition 9/);
+  // untag takes the condition as written
+  await run('untag', 'article1#1', 'G01#2');
+  assert.doesNotMatch((await cli('show', 'G01')).out, /insights article1#1/);
+  assert.match((await run('insight', 'ls', '--to', 'G01')), /article1#1/);
+});

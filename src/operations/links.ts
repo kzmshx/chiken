@@ -104,7 +104,13 @@ export function linkSources(e: Edit, s: Snapshot, from: string, to: string, l: {
 export function tag(e: Edit, s: Snapshot, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = [], by?: 'ai') {
   if (by && !reason) fail('--by ai marks a reason written by AI; give the reason with --reason');
   const known = new Set([...s.kb.goals, ...s.kb.problems, ...s.kb.approaches, ...s.kb.actions, ...s.kb.questions].map((x) => x.id).concat(created));
-  for (const t of add) if (!known.has(t)) notFound(`no such goal, problem, approach, action or question: ${t}`, t);
+  for (const t of add) {
+    // An end condition of a goal or approach (ADR-0093): the condition has to be in its "done when" list
+    const end = endOf(t);
+    if (!end) { if (!known.has(t)) notFound(`no such goal, problem, approach, action or question: ${t}`, t); continue; }
+    const owner = [...s.kb.goals, ...s.kb.approaches].find((x) => x.id === end.owner) ?? notFound(`no such goal or approach: ${end.owner}`, end.owner);
+    if (!owner.ends?.some((c) => c.n === end.n)) fail(`${end.owner} has no end condition ${end.n} (its conditions: ${owner.ends?.map((c) => c.n).join(', ') || 'none; write them as a numbered list under its "done when" section'})`);
+  }
   let out: ToEntry[] = [];
   editInsight(e, ref, (it) => {
     out = ((it.to as ToEntry[] | undefined) ?? []).filter((t) => !remove.includes(toId(t)));

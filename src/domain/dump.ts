@@ -7,6 +7,7 @@
 
 import { buildTree, parentOfQuestion, levelOf, localDate, milestoneLedgers } from './levels';
 import type { KnowledgeBase } from './types';
+import { refOf } from './insight-links';
 
 export interface DumpLink { type: 'goal' | 'problem' | 'approach' | 'action' | 'question' | 'wait' | 'serve' | 'source' | 'insight'; from: string; to: string; kind?: string; reason?: string; main?: boolean; by?: string }
 
@@ -60,7 +61,7 @@ export function dump(kb: KnowledgeBase, opts: { text?: boolean; insights?: boole
     ...kb.serveLinks.map((l) => ({ type: 'serve' as const, from: l.from, to: l.to, ...reason(l.reason) })),
     ...(opts.insights ? [
       ...kb.sourceLinks.filter((l) => hasSource(l.from) && hasSource(l.to)).map((l) => ({ type: 'source' as const, from: l.from, to: l.to, kind: l.kind, ...reason(l.reason) })),
-      ...insightLinks.map((l) => ({ type: 'insight' as const, from: l.insight, to: l.to, ...reason(l.reason), ...(l.by ? { by: l.by } : {}) })),
+      ...insightLinks.map((l) => ({ type: 'insight' as const, from: l.insight, to: refOf(l), ...reason(l.reason), ...(l.by ? { by: l.by } : {}) })),
     ] : []),
   ];
   const links = all.filter((l) => l.type === 'source' || l.type === 'insight' || (has(l.from) && has(l.type === 'serve' ? l.to.split('#')[0] : l.to)));

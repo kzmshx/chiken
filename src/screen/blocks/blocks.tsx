@@ -7,6 +7,7 @@ import { type SourceGroup } from '../data/map';
 import { L } from '../data/i18n';
 import type { Insight, InsightLink } from '../../domain/types';
 import { goalColorIndex, INSIGHT_TO, type Color } from '../../domain/fixed-values';
+import { refOf } from '../../domain/insight-links';
 import { AiMark, BodyTitle, CodePill, cx, ICON, IdPill, ReasonLine, SectionTitle, Segmented } from '../parts/ui';
 import { useEdit } from '../edit/edit';
 import type { InsightTo } from '../../domain/fixed-values';
@@ -231,7 +232,7 @@ function InsightItem({ i, on, withTargets, inSource, target, link, onRemove }: {
       )}
       {withTargets && <InsightTargets i={i} />}
       {/* With the targets listed above, edit mode adds × to each there and only the field to add one here, so no target shows twice */}
-      {__EDIT__ && <InsightTags id={i.id} targets={m.links.targets(i.id)} chips={!withTargets} />}
+      {__EDIT__ && <InsightTags id={i.id} targets={m.links.from(i.id).map(refOf)} chips={!withTargets} />}
     </li>
   );
 }
@@ -243,6 +244,9 @@ function InsightTargets({ i }: { i: Insight }) {
   const rows = INSIGHT_TO.map((to) => [to, m.links.from(i.id, to)] as const).filter(([, ls]) => ls.length);
   if (!rows.length) return null;
   const name = (id: string) => m.goalById.get(id)?.name ?? m.problems.get(id)?.p.name ?? m.approachById.get(id)?.name ?? m.actionById.get(id)?.name ?? m.questionById.get(id)?.name ?? '';
+  // A link to one end condition shows the condition, not the name of its goal or approach (ADR-0093)
+  const endText = (id: string, n: number) => (m.goalById.get(id)?.ends ?? m.approachById.get(id)?.ends)?.find((c) => c.n === n)?.text ?? '';
+  const label = (l: { to: string; end?: number }) => (l.end ? endText(l.to, l.end) : name(l.to));
   const kOf = { Goal: 'goal', Problem: 'problem', Approach: 'approach', Action: 'action', Question: 'question' } as const;
   return (
     <div className="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5 border-t border-hair pt-3">
@@ -251,10 +255,10 @@ function InsightTargets({ i }: { i: Insight }) {
           <span className="text-[12px] text-ink2">{L.insightFrom[to]}</span>
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1.5" aria-label={L.insightFrom[to]}>
           {ls.map((l) => { const r = m.problems.get(l.to); return (
-            <Tip key={l.to} text={l.reason ?? name(l.to)}><button type="button" onClick={() => select(to === 'Problem' || to === 'Action' ? { k: kOf[to], id: l.to, insight: i.id } : { k: kOf[to], id: l.to })} className="inline-flex max-w-full items-center gap-1.5 text-left text-[12px] text-ink2 hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">
-              {r ? <CodePill code={l.to} ci={r.ci} /> : <IdPill code={l.to} />}<span className="truncate">{name(l.to)}</span>
+            <Tip key={refOf(l)} text={l.reason ?? label(l)}><button type="button" onClick={() => select(to === 'Problem' || to === 'Action' ? { k: kOf[to], id: l.to, insight: i.id } : { k: kOf[to], id: l.to })} className="inline-flex max-w-full items-center gap-1.5 text-left text-[12px] text-ink2 hover:text-ink hover:underline hover:decoration-axis hover:underline-offset-4">
+              {r ? <CodePill code={l.to} ci={r.ci} /> : <IdPill code={refOf(l)} />}<span className="truncate">{label(l)}</span>
             </button></Tip>
-          ); }).map((b, k) => (edit ? <span key={k} className="inline-flex max-w-full items-center">{b}<RemoveButton label={L.edit.untag(ls[k].to)} onClick={() => void edit.run(['untag', i.id, ls[k].to])} /></span> : b))}
+          ); }).map((b, k) => (edit ? <span key={k} className="inline-flex max-w-full items-center">{b}<RemoveButton label={L.edit.untag(refOf(ls[k]))} onClick={() => void edit.run(['untag', i.id, refOf(ls[k])])} /></span> : b))}
           </div>
         </div>
       ))}
