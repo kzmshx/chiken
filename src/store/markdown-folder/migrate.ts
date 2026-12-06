@@ -675,6 +675,38 @@ const STEPS: Step[] = [
       return done;
     },
   },
+  {
+    from: 17,
+    to: 18,
+    title: 'call the "done when" heading of goals, approaches and actions by the word the user uses (ADR-0089): in a data folder written in Japanese, rewrite the old default word of the heading to the new one, unless sections.<kind>.until in chiken.yaml sets it. A folder written in English changes only its format',
+    run(tx, root) {
+      const done: string[] = [];
+      const rel = (f: string) => path.relative(root, f);
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 18);
+      tx.writeRaw(cfgFile, yamlText(doc));
+      done.push(`${LAYOUT.config}: wrote format: 18`);
+      const config = doc.toJS() as Parameters<typeof headingsOf>[0];
+      const H = headingsOf(config);
+      const old = catalogOf(config.writtenIn).untilBefore18;
+      const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      for (const [kind, dir] of [['goal', LAYOUT.goals], ['approach', LAYOUT.approaches], ['action', LAYOUT.actions]] as const) {
+        const now = H[kind].until;
+        if (config.sections?.[kind]?.until !== undefined || now === old) continue;
+        // Only the heading line changes; a trailing comment (<!-- until -->) stays
+        const re = new RegExp(`^## ${esc(old)}([ \\t]*(?:<!--.*?-->)?[ \\t\\r]*)$`, 'gm');
+        for (const f of mdFiles(path.join(root, dir))) {
+          const before = tx.read(f);
+          const after = before.replace(re, `## ${now}$1`);
+          if (after === before) continue;
+          tx.writeRaw(f, after);
+          done.push(`${rel(f)}: renamed the heading "${old}" to "${now}"`);
+        }
+      }
+      return done;
+    },
+  },
 ];
 
 export function migrate(tx: Tx, root: string, o: MigrateOptions = {}): { from: number; to: number; changes: string[] } {

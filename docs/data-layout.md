@@ -606,6 +606,7 @@ updated: 2026-01-12
 - From 14 to 15, drops the hands of actions and the team room of milestones ([ADR-0076](adr/0076-count-your-hands-only.md)): an action with `hand: team` becomes the user's own and is kept otherwise as it is, and `teamCapacity` is removed from milestones
 - From 15 to 16, lets problems, approaches and actions keep where they came from (`lineage`, [ADR-0084](adr/0084-keep-where-an-item-came-from-and-split-and-merge-problems.md)). Only the format is rewritten, so that an older chiken does not stop on the new field
 - From 16 to 17, lets goals and approaches hold end conditions ("Done when") and actions and approaches say which they move (`serves`, [ADR-0085](adr/0085-hold-end-conditions-and-what-moves-them.md)), and titles the content of a change action "What to change" ([ADR-0086](adr/0086-title-the-content-of-an-action-by-its-kind.md)): the heading "What to verify" of change actions is renamed, and the text is kept
+- From 17 to 18, calls the "done when" heading of goals, approaches and actions by the user's word in a folder written in Japanese ([ADR-0089](adr/0089-call-the-done-condition-and-the-role-by-the-users-words.md)): the old default heading word is renamed, unless `sections.<kind>.until` in `chiken.yaml` sets it. A folder written in English changes only its format
 
 ## History
 

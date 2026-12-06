@@ -45,7 +45,7 @@ test('migration from format 16 to 17 renames the heading of what to verify to wh
   const d = fixture(t);
   const { run } = inproc(d);
   const cfg = path.join(d, 'chiken.yaml');
-  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 17/m, 'format: 16'));
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/^format: 18/m, 'format: 16'));
   const f = fileOf(d, 'A005');
   const before = fs.readFileSync(f, 'utf8');
   fs.writeFileSync(f, before.replace('## What to change', '## What to verify'));
@@ -53,5 +53,5 @@ test('migration from format 16 to 17 renames the heading of what to verify to wh
   await run('migrate');
   assert.equal(fs.readFileSync(f, 'utf8'), before);
   assert.equal(fs.readFileSync(fileOf(d, 'A003'), 'utf8'), study);
-  assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 17$/m);
+  assert.match(fs.readFileSync(cfg, 'utf8'), /^format: 18$/m);
 });
