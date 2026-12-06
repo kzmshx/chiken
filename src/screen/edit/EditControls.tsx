@@ -222,7 +222,9 @@ export function EditableTitle({ id, name, className }: { id: string; name: strin
 
 // A short text field of the view (ADR-0057). In edit mode pressing it rewrites it in place, as names are; with no value, a dashed entry stands in.
 // Writes run as the CLI's set. An empty text does not write (clearing goes through the CLI). Outside edit mode, only the view
-export function EditableText({ value, label, onSave, children, block, className, entry, hint, fail }: { value?: string; label: string; onSave: (next: string) => Promise<boolean>; children?: ReactNode; block?: boolean; className?: string; entry?: ReactNode; hint?: string; fail?: string }) {
+// The empty value shows a dashed box with + and the words of entryText (default: the label). Where the label already stands above the value, pass a short entryText,
+// so the box does not repeat it. The box grows with its words: a long label wraps inside it instead of running over its edge
+export function EditableText({ value, label, onSave, children, block, className, entry, entryText, hint, fail }: { value?: string; label: string; onSave: (next: string) => Promise<boolean>; children?: ReactNode; block?: boolean; className?: string; entry?: ReactNode; entryText?: string; hint?: string; fail?: string }) {
   const e = useEdit();
   const [open, setOpen] = useState(false);
   if (!e) return <>{children}</>;
@@ -230,7 +232,7 @@ export function EditableText({ value, label, onSave, children, block, className,
   return (
     <Tip text={L.edit.change(label)}>
       <button type="button" onClick={() => setOpen(true)} className={cx('rounded-md text-left [font:inherit] hover:bg-sunken focus-visible:bg-sunken', block ? 'block w-full' : 'inline', className)}>
-        {value ? children : entry ?? <span className="inline-flex h-6 items-center gap-1 rounded-md border border-dashed border-axis px-2 text-[12px] text-ink2"><Plus size={12} />{label}</span>}
+        {value ? children : entry ?? <span className="inline-flex min-h-6 items-center gap-1 rounded-md border border-dashed border-axis px-2 py-0.5 text-[12px] leading-[1.5] text-ink2 [word-break:auto-phrase]"><Plus size={12} className="shrink-0" />{entryText ?? label}</span>}
       </button>
     </Tip>
   );
