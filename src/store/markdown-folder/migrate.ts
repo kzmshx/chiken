@@ -11,7 +11,8 @@ import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { LAYOUT, headingsOf, mdFiles } from './read';
 import type { Tx } from './transaction';
 import { editFm, editFmDoc, keyOf, newMd, parseMd, yamlText } from './frontmatter';
-import { safeName } from './folder-edit';
+import { insertConfigKey, lastIdsNode, safeName } from './folder-edit';
+import { ID_PATTERNS, numberOf, type NoteKind } from '../../domain/ids';
 import { localDate } from '../../domain/levels';
 import { withSchemaLine } from './schema-line';
 import { PACKAGE } from '../../runtime/paths';
@@ -699,6 +700,30 @@ const STEPS: Step[] = [
           done.push(`${rel(f)}: renamed the heading "${old}" to "${now}"`);
         }
       }
+      return done;
+    },
+  },
+  {
+    from: 18,
+    to: 19,
+    title: 'keep the highest number given to each kind of numbered ID (ADR-0096): write lastIds in chiken.yaml from the notes there now, so that chiken does not give the number of a removed item again',
+    run(tx, root) {
+      const cfgFile = path.join(root, LAYOUT.config);
+      const doc = YAML.parseDocument(tx.read(cfgFile));
+      doc.set('format', 19);
+      const kept = (doc.get('lastIds') as YAML.YAMLMap | undefined)?.toJSON() as Partial<Record<NoteKind, number>> | undefined;
+      const ids: Partial<Record<NoteKind, number>> = {};
+      for (const [kind, dir] of [['goal', LAYOUT.goals], ['problem', LAYOUT.problems], ['approach', LAYOUT.approaches], ['action', LAYOUT.actions], ['question', LAYOUT.questions]] as const) {
+        const n = Math.max(kept?.[kind] ?? 0, ...mdFiles(path.join(root, dir)).map((f) => path.basename(f).split(' ')[0]).filter((id) => ID_PATTERNS[kind].test(id)).map((id) => numberOf(kind, id)));
+        if (n > 0) ids[kind] = n;
+      }
+      const done = [`${LAYOUT.config}: wrote format: 19`];
+      if (Object.keys(ids).length) {
+        doc.delete('lastIds');
+        insertConfigKey(doc, 'lastIds', lastIdsNode(doc, ids));
+        done.push(`${LAYOUT.config}: wrote lastIds: ${Object.entries(ids).map(([k, n]) => `${k} ${n}`).join(', ')}`);
+      }
+      tx.writeRaw(cfgFile, yamlText(doc));
       return done;
     },
   },

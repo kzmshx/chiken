@@ -15,6 +15,7 @@ export interface Snapshot {
   collections: readonly { id: string; dates?: string[] }[];
   headings: Headings; // The section headings of the bodies
   lang: Lang; // The language the knowledge base is written in
+  lastIds: Partial<Record<NoteKind, number>>; // The highest number given so far to each kind of numbered ID (ADR-0096)
 }
 
 // Where a new or moved source goes: into a collection (among its notes for a note), or among the sources of a year

@@ -12,7 +12,7 @@ import type { Tx } from './transaction';
 import { langOf } from '../../i18n';
 import { fail, notFound } from '../../runtime/errors';
 import type { AreaFields, Edit, FieldRules, Fields, MilestoneFields, Snapshot, SourcePlace } from '../store';
-import type { NoteKind } from '../../domain/ids';
+import { ID_PATTERNS, noteKindOf, numberOf, type NoteKind } from '../../domain/ids';
 
 // Characters not allowed in file names become U+30FB (katakana middle dot). The name is cut at 60 characters so the file name stays within the limits
 // of file systems (255 bytes; a Japanese character takes 3). The name itself lives in the title line of the body, not in the file name
@@ -22,6 +22,21 @@ export const safeName = (name: string) => [...name.replace(/[\\/:*?"<>|#^[\]]/g,
 const FOLDER: Record<NoteKind, string> = { goal: LAYOUT.goals, problem: LAYOUT.problems, approach: LAYOUT.approaches, action: LAYOUT.actions, question: LAYOUT.questions };
 // The folder of a collection under sources/, by its core kind
 const COLLECTION_FOLDER: Record<string, string> = { event: 'events', series: 'series', book: 'books' };
+
+// Puts a key into chiken.yaml before the first of the keys given (the long blocks at the end), or at the end
+export function insertConfigKey(doc: YAML.Document, key: string, node: YAML.Node, before = ['milestones', 'tickets', 'checks', 'sections', 'vocab', 'exports']) {
+  const items = (doc.contents as YAML.YAMLMap).items;
+  const at = items.findIndex((p) => before.includes(String(keyOf(p))));
+  const pair = doc.createPair(key, node);
+  if (at >= 0) items.splice(at, 0, pair);
+  else items.push(pair);
+}
+// lastIds as one line ({goal: 4, problem: 12, …})
+export function lastIdsNode(doc: YAML.Document, ids: Partial<Record<NoteKind, number>>) {
+  const node = doc.createNode(ids) as YAML.YAMLMap;
+  node.flow = true;
+  return node;
+}
 
 export const fieldRules: FieldRules = {
   settable,
@@ -37,6 +52,7 @@ export const snapshotOf = (v: DataFolder): Snapshot => ({
   collections: v.collections,
   headings: headingsOf(v.config),
   lang: langOf(v.config.writtenIn),
+  lastIds: v.config.lastIds ?? {},
 });
 
 export class FolderEdit implements Edit {
@@ -65,7 +81,18 @@ export class FolderEdit implements Edit {
     const file = path.join(this.root, FOLDER[kind], `${id} ${safeName(name)}.md`);
     if (opts.mustBeNew && fs.existsSync(file)) fail(`file already exists: ${file}`, 'exists');
     this.tx.writeRaw(file, newMd(fields, body));
+    this.keepLastId(kind, id);
     return this.rel(file);
+  }
+  // Keeps the highest number given to the kind in chiken.yaml, so that a removed number is not given again (ADR-0096)
+  private keepLastId(kind: NoteKind, id: string) {
+    if (!ID_PATTERNS[kind].test(id)) return;
+    const n = numberOf(kind, id);
+    this.editConfig((doc) => {
+      if ((Number(doc.getIn(['lastIds', kind])) || 0) >= n) return;
+      if (!YAML.isMap(doc.get('lastIds'))) insertConfigKey(doc, 'lastIds', lastIdsNode(doc, {}));
+      doc.setIn(['lastIds', kind], n);
+    });
   }
   private sourceFile(place: SourcePlace, base: string) {
     if (!place.collection) return path.join(this.root, LAYOUT.sources, 'items', place.year, base);
@@ -120,7 +147,13 @@ export class FolderEdit implements Edit {
     }
     return relinked;
   }
-  remove(id: string) { this.tx.remove(this.fileOf(id)); }
+  remove(id: string) {
+    const file = this.fileOf(id);
+    // A note written by hand has no number kept yet: keep it as it goes
+    const kind = noteKindOf(id);
+    if (kind && path.dirname(file) === path.join(this.root, FOLDER[kind])) this.keepLastId(kind, id);
+    this.tx.remove(file);
+  }
 
   // Pictures of sources go to sources/covers/, named by the source ID (a collection ID joined with a hyphen), so moving a note leaves the path as it is
   putCover(id: string, data: Uint8Array, ext: string) {
@@ -161,11 +194,7 @@ export class FolderEdit implements Edit {
       let seq = doc.get('milestones');
       if (!YAML.isSeq(seq)) {
         seq = doc.createNode([]);
-        const items = (doc.contents as YAML.YAMLMap).items;
-        const at = items.findIndex((p) => ['checks', 'sections', 'vocab', 'exports'].includes(String(keyOf(p))));
-        const pair = doc.createPair('milestones', seq);
-        if (at >= 0) items.splice(at, 0, pair);
-        else items.push(pair);
+        insertConfigKey(doc, 'milestones', seq as YAML.Node, ['checks', 'sections', 'vocab', 'exports']);
       }
       const node = doc.createNode(x) as YAML.YAMLMap;
       node.flow = true;

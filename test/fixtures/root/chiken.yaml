@@ -1,8 +1,9 @@
-format: 18
+format: 19
 writtenIn: en
 name: chiken
 title: Insights seen from problems (for tests)
 lead: A small data folder used in CI.
+lastIds: {goal: 2, problem: 3, approach: 1, action: 5, question: 2}
 milestones:
   - {id: 2027Q1, start: 2027-01-01, end: 2027-03-31}
   - {id: 2027Q2, start: 2027-04-01, end: 2027-06-30}

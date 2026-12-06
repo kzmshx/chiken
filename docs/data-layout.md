@@ -56,7 +56,7 @@ A data folder is a Markdown folder with a fixed structure. It can live anywhere 
 | Source | Inside a collection, `<collection>/<short name>` (`conf/talk1`). Without a collection, the short name | A person picks the short name (`chiken source add --id`). With `--collection`, `<collection>/` is put in front |
 | Insight | A number `n` that holds only inside the source note. From outside, `<source ID>#<n>` (`conf/talk1#1`) | `chiken insight add` |
 
-- Removed IDs are not reused
+- Removed IDs are not reused. `lastIds` in `chiken.yaml` keeps the highest number given to each kind of numbered ID, and chiken writes it when it adds or removes one ([ADR-0096](adr/0096-keep-the-highest-number-given-to-each-kind-of-id.md)). Insight numbers are not kept there: an insight is pointed to by its source as well, and its number is reused only when the last one of a note is removed
 - Insight numbers are kept inside the note so that adding insights to different notes at the same time (several people or AI, with syncing in between) does not make numbers collide
 
 ## File contents
@@ -335,6 +335,7 @@ name: chiken
 title: Insights seen from problems   # the title of the data folder
 lead: …
 linkBase: ..                     # the base of the paths of wiki links ([[path]]). Relative to the data folder, default one above the data folder
+lastIds: {goal: 4, problem: 12, approach: 3, action: 40, question: 6}   # the highest number given so far to each kind of numbered ID (ADR-0096). Written by chiken when it adds or removes an item; not edited by hand
 checks:                          # named checks of exports handed to others (ADR-0011, ADR-0060). Pointed to by checks of exports
   team:                          # the name is also whom the export is for: sumFor of areas is kept under it
     replace:                     # words to replace, as [from, to]. Starting with (?i) makes it a regular expression
@@ -613,6 +614,7 @@ updated: 2026-01-12
 - From 15 to 16, lets problems, approaches and actions keep where they came from (`lineage`, [ADR-0084](adr/0084-keep-where-an-item-came-from-and-split-and-merge-problems.md)). Only the format is rewritten, so that an older chiken does not stop on the new field
 - From 16 to 17, lets goals and approaches hold end conditions ("Done when") and actions and approaches say which they move (`serves`, [ADR-0085](adr/0085-hold-end-conditions-and-what-moves-them.md)), and titles the content of a change action "What to change" ([ADR-0086](adr/0086-title-the-content-of-an-action-by-its-kind.md)): the heading "What to verify" of change actions is renamed, and the text is kept
 - From 17 to 18, calls the "done when" heading of goals, approaches and actions by the user's word in a folder written in Japanese ([ADR-0089](adr/0089-call-the-done-condition-and-the-role-by-the-users-words.md)): the old default heading word is renamed, unless `sections.<kind>.until` in `chiken.yaml` sets it. A folder written in English changes only its format. It also lets the cost of a problem be `none` and a question hold `statusQuo` ([ADR-0090](adr/0090-close-what-tending-goals-still-left-open.md)), so that an older chiken does not stop on them
+- From 18 to 19, keeps the highest number given to each kind of numbered ID in `lastIds` of `chiken.yaml` ([ADR-0096](adr/0096-keep-the-highest-number-given-to-each-kind-of-id.md)): writes the highest number of the notes there now, so that a number removed later is not given again. Numbers removed before the migration are not known and can still come back once
 
 ## History
 
