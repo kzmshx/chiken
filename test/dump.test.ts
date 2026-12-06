@@ -80,3 +80,39 @@ test('without --json, dump prints the tree one line per item, with questions und
   assert.ok(lines.includes('    A002 [study,idea,ai,opt Q02] Try online schema changes needs=A001'));
   assert.equal(lines.at(-1), 'P03 [arch,open,self] A personal problem (not shown to the organization)');
 });
+
+test('dump --goal narrows the items and links to what is under the given goals, with problems bound by also links and the insights linked to them', async (t) => {
+  const d = fixture(t);
+  const { json, run, exec } = inproc(d);
+  const ids = (data: { items: Record<string, { id: string }[]> }) => Object.fromEntries(Object.entries(data.items).map(([k, xs]) => [k, xs.map((x) => x.id)]));
+  const g1 = await json('dump', '--goal', 'G01', '--text');
+  assert.deepEqual(ids(g1), { goals: ['G01'], problems: ['P02'], approaches: ['AP01'], actions: ['A002', 'A003', 'A004'], questions: ['Q01', 'Q02'] });
+  // Links whose both ends are under the goal: A001 → A002 and P01 → P02 come from outside
+  assert.deepEqual((g1.links as Link[]).map((l) => `${l.type} ${l.from}>${l.to}`), ['goal G01>P02', 'question A003>Q01']);
+  assert.ok(String(g1.items.actions.find((x: { id: string }) => x.id === 'A004').verify).length > 0);
+  // Milestones stay whole
+  assert.deepEqual(g1.milestones, (await json('dump')).milestones);
+  // Insight links to the items under the goal, with the insights and sources they come from
+  const ins = await json('dump', '--goal', 'G01', '--insights');
+  const insightLinks = (ins.links as Link[]).filter((l) => l.type === 'insight');
+  assert.ok(insightLinks.length > 0);
+  const under = new Set(Object.values(ids(g1)).flat());
+  assert.ok(insightLinks.every((l) => under.has(l.to)));
+  assert.deepEqual(new Set(ins.items.insights.map((x: { id: string }) => x.id)), new Set(insightLinks.map((l) => l.from)));
+  assert.ok(ins.items.insights.every((i: { source: string }) => ins.items.sources.some((s: { id: string }) => s.id === i.source)));
+  // Two goals; a problem bound to a goal by an also link comes with that goal, and its actions with it
+  await run('link', '--from', 'G02', '--to', 'P02', '--reason', 'The retries run on the licensed tool');
+  const g2 = await json('dump', '--goal', 'G02');
+  assert.deepEqual(ids(g2), { goals: ['G02'], problems: ['P02'], approaches: ['AP01'], actions: ['A002', 'A003', 'A004', 'A005'], questions: ['Q02'] });
+  assert.deepEqual((g2.links as Link[]).filter((l) => l.type === 'goal').map((l) => `${l.from}>${l.to} ${l.main}`), ['G02>P02 false']);
+  assert.deepEqual(ids(await json('dump', '--goal', 'G01,G02')).problems, ['P02']);
+  // In the tree, the problem shows under the goal it is also bound to when its main goal is not shown, and once under its main goal when it is
+  const tree = async (...a: string[]) => (await run('dump', ...a)).trimEnd().split('\n').map((l) => l.split(' [')[0]);
+  assert.deepEqual(await tree('--goal', 'G02'), ['G02', '  A005', '  P02', '    Q02', '    A002', '    AP01', '      A003', '      A004']);
+  assert.deepEqual((await tree('--goal', 'G02,G01')).filter((l) => l.trim() === 'P02'), ['  P02']);
+  assert.equal((await tree('--goal', 'G02,G01')).indexOf('  P02'), (await tree('--goal', 'G02,G01')).indexOf('G01') + 2);
+  // An unknown goal is not found
+  const r = await exec('dump', '--goal', 'G01,G09');
+  assert.equal(r.status, 2);
+  assert.match(r.err, /G09/);
+});
