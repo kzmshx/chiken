@@ -93,7 +93,7 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     if (!areas.has(p.area)) err('missing_ref', `${p.id}: no such area: ${p.area}`, p.id);
   }
   // A problem that loses no time countable per week leaves cost out rather than writing 0 (ADR-0071); 0 would read as counted and returning nothing
-  for (const p of m.problems) if (p.cost === 0 || (Array.isArray(p.cost) && p.cost[1] === 0)) warn('zero_cost', `${p.id}: cost is 0. Leave cost out when the problem loses no time that can be counted per week (chiken problem set ${p.id} cost ''), and write risk or outsideCost instead when that is what it costs`, p.id);
+  for (const p of m.problems) if (p.cost === 0 || (Array.isArray(p.cost) && p.cost[1] === 0)) warn('zero_cost', `${p.id}: cost is 0. When the problem loses no time that can be counted per week, write cost none (chiken problem set ${p.id} cost none), and write risk or outsideCost when that is what it costs`, p.id);
   for (const p of m.problems) if (p.found && !sourceIds.has(p.found)) err('missing_ref', `${p.id}: found points to a missing source: ${p.found}`, p.id);
   for (const l of m.problemLinks) { if (!P.has(l.up)) err('missing_ref', `${l.down}: before lists a missing problem: ${l.up}`, l.down); }
   // Levels (ADR-0029). Milestones, goals, links from problems to goals, approaches
@@ -109,7 +109,7 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     if (!P.has(x.problem)) err('missing_ref', `${x.id}: problem points to a missing problem: ${x.problem}`, x.id);
     for (const y of x.also ?? []) if (!P.has(y)) err('missing_ref', `${x.id}: also lists a missing problem: ${y}`, x.id);
     if (!links.to(x.id).length) warn('no_basis', `${x.id} has no insights behind it (chiken tag <insight> ${x.id} --reason …)`, x.id);
-    if (!x.why) warn('no_why', `${x.id} has no "${H.approach.why}" section (write it under ## ${H.approach.why} in the body)`, x.id);
+    if (!x.why) warn('no_why', `${x.id} has no "${H.approach.why}" section (chiken approach set ${x.id} why "…")`, x.id);
     // An approach has 0 actions under it (proposed as an option, not split yet) or 2 or more. With 1, an action is enough
     if (tree.childrenOf(x.id).length === 1) warn('approach_one_action', `${x.id} has only one action (an approach groups 2 or more actions; with one, put the action under the problem)`, x.id);
   }
@@ -146,7 +146,7 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     // Reasons and grounds are required of actions directly under a problem. Under an approach the approach holds them, and directly under a keep goal no reason is needed
     if (a.problem !== undefined) {
       if (!links.to(a.id).length) warn('no_basis', `${a.id} has no insights behind it (chiken tag <insight> ${a.id} --reason …)`, a.id);
-      if (!a.why) warn('no_why', `${a.id} has no "${H.action.why}" section (write it under ## ${H.action.why} in the body)`, a.id);
+      if (!a.why) warn('no_why', `${a.id} has no "${H.action.why}" section (chiken action set ${a.id} why "…")`, a.id);
     }
     // A size is required only of actions in a milestone (the backlog may have none)
     if (a.milestone !== undefined && a.sp === undefined) warn('no_sp', `${a.id} is in milestone ${a.milestone} but has no sp (chiken action set ${a.id} sp 1|2|3)`, a.id);

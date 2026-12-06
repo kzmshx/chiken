@@ -6,7 +6,7 @@ about: when the user sets the next states to aim for, propose goals from the str
 
 The general rules are in `chiken agents`. Read them first if you have not, especially "Levels".
 
-A goal is the next state that several problems are bound to, drawn when the user decides what to start. It is not the ultimate ideal. You propose goals; the user decides. A proposal is a goal with `origin: ai` (a goal proposal); a goal has no status while open, and `done` or `dropped` once closed. The user decides by setting it to `doing` (`chiken goal set <goal> status doing`). Do not set the status yourself, and never change the origin.
+A goal is the next state that several problems are bound to, drawn when the user decides what to start. It is not the ultimate ideal. You propose goals; the user decides. A proposal is a goal with `origin: ai` (a goal proposal). A goal has no status while open, and `done` or `dropped` once closed; whether it is worked on is read from the milestone (a budget or actions in the current one, ADR-0074). The user takes a proposal by putting it to work in a milestone, and closes the ones they do not take. Do not set the status yourself, and never change the origin: a goal you proposed stays `origin: ai` after the user takes it (ADR-0036).
 
 ## 1. Read the materials
 
@@ -31,12 +31,11 @@ Prefer proposals that serve a part of the strategy with no goal yet, and problem
 
 Write the rows the user takes as commands, one per line, in a file, and check it with `chiken apply <file> --dry-run` first:
 
-- `["goal", "add", "--name", …, "--kind", "improve", "--origin", "ai", "--grounds", "<strategy insight>,…", "--state", …]`. `--grounds` links the strategy insights to the new goal in the same write; write each with its reason as `<insight>=<reason>` so the link does not count as one without a reason
-- `["question", "add", "--name", …, "--goal", "<goal>", "--origin", "ai"]` for each thing not known yet
-- `["tag", "<strategy insight>", "<goal>", "--reason", …]` for each strategy insight, to write the reason
-- `["link", "--from", "<goal>", "--to", "<problem>", "--reason", …]` for each problem
+- `{"cmd": "goal add", "flags": {"name": …, "kind": "improve", "origin": "ai", "grounds": "<strategy insight>=<reason>,…", "state": …}, "as": "$g1"}`. `--grounds` links the strategy insights to the new goal in the same write, each with its reason, so the link does not count as one without a reason; the reasons are marked as by AI because the goal has `--origin ai`
+- `["question", "add", "--name", …, "--goal", "$g1", "--origin", "ai"]` for each thing not known yet
+- `["link", "--from", "$g1", "--to", "<problem>", "--reason", …]` for each problem
 
-The new goal's ID is not known before `goal add` runs. Run the `goal add` lines first, read the created IDs from the result, then apply the rest. If the user edits a proposal, write their words, and keep `--origin ai` only when the goal is still your proposal; a goal the user wrote is `--origin self`.
+The new goal's ID is not known before `goal add` runs: name it with `"as"` and write the name in the later lines (`chiken agents`, "Changing data"). If the user edits a proposal, write their words, and keep `--origin ai` only when the goal is still your proposal; a goal the user wrote is `--origin self`.
 
 ## 4. Report
 
