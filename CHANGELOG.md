@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.34.1](https://github.com/kzmshx/chiken/compare/v0.34.0...v0.34.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **i18n:** call returns the hours won back, risk its degree, and the hours lost by others the same on every screen ([#232](https://github.com/kzmshx/chiken/issues/232)) ([9db5d44](https://github.com/kzmshx/chiken/commit/9db5d44517b6ee986b82308fc954aa3cd1e2bbd5))
+
 ## [0.34.0](https://github.com/kzmshx/chiken/compare/v0.33.0...v0.34.0) (2026-12-06)
 
 
