@@ -12,7 +12,12 @@ const codes = (d: string) => check(readDataFolder(d)).map((f) => `${f.code} ${f.
 test('the end conditions are the numbered items of "done when", read with the number as written and the lines under each', () => {
   assert.deepEqual(parseEnds('1. A release goes out\n   with no one watching\n3. A failed change rolls back\n\nNotes after the list'), [
     { n: 1, text: 'A release goes out with no one watching' },
-    { n: 3, text: 'A failed change rolls back Notes after the list' },
+    { n: 3, text: 'A failed change rolls back' },
+  ]);
+  // A paragraph between items is not read into the item above; an indented paragraph after a blank line still is
+  assert.deepEqual(parseEnds('1. First\n\n   more of the first\n\nBeyond the first one:\n\n2. Second'), [
+    { n: 1, text: 'First more of the first' },
+    { n: 2, text: 'Second' },
   ]);
   assert.deepEqual(parseEnds('No list here'), []);
 });

@@ -4,13 +4,19 @@
 
 export interface End { n: number; text: string }
 
-// The numbered items at the start of a line, each with the lines under it until the next item
+// The numbered items at the start of a line, each with the lines under it until the next item. As in Markdown, after a blank line
+// only an indented line still belongs to the item: a paragraph at the start of the line ends the list, and is not read into the item above
 export function parseEnds(text: string | undefined): End[] {
   const out: End[] = [];
+  let open = false;
+  let blank = false;
   for (const line of (text ?? '').split('\n')) {
     const m = /^(\d+)\.\s+(.*)$/.exec(line);
-    if (m) out.push({ n: Number(m[1]), text: m[2].trim() });
-    else if (out.length && line.trim()) out[out.length - 1].text += ` ${line.trim()}`;
+    if (m) { out.push({ n: Number(m[1]), text: m[2].trim() }); open = true; blank = false; continue; }
+    if (!line.trim()) { blank = true; continue; }
+    if (blank && !/^\s/.test(line)) open = false;
+    blank = false;
+    if (open) out[out.length - 1].text += ` ${line.trim()}`;
   }
   return out;
 }
