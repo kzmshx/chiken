@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.41.0](https://github.com/kzmshx/chiken/compare/v0.40.0...v0.41.0) (2026-12-06)
+
+
+### Features
+
+* lay out the milestone ledger as a row per goal, figures aligned, actions one line each ([#266](https://github.com/kzmshx/chiken/issues/266)) ([0559c33](https://github.com/kzmshx/chiken/commit/0559c33338fff32d3e85fe5d1b10a09dbfe04419))
+* let an insight support one end condition of a goal or approach, written as G04[#3](https://github.com/kzmshx/chiken/issues/3), and size half-SP work into one action (ADR-0093) ([#263](https://github.com/kzmshx/chiken/issues/263)) ([bc57d1d](https://github.com/kzmshx/chiken/commit/bc57d1da15165d470beb02d004e579c64dca1b27))
+
+
+### Bug Fixes
+
+* give the problem chips on source cards an even inset around the ID badge and corners that follow it ([#262](https://github.com/kzmshx/chiken/issues/262)) ([3d2485e](https://github.com/kzmshx/chiken/commit/3d2485e37e3b15c3ee0e2b651396b9525f2a5594))
+
+
+### Performance
+
+* keep parsed notes for the life of the process, index the lookups of the diagram layout, and clear old backups (write 1,208 -&gt; 313 ms, apply of 20 entries 12.7 -&gt; 3.5 s at scale 10) ([#260](https://github.com/kzmshx/chiken/issues/260)) ([1ce8c3d](https://github.com/kzmshx/chiken/commit/1ce8c3d1e3cc02a4071d015cf550c69d822c3be2))
+
 ## [0.40.0](https://github.com/kzmshx/chiken/compare/v0.39.0...v0.40.0) (2026-12-06)
 
 
