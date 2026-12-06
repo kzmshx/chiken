@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { DEFAULT_HEADINGS_EN, LANGS, VALUE_NAMES, ACTION_KIND, ACTION_LINK_KIND, ACTION_STATUS, QUESTION_STATUS, AUTHOR, COLOR, COLLECTION, GOAL_KIND, GOAL_STATUS, ICONS, INSIGHT_KIND, INSIGHT_TO, LINK_KIND, MEDIUM, NOTE_TYPE, ORIGIN, RISK, SOURCE_ROLE, PROBLEM_STATUS, SOURCE_LINK_KIND, TAKEN, LINEAGE_HOW } from './fixed-values';
 import { TERMS } from './glossary';
+import { END_PATTERN, ID_PATTERNS } from './ids';
 
 // Descriptions go into the docs and the JSON Schema, so the display names are the English names of the values
 const described = (o: Record<string, string>) => Object.entries(o).map(([k, v]) => `${v} (${k})`).join(', ');
@@ -19,12 +20,12 @@ const H = DEFAULT_HEADINGS_EN;
 // ---- IDs and values ----
 export const ContextId = z.string().regex(/^[a-z][a-z0-9]*$/).meta({ description: 'A lowercase letter, then lowercase letters and digits', hint: 'a lowercase letter, then lowercase letters and digits' });
 export const AreaId = z.string().regex(/^[a-z]+$/).meta({ description: 'Lowercase letters only', hint: 'lowercase letters only' });
-export const ProblemId = z.string().regex(/^P[0-9]{2,}$/).meta({ description: 'P and 2 or more digits', hint: 'P and 2 or more digits, e.g. P03' });
-export const ActionId = z.string().regex(/^A[0-9]{3,}$/).meta({ description: 'A and 3 or more digits', hint: 'A and 3 or more digits, e.g. A012' });
-export const GoalId = z.string().regex(/^G[0-9]{2,}$/).meta({ description: 'G and 2 or more digits', hint: 'G and 2 or more digits, e.g. G01' });
+export const ProblemId = z.string().regex(ID_PATTERNS.problem).meta({ description: 'P and 2 or more digits', hint: 'P and 2 or more digits, e.g. P03' });
+export const ActionId = z.string().regex(ID_PATTERNS.action).meta({ description: 'A and 3 or more digits', hint: 'A and 3 or more digits, e.g. A012' });
+export const GoalId = z.string().regex(ID_PATTERNS.goal).meta({ description: 'G and 2 or more digits', hint: 'G and 2 or more digits, e.g. G01' });
 // Told apart from the A and 3 digits of an action by its form
-export const ApproachId = z.string().regex(/^AP[0-9]{2,}$/).meta({ description: 'AP and 2 or more digits', hint: 'AP and 2 or more digits, e.g. AP01' });
-export const QuestionId = z.string().regex(/^Q[0-9]{2,}$/).meta({ description: 'Q and 2 or more digits', hint: 'Q and 2 or more digits, e.g. Q01' });
+export const ApproachId = z.string().regex(ID_PATTERNS.approach).meta({ description: 'AP and 2 or more digits', hint: 'AP and 2 or more digits, e.g. AP01' });
+export const QuestionId = z.string().regex(ID_PATTERNS.question).meta({ description: 'Q and 2 or more digits', hint: 'Q and 2 or more digits, e.g. Q01' });
 // The ID of a milestone (a quarter, for example). Listed in milestones of chiken.yaml
 // The ID of a ticket in another tool (INF-5768 in Backlog, for example) that an action stands for (ADR-0069). The part before the first hyphen picks the URL in tickets of chiken.yaml
 export const TicketId = z.string().regex(/^[^\s,]+$/).meta({ description: 'The key of the ticket in the other tool, without spaces or commas (INF-5768, for example)', hint: 'the ticket key, e.g. INF-5768' });
@@ -298,7 +299,7 @@ export const Action = z.object({
 // Which end condition an action or an approach moves (ADR-0085). Written in serves of the action or approach
 export const ServeLink = z.object({
   from: z.union([ActionId, ApproachId]).meta({ title: 'Action or approach', ref: 'Action' }),
-  to: z.string().regex(/^(?:G|AP)\d{2,}#\d+$/).meta({ title: 'End condition', description: '<goal or approach>#<n>', hint: '<goal or approach>#<n>, e.g. G04#1' }),
+  to: z.string().regex(END_PATTERN).meta({ title: 'End condition', description: '<goal or approach>#<n>', hint: '<goal or approach>#<n>, e.g. G04#1' }),
   reason: z.string().optional().meta({ title: 'Reason' }),
 }).meta({ title: V.serves.en, description: V.serves.means });
 

@@ -6,18 +6,7 @@
 
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Question, QuestionLink, QuestionWait, Source } from './types';
 import { SP_HOURS, type ActionStatus, type Risk } from './fixed-values';
-
-export type Level = 'goal' | 'problem' | 'approach' | 'action';
-// A question is not a level of the tree, but its ID has a shape of its own too
-export const isQuestionId = (id: string) => /^Q[0-9]{2,}$/.test(id);
-// The level from the shape of an ID. Not decided by the first letter (the AP of an approach and the A of an action overlap)
-export function levelOf(id: string): Level | undefined {
-  if (/^G[0-9]{2,}$/.test(id)) return 'goal';
-  if (/^P[0-9]{2,}$/.test(id)) return 'problem';
-  if (/^AP[0-9]{2,}$/.test(id)) return 'approach';
-  if (/^A[0-9]{3,}$/.test(id)) return 'action';
-  return undefined;
-}
+import { isQuestionId, levelOf } from './ids';
 
 // The main parent of an action: whichever of problem, approach and goal is written (the check stops two or more; here approach, problem, goal are looked at in that order)
 export const parentOfAction = (a: Pick<Action, 'problem' | 'approach' | 'goal'>): string | undefined => a.approach ?? a.problem ?? a.goal;

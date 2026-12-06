@@ -2,7 +2,8 @@
 
 import type { Edit, Fields, Snapshot } from '../store/store';
 import { contentKey } from '../domain/fixed-values';
-import { isNote, kindOf, noteList, retargetInsights, editInsight, today, touch, type ItemKind } from './shared';
+import { isNote, kindOf, noteList, retargetInsights, editInsight, today, touch } from './shared';
+import type { ItemKind } from '../domain/ids';
 import { linkGoal } from './links';
 import { fail, notFound } from '../runtime/errors';
 

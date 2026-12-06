@@ -10,6 +10,7 @@ import { ChikenError } from '../runtime/errors';
 import { kindOf } from '../operations';
 import { usage, type Args } from './args';
 import { SAME, type Overlap } from '../domain/insight-links';
+import type { ItemKind } from '../domain/ids';
 
 // An edit. op runs inside the transaction and receives the edit and the knowledge base as it is at that point (s). human is the one-line result
 export interface Op<R = unknown> { op: (e: Edit, s: Snapshot) => R; human: (r: R) => string }
@@ -60,8 +61,7 @@ export interface Ctx {
 
 // ---- Checks shared by commands ----
 
-export type Kind = 'goal' | 'problem' | 'approach' | 'action' | 'question' | 'source' | 'insight';
-export function ofKind(s: Pick<Snapshot, 'kb' | 'sourceIds'>, id: string, k: Kind): string {
+export function ofKind(s: Pick<Snapshot, 'kb' | 'sourceIds'>, id: string, k: ItemKind): string {
   const got = kindOf(s, id);
   if (!got) throw new ChikenError('not_found', `not found: ${id}`, id);
   if (got !== k) usage(`${id} is ${got === 'insight' || got === 'action' || got === 'approach' ? 'an' : 'a'} ${got} (use chiken ${got} …)`);
@@ -74,7 +74,7 @@ export function originOf(a: Args): 'self' | 'ai' {
   return x as 'self' | 'ai';
 }
 // Current value of a list field
-export function currentList(s: Snapshot, k: Exclude<Kind, 'insight'>, id: string, field: string): string[] {
+export function currentList(s: Snapshot, k: Exclude<ItemKind, 'insight'>, id: string, field: string): string[] {
   const m = s.kb;
   const list = { goal: m.goals, problem: m.problems, approach: m.approaches, action: m.actions, question: m.questions, source: m.sources }[k] as { id: string }[];
   const o = list.find((x) => x.id === id) as Record<string, unknown> | undefined;

@@ -6,7 +6,8 @@ import * as S from './model';
 import type { KnowledgeBase } from './types';
 import type { Headings } from './fixed-values';
 import { endGaps, endOf, unmovedEnds } from './ends';
-import { buildTree, isQuestionId, ledgerOf, parentOfQuestion, prerequisites } from './levels';
+import { buildTree, ledgerOf, parentOfQuestion, prerequisites } from './levels';
+import { isQuestionId } from './ids';
 import { indexInsightLinks, refOf } from './insight-links';
 
 // code is a stable English name (a JSON contract. ADR-0017). msg is for people and may change

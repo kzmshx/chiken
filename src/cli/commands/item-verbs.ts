@@ -6,9 +6,10 @@ import { operations } from '../../operations';
 import type { Edit, Snapshot } from '../../store/store';
 import { list, usage, type Args } from '../args';
 import { SECTION_KEYS } from '../../domain/fixed-values';
-import { currentList, ofKind, writeCmd, type Cmd, type Kind } from '../command';
+import { currentList, ofKind, writeCmd, type Cmd } from '../command';
+import { TARGET_SOURCE, type ItemKind } from '../../domain/ids';
 
-export const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
+export const setCmd = (k: Exclude<ItemKind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
   about: `Change one frontmatter field. Fields: ${fieldHelp(k)}.${k === 'action' ? ' An action has one main parent: setting problem, approach or goal removes the other two.' : ''}${k === 'question' ? ' A question has one parent: setting goal, problem or approach removes the other two. Setting chosen settles the question; setting status open or dropped clears chosen.' : ''}${k === 'action' || k === 'approach' ? ' option makes it one of the options of a question (ADR-0053).' : ''}${k in SECTION_KEYS ? ` Sections of the body (${SECTION_KEYS[k as keyof typeof SECTION_KEYS].join(', ')}) are written like fields: the text replaces the whole section and empty removes it (ADR-0083).${k === 'problem' ? ' On a problem with origin: self, now, concern and own are the user\'s words and need --force.' : ''}` : ''}${k === 'question' ? ' Settling a question needs what was chosen or an answer: write the answer first.' : ''} List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
   flags: k in SECTION_KEYS ? ['add', 'remove', 'force'] : ['add', 'remove'],
@@ -55,10 +56,10 @@ export const renameCmd = (k: 'goal' | 'problem' | 'approach' | 'action' | 'quest
   },
 });
 // What stops removing an item: what has it as the main parent
-const HOLDS: Partial<Record<Kind, string>> = { goal: 'actions or questions are', approach: 'actions or questions are', problem: 'actions, approaches or questions are' };
+const HOLDS: Partial<Record<ItemKind, string>> = { goal: 'actions or questions are', approach: 'actions or questions are', problem: 'actions, approaches or questions are' };
 // Kinds whose insight links rm can move to another item (an insight goes with its own links; a source with its insights)
-const MOVES = (k: Kind) => k !== 'source' && k !== 'insight';
-export const rmCmd = (k: Kind): Cmd => writeCmd<{ id: string; touched: string[]; into?: string }>({
+const MOVES = (k: ItemKind) => k !== 'source' && k !== 'insight';
+export const rmCmd = (k: ItemKind): Cmd => writeCmd<{ id: string; touched: string[]; into?: string }>({
   usage: k === 'insight' ? '<source>#<n>' : '<ID>',
   about: (k === 'source'
     ? 'Delete the source note, and remove what points at its insights (action basis, the source a problem was found in, collection summaries)'
@@ -92,7 +93,7 @@ export function groundsOf(v: string | undefined): Ground[] {
 // --to of insight add: the items an insight supports, each with an optional reason, <item>=<reason> (the same form as --grounds; ADR-0034).
 // A reason may hold commas: a comma starts a new entry only before another ID
 // An end condition of a goal or approach is written as G04#3 or AP08#1 (ADR-0093)
-const TARGET_REF = /^\s*((?:G|P|AP|A|Q)\d{2,}|(?:G|AP)\d{2,}#\d+)\s*(?:=([\s\S]*))?$/;
+const TARGET_REF = new RegExp(`^\\s*(${TARGET_SOURCE})\\s*(?:=([\\s\\S]*))?$`);
 export function targetsOf(v: string | undefined): { id: string; reason?: string }[] {
   const out: { id: string; reason?: string }[] = [];
   for (const part of (v ?? '').split(',')) {

@@ -10,7 +10,7 @@ import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { type Fm } from './frontmatter';
 import { readNote } from './note-cache';
-import { isQuestionId } from '../../domain/levels';
+import { isQuestionId } from '../../domain/ids';
 import { endOf, parseEnds } from '../../domain/ends';
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Lineage, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, ServeLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
 

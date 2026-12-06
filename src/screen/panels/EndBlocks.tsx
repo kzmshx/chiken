@@ -7,7 +7,7 @@ import { Lightbulb } from 'lucide-react';
 import { useStore } from '../state/state';
 import type { Lineage } from '../../domain/types';
 import { endOf, type End } from '../../domain/ends';
-import { isQuestionId } from '../../domain/levels';
+import { isQuestionId } from '../../domain/ids';
 import { L } from '../data/i18n';
 import { ApLink, Fold, GLink, PLink } from '../blocks/blocks';
 import { IdPill } from '../parts/ui';

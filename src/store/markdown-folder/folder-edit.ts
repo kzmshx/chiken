@@ -10,7 +10,8 @@ import { editFm, editFmDoc, keyOf, newMd, parseMd, yamlText } from './frontmatte
 import type { Tx } from './transaction';
 import { langOf } from '../../i18n';
 import { fail, notFound } from '../../runtime/errors';
-import type { AreaFields, Edit, FieldRules, Fields, MilestoneFields, NoteKind, Snapshot, SourcePlace } from '../store';
+import type { AreaFields, Edit, FieldRules, Fields, MilestoneFields, Snapshot, SourcePlace } from '../store';
+import type { NoteKind } from '../../domain/ids';
 
 // Characters not allowed in file names become U+30FB (katakana middle dot). The name is cut at 60 characters so the file name stays within the limits
 // of file systems (255 bytes; a Japanese character takes 3). The name itself lives in the title line of the body, not in the file name

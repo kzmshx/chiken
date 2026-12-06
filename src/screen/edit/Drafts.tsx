@@ -10,7 +10,7 @@ import { L } from '../data/i18n';
 import { cx, IdPill } from '../parts/ui';
 import { Select } from './EditControls';
 import { ACTION_KIND } from '../data/source';
-import { levelOf } from '../../domain/levels';
+import { levelOf } from '../../domain/ids';
 import type { ActionKind } from '../../domain/types';
 
 export const FIELD = 'min-w-0 rounded-lg border border-hair bg-surface px-2 py-1.5 text-[13px] leading-[1.5] text-ink placeholder:text-ink2 hover:border-axis focus:border-ink focus:outline-none';
