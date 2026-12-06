@@ -317,3 +317,30 @@ test('milestones: add, set and rm keep the formatting of chiken.yaml, milestones
   // The result line of setting a key-value field
   assert.match(await run('goal', 'set', 'G01', 'budget', '2027Q1:8'), /G01\.budget = 2027Q1:8/);
 });
+
+test('an open problem with 8 or more actions not dropped right under it warns problem_wide with the count; actions under an approach and dropped ones do not count', async (t) => {
+  const d = fixture(t);
+  const { json, run } = inproc(d);
+  const add = async (n: number) => (await json('action', 'add', '--name', `Step ${n}`, '--problem', 'P01', '--kind', 'try', '--origin', 'ai')).id as string;
+  // P01 holds A001; six more make seven
+  const ids = [];
+  for (let i = 0; i < 6; i++) ids.push(await add(i));
+  assert.ok(!codes(d).includes('problem_wide P01'));
+  ids.push(await add(6));
+  const wide = check(readDataFolder(d)).find((f) => f.code === 'problem_wide');
+  assert.equal(wide?.id, 'P01');
+  assert.match(wide!.msg, /holds 8 actions/);
+  assert.match(wide!.msg, /approach/);
+  await run('action', 'set', ids[0], 'status', 'dropped');
+  assert.ok(!codes(d).includes('problem_wide P01'));
+  await run('action', 'set', ids[0], 'status', 'idea');
+  // Grouping two of them under an approach takes them off the count
+  const ap = (await json('approach', 'add', '--name', 'Move the screens one by one', '--problem', 'P01', '--origin', 'ai')).id as string;
+  await run('action', 'set', ids[1], 'approach', ap);
+  assert.ok(!codes(d).includes('problem_wide P01'));
+  // A problem that is not open is not told
+  await run('action', 'set', ids[1], 'problem', 'P01');
+  assert.ok(codes(d).includes('problem_wide P01'));
+  await run('problem', 'set', 'P01', 'status', 'archived');
+  assert.ok(!codes(d).includes('problem_wide P01'));
+});

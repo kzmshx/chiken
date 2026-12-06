@@ -125,3 +125,23 @@ test('promoting an option moves it, and what chose it, to the new approach', asy
   const tree = buildTree(readDataFolder(d).map);
   assert.equal(tree.optionState('A002'), 'chosen');
 });
+
+test('a settled question of fact with nothing under its answer warns answer_missing, told when it is settled; a choice settled with chosen does not', async (t) => {
+  const d = fixture(t);
+  const { json, cli } = inproc(d);
+  assert.ok(!codes(d).some((c) => c.startsWith('answer_missing')));
+  const q = (await json('question', 'add', '--name', 'How long does the longest table take to copy?', '--problem', 'P02', '--origin', 'ai')).id as string;
+  const r = JSON.parse((await cli('--json', 'question', 'set', q, 'status', 'settled')).out);
+  assert.equal(r.ok, true);
+  const told = r.check.findings.find((f: { code: string }) => f.code === 'answer_missing');
+  assert.equal(told.id, q);
+  assert.match(told.message, /## Answer/);
+  // Writing the answer under its heading settles it for the check
+  fs.appendFileSync(fileOf(d, 'questions', q), '\n## Answer\n\nAbout forty minutes, measured on a copy.\n');
+  assert.ok(!codes(d).includes(`answer_missing ${q}`));
+  // A choice says what was taken with chosen, so an empty answer is not told (Q02 without its answer)
+  const p = fileOf(d, 'questions', 'Q02');
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/## Answer[\s\S]*$/, ''));
+  assert.equal(readDataFolder(d).map.questions.find((x) => x.id === 'Q02')!.answer, undefined);
+  assert.ok(!codes(d).includes('answer_missing Q02'));
+});

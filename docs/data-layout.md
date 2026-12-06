@@ -518,6 +518,8 @@ Warnings (only reported):
 - Problems with no links and no insights, problems with no actions
 - Actions and approaches directly under a problem without grounding insights or without "why it may work" (not required of actions under an approach or directly under a keep goal)
 - Approaches with only one action under them (`approach_one_action`)
+- Open problems with 8 or more actions not dropped right under them, not through an approach (`problem_wide`): the actions may belong to separate concerns. Group the ones that share a way under an approach (`chiken approach add`, then `chiken action set <action> approach <approach>`), or split the problem
+- Settled questions with nothing under their answer heading and no `chosen` (`answer_missing`): write what was decided or found out, and why, under the answer heading. A choice settled with `chosen` is not told
 - Actions in a milestone without `sp` (`no_sp`). Not required of the backlog without a milestone
 - Actions in a milestone whose prerequisites not done, followed through, are in no milestone or in one that starts later (`pre_outside_milestone`, [ADR-0070](adr/0070-answer-the-questions-of-planning-a-milestone-at-once.md)). What an open question needs first counts for the actions that wait for it or are its options ([ADR-0081](adr/0081-let-an-action-wait-for-a-question.md)). Deep chains and pre links another chain already makes are not warnings: `chiken shape` lists them
 - The same ticket of another tool held by two or more actions (`ticket_shared`, [ADR-0069](adr/0069-let-an-action-hold-the-tickets-of-another-tool.md))
@@ -563,7 +565,7 @@ updated: 2026-01-12
 - Settling a choice writes `chosen` and `status: settled`. The other options are not chosen: shown faded, their SP not added up, and not offered on the now scene. Their own status is not rewritten. An action under an approach that was not chosen is not chosen either
 - While a question is open, its options cannot start (they wait on the now scene), and neither can the actions that list it in their `needs`, or whose approach lists it in its `needs` (ADR-0081). A question whose `needs` are done can be decided now
 - A cycle through a question is an error: a question that needs an action waiting for it, directly, through its approach, or through other actions and questions
-- Write what the options are compared by under Criteria, and what was decided or found out, with why, under Answer. Insights that ground the decision are linked from `to` of the insight (ADR-0034)
+- Write what the options are compared by under Criteria, and what was decided or found out, with why, under Answer. A settled question with neither `chosen` nor an answer is warned (`answer_missing`). Insights that ground the decision are linked from `to` of the insight (ADR-0034)
 
 ## Format version
 
