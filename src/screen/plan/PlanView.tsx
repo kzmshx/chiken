@@ -250,6 +250,8 @@ function GoalCard({ g }: { g: Goal }) {
 const ROW = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-3 @[860px]:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)]';
 const GOAL_CELL = 'col-span-3 @[860px]:col-span-1';
 
+// The rows start folded to their figures, so the goals read first as one table to compare; a row is opened to see what to cut.
+// The key lg:<goal> in folded marks an opened row
 // "By goal" with the controls that fold every row to its figures or open them all
 function GoalsHead({ ids }: { ids: string[] }) {
   const { setFolded } = useStore();
@@ -258,8 +260,8 @@ function GoalsHead({ ids }: { ids: string[] }) {
       <h2 className="text-[16px] font-bold">{L.plan.goals}</h2>
       {ids.length > 0 && (
         <span className="ml-auto flex items-center gap-1.5">
-          <IconButton label={L.fold.byGoal} onClick={() => setFolded('lg:', ids.map((id) => `lg:${id}`))}><ChevronsDownUp {...ICON} /></IconButton>
-          <IconButton label={L.fold.openAll} onClick={() => setFolded('lg:', [])}><ChevronsUpDown {...ICON} /></IconButton>
+          <IconButton label={L.fold.byGoal} onClick={() => setFolded('lg:', [])}><ChevronsDownUp {...ICON} /></IconButton>
+          <IconButton label={L.fold.openAll} onClick={() => setFolded('lg:', ids.map((id) => `lg:${id}`))}><ChevronsUpDown {...ICON} /></IconButton>
         </span>
       )}
     </div>
@@ -284,7 +286,7 @@ function GoalRow({ g, msId, row, carry, ending }: { g: Goal; msId: string; row?:
   const acts = m.d.actions.filter((a) => a.milestone === msId && m.tree.goalOf(a.id) === g.id);
   const cands = m.tree.actionsUnder(g.id).filter((a) => !a.milestone && OPEN.has(a.status));
   const active = sel.k === 'goal' && sel.id === g.id;
-  const open = !folded.has(`lg:${g.id}`);
+  const open = folded.has(`lg:${g.id}`);
   const held = acts.length + carry.length + ending.length + cands.length > 0;
   return (
     <article className={cx('grid rounded-2xl border bg-surface', active ? 'border-ink' : 'border-hair')}>
