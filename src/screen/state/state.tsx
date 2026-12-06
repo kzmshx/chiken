@@ -139,6 +139,8 @@ interface Store {
   groupBy: GroupBy;
   setGroupBy: (by: GroupBy) => void;
   lines: Lines;
+  crossOnly: boolean; // Whether the action diagram focused on goals draws the links across them alone (ADR-0082). Not remembered: it is a way to read a focus, not a setting
+  setCrossOnly: (on: boolean) => void;
   setLines: (l: Lines) => void;
   filterDock: FilterDock;
   setFilterDock: (d: FilterDock) => void;
@@ -246,6 +248,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     setLinesRaw(l);
     try { localStorage.setItem(LINES_KEY, l); } catch { /* Switch even if it cannot be remembered */ }
   }, []);
+  const [crossOnly, setCrossOnly] = useState(false);
   const [filterDock, setDockRaw] = useState(readDock);
   const setFilterDock = useCallback((d: FilterDock) => {
     setDockRaw(d);
@@ -394,7 +397,7 @@ export function StoreProvider({ p, children }: { p: Payload; children: ReactNode
     astatus, toggleAStatus: (x) => setAStatus((s) => toggle(s, x)),
     mapMilestone, setMapMilestone, mapGoals, setMapGoal, addMapGoal, setMapGoals, dropMapGoal,
     resetFilters: () => { setOrigins(new Set<Origin>(['self', 'ai'])); setActionKinds(new Set<ActionKind>(['study', 'try', 'change'])); setDocs(new Set<DocState>(['yes', 'no'])); setPStatus(new Set(PSTATUS_SHOWN)); setAStatus(new Set(ACTION_STATUS)); setMapMilestone(''); },
-    grouped, setGrouped, groupBy: mapGoals.length ? 'goal' : groupBy, setGroupBy, lines, setLines, filterDock, setFilterDock, filterOpen, setFilterOpen, filterRoom, folded, toggleFold, setFolded, psort, setPSort,
+    grouped, setGrouped, groupBy: mapGoals.length ? 'goal' : groupBy, setGroupBy, lines, setLines, crossOnly, setCrossOnly, filterDock, setFilterDock, filterOpen, setFilterOpen, filterRoom, folded, toggleFold, setFolded, psort, setPSort,
     visible, srcFilter, setSrcFilter, looseOnly, setLooseOnly, keepAction, keepActionBut, panel, setPanel, panelWidth, setPanelWidth,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
