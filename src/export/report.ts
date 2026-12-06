@@ -33,6 +33,7 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
   const area = new Map(d.areas.map((a) => [a.id, a]));
   const G = new Map(d.goals.map((g) => [g.id, g]));
   const AP = new Map(d.approaches.map((x) => [x.id, x]));
+  const Q = new Map(d.questions.map((q) => [q.id, q]));
   const tree = buildTree(d);
   const L = indexInsightLinks(d.insightLinks);
   const W = weighProblems(d, tree);
@@ -52,10 +53,12 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
     return [`${h}# ${R.questions}`, '', ...qs.flatMap((q) => {
       const opts = tree.optionsOf(q.id);
       const needs = d.questionLinks.filter((l) => l.to === q.id);
+      const waiting = d.questionWaits.filter((l) => l.from === q.id);
       return [
         `- ${q.id} ${q.name}${c.fmt.paren(c.questionStatus[q.status])}`,
         ...(opts.length ? [`  - ${R.options}: ${opts.map(opt).join(c.fmt.comma)}`] : []),
         ...(needs.length ? [`  - ${R.waitsFor}: ${needs.map((l) => `${l.from}: ${l.reason}`).join(c.fmt.comma)}`] : []),
+        ...(waiting.length ? [`  - ${R.waitedBy}: ${waiting.map((l) => `${l.to}: ${l.reason}`).join(c.fmt.comma)}`] : []),
         ...(q.criteria ? [`  - ${c.sections.question.criteria}: ${flat(q.criteria)}`] : []),
         ...(q.answer ? [`  - ${c.sections.question.answer}: ${flat(q.answer)}`] : []),
       ];
@@ -147,6 +150,7 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
 
   const actionMd = (a: Action, h = '#') => {
     const links = d.actionLinks.filter((l) => l.from === a.id || l.to === a.id);
+    const waits = d.questionWaits.filter((l) => l.to === a.id);
     const body = a.doc ?? [
       a.verify && `${h}# ${c.sections.action.verify}\n\n${a.verify}\n`,
       a.until && `${h}# ${c.sections.action.until}\n\n${a.until}\n`,
@@ -162,7 +166,8 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
       `- ${R.status}: ${c.actionStatus[a.status]}`,
       ...(a.sp ? [`- ${R.sp}: ${a.sp}`] : []),
       ...(a.milestone ? [`- ${R.milestone}: ${a.milestone}`] : []),
-      ...(a.also?.length ? [`- ${R.also}: ${a.also.map(pref).join(c.fmt.comma)}`] : []), '',
+      ...(a.also?.length ? [`- ${R.also}: ${a.also.map(pref).join(c.fmt.comma)}`] : []),
+      ...(waits.length ? [`- ${R.waitsForQuestion}: ${waits.map((l) => `${l.from} ${Q.get(l.from)?.name ?? ''} — ${l.reason}`).join(c.fmt.comma)}`] : []), '',
       a.doc ? body.replace(/^## /gm, `${h}# `) : body, '',
       ...(links.length ? [`${h}# ${R.links}`, '', ...links.map((l) => `- ${c.actionLinkKind[l.kind]}: ${l.from === a.id ? l.to : l.from} ${A.get(l.from === a.id ? l.to : l.from)?.name ?? ''} — ${l.reason}`), ''] : []),
       ...behind(a.id, 'Action', h),

@@ -88,6 +88,7 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0078](0078-make-each-action-card-as-tall-as-its-name.md) | Make each action card as tall as its name | accepted | 2026-12-06 | Export, Data access, Map scene, Diagram frame, Screen state, Parts |
 | [ADR-0079](0079-slide-linked-goal-frames-toward-their-links.md) | Slide linked goal frames toward their links | accepted | 2026-12-06 | Screen state, Map scene |
 | [ADR-0080](0080-draw-links-and-add-actions-on-the-action-diagram.md) | Draw links and add actions on the action diagram | accepted | 2026-12-06 | Edit controls, Map scene, Diagram frame, Words of the screen and the report |
+| [ADR-0081](0081-let-an-action-wait-for-a-question.md) | Let an action wait for a question | accepted | 2026-12-06 | Domain, Markdown folder, Operations, CLI, Export, Data access, Detail panel, Edit controls, Now scene, Plan scene |
 | [ADR-0082](0082-draw-the-links-across-focused-goals-alone.md) | Draw the links across focused goals alone | accepted | 2026-12-06 | Screen state, Map scene, Diagram frame, Words of the screen and the report |
 
 <!-- adr-index:end -->

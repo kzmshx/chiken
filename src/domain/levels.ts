@@ -4,7 +4,7 @@
 // Questions (ADR-0053) hang on the tree but are not part of it: the options a settled question did not choose add no SP and are not offered to start.
 // This goes into the screen bundle, so it does not import zod
 
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Question, QuestionLink, Source } from './types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Milestone, Problem, Question, QuestionLink, QuestionWait, Source } from './types';
 import { SP_HOURS, type ActionStatus, type Risk } from './fixed-values';
 
 export type Level = 'goal' | 'problem' | 'approach' | 'action';
@@ -226,6 +226,7 @@ export interface NowInput extends TreeInput {
   actionLinks: ActionLink[];
   approachLinks: ApproachLink[];
   questionLinks?: QuestionLink[];
+  questionWaits?: QuestionWait[];
   sources: Pick<Source, 'action'>[];
 }
 export interface Now {
@@ -234,7 +235,8 @@ export interface Now {
   blocked: Action[]; // Ideas in the current milestone whose prerequisites are not done, that have no SP, or whose question is not decided
   doing: Action[];
   unrecorded: Action[];
-  // Open questions that can be decided now: what is needed first is finished, and the question either had something needed first or has an option in the current milestone
+  // Open questions that can be decided now: what is needed first is finished, and the question either had something needed first or has an option,
+  // or an action waiting for it (ADR-0081), in the current milestone
   settleable: Question[];
 }
 export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
@@ -249,7 +251,8 @@ export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
   const qById = new Map(questions.map((q) => [q.id, q]));
   const needs = (q: string) => (m.questionLinks ?? []).filter((l) => l.to === q);
   const finished = (id: string) => (isQuestionId(id) ? qById.get(id)?.status === 'settled' : byId.get(id)?.status === 'done');
-  const inMilestone = (q: string) => !!ms && tree.optionsOf(q).some((o) => tree.actionsUnder(o).some((a) => a.milestone === ms.id));
+  const inMilestone = (q: string) => !!ms && (tree.optionsOf(q).some((o) => tree.actionsUnder(o).some((a) => a.milestone === ms.id))
+    || (m.questionWaits ?? []).some((l) => l.from === q && byId.get(l.to)?.milestone === ms.id));
   return {
     ...(on ? { milestone: on } : {}),
     ready: planned.filter((a) => !held(a).length),
@@ -261,14 +264,15 @@ export function nowOf(m: NowInput, today: string, tree = buildTree(m)): Now {
 }
 
 // What holds an action back from starting (ADR-0031, ADR-0070): an action needed first (pre) that is not done, an approach needed first by its approach that is not done,
-// the question it or its approach is an option of not decided yet, or no SP. A dropped prerequisite is not done, so it holds the action back too.
+// an open question (the one it or its approach is an option of, via option, or one in its needs, via needs: ADR-0081), or no SP.
+// A dropped prerequisite is not done, so it holds the action back too; a dropped question is no longer asked, so it holds nothing.
 // The now scene and chiken shape read "held" through this one function
 export type HeldReason =
   | { kind: 'pre'; id: string; status: ActionStatus }
   | { kind: 'approachPre'; id: string; status: ActionStatus }
-  | { kind: 'question'; id: string }
+  | { kind: 'question'; id: string; via: 'option' | 'needs' }
   | { kind: 'noSp' };
-export function heldBy(m: { actions: Action[]; approaches: Approach[]; actionLinks: ActionLink[]; approachLinks: ApproachLink[]; questions?: Question[] }, tree: Tree): (a: Action) => HeldReason[] {
+export function heldBy(m: { actions: Action[]; approaches: Approach[]; actionLinks: ActionLink[]; approachLinks: ApproachLink[]; questions?: Question[]; questionWaits?: QuestionWait[] }, tree: Tree): (a: Action) => HeldReason[] {
   const byId = new Map(m.actions.map((a) => [a.id, a]));
   const openQ = (q?: string) => (q && m.questions?.find((x) => x.id === q)?.status === 'open' ? q : undefined);
   return (a) => {
@@ -280,7 +284,11 @@ export function heldBy(m: { actions: Action[]; approaches: Approach[]; actionLin
     if (a.approach) for (const l of m.approachLinks) if (l.kind === 'pre' && l.to === a.approach && tree.approachStatus(l.from) !== 'done') out.push({ kind: 'approachPre', id: l.from, status: tree.approachStatus(l.from) });
     if (tree.optionState(a.id) === 'open') {
       const q = openQ(a.option) ?? openQ(a.approach ? m.approaches.find((x) => x.id === a.approach)?.option : undefined);
-      if (q) out.push({ kind: 'question', id: q });
+      if (q) out.push({ kind: 'question', id: q, via: 'option' });
+    }
+    for (const l of m.questionWaits ?? []) {
+      const q = l.to === a.id ? openQ(l.from) : undefined;
+      if (q && !out.some((r) => r.kind === 'question' && r.id === q)) out.push({ kind: 'question', id: q, via: 'needs' });
     }
     if (a.sp === undefined) out.push({ kind: 'noSp' });
     return out;

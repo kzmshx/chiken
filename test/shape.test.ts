@@ -50,7 +50,7 @@ test('an open question holds back the actions of its options, and --milestone na
   const s = await json('shape', '--milestone', '2027Q1');
   assert.equal(s.milestone, '2027Q1');
   const held = Object.fromEntries(s.held.map((h: { id: string; reasons: unknown[] }) => [h.id, h.reasons]));
-  assert.deepEqual(held.A003.at(-1), { kind: 'question', id: 'Q02' });
+  assert.deepEqual(held.A003.at(-1), { kind: 'question', id: 'Q02', via: 'option' });
   // A001 is in no milestone
   assert.equal(held.A001, undefined);
   assert.deepEqual(s.unsized, []);

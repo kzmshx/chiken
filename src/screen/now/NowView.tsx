@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { useStore } from '../state/state';
 import type { Action, Question } from '../../domain/types';
-import { nowOf } from '../../domain/levels';
+import { heldBy, nowOf } from '../../domain/levels';
 import { L } from '../data/i18n';
 import { ActionRow } from '../blocks/ActionRow';
 import { nameOf, QuestionLine } from '../blocks/QuestionBlocks';
@@ -72,7 +72,7 @@ function Settleable({ note, list }: { note: string; list: Question[] }) {
   );
 }
 
-// Which goal or problem it is under. Items that cannot start yet also show the prerequisites not done (pressing opens the card, so text only)
+// Which goal or problem it is under. Items that cannot start yet also show what holds them back, read through heldBy as the panel does (pressing opens the card, so text only)
 function Where({ a, waiting }: { a: Action; waiting?: boolean }) {
   const { m } = useStore();
   const g = m.tree.goalOf(a.id);
@@ -80,17 +80,15 @@ function Where({ a, waiting }: { a: Action; waiting?: boolean }) {
   const parts: ReactNode[] = [];
   if (g) parts.push(`${g} ${m.goalById.get(g)?.name ?? ''}`);
   if (pid) parts.push(`${pid} ${m.problems.get(pid)?.p.name ?? ''}`);
-  const pending = waiting ? [
-    ...m.actionLinksOf(a.id).filter((l) => l.kind === 'pre' && l.to === a.id && m.actionById.get(l.from)?.status !== 'done').map((l) => l.from),
-    ...(a.approach ? m.approachLinksOf(a.approach).filter((l) => l.kind === 'pre' && l.to === a.approach && m.tree.approachStatus(l.from) !== 'done').map((l) => l.from) : []),
-  ] : [];
-  const undecided = waiting && m.tree.optionState(a.id) === 'open' ? (a.option ?? (a.approach ? m.approachById.get(a.approach)?.option : undefined)) : undefined;
+  const held = waiting ? heldBy(m.d, m.tree)(a) : [];
+  const pending = held.flatMap((r) => (r.kind === 'pre' || r.kind === 'approachPre' ? [r.id] : []));
+  const undecided = held.flatMap((r) => (r.kind === 'question' ? [r.id] : []));
   return (
     <>
       {parts.map((p, i) => <span key={i} className="block truncate">{p}</span>)}
-      {undecided && <span className="block font-semibold text-ink">{L.now.undecided(undecided)}</span>}
+      {undecided.map((id) => <span key={id} className="block font-semibold text-ink">{L.now.undecided(id)}</span>)}
       {pending.map((id) => <span key={id} className="block truncate font-semibold text-ink">{L.now.waiting(`${id} ${nameOf(m, id)}`)}</span>)}
-      {waiting && a.sp === undefined && <span className="block font-semibold text-ink">{L.action.heldNoSp}</span>}
+      {held.some((r) => r.kind === 'noSp') && <span className="block font-semibold text-ink">{L.action.heldNoSp}</span>}
     </>
   );
 }
