@@ -250,6 +250,7 @@ export const en = {
     alsoMoves: (from: string, to: string) => `${from} also moves ${to}`,
     alsoGoal: (problem: string, goal: string) => `${problem} is also bound to ${goal}`,
     actionsGrouped: 'Area frames hold the frames of their problems, and a problem frame holds the frames of its approaches with their actions, then the actions directly under it. Actions needed first are further left. Lines across frames link actions in other frames.',
+    aiCards: 'Cards with a dashed border were added by AI (AI suggestion).',
     milestoneLaidOut: 'Only what the milestone filter keeps is drawn, laid out again; the other filters dim.',
     milestoneEmpty: (ms: string) => `Nothing in ${ms} to draw here`,
     actionsFocus: 'Click or point at an action to highlight the actions needed before it and those after it, including indirect ones.',

@@ -8,8 +8,8 @@ import { useCallback, type CSSProperties } from 'react';
 import { FileText } from 'lucide-react';
 import { useStore } from '../state/state';
 import { col } from '../data/color';
-import { FLOW, type FlowFrame } from '../payload';
-import { AiMark, Badge, CodePill, cx, IdPill, StatusBadge } from '../parts/ui';
+import { actionLinesOf, FLOW, type FlowFrame } from '../payload';
+import { Badge, CodePill, cx, IdPill, keepNumbers, StatusBadge } from '../parts/ui';
 import { notChosen } from '../blocks/QuestionBlocks';
 import { FramedGraph, type AlsoLine, type GraphEdge, type OutsideLink } from '../diagram/FramedGraph';
 import { GraphHelp, Line } from '../diagram/GraphHelp';
@@ -113,26 +113,26 @@ export function ActionDiagramView() {
         tabIndex={shown ? 0 : -1}
         style={style}
         className={cx(
-          'grid grid-rows-[auto_1fr_auto] gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
+          'grid grid-rows-[auto_1fr] content-start gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
           a.origin === 'ai' ? 'border-dashed' : 'border-solid',
           active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : focus && chain.has(id) ? 'border-ink' : a.origin === 'ai' ? 'border-ai hover:border-ink' : 'border-axis/70 hover:border-ink',
           dim && !active && (shown ? 'opacity-35' : 'opacity-15'),
           !dim && !active && notChosen(m, id) && 'opacity-60',
         )}
       >
-        <span className="flex min-w-0 items-center gap-1.5">
-          <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
+        {/* The head row (ADR-0078): ID, kind, status when started (the icon), details, and at the right what a plan reads off a card when set (milestone, SP. ADR-0077).
+            An action by AI is told by the dashed border alone */}
+        <span className="flex h-[22px] min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] tabular-nums">
+          <span className="shrink-0 font-semibold text-ink2">{a.id}</span>
           <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
-          {a.origin === 'ai' && <AiMark />}
-          {a.doc && <Tip text={L.doc.yes}><span aria-label={L.doc.yes} className="text-ink2"><FileText size={14} strokeWidth={2} /></span></Tip>}
+          {a.status !== 'idea' && <Tip text={L.actionStatus[a.status]}><span className="shrink-0"><StatusBadge status={a.status} compact /></span></Tip>}
+          {a.doc && <Tip text={L.doc.yes}><span aria-label={L.doc.yes} className="shrink-0 text-ink2"><FileText size={14} strokeWidth={2} /></span></Tip>}
+          <span className="ml-auto flex min-w-0 items-center gap-2">
+            {a.milestone && <span className="min-w-0 truncate text-ink2">{a.milestone}</span>}
+            {a.sp !== undefined && <span className="shrink-0 font-semibold text-ink">{L.plan.sp(a.sp)}</span>}
+          </span>
         </span>
-        <Tip text={a.name} full><span className="line-clamp-3 self-start text-[14px] leading-[1.5] [word-break:auto-phrase]">{a.name}</span></Tip>
-        {/* What a plan reads off a card (ADR-0073): its status when started, the milestone and the SP */}
-        <span className="flex h-[18px] min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap text-[12px] tabular-nums text-ink2">
-          {a.status !== 'idea' && <StatusBadge status={a.status} />}
-          {a.milestone && <span className="min-w-0 truncate">{a.milestone}</span>}
-          {a.sp !== undefined && <span className="ml-auto shrink-0 font-semibold text-ink">{L.plan.sp(a.sp)}</span>}
-        </span>
+        <Tip text={a.name} full><span className="self-start overflow-hidden text-[14px] leading-[1.5] [display:-webkit-box] [-webkit-box-orient:vertical] [word-break:auto-phrase]" style={{ WebkitLineClamp: actionLinesOf(layout?.cards[id]?.h ?? FLOW.action.h) }}>{keepNumbers(a.name)}</span></Tip>
       </button>
     );
   };
@@ -155,7 +155,7 @@ export function ActionDiagramView() {
           lines={<><Line label={L.graph.actionNeeds} /><Line label={L.graph.actionCross} thick /><Line label={L.graph.also} dash="8 4" /></>}
           text={byGoal ? L.graph.actionsByGoal : L.graph.actionsGrouped}
           focus={`${L.graph.actionsFocus} ${L.graph.alsoFocus}`}
-          note={[lines === 'frames' && !focused ? L.graph.bundled : '', milestone ? L.graph.milestoneLaidOut : ''].filter(Boolean).join(' ') || undefined}
+          note={[L.graph.aiCards, lines === 'frames' && !focused ? L.graph.bundled : '', milestone ? L.graph.milestoneLaidOut : ''].filter(Boolean).join(' ')}
         />
       )}
     />

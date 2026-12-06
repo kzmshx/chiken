@@ -40,7 +40,7 @@ export function focusLayout(layout: FlowLayout, goals: string[], links: { from: 
   const pad = FLOW.rootPad;
   const { w: W, h: H } = layout.card;
   const slot = (g: (typeof gs)[number]) => g.w + FOCUS_SIDE * 2;
-  const inFrame = (g: (typeof gs)[number], c: { x: number; y: number }) => c.x >= g.x && c.y >= g.y && c.x + W <= g.x + g.w && c.y + H <= g.y + g.h;
+  const inFrame = (g: (typeof gs)[number], c: { x: number; y: number; h?: number }) => c.x >= g.x && c.y >= g.y && c.x + W <= g.x + g.w && c.y + (c.h ?? H) <= g.y + g.h;
   // The frame each card of the focused goals is in, and the links that join two of them
   const frameOf = new Map<string, number>();
   for (const [id, c] of Object.entries(layout.cards)) { const i = gs.findIndex((g) => inFrame(g, c)); if (i >= 0) frameOf.set(id, i); }
@@ -91,7 +91,7 @@ export function focusLayout(layout: FlowLayout, goals: string[], links: { from: 
     const dy = g.y - best.at[i].top;
     const inside = (x: number, y: number, w: number, h: number) => x >= g.x && y >= g.y && x + w <= g.x + g.w && y + h <= g.y + g.h;
     const mine = new Set<string>();
-    for (const [id, c] of Object.entries(layout.cards)) if (inside(c.x, c.y, W, H)) { cards[id] = { x: c.x - dx, y: c.y - dy }; mine.add(id); }
+    for (const [id, c] of Object.entries(layout.cards)) if (inside(c.x, c.y, W, c.h ?? H)) { cards[id] = { ...c, x: c.x - dx, y: c.y - dy }; mine.add(id); }
     for (const f of layout.frames) if (inside(f.x, f.y, f.w, f.h)) frames.push({ ...f, x: f.x - dx, y: f.y - dy });
     for (const [k, pts] of Object.entries(layout.routes)) { const [a, b] = k.split('>'); if (mine.has(a) && mine.has(b)) routes[k] = pts.map((q) => ({ x: q.x - dx, y: q.y - dy })); }
   });

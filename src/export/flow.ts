@@ -3,7 +3,7 @@
 // Links across frames are not given to ELK; the screen draws them as curves (ELK routing them breaks the frame layout).
 
 import ELK from 'elkjs/lib/elk.bundled.js';
-import { FLOW, NO_MILESTONE, type FlowFrame, type FlowLayout, type Flows, type FlowSet } from '../screen/payload';
+import { actionCardH, FLOW, NO_MILESTONE, type FlowFrame, type FlowLayout, type Flows, type FlowSet } from '../screen/payload';
 import type { KnowledgeBase } from '../domain/types';
 import { problemOfAction, problemsMovedBy } from '../domain/levels';
 
@@ -11,6 +11,17 @@ type Pt = { x: number; y: number };
 type ElkEdge = { id: string; sources: string[]; targets: string[]; sections?: { startPoint: Pt; endPoint: Pt; bendPoints?: Pt[] }[] };
 type ElkNode = { id: string; x?: number; y?: number; width?: number; height?: number; children?: ElkNode[]; edges?: ElkEdge[]; layoutOptions?: Record<string, string> };
 type Link = { from: string; to: string };
+type Size = { w: number; h: number };
+
+// How many lines the name of an action card takes (ADR-0078). The width is not measured at build time, so it is estimated from the characters at 14px:
+// full width 14px, capitals and digits 8.6, other letters 7.2, a space 3.6, against 224 of the 238px inside a card (the rest for breaks between phrases).
+// Fitted on 147 names measured in a browser: 1 took a line more than estimated (cut with … and the whole name on hover), 11 a line less (some room left)
+const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{20000}-\u{3fffd}]/u;
+export function nameLines(name: string): number {
+  let w = 0;
+  for (const ch of name) w += WIDE.test(ch) ? 14 : ch === ' ' ? 3.6 : /[A-Z0-9]/.test(ch) ? 8.6 : 7.2;
+  return Math.max(1, Math.ceil(w / 224));
+}
 
 const pad = (top: number, side: number) => `[top=${top},left=${side},bottom=${side},right=${side}]`;
 const packed = (aspect: string, gap: number, p: string) => ({ 'elk.algorithm': 'rectpacking', 'elk.aspectRatio': aspect, 'elk.spacing.nodeNode': String(gap), 'elk.padding': p });
@@ -23,11 +34,12 @@ const layered = (p: string, aspect = '1.2') => ({
 });
 
 // Cards placed inside, and links closed within them
-function leaf(id: string, cards: string[], links: Link[], size: { w: number; h: number }, opts: Record<string, string>): ElkNode {
+// size is one size for every card, or the size of each card
+function leaf(id: string, cards: string[], links: Link[], size: Size | ((card: string) => Size), opts: Record<string, string>): ElkNode {
   const inside = new Set(cards);
   return {
     id, layoutOptions: opts,
-    children: cards.map((c) => ({ id: c, width: size.w, height: size.h })),
+    children: cards.map((c) => { const s = typeof size === 'function' ? size(c) : size; return { id: c, width: s.w, height: s.h }; }),
     edges: links.filter((l) => inside.has(l.from) && inside.has(l.to)).map((l, i) => ({ id: `${id}-${i}`, sources: [l.from], targets: [l.to] })),
   };
 }
@@ -49,7 +61,7 @@ function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('are
       if (c.children) {
         if (kind) frames.push({ id: c.id, kind, x, y, w: c.width ?? 0, h: c.height ?? 0 });
         walk(c, x, y, depth + 1);
-      } else cards[c.id] = { x, y };
+      } else cards[c.id] = c.height !== undefined && c.height < card.h ? { x, y, h: c.height } : { x, y };
     }
   };
   walk(out, 0, 0, 0);
@@ -117,13 +129,16 @@ async function layoutsOf(da: KnowledgeBase, dp: KnowledgeBase): Promise<FlowSet>
   // The frame of a problem in the nested map (ADR-0062): the frames of its approaches with their actions, then the actions directly under it, layered left to right.
   // Links between actions of one approach, or between actions directly under the problem, are routed by ELK. Links that leave an approach order the frames
   // (one link per pair of frames) and are drawn by the screen as curves
+  // Each action card is as tall as its name (ADR-0078)
+  const names = new Map(d.actions.map((a) => [a.id, a.name]));
+  const cardOf = (id: string): Size => ({ w: FLOW.action.w, h: actionCardH(nameLines(names.get(id) ?? '')) });
   const problemFrame = (pid: string): ElkNode => {
     const acts = d.actions.filter((a) => problemOf(a) === pid);
     const aps = d.approaches.filter((x) => x.problem === pid && acts.some((a) => a.approach === x.id));
     const holder = new Map(acts.map((a) => [a.id, aps.some((x) => x.id === a.approach) ? a.approach! : a.id]));
     const direct = acts.filter((a) => holder.get(a.id) === a.id).map((a) => a.id);
-    const node = leaf(pid, direct, actionLinks, FLOW.action, layered(pad(FLOW.group.padTop, FLOW.group.pad)));
-    node.children!.unshift(...aps.map((x) => leaf(x.id, acts.filter((a) => a.approach === x.id).map((a) => a.id), actionLinks, FLOW.action, layered(pad(FLOW.approach.padTop, FLOW.approach.pad), '1.6'))));
+    const node = leaf(pid, direct, actionLinks, cardOf, layered(pad(FLOW.group.padTop, FLOW.group.pad)));
+    node.children!.unshift(...aps.map((x) => leaf(x.id, acts.filter((a) => a.approach === x.id).map((a) => a.id), actionLinks, cardOf, layered(pad(FLOW.approach.padTop, FLOW.approach.pad), '1.6'))));
     const order = new Set<string>();
     for (const l of actionLinks) {
       const [f, t] = [holder.get(l.from), holder.get(l.to)];

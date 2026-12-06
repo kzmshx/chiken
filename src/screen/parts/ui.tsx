@@ -95,13 +95,17 @@ const STATUS_ICON: Record<string, typeof CircleCheck> = { doing: CircleDot, done
 // goal is a goal's status (same values as actions, with done called "achieved"). always shows the default status too (as the entry for changing status in edit mode).
 // question is a question's status (ADR-0053): open is shown always, since an undecided question is what the reader looks for
 const QUESTION_ICON: Record<string, typeof CircleCheck> = { open: CircleHelp, settled: CircleCheck, dropped: CircleSlash };
-export function StatusBadge({ status, goal, question, always }: { status: string; goal?: boolean; question?: boolean; always?: boolean }) {
+// Keeps a number with the word after it on one line: a name written with a space between a digit and a full-width word (as in 1 + space + counter word) would break there
+export const keepNumbers = (s: string) => s.replace(/(\d) (?=[^\x00-\x7f])/g, '$1\u00a0');
+
+// compact draws the icon alone, named for screen readers (the head row of an action card, ADR-0078); the caller wraps it in a tip with the label
+export function StatusBadge({ status, goal, question, always, compact }: { status: string; goal?: boolean; question?: boolean; always?: boolean; compact?: boolean }) {
   const Icon = question ? QUESTION_ICON[status] : STATUS_ICON[status] ?? (always ? Circle : undefined);
   const label = question ? (L.questionStatus as Record<string, string>)[status] : goal ? (L.goalStatus as Record<string, string>)[status] : (L.actionStatus as Record<string, string>)[status] ?? (L.problemStatus as Record<string, string>)[status];
   if (!Icon || !label) return null;
   return (
     <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-1.5 text-[12px] leading-5', status === 'doing' || (question && status === 'open') ? 'border-ink text-ink' : 'border-axis text-ink2')}>
-      <Icon size={12} strokeWidth={2} aria-hidden />{label}
+      <Icon size={12} strokeWidth={2} aria-hidden />{compact ? <span className="sr-only">{label}</span> : label}
     </span>
   );
 }

@@ -6,7 +6,7 @@
 // Also handles the controls inside the diagram (drag, zoom, pressing empty space or Esc to clear the selection).
 
 import { useCallback, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
-import { FLOW, type FlowFrame, type FlowLayout } from '../payload';
+import { cardBox, FLOW, type FlowFrame, type FlowLayout } from '../payload';
 import { cx } from '../parts/ui';
 import { L } from '../data/i18n';
 import { usePanZoom } from './usePanZoom';
@@ -46,7 +46,7 @@ export function FramedGraph({
   const fitted = useRef<FlowLayout | null>(null);
   useEffect(() => {
     if (fitted.current !== layout) { fitted.current = layout; fit(); }
-    if (revealId) reveal(layout.cards[revealId], W, H);
+    if (revealId) reveal(layout.cards[revealId], W, layout.cards[revealId]?.h ?? H);
   }, [revealId, layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edgeKey = edges.map((e) => `${e.from}>${e.to}`).join(',');
@@ -92,7 +92,7 @@ export function FramedGraph({
           {layer(bundled ? inner.filter(lit) : inner, 'inner')}
           {layer(outer.filter((e) => (bundled ? !over && lit(e) : !(over && lit(e)))), 'under')}
           {Object.entries(layout.cards).map(([id, p]) => (
-            <div key={id} data-zoom={`${p.x},${p.y},${W},${H}`} className="absolute z-[2]" style={{ left: p.x, top: p.y, width: W, height: H }}>{renderCard(id, { width: '100%', height: '100%' })}</div>
+            <div key={id} data-zoom={`${p.x},${p.y},${W},${p.h ?? H}`} className="absolute z-[2]" style={{ left: p.x, top: p.y, width: W, height: p.h ?? H }}>{renderCard(id, { width: '100%', height: '100%' })}</div>
           ))}
           {over && layer(outer.filter(lit), 'over')}
           {also && also.length > 0 && <AlsoLines layout={layout} lines={also} />}
@@ -116,7 +116,7 @@ function framePairs(layout: FlowLayout, edges: GraphEdge[], W: number, H: number
   const outer = layout.frames.filter(isOuter);
   const frameOf = (id: string) => {
     const c = layout.cards[id];
-    return c && outer.find((f) => c.x + W / 2 >= f.x && c.x + W / 2 <= f.x + f.w && c.y + H / 2 >= f.y && c.y + H / 2 <= f.y + f.h);
+    return c && outer.find((f) => c.x + W / 2 >= f.x && c.x + W / 2 <= f.x + f.w && c.y + (c.h ?? H) / 2 >= f.y && c.y + (c.h ?? H) / 2 <= f.y + f.h);
   };
   const count = new Map<string, { a: FlowFrame; b: FlowFrame; n: number }>();
   for (const e of edges) {
@@ -140,7 +140,7 @@ function framePairs(layout: FlowLayout, edges: GraphEdge[], W: number, H: number
   };
   // The count goes at the middle of the line, or the nearest point along it that is off the cards and frame titles, so it covers no name
   const cards = Object.values(layout.cards);
-  const onCard = (x: number, y: number) => cards.some((c) => x > c.x - 20 && x < c.x + W + 20 && y > c.y - 14 && y < c.y + H + 14)
+  const onCard = (x: number, y: number) => cards.some((c) => x > c.x - 20 && x < c.x + W + 20 && y > c.y - 14 && y < c.y + (c.h ?? H) + 14)
     || outer.some((f) => x > f.x && x < f.x + f.w && y > f.y - 14 && y < f.y + FLOW.area.padTop + 14); // Nor on a frame title
   const labelAt = (p: { x: number; y: number }, q: { x: number; y: number }) => {
     for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9]) {
@@ -190,7 +190,7 @@ function FrameLines({ pairs, width, height, nameOf, dim }: { pairs: FramePair[];
 // The box named `card:<id>` or `<frame kind>:<id>`
 function boxOf(layout: FlowLayout, key: string): { x: number; y: number; w: number; h: number } | undefined {
   const [kind, id] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
-  if (kind === 'card') { const c = layout.cards[id]; return c && { x: c.x, y: c.y, w: layout.card.w, h: layout.card.h }; }
+  if (kind === 'card') return cardBox(layout, id);
   return layout.frames.find((f) => f.kind === kind && f.id === id);
 }
 
@@ -293,7 +293,7 @@ function rounded(pts: { x: number; y: number }[], r = 10): string {
 }
 
 // Where a cross-frame line leaves and enters. Side edges if apart horizontally, top or bottom if overlapping; lines on the same side are spread along it
-function crossPorts(list: { from: string; to: string }[], cards: Record<string, { x: number; y: number }>, W: number, H: number): Map<string, string> {
+function crossPorts(list: { from: string; to: string }[], cards: Record<string, { x: number; y: number; h?: number }>, W: number, H: number): Map<string, string> {
   type Side = 'l' | 'r' | 't' | 'b';
   const sideOf = (a: { x: number; y: number }, b: { x: number; y: number }): [Side, Side] => {
     if (a.x + W <= b.x) return ['r', 'l'];
@@ -319,10 +319,11 @@ function crossPorts(list: { from: string; to: string }[], cards: Record<string, 
     const c = cards[id];
     const keys = slots.get(`${id}:${side}`)!;
     const t = (keys.indexOf(key) + 1) / (keys.length + 1);
-    if (side === 'l') return { x: c.x - gap, y: c.y + H * t };
-    if (side === 'r') return { x: c.x + W + gap, y: c.y + H * t };
+    const h = c.h ?? H;
+    if (side === 'l') return { x: c.x - gap, y: c.y + h * t };
+    if (side === 'r') return { x: c.x + W + gap, y: c.y + h * t };
     if (side === 't') return { x: c.x + W * t, y: c.y - gap };
-    return { x: c.x + W * t, y: c.y + H + gap };
+    return { x: c.x + W * t, y: c.y + h + gap };
   };
   const out = new Map<string, string>();
   for (const { e, key, s1, s2 } of plan) {
