@@ -60,3 +60,4 @@ export interface Summary {
   lead: string;
   themes: SummaryTheme[];
 }
+export type Lineage = NonNullable<Problem['lineage']>;

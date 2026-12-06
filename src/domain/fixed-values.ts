@@ -82,6 +82,8 @@ export const LINK_KIND = ['pre', 'ease', 'same'] as const;
 // Only needed first (pre). Either one (alt) was folded into the options of a question in format 9 (ADR-0053)
 export const ACTION_LINK_KIND = ['pre'] as const;
 export const SOURCE_LINK_KIND = ['refer', 'same'] as const;
+// How an item came from another (ADR-0084): split off it, merged from it, folded into it, or promoted from it
+export const LINEAGE_HOW = ['split', 'merge', 'fold', 'promote'] as const;
 // The target models of an insight link (ADR-0034). The meaning depends on the target: a reason behind a goal, a help for a problem, a basis for why an approach should work, a basis for an action,
 // grounds for settling a question (ADR-0053)
 export const INSIGHT_TO = ['Goal', 'Problem', 'Approach', 'Action', 'Question'] as const;
@@ -98,6 +100,7 @@ export type ActionKind = (typeof ACTION_KIND)[number];
 export type LinkKind = (typeof LINK_KIND)[number];
 export type ActionLinkKind = (typeof ACTION_LINK_KIND)[number];
 export type SourceLinkKind = (typeof SOURCE_LINK_KIND)[number];
+export type LineageHow = (typeof LINEAGE_HOW)[number];
 
 // The groups that order sources (src/screen/data/map.ts). Sessions of an event are split into firsthand ones and slides-only ones, notes by their type, others by medium (ADR-0005)
 export type SourceGroup = 'firsthand' | 'slides' | 'talk' | 'research' | 'plan' | 'record' | 'article' | 'video' | 'podcast' | 'book' | 'paper' | 'doc' | 'interview' | 'meeting' | 'other';
@@ -152,6 +155,7 @@ export const VALUE_NAMES = {
   linkKind: { pre: 'Prerequisite', ease: 'Makes it easier', same: 'Similar structure' } satisfies Labels<LinkKind>,
   actionLinkKind: { pre: 'Needed first' } satisfies Labels<ActionLinkKind>,
   sourceLinkKind: { refer: 'Refers to', same: 'Same topic' } satisfies Labels<SourceLinkKind>,
+  lineageHow: { split: 'Split off', merge: 'Merged from', fold: 'Folded in', promote: 'Promoted from' } satisfies Labels<LineageHow>,
 };
 // The default English headings of the body sections (ADR-0013). The Japanese catalog translates them, and sections in chiken.yaml can change them
 export const DEFAULT_HEADINGS_EN = {

@@ -106,7 +106,12 @@ export function transact<R>(root: string, fn: (tx: Tx, v: DataFolder) => R, opts
       const after = readDataFolder(root);
       const findings = check(after);
       c = { ok: !findings.some((x) => x.level === 'error'), findings };
-      dropped = droppedLinks(v.map, after.map).map((l) => ({ level: 'error' as const, code: 'link_dropped', id: l.owner, msg: `${l.owner} loses its ${l.kind} link to ${l.other}, which is gone${l.reason ? ` (reason: ${l.reason})` : ''}` }));
+      // An edit that put one item into another says so in its result ({id, into}; several commands give a list), so the links that moved with it are not reported
+      const moved = (Array.isArray(result) ? result : [result]).flatMap((r: unknown) => {
+        const x = r as { id?: unknown; into?: unknown } | null;
+        return x && typeof x === 'object' && typeof x.id === 'string' && typeof x.into === 'string' ? [{ from: x.id, into: x.into }] : [];
+      });
+      dropped = droppedLinks(v.map, after.map, moved).map((l) => ({ level: 'error' as const, code: 'link_dropped', id: l.owner, msg: `${l.owner} loses its ${l.kind} link to ${l.other}, which is gone${l.reason ? ` (reason: ${l.reason})` : ''}` }));
     } catch (e) { tx.rollback(); throw e; }
     const introduced = [...dropped, ...c.findings.filter((f) => f.level === 'error' && !had.has(key(f)))];
     // Warnings added by this edit. Not a reason to roll back, but reported in the result. A warning that counts (tally) and was there before is reported only

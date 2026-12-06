@@ -138,6 +138,8 @@ outsideCost: 30           # the hours a week people outside the team lose to it 
 risk: high                # how bad the incidents it lets happen are (optional. high / medium / low. ADR-0073). Write what happened and how often in the body. Not put on one scale with hours
 groups: [private]         # groups (optional. Lowercase English letters, digits and hyphens). Narrowed by include and exclude of exports
 found: conf/talk1         # the source where it was noticed (optional)
+lineage:                  # where it came from (optional. ADR-0084). Written by problem split and merge, action split, fold and promote; the ID may point to an item that no longer exists
+  - {id: P01, how: split, date: 2026-01-10}   # split (split off it) / merge (merged from it) / fold (folded into it) / promote (promoted from it)
 updated: 2026-01-10
 ---
 
@@ -171,6 +173,7 @@ needs:                    # approaches needed first, and questions it waits for 
   - {id: Q03, kind: pre, reason: The retries depend on how short the waits can be}   # a question: none of its actions can start until it is settled
 option: Q01               # the question this approach is an option of (optional)
 groups: [private]
+lineage: [{id: A005, how: promote, date: 2026-01-10}]   # where it came from (optional. Same form as on problems)
 updated: 2026-01-10
 ---
 
@@ -203,6 +206,7 @@ milestone: 2027Q1         # the milestone it goes into (optional. An ID of miles
 tickets: [INF-5768]       # the tickets in another tool this action stands for (optional. ADR-0069). Only the keys; the status is read from that tool
 due: 2027-01-20           # the day the user expects it done (optional. ADR-0073). Carry-over due before a later milestone starts is listed apart there until the day passes
 groups: [private]         # groups (optional)
+lineage: [{id: A010, how: fold, date: 2026-01-10}]   # where it came from (optional. Same form as on problems)
 updated: 2026-01-10
 ---
 
@@ -402,6 +406,8 @@ The first line points editors at the JSON Schema of the chiken that last wrote t
 | `goal rm <ID>` | Delete the goal and remove what points at it. Stops while actions or questions are under it as the main parent (move or remove them first). Stops, listing them, when links that other items hold would be dropped with it (ADR-0066); --force drops them, --into &lt;ID&gt; moves the insight links to another item with their reasons. --dry-run lists them too |
 | `problem add --name … --area <area> --now …(comma-separated) --origin self\|ai [--goal <goal> --reason …] [--cost <hours a week>\|<lower>-<upper>] [--outside-cost <hours a week>\|<lower>-<upper>] [--risk high\|medium\|low] [--why …]` | Add a problem. Assigns an ID and writes the "now" (and "why") sections of the body. --goal binds it to that goal in the same write, with --reason saying why it stands in the way of the goal. --cost is the hours a week the team loses to it today, a number or a range like 8-20 (ADR-0071); --outside-cost is the hours a week people outside the team lose, kept apart; --risk is how bad the incidents it lets happen are (ADR-0073). Write their grounds in --why |
 | `problem ls [--area <area>] [--status open\|resolved\|archived] [--goal <goal> \| --unbound] [--sort strategy\|downstream\|upstream\|sp\|unreasoned]` | List problems with what to weigh when choosing which to solve first (ADR-0035): strategy = insights from strategy sources (source set &lt;ID&gt; role strategy) linked to it, downstream / upstream = problems after / before it, followed through indirect links (similar is not followed), SP = SP of the actions under it that are not done or dropped, + the number of those without SP. grounds = insights linked to it with a reason (clues) / all its insights, to see which problems have been reviewed (ADR-0038). --sort orders by one of them, largest first (unreasoned = insights without a reason). --unbound lists only the problems bound to no goal |
+| `problem split <problem> --name … --now …(comma-separated) --origin self\|ai (--actions <action>,… \| --approaches <approach>,… \| --questions <question>,…) [--insight-links <source>#<n>,…] [--links <problem>,…] [--goals <goal>,…] [--why …]` | Split a problem that holds separate concerns (ADR-0084): add a problem in the same area and move the named actions (directly under it), approaches (with their actions) and questions to it. The new problem takes the goals of the problem with their reasons (--goals narrows them; --goals "" binds none), the insight links named in --insight-links with their reasons, and the problem links between the problem and those named in --links, and records where it came from in its lineage. The problem keeps its name, its body and the rest, so an owner's problem can be split without --force |
+| `problem merge <problem> --into <problem>` | Merge a problem into another and delete it (ADR-0084): its actions, approaches and questions, the goals it is bound to, its problem links, its insight links (with their reasons) and what holds it in also move to the other problem; each section of its body is appended to the same section of the other; the other records the merge in its lineage; wiki links are repointed. Links that would point at itself are removed. If either problem is the owner's (origin: self), --force is needed |
 | `problem set <ID> <field> <value> [--add \| --remove]` | Change one frontmatter field. Fields: area, origin (self\|ai), status (open\|resolved\|archived), color (blue\|orange\|teal\|amber\|pink\|green\|violet\|red\|brown), cost, outsideCost, risk (high\|medium\|low), groups, found. Sections of the body (now, concern, own, why) are written like fields: the text replaces the whole section and empty removes it (ADR-0083). On a problem with origin: self, now, concern and own are the user's words and need --force. List fields (groups) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field |
 | `problem rename <ID> <new name>` | Change the heading and the file name, and rewrite wiki links inside the data folder. The ID stays. A name with origin: self needs --force |
 | `problem rm <ID>` | Delete the problem and remove what points at it. Stops while actions, approaches or questions are under it as the main parent (move or remove them first). Stops, listing them, when links that other items hold would be dropped with it (ADR-0066); --force drops them, --into &lt;ID&gt; moves the insight links to another item with their reasons. --dry-run lists them too |
@@ -569,7 +575,7 @@ updated: 2026-01-12
 
 ## Format version
 
-`format` of `chiken.yaml` is the version of the data folder format (13 now. Without it, it is taken as 0).
+`format` of `chiken.yaml` is the version of the data folder format (16 now. Without it, it is taken as 0).
 
 - After installing a version of chiken that changes the format, look at the files and lines that change with `chiken migrate --dry-run`, then move with `chiken migrate`. Migrations run one version at a time in order, take backups like other writes, and roll back if the check finds more errors
 - An old version is an error in the check and is not exported until moved. A data folder of a newer version than chiken is not read and stops (upgrade chiken)
@@ -588,6 +594,7 @@ updated: 2026-01-12
 - From 12 to 13, lets a milestone be read with what it returns, what it keeps back and whose hands do the work (`cost` of problems, `reserve` and `draft` of milestones, `hand` of actions, [ADR-0071](adr/0071-read-a-milestone-with-what-it-returns-what-it-keeps-back-and-whose-hands.md)). Only the format is rewritten, so that an older chiken does not read a draft as decided or team work as the user's
 - From 13 to 14, reads a milestone in two rows, the user's hands and the team's (`teamCapacity` and `reserveNote` of milestones, `outsideCost` and `risk` of problems, `due` of actions, [ADR-0073](adr/0073-read-a-milestone-in-two-rows-the-users-hands-and-the-teams.md)), and drops what no decision uses ([ADR-0074](adr/0074-drop-what-no-decision-uses.md)): moves `hours` of actions into their body as a line, and removes `idea` and `doing` from goals (a goal without status is open). `priority.md` is no longer read and is left for the user to delete
 - From 14 to 15, drops the hands of actions and the team room of milestones ([ADR-0076](adr/0076-count-your-hands-only.md)): an action with `hand: team` becomes the user's own and is kept otherwise as it is, and `teamCapacity` is removed from milestones
+- From 15 to 16, lets problems, approaches and actions keep where they came from (`lineage`, [ADR-0084](adr/0084-keep-where-an-item-came-from-and-split-and-merge-problems.md)). Only the format is rewritten, so that an older chiken does not stop on the new field
 
 ## History
 

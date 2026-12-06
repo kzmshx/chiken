@@ -50,6 +50,7 @@ classDiagram
     Hours lost a week?
     Hours lost a week by others?
     Risk? : high / medium / low
+    History? : list
     Groups? : list
   }
   class ProblemLink["Problem link"] {
@@ -60,6 +61,7 @@ classDiagram
     Origin : self / ai
     Name
     Why it may work?
+    History? : list
     Groups? : list
   }
   class ApproachLink["Approach link"] {
@@ -146,6 +148,7 @@ classDiagram
     Expected done?
     What to verify?
     Done when?
+    History? : list
     Groups? : list
     Details?
   }

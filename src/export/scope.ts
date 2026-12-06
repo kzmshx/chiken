@@ -117,6 +117,12 @@ export function narrow(v: DataFolder, e: ExportConf, checks: Checks | undefined,
   const qk = new Set(questions.map((q) => q.id));
   for (const x of [...approaches, ...actions]) if (x.option && !qk.has(x.option)) delete x.option;
   const keptTarget = (id: string) => keep.has(id) || apk.has(id) || ak.has(id) || gk.has(id) || qk.has(id);
+  // Lineage (ADR-0084) points only to items the export keeps, so an excluded or removed item is not named by its ID
+  for (const x of [...problems, ...approaches, ...actions]) {
+    const kept = x.lineage?.filter((l) => keptTarget(l.id));
+    if (kept?.length) x.lineage = kept;
+    else delete x.lineage;
+  }
   let dropped = 0;
   const insights = shownInsights
     .filter((i) => { const ts = L.targets(i.id); return !ts.length || ts.some(keptTarget); })

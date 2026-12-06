@@ -10,7 +10,7 @@ import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { parseMd, type Fm } from './frontmatter';
 import { isQuestionId } from '../../domain/levels';
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Lineage, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
 
 // Config types come from the file definitions (src/store/markdown-folder/layout.ts)
 export type DataFolderConfig = Config;
@@ -112,6 +112,11 @@ const need = (v: unknown, file: string, key: string): string => {
 };
 const str = (v: unknown) => (v === undefined || v === null ? undefined : String(v));
 const arr = (v: unknown) => (Array.isArray(v) ? v.map(String) : undefined);
+// Where an item came from (ADR-0084). A date YAML read as a Date goes back to YYYY-MM-DD; the check validates the rest against the file definition
+const lineageOf = (v: unknown): Lineage | undefined => {
+  if (!Array.isArray(v) || !v.length) return undefined;
+  return v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object').map((x) => ({ id: String(x.id), how: String(x.how) as Lineage[number]['how'], date: x.date instanceof Date ? x.date.toISOString().slice(0, 10) : String(x.date) }));
+};
 
 // Value lists (ADR-0016). Core values first, then values added in vocab in chiken.yaml, in the order written.
 // Writing the id of a core value replaces only its display name and icon. Added values inherit a core value's behavior through base.
@@ -250,6 +255,8 @@ export function readDataFolder(root: string): DataFolder {
     if (own) p.own = own;
     if (why) p.why = why;
     if (fm.found) p.found = String(fm.found);
+    const lin = lineageOf(fm.lineage);
+    if (lin) p.lineage = lin;
     problems.push(p);
     for (const l of (fm.before as { id: string; kind: ProblemLink['kind']; reason: string }[] | undefined) ?? []) problemLinks.push({ up: l.id, down: id, kind: l.kind, reason: l.reason });
     // Links to goals. The first is the main goal (ADR-0029)
@@ -275,6 +282,8 @@ export function readDataFolder(root: string): DataFolder {
     const xg = arr(fm.groups);
     if (xg?.length) x.groups = xg;
     unread(f, body, Object.values(HAp), '; to change their words, use sections.approach in chiken.yaml');
+    const lin = lineageOf(fm.lineage);
+    if (lin) x.lineage = lin;
     approaches.push(x);
     for (const l of (fm.needs as { id: string; kind: ApproachLink['kind']; reason: string }[] | undefined) ?? []) (isQuestionId(String(l.id)) ? questionWaits : approachLinks).push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
   }
@@ -312,6 +321,8 @@ export function readDataFolder(root: string): DataFolder {
     const ag = arr(fm.groups);
     if (ag?.length) a.groups = ag;
     if (detailed) a.doc = body.replace(/<!--[\s\S]*?-->/g, '').trim().replace(/^#\s.*\n+/, '').trim();
+    const lin = lineageOf(fm.lineage);
+    if (lin) a.lineage = lin;
     actions.push(a);
     for (const l of (fm.needs as { id: string; kind: ActionLink['kind']; reason: string }[] | undefined) ?? []) (isQuestionId(String(l.id)) ? questionWaits : actionLinks).push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
   }
