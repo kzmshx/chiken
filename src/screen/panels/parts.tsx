@@ -1,4 +1,4 @@
-// Parts shared inside the detail panel. Title, key point list, external link list
+// Parts shared inside the detail panel: its head and title
 
 import { createContext, useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -20,17 +20,3 @@ export const TITLE = 'mb-3 mt-1 text-[20px] font-bold leading-snug [text-wrap:ba
 export function Title({ children }: { children: ReactNode }) {
   return <h2 className={TITLE}>{children}</h2>;
 }
-
-
-// Key points of the material. In the form "**Heading** : body", the heading is bold
-export function PointList({ list }: { list: string[] }) {
-  return (
-    <ul className="m-0 grid list-disc gap-1.5 pl-5 marker:text-axis">
-      {list.map((t, i) => {
-        const mm = /^\*\*(.+?)\*\*\s*[:\uFF1A]?\s*(.*)$/.exec(t);
-        return <li key={i}>{mm ? (<><b className="font-semibold">{mm[1]}</b>{mm[2] ? `${mm[2].startsWith('\uFF08') ? '' : ': '}${mm[2]}` : ''}</>) : t}</li>;
-      })}
-    </ul>
-  );
-}
-

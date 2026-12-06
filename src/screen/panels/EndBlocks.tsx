@@ -7,29 +7,9 @@ import { Lightbulb } from 'lucide-react';
 import { useStore } from '../state/state';
 import type { Lineage } from '../../domain/types';
 import { endOf, type End } from '../../domain/ends';
-import { isQuestionId } from '../../domain/ids';
 import { L } from '../data/i18n';
-import { ApLink, Fold, GLink, PLink } from '../blocks/blocks';
-import { IdPill } from '../parts/ui';
+import { Fold, ItemLink } from '../blocks/blocks';
 import { Markdown } from './Markdown';
-
-// A link to any item by its ID. An ID that no longer exists (an item it came from that was merged or removed) shows as a plain ID
-export function ItemLink({ id }: { id: string }) {
-  const { m, select } = useStore();
-  if (m.goalById.has(id)) return <GLink id={id} />;
-  if (m.approachById.has(id)) return <ApLink id={id} />;
-  if (m.problems.has(id)) return <PLink id={id} />;
-  const a = m.actionById.get(id);
-  const q = isQuestionId(id) ? m.questionById.get(id) : undefined;
-  if (a || q) {
-    return (
-      <button type="button" onClick={() => select(a ? { k: 'action', id } : { k: 'question', id })} className="inline-flex max-w-full items-baseline gap-2 text-left hover:underline hover:decoration-axis hover:underline-offset-4">
-        <IdPill code={id} className="relative -top-px" /><span className="min-w-0">{(a ?? q)!.name}</span>
-      </button>
-    );
-  }
-  return <span className="inline-flex items-baseline gap-2 text-ink2"><IdPill code={id} className="relative -top-px" /><span>{L.lineage.gone}</span></span>;
-}
 
 function Note({ children }: { children?: ReactNode }) {
   return children ? <p className="mt-0.5 text-[12px] leading-[1.6] text-ink2">{children}</p> : null;
