@@ -1,6 +1,6 @@
 // Goal and approach details (ADR-0029, ADR-0031).
-// Goal: kind, status, target state, bundled problems and reasons, the questions under it, budget and SP per milestone, and actions directly under a keep goal.
-// Approach: the question it is an option of, main problem, why it may work, the questions under it, the status decided by the actions under it, those actions, links to other approaches
+// Goal: kind, status, target state, end conditions with what moves each (ADR-0087), bundled problems and reasons, the questions under it, budget and SP per milestone, and actions directly under a keep goal.
+// Approach: the question it is an option of, main problem, why it may work, its end conditions and the ones above it moves, its history, the questions under it, the status decided by the actions under it, those actions, links to other approaches
 // and the questions it waits for (ADR-0081), and basis insights
 
 import { Map as MapIcon } from 'lucide-react';
@@ -12,6 +12,7 @@ import { ActionLine } from '../blocks/ActionRow';
 import { Fold, GoalPill, InsightsBehind, ProblemLine } from '../blocks/blocks';
 import { OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
+import { EndsFold, LineageFold, ServesList } from './EndBlocks';
 import { AlsoAdder, ColorPick, EditableText, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
 import { ChildAdder } from '../edit/Drafts';
@@ -58,6 +59,7 @@ export function GoalPanel({ g }: { g: Goal }) {
       </PanelHead>
       <EditableTitle id={g.id} name={g.name} className={TITLE} />
       {g.state && <Fold id="goal-state" tier="body" title={L.sections.goal.state}><Markdown src={g.state} compact /></Fold>}
+      <EndsFold owner={g.id} until={g.until} ends={g.ends} fold="goal-ends" />
       {(main.length > 0 || also.length > 0) && (
         <>
           <Fold id="goal-problems" title={L.fmt.withCount(L.noun.problems, links.length)}>
@@ -146,6 +148,8 @@ export function ApproachPanel({ x }: { x: Approach }) {
         {edit && <div className="mt-1 px-2"><AlsoAdder id={x.id} kind="approach" /></div>}
       </div>
       {x.why && <Fold id="approach-why" tier="body" title={L.sections.approach.why}><Markdown src={x.why} compact /></Fold>}
+      <EndsFold owner={x.id} until={x.until} ends={x.ends} fold="approach-ends" />
+      {m.servesOf(x.id).length > 0 && <Fold id="approach-serves" title={L.serves.title}><ServesList id={x.id} /></Fold>}
       <QuestionsUnder parent={x.id} fold="approach-questions" />
       <Fold id="approach-actions" title={L.fmt.withCount(L.noun.actions, children.length)}>
       {children.length ? <div className="-mx-2 grid gap-0.5">{children.map((a) => <ActionLine key={a.id} a={a} />)}</div> : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
@@ -179,6 +183,7 @@ export function ApproachPanel({ x }: { x: Approach }) {
           </Fold>
         </>
       )}
+      <LineageFold id={x.id} lineage={x.lineage} fold="approach-lineage" />
       <InsightsBehind target={x.id} to="Approach" />
     </>
   );

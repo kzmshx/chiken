@@ -364,6 +364,10 @@ export const en = {
     status: 'Status from the actions below',
     links: 'Links',
   },
+  // End conditions, what moves them, and where an item came from (ADR-0085, ADR-0084, ADR-0087)
+  ends: { none: 'Nothing moves this yet' },
+  serves: { title: 'Moves' },
+  lineage: { title: 'History', gone: 'no longer exists', into: { split: 'Split into', merge: 'Merged into', fold: 'Folded into', promote: 'Promoted to' } },
   question: {
     options: 'Options',
     fact: 'No options: a question of what is true',
