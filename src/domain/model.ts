@@ -245,14 +245,14 @@ export const QuestionLink = z.object({
   reason: z.string().meta({ title: 'Reason' }),
 }).meta({ title: `${T.question.en} link`, description: 'What has to be finished before a question can be decided. Written in needs of the question' });
 
-// An action that waits for a question (ADR-0081): it cannot start while the question is open. A settled or dropped question no longer holds it.
-// Held apart from action links, whose two ends are both actions
+// An action or an approach that waits for a question (ADR-0081): it cannot start while the question is open, and every action under a waiting approach waits too.
+// A settled or dropped question no longer holds it. Held apart from action and approach links, whose two ends are both actions or both approaches
 export const QuestionWait = z.object({
   from: QuestionId.meta({ title: 'Question waited for', ref: 'Question' }),
-  to: ActionId.meta({ title: 'Waiting action', ref: 'Action' }),
+  to: z.union([ActionId, ApproachId]).meta({ title: 'Waiting action or approach', description: 'An action, or an approach whose actions all wait', ref: 'Action' }),
   kind: ActionLinkKind.meta({ title: 'Kind' }),
   reason: z.string().meta({ title: 'Reason' }),
-}).meta({ title: `${T.question.en} wait`, description: 'An action that cannot start until a question is settled. Written in needs of the action (ADR-0081)' });
+}).meta({ title: `${T.question.en} wait`, description: 'An action or an approach that cannot start until a question is settled. Written in needs of the action or approach (ADR-0081)' });
 
 export const Action = z.object({
   id: ActionId,

@@ -34,6 +34,11 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
   const G = new Map(d.goals.map((g) => [g.id, g]));
   const AP = new Map(d.approaches.map((x) => [x.id, x]));
   const Q = new Map(d.questions.map((q) => [q.id, q]));
+  // The questions an action or an approach waits for (ADR-0081), as one line of its facts
+  const waitsMd = (id: string) => {
+    const waits = d.questionWaits.filter((l) => l.to === id);
+    return waits.length ? [`- ${R.waitsForQuestion}: ${waits.map((l) => `${l.from} ${Q.get(l.from)?.name ?? ''} — ${l.reason}`).join(c.fmt.comma)}`] : [];
+  };
   const tree = buildTree(d);
   const L = indexInsightLinks(d.insightLinks);
   const W = weighProblems(d, tree);
@@ -141,7 +146,7 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
       ...weighMd(pid, h),
       ...(ups.length ? [`${h}# ${R.ups}`, '', ...ups.map((e) => `- ${pref(e.up)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
       ...(downs.length ? [`${h}# ${R.downs}`, '', ...downs.map((e) => `- ${pref(e.down)}${c.fmt.paren(c.linkKind[e.kind])}: ${e.reason}`), ''] : []),
-      ...aps.flatMap((x) => [`${h}# ${R.approach}: ${x.id} ${x.name}${c.fmt.paren(`${c.actionStatus[tree.approachStatus(x.id)]}${x.problem !== pid ? R.mainIs(x.problem) : ''}`)}`, '', ...(x.why ? [x.why, ''] : []), ...d.actions.filter((a) => a.approach === x.id).map((a) => actionLine(a)), '', ...questionsMd(x.id, `${h}#`), ...behind(x.id, 'Approach', `${h}#`)]),
+      ...aps.flatMap((x) => [`${h}# ${R.approach}: ${x.id} ${x.name}${c.fmt.paren(`${c.actionStatus[tree.approachStatus(x.id)]}${x.problem !== pid ? R.mainIs(x.problem) : ''}`)}`, '', ...(x.why ? [x.why, ''] : []), ...(waitsMd(x.id).length ? [...waitsMd(x.id), ''] : []), ...d.actions.filter((a) => a.approach === x.id).map((a) => actionLine(a)), '', ...questionsMd(x.id, `${h}#`), ...behind(x.id, 'Approach', `${h}#`)]),
       ...(acts.length ? [`${h}# ${R.actions}`, '', ...acts.map((a) => actionLine(a, pid)), ''] : []),
       ...questionsMd(pid, h),
       ...behind(pid, 'Problem', h),
@@ -150,7 +155,6 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
 
   const actionMd = (a: Action, h = '#') => {
     const links = d.actionLinks.filter((l) => l.from === a.id || l.to === a.id);
-    const waits = d.questionWaits.filter((l) => l.to === a.id);
     const body = a.doc ?? [
       a.verify && `${h}# ${c.sections.action.verify}\n\n${a.verify}\n`,
       a.until && `${h}# ${c.sections.action.until}\n\n${a.until}\n`,
@@ -167,7 +171,7 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
       ...(a.sp ? [`- ${R.sp}: ${a.sp}`] : []),
       ...(a.milestone ? [`- ${R.milestone}: ${a.milestone}`] : []),
       ...(a.also?.length ? [`- ${R.also}: ${a.also.map(pref).join(c.fmt.comma)}`] : []),
-      ...(waits.length ? [`- ${R.waitsForQuestion}: ${waits.map((l) => `${l.from} ${Q.get(l.from)?.name ?? ''} — ${l.reason}`).join(c.fmt.comma)}`] : []), '',
+      ...waitsMd(a.id), '',
       a.doc ? body.replace(/^## /gm, `${h}# `) : body, '',
       ...(links.length ? [`${h}# ${R.links}`, '', ...links.map((l) => `- ${c.actionLinkKind[l.kind]}: ${l.from === a.id ? l.to : l.from} ${A.get(l.from === a.id ? l.to : l.from)?.name ?? ''} — ${l.reason}`), ''] : []),
       ...behind(a.id, 'Action', h),

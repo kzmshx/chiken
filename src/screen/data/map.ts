@@ -67,9 +67,9 @@ export interface Model {
   questionById: Map<string, Question>;
   needsOf: (qid: string) => QuestionLink[];
   waitedBy: (id: string) => QuestionLink[];
-  // The questions an action waits for, and the actions waiting for a question (ADR-0081)
-  waitsFor: (aid: string) => QuestionWait[];
-  actionsWaiting: (qid: string) => QuestionWait[];
+  // The questions an action or an approach waits for, and the actions and approaches waiting for a question (ADR-0081)
+  waitsFor: (id: string) => QuestionWait[];
+  waitersOf: (qid: string) => QuestionWait[];
   groupNames: string[]; // The names put in groups anywhere in the data (ADR-0011), offered when picking groups in edit mode
 }
 
@@ -134,7 +134,7 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
   const needsOf = group(d.questionLinks ?? [], (l) => [l.to]);
   const waitedBy = group(d.questionLinks ?? [], (l) => [l.from]);
   const waitsFor = group(d.questionWaits ?? [], (l) => [l.to]);
-  const actionsWaiting = group(d.questionWaits ?? [], (l) => [l.from]);
+  const waitersOf = group(d.questionWaits ?? [], (l) => [l.from]);
   const tree = buildTree(d);
   const weights = weighProblems(d, tree);
   const none: ProblemWeight = { id: '', downstream: [], upstream: [], strategy: [], goals: [], sp: 0, unsized: 0 };
@@ -195,7 +195,7 @@ export function buildModel(d: LaidOutKnowledgeBase): Model {
     groupNames: [...new Set([...d.goals, ...d.problems, ...d.approaches, ...d.actions, ...(d.questions ?? []), ...d.sources, ...d.insights].flatMap((x) => x.groups ?? []))].sort(),
     needsOf: (qid) => needsOf.get(qid) ?? [],
     waitedBy: (id) => waitedBy.get(id) ?? [],
-    waitsFor: (aid) => waitsFor.get(aid) ?? [],
-    actionsWaiting: (qid) => actionsWaiting.get(qid) ?? [],
+    waitsFor: (id) => waitsFor.get(id) ?? [],
+    waitersOf: (qid) => waitersOf.get(qid) ?? [],
   };
 }

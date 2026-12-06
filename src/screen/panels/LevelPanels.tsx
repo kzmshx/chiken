@@ -1,6 +1,7 @@
 // Goal and approach details (ADR-0029, ADR-0031).
 // Goal: kind, status, target state, bundled problems and reasons, the questions under it, budget and SP per milestone, and actions directly under a keep goal.
-// Approach: the question it is an option of, main problem, why it may work, the questions under it, the status decided by the actions under it, those actions, links to other approaches, and basis insights
+// Approach: the question it is an option of, main problem, why it may work, the questions under it, the status decided by the actions under it, those actions, links to other approaches
+// and the questions it waits for (ADR-0081), and basis insights
 
 import { Map as MapIcon } from 'lucide-react';
 import { sceneOf, useStore } from '../state/state';
@@ -123,6 +124,8 @@ export function ApproachPanel({ x }: { x: Approach }) {
   const edit = useEdit();
   const children = m.tree.childrenOf(x.id).map((id) => m.actionById.get(id)).filter((a) => !!a);
   const links = m.approachLinksOf(x.id);
+  // The questions it waits for (ADR-0081) stand with the approaches needed before it: both are what has to come first, for every action under it
+  const waits = m.waitsFor(x.id).filter((l) => m.questionById.has(l.from));
   const status = m.tree.approachStatus(x.id);
   return (
     <>
@@ -148,10 +151,18 @@ export function ApproachPanel({ x }: { x: Approach }) {
       {children.length ? <div className="-mx-2 grid gap-0.5">{children.map((a) => <ActionLine key={a.id} a={a} />)}</div> : <p className="text-[14px] text-ink2">{L.common.noneYet}</p>}
       <ChildAdder parent={x.id} kinds={['action']} />
       </Fold>
-      {links.length > 0 && (
+      {(links.length > 0 || waits.length > 0) && (
         <>
           <Fold id="approach-links" title={L.approach.links}>
           <ul className="m-0 grid list-none gap-2 p-0">
+            {waits.map((l) => (
+              <li key={l.from} className="rounded-xl border border-hair px-4 py-3">
+                <button type="button" onClick={() => select({ k: 'question', id: l.from })} className="text-left hover:underline hover:decoration-axis hover:underline-offset-4">
+                  <Badge>{L.action.linkWaits}</Badge> <span className="font-semibold">{m.questionById.get(l.from)!.name}</span>
+                </button>
+                <p className="mt-1 text-[12px] leading-[1.7] text-ink2">{l.reason}</p>
+              </li>
+            ))}
             {links.map((l, i) => {
               const other = l.from === x.id ? l.to : l.from;
               const label = l.from === x.id ? L.action.linkAfter : L.action.linkBefore;

@@ -1,7 +1,7 @@
 // The whole knowledge base in one shape for AI tools (ADR-0067): every item with its fields and every link, read once instead of showing items one by one or reading the screen.
 // Items keep the field names of the model (as in show --json). The main parent, also, option and chosen stay fields of the item; links lists each link written on one side once,
-// in the direction of link --from --to (earlier → later, goal → problem, input → question, question → the action waiting for it, insight → what it supports, referring → referred source).
-// A question also gathers its parent, its options, its inputs and the actions waiting for it, which are written in four places. Milestones come with their ledgers (as in milestone ls --json). Texts of the body leave unless asked (text), since they are not read to grasp the map.
+// in the direction of link --from --to (earlier → later, goal → problem, input → question, question → the action or approach waiting for it, insight → what it supports, referring → referred source).
+// A question also gathers its parent, its options, its inputs and the actions and approaches waiting for it, which are written in four places. Milestones come with their ledgers (as in milestone ls --json). Texts of the body leave unless asked (text), since they are not read to grasp the map.
 // Sources, sessions and insights come only when asked (insights): in a data folder of 160 items they are 750 insights and four fifths of the output
 
 import { buildTree, parentOfQuestion, levelOf, localDate, milestoneLedgers } from './levels';
@@ -84,7 +84,7 @@ export function dumpLines(kb: KnowledgeBase): string[] {
     const p = kb.problems.find((x) => x.id === id);
     if (p) return `${id} ${tags([p.area, p.status, p.origin, p.cost !== undefined && `cost ${Array.isArray(p.cost) ? p.cost.join('-') : p.cost}h/w`])} ${p.name}${list('before', kb.problemLinks.filter((l) => l.down === id).map((l) => `${l.up}(${l.kind})`))}${list('also-goals', kb.goalLinks.filter((l) => l.problem === id && !l.main).map((l) => l.goal))}`;
     const ap = kb.approaches.find((x) => x.id === id);
-    if (ap) return `${id} ${tags([t.approachStatus(id), ap.origin, ap.option && `opt ${ap.option}`])} ${ap.name}${list('needs', kb.approachLinks.filter((l) => l.to === id).map((l) => l.from))}${list('also', ap.also ?? [])}`;
+    if (ap) return `${id} ${tags([t.approachStatus(id), ap.origin, ap.option && `opt ${ap.option}`])} ${ap.name}${list('needs', [...kb.approachLinks, ...kb.questionWaits].filter((l) => l.to === id).map((l) => l.from))}${list('also', ap.also ?? [])}`;
     const a = kb.actions.find((x) => x.id === id);
     if (a) return `${id} ${tags([a.kind, a.status, a.origin, a.sp !== undefined && `sp ${a.sp}`, a.milestone, a.option && `opt ${a.option}`])} ${a.name}${list('needs', [...kb.actionLinks, ...kb.questionWaits].filter((l) => l.to === id).map((l) => l.from))}${list('also', a.also ?? [])}${list('tickets', a.tickets ?? [])}`;
     const q = kb.questions.find((x) => x.id === id)!;

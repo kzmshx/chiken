@@ -32,6 +32,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 
 - Name: the way that should move the problem, as a hypothesis in one sentence ("Run DDL with short waits and retries")
 - Why it may work (`why`): the insights it rests on, and why you expect it to work
+- When every action under an approach waits for the same question, write the wait once on the approach: `chiken link --from <question> --to <approach> --reason "…"`. Its actions then wait as if each listed it. Keep it on the action when only that action needs the answer (see Actions below)
 
 ## Questions
 

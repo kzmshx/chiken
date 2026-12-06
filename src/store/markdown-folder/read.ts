@@ -259,6 +259,8 @@ export function readDataFolder(root: string): DataFolder {
   // Approaches (ADR-0029)
   const approaches: Approach[] = [];
   const approachLinks: ApproachLink[] = [];
+  // A question in needs of an approach or an action is a question it waits for (ADR-0081), kept apart so both ends of an approach or action link stay of one level
+  const questionWaits: QuestionWait[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.approaches)).sort()) {
     const { fm, body } = readMd(f);
     const id = need(fm.id, f, 'id');
@@ -274,13 +276,11 @@ export function readDataFolder(root: string): DataFolder {
     if (xg?.length) x.groups = xg;
     unread(f, body, Object.values(HAp), '; to change their words, use sections.approach in chiken.yaml');
     approaches.push(x);
-    for (const l of (fm.needs as { id: string; kind: ApproachLink['kind']; reason: string }[] | undefined) ?? []) approachLinks.push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
+    for (const l of (fm.needs as { id: string; kind: ApproachLink['kind']; reason: string }[] | undefined) ?? []) (isQuestionId(String(l.id)) ? questionWaits : approachLinks).push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
   }
 
   const actions: Action[] = [];
   const actionLinks: ActionLink[] = [];
-  // A question in needs of an action is a question it waits for (ADR-0081), kept apart so both ends of an action link stay actions
-  const questionWaits: QuestionWait[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.actions)).sort()) {
     const { fm, body } = readMd(f);
     const id = need(fm.id, f, 'id');
