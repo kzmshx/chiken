@@ -57,12 +57,13 @@ function Costs({ pid }: { pid: string }) {
   const { m } = useStore();
   const edit = useEdit();
   const p = m.problems.get(pid)?.p;
-  if (!p || (p.cost === undefined && p.outsideCost === undefined && p.risk === undefined && !edit)) return null;
+  if (!p) return null;
   const hours = (field: 'cost' | 'outsideCost', label: string) => {
     const c = p[field];
-    if (c === undefined && !edit) return null;
+    // Hours lost always shows, as not set when empty (ADR-0077); the hours lost outside the team only when set or editing
+    if (c === undefined && field === 'outsideCost' && !edit) return null;
     return (
-      <span className="grid gap-0.5">
+      <span className="grid justify-items-start gap-0.5">
         <span className="text-[12px] font-semibold text-ink2">{label}</span>
         <EditableText value={rangeText(c)} label={label} hint={L.problem.costHint} fail={L.problem.costFail} onSave={(v) => (edit ? edit.run(['problem', 'set', pid, field, v.trim()]) : Promise.resolve(false))}>
           {c !== undefined ? L.problem.costValue(rangeShown(c)!) : <span className="text-ink2">{L.problem.noCost}</span>}
@@ -74,14 +75,12 @@ function Costs({ pid }: { pid: string }) {
     <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-x-4 gap-y-2 text-[14px] tabular-nums">
       {hours('cost', L.problem.cost)}
       {hours('outsideCost', L.problem.outsideCost)}
-      {(p.risk || edit) && (
-        <span className="grid gap-0.5">
-          <span className="text-[12px] font-semibold text-ink2">{L.problem.risk}</span>
-          <Pick label={L.problem.risk} value={p.risk ?? NO_RISK} options={[[NO_RISK, L.problem.noCost], ...(Object.entries(L.risk) as [string, string][])]} onChange={(v) => void edit?.run(['problem', 'set', pid, 'risk', v === NO_RISK ? '' : v])} caret={!p.risk}>
-            {p.risk ? <Badge strong={p.risk === 'high'}>{L.risk[p.risk]}</Badge> : <span className="text-ink2">{L.problem.noCost}</span>}
-          </Pick>
-        </span>
-      )}
+      <span className="grid justify-items-start gap-0.5">
+        <span className="text-[12px] font-semibold text-ink2">{L.problem.risk}</span>
+        <Pick label={L.problem.risk} value={p.risk ?? NO_RISK} options={[[NO_RISK, L.problem.noCost], ...(Object.entries(L.risk) as [string, string][])]} onChange={(v) => void edit?.run(['problem', 'set', pid, 'risk', v === NO_RISK ? '' : v])} caret={!p.risk}>
+          {p.risk ? <Badge strong={p.risk === 'high'}>{L.risk[p.risk]}</Badge> : <span className="text-ink2">{L.problem.noCost}</span>}
+        </Pick>
+      </span>
     </div>
   );
 }
@@ -95,7 +94,7 @@ function Weigh({ pid }: { pid: string }) {
     [L.problem.weighStrategy, w.strategy.length],
     [L.problem.weighDown, w.downstream.length],
     [L.problem.weighUp, w.upstream.length],
-    [L.problem.weighSp, <Tip text={w.unsized ? L.problem.unsized(w.unsized) : undefined}><span>{w.sp}{w.unsized > 0 && <span className="ml-0.5 text-[14px] font-normal text-ink2">+{w.unsized}</span>}</span></Tip>],
+    [L.problem.weighSp, <span>{w.sp}{w.unsized > 0 && <span className="ml-1.5 text-[12px] font-normal text-ink2">{L.problem.unsized(w.unsized)}</span>}</span>],
   ];
   return (
     <section aria-label={L.problem.weigh}>

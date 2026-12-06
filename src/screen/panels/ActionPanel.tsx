@@ -45,13 +45,15 @@ function PlanPicks({ a }: { a: Action }) {
   const { m } = useStore();
   const edit = useEdit();
   const cell = (label: string, v: ReactNode) => <span className="grid min-w-0 content-start gap-0.5"><span className="text-[11px] text-ink2">{label}</span><span className="min-w-0">{v}</span></span>;
-  const sp = a.sp !== undefined ? L.plan.sp(a.sp) : L.plan.unsized;
-  const ms = a.milestone ?? L.action.noMilestone;
+  // A value not set reads "not set" in gray (ADR-0077); in edit mode, pressing it picks one
+  const unset = <span className="text-ink2">{L.unset}</span>;
+  const sp = a.sp !== undefined ? L.plan.sp(a.sp) : unset;
+  const ms = a.milestone ?? unset;
   return (
     <span className="grid grid-cols-[repeat(auto-fit,minmax(88px,1fr))] gap-x-3 gap-y-2">
       {cell(L.action.sp, edit ? <Pick label={L.action.sp} value={a.sp === undefined ? NONE : String(a.sp)} options={[[NONE, L.plan.unsized], ['1', L.plan.sp(1)], ['2', L.plan.sp(2)], ['3', L.plan.sp(3)]]} onChange={(v) => void edit.run(['action', 'set', a.id, 'sp', v === NONE ? '' : v])}>{sp}</Pick> : sp)}
       {(m.d.milestones.length > 0 || a.milestone) && cell(L.action.milestone, edit ? <Pick label={L.action.milestone} value={a.milestone ?? NONE} options={[[NONE, L.action.noMilestone], ...m.d.milestones.map((x): [string, string] => [x.id, x.id])]} onChange={(v) => void edit.run(['action', 'set', a.id, 'milestone', v === NONE ? '' : v])}>{ms}</Pick> : ms)}
-      {(a.due || edit) && cell(L.action.due, <EditableText value={a.due} label={L.action.due} hint={L.action.dueHint} fail={L.action.dueHint} onSave={(v) => (edit ? edit.run(['action', 'set', a.id, 'due', v.trim()]) : Promise.resolve(false))}>{a.due ?? <span className="text-ink2">{L.action.noDue}</span>}</EditableText>)}
+      {cell(L.action.due, <EditableText value={a.due} label={L.action.due} hint={L.action.dueHint} fail={L.action.dueHint} onSave={(v) => (edit ? edit.run(['action', 'set', a.id, 'due', v.trim()]) : Promise.resolve(false))}>{a.due ?? unset}</EditableText>)}
     </span>
   );
 }

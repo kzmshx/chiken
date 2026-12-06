@@ -90,7 +90,7 @@ function Where({ a, waiting }: { a: Action; waiting?: boolean }) {
       {parts.map((p, i) => <span key={i} className="block truncate">{p}</span>)}
       {undecided && <span className="block font-semibold text-ink">{L.now.undecided(undecided)}</span>}
       {pending.map((id) => <span key={id} className="block truncate font-semibold text-ink">{L.now.waiting(`${id} ${nameOf(m, id)}`)}</span>)}
-      {waiting && a.sp === undefined && <span className="block font-semibold text-ink">{L.plan.unsized}</span>}
+      {waiting && a.sp === undefined && <span className="block font-semibold text-ink">{L.action.heldNoSp}</span>}
     </>
   );
 }

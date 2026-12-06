@@ -39,7 +39,7 @@ export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
       </span>
       <Tip text={a.name} full><span className="line-clamp-3 text-[14px] font-semibold leading-[1.6] [word-break:auto-phrase]">{a.name}</span></Tip>
       <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] tabular-nums text-ink2">
-        <span>{a.milestone ?? L.action.noMilestone}</span>
+        {a.milestone && <span>{a.milestone}</span>}
       </span>
       {note && <span className="min-w-0 text-[12px] leading-[1.6] text-ink2">{note}</span>}
     </button>
@@ -85,7 +85,7 @@ export function ActionLine({ a, note, onOpen, option = true }: { a: Action; note
         <Tip text={a.name} full><span className="mt-0.5 line-clamp-2 block text-[14px] leading-[1.55] [word-break:auto-phrase]">{a.name}</span></Tip>
         {note && <span className="block text-[12px] leading-[1.6] text-ink2">{note}</span>}
       </span>
-      {a.sp !== undefined ? <SpBadge sp={a.sp} off={off} /> : <Tip text={L.action.sp}><span className="inline-block whitespace-nowrap rounded-md border border-dashed border-axis px-1.5 text-[12px] leading-[18px] text-ink2">{L.plan.unsized}</span></Tip>}
+      {a.sp !== undefined && <SpBadge sp={a.sp} off={off} />}
     </button>
   );
 }
