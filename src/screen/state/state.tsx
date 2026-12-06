@@ -147,7 +147,7 @@ interface Store {
   filterOpen: boolean; // Whether the column of filters is open, when they show as a column
   setFilterOpen: (o: boolean) => void;
   filterRoom: boolean; // Whether the column fits beside the view and the detail panel. Without room, the filters open as a popover for now
-  folded: Set<string>; // Folded items. Areas (a:<id>) and problems (p:<id>) of the action list and board, areas (ba:<id>) and goals (bg:<id>, bg:- for no goal) of the problem list
+  folded: Set<string>; // Folded items. Areas (a:<id>) and problems (p:<id>) of the action list and board, areas (ba:<id>) and goals (bg:<id>, bg:- for no goal) of the problem list; for the rows of the milestone ledger (lg:<id>) the key marks an opened row, as they start folded
   toggleFold: (key: string) => void;
   setFolded: (prefix: string, keys: string[]) => void; // Replaces only the folds starting with prefix by keys
   psort: PSort | null;

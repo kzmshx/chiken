@@ -295,6 +295,15 @@ export const en = {
     over: (n: number) => `What counts and what is kept back exceed the capacity by ${n} SP`,
     // The team row of the ledger (ADR-0073): the team's SP against what the team can give to this map in the milestone
     yours: (sp: number, budget?: number) => (budget === undefined ? `${sp} SP (budget not set)` : budget === sp ? `${sp} SP` : `${sp} / budget ${budget} SP`),
+    // The places of a goal row of the ledger, named once above the rows
+    colGoal: 'Goal',
+    colSp: 'SP / budget',
+    colReturns: 'Returns',
+    colOpen: 'Not settled yet',
+    overShort: (n: number) => `${n} over`,
+    leftShort: (n: number) => `${n} left`,
+    noCostShort: 'Hours not set',
+    waitsOnShort: 'Questions',
     budgetLeft: (n: number) => `${n} SP of the budget not used`,
     overBudget: (n: number) => `${n} SP over the budget`,
     others: (r: string) => `others lose ${r} h a week`,
