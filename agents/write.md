@@ -14,6 +14,7 @@ These rules are for what you write. Names and sections with `origin: self` and i
 - One item says one thing. If you find two, make two items
 - Keep ticket numbers, internal abbreviations and IDs out of names. Put them in the body or the insight text, where they can be explained
 - Say what you know as it is. Do not add evaluation words (important, simple, powerful) that a reader cannot check
+- Body headings are the words chiken reads ("Answer", or what `sections` in `chiken.yaml` sets), alone. A note on a heading (a date, whose reading it is) goes in the first line of the text under it; a heading with a note is not read and its text does not show
 
 ## Goals
 
