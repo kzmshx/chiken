@@ -135,7 +135,27 @@ test('problem set why writes, rewrites and removes the "why it is a problem" sec
   assert.doesNotMatch(body(), /Why it is a problem/);
   assert.ok(body().includes(nowBefore.trimEnd()));
   assert.notEqual((await exec('problem', 'set', 'A001', 'why', 'x')).status, 0);
-  assert.notEqual((await exec('action', 'set', 'A001', 'why', 'x')).status, 0);
+});
+
+test('set writes any section of a body by its key, show --text prints the sections, and the user\'s words on an owner\'s problem need --force (ADR-0083)', async (t) => {
+  const { root, run, exec, json, cli } = inproc(fixture(t));
+  const fileOf = (dir: string, id: string) => path.join(root, dir, fs.readdirSync(path.join(root, dir)).find((f) => f.startsWith(id))!);
+  await run('action', 'set', 'A003', 'until', 'The longest wait the screens bear is written in an ADR');
+  assert.match(fs.readFileSync(fileOf('actions', 'A003'), 'utf8'), /## Done when\n\nThe longest wait the screens bear is written in an ADR\n/);
+  assert.equal((await json('show', 'A003')).until, 'The longest wait the screens bear is written in an ADR');
+  await run('goal', 'set', 'G01', 'state', 'Releases run without anyone watching the database');
+  assert.match((await cli('show', 'G01', '--text')).out, /## Target state\n\nReleases run without anyone watching the database/);
+  assert.doesNotMatch((await cli('show', 'G01')).out, /## Target state/);
+  // A key that is not a section of the kind is refused with the sections it has
+  const bad = await exec('approach', 'set', 'AP01', 'until', 'x');
+  assert.notEqual(bad.status, 0);
+  // P01 is the owner's: its now is the user's words, its why is not
+  const own = await exec('problem', 'set', 'P01', 'now', '- Rewritten by AI');
+  assert.notEqual(own.status, 0);
+  assert.match(`${own.out}${own.err}`, /origin: self.*--force/);
+  await run('problem', 'set', 'P01', 'why', 'Each screen change waits for the API team');
+  await run('problem', 'set', 'P01', 'now', '- Rewritten at the user\'s request', '--force');
+  assert.match(fs.readFileSync(fileOf('problems', 'P01'), 'utf8'), /## Now\n\n- Rewritten at the user's request\n/);
 });
 
 test('ease between actions is refused with what to use instead, and linking the same two items again rewrites the link without unlink', async (t) => {

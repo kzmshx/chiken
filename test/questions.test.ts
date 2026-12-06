@@ -126,22 +126,39 @@ test('promoting an option moves it, and what chose it, to the new approach', asy
   assert.equal(tree.optionState('A002'), 'chosen');
 });
 
-test('a settled question of fact with nothing under its answer warns answer_missing, told when it is settled; a choice settled with chosen does not', async (t) => {
+test('settling a question of fact stops without an answer, a question settled by hand with nothing under its answer warns answer_missing, and a choice settled with chosen does not', async (t) => {
   const d = fixture(t);
-  const { json, cli } = inproc(d);
+  const { json, exec, run } = inproc(d);
   assert.ok(!codes(d).some((c) => c.startsWith('answer_missing')));
   const q = (await json('question', 'add', '--name', 'How long does the longest table take to copy?', '--problem', 'P02', '--origin', 'ai')).id as string;
-  const r = JSON.parse((await cli('--json', 'question', 'set', q, 'status', 'settled')).out);
-  assert.equal(r.ok, true);
-  const told = r.check.findings.find((f: { code: string }) => f.code === 'answer_missing');
-  assert.equal(told.id, q);
-  assert.match(told.message, /## Answer/);
-  // Writing the answer under its heading settles it for the check
-  fs.appendFileSync(fileOf(d, 'questions', q), '\n## Answer\n\nAbout forty minutes, measured on a copy.\n');
+  // Settling with nothing chosen and no answer stops, and says how to write the answer (ADR-0083)
+  const r = await exec('question', 'set', q, 'status', 'settled');
+  assert.notEqual(r.status, 0);
+  assert.match(`${r.out}${r.err}`, new RegExp(`question set ${q} answer`));
+  // Settled by hand in the file, the check tells
+  const f = fileOf(d, 'questions', q);
+  const src = fs.readFileSync(f, 'utf8');
+  fs.writeFileSync(f, /^status:/m.test(src) ? src.replace(/^status: .*$/m, 'status: settled') : src.replace(/^id: (Q\d+)$/m, 'id: $1\nstatus: settled'));
+  assert.ok(codes(d).includes(`answer_missing ${q}`));
+  // Writing the answer with set settles it for the check, and settling it goes through
+  await run('question', 'set', q, 'answer', 'About forty minutes, measured on a copy.');
   assert.ok(!codes(d).includes(`answer_missing ${q}`));
+  assert.match(fs.readFileSync(f, 'utf8'), /## Answer\n\nAbout forty minutes, measured on a copy\.\n/);
   // A choice says what was taken with chosen, so an empty answer is not told (Q02 without its answer)
   const p = fileOf(d, 'questions', 'Q02');
   fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/## Answer[\s\S]*$/, ''));
   assert.equal(readDataFolder(d).map.questions.find((x) => x.id === 'Q02')!.answer, undefined);
   assert.ok(!codes(d).includes('answer_missing Q02'));
+});
+
+test('a question settled while an action it needs is still to do warns settled_open_input, and show prints its answer without --text (ADR-0083)', async (t) => {
+  const d = fixture(t);
+  const { run, cli } = inproc(d);
+  await run('question', 'set', 'Q01', 'answer', 'Two seconds: the screens retry once');
+  await run('question', 'set', 'Q01', 'status', 'settled');
+  assert.ok(codes(d).includes('settled_open_input Q01'));
+  assert.match((await cli('show', 'Q01')).out, /## Answer\n\nTwo seconds: the screens retry once/);
+  // Decided without the study: unlinking it leaves nothing to tell
+  await run('unlink', '--from', 'A003', '--to', 'Q01');
+  assert.ok(!codes(d).includes('settled_open_input Q01'));
 });

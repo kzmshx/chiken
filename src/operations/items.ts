@@ -28,6 +28,11 @@ export function set(e: Edit, s: Snapshot, id: string, field: string, value: stri
   // chosen is written only on a settled question: choosing settles it, and opening or dropping it clears what was chosen
   const choosing = kk === 'question' && field === 'chosen' && Array.isArray(val) && val.length > 0;
   const unsettling = kk === 'question' && field === 'status' && val !== 'settled';
+  // A settled question tells what was decided or found out: what was chosen, or the answer (ADR-0083)
+  if (kk === 'question' && field === 'status' && val === 'settled') {
+    const q = s.kb.questions.find((x) => x.id === id);
+    if (q && !q.chosen?.length && !q.answer?.trim()) fail(`${id} has nothing chosen and no answer: write what was decided or found out first (chiken question set ${id} answer …, or chiken question set ${id} chosen <option>,…)`);
+  }
   // An open goal is written as no status (ADR-0074)
   const opening = kk === 'goal' && field === 'status' && val === 'open';
   touch(e, s, id, (fm) => {

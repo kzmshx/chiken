@@ -5,6 +5,7 @@ import { fieldHelp, isList, listFields, SETTABLE } from '../../store/markdown-fo
 import { operations } from '../../operations';
 import type { Edit, Snapshot } from '../../store/store';
 import { list, usage, type Args } from '../args';
+import { SECTION_KEYS } from '../../domain/fixed-values';
 import { takeCover, type CoverImage } from '../cover';
 import { notFound } from '../../runtime/errors';
 import { currentList, ofKind, originOf, overlapLines, relOf, writeCmd, type Cmd, type Kind } from '../command';
@@ -15,8 +16,8 @@ import { reviewProblems } from '../../domain/review-inputs';
 
 const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCmd({
   usage: '<ID> <field> <value> [--add | --remove]',
-  about: `Change one frontmatter field. Fields: ${fieldHelp(k)}.${k === 'action' ? ' An action has one main parent: setting problem, approach or goal removes the other two.' : ''}${k === 'question' ? ' A question has one parent: setting goal, problem or approach removes the other two. Setting chosen settles the question; setting status open or dropped clears chosen.' : ''}${k === 'action' || k === 'approach' ? ' option makes it one of the options of a question (ADR-0053).' : ''}${k === 'problem' ? ' why <text> is not a field: it rewrites the "why it is a problem" section of the body, where the grounds of cost go (empty removes the section).' : ''} List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
-  flags: ['add', 'remove'],
+  about: `Change one frontmatter field. Fields: ${fieldHelp(k)}.${k === 'action' ? ' An action has one main parent: setting problem, approach or goal removes the other two.' : ''}${k === 'question' ? ' A question has one parent: setting goal, problem or approach removes the other two. Setting chosen settles the question; setting status open or dropped clears chosen.' : ''}${k === 'action' || k === 'approach' ? ' option makes it one of the options of a question (ADR-0053).' : ''}${k in SECTION_KEYS ? ` Sections of the body (${SECTION_KEYS[k as keyof typeof SECTION_KEYS].join(', ')}) are written like fields: the text replaces the whole section and empty removes it (ADR-0083).${k === 'problem' ? ' On a problem with origin: self, now, concern and own are the user\'s words and need --force.' : ''}` : ''}${k === 'question' ? ' Settling a question needs what was chosen or an answer: write the answer first.' : ''} List fields (${listFields(k).join(', ')}) take comma-separated values and are replaced; --add adds to the current values and --remove removes from them. An empty value removes the field`,
+  flags: k in SECTION_KEYS ? ['add', 'remove', 'force'] : ['add', 'remove'],
   max: Infinity,
   examples,
   write: (a: Args) => {
@@ -28,12 +29,12 @@ const setCmd = (k: Exclude<Kind, 'insight'>, examples: string[]): Cmd => writeCm
     if (a.has('add') && a.has('remove')) usage('--add and --remove cannot be used together');
     if (mode && !asList) usage(`--${mode} works only on list fields (${listFields(k).join(', ')})`);
     if (mode && !list(value).length) usage(`--${mode} needs a value`);
-    // The "why" of a problem is a body section, written whole like a field
-    const why = k === 'problem' && field === 'why';
+    // A section of the body is written whole like a field (ADR-0083)
+    const section = k in SECTION_KEYS && (SECTION_KEYS[k as keyof typeof SECTION_KEYS] as readonly string[]).includes(field);
     return {
       op: (e, s) => {
         ofKind(s, id, k);
-        if (why) return operations.setProblemWhy(e, s, id, value);
+        if (section) return operations.setSection(e, s, id, field, value, a.has('force'));
         const cur = asList ? currentList(s, k, id, field) : [];
         const next = mode === 'add' ? [...cur, ...list(value).filter((x) => !cur.includes(x))] : mode === 'remove' ? cur.filter((x) => !list(value).includes(x)) : asList ? list(value) : value;
         return operations.set(e, s, id, field, next);
@@ -247,7 +248,7 @@ export const ITEMS: Record<string, Cmd> = {
       c.out(['# ID  parent  kind  status  SP  milestone  detailed  name', ...xs.map((x) => `${x.id}  ${(x.approach ?? x.problem ?? x.goal ?? '-').padEnd(5)} ${x.kind.padEnd(6)} ${x.status.padEnd(8)} ${x.sp ?? '-'}  ${(x.milestone ?? '-').padEnd(7)} ${x.doc ? 'yes ' : '    '}${x.name}`)].join('\n'), xs.map(({ id, problem, approach, goal, kind, origin, status, name, also, sp, milestone, doc }) => ({ id, problem: problemOfAction(m.approaches, { problem, approach }), approach, goal, kind, origin, status, name, also, sp, milestone, detailed: !!doc })));
     },
   },
-  'action set': setCmd('action', ['chiken action set A012 status doing', 'chiken action set A012 sp 2', 'chiken action set A012 approach AP01', 'chiken action set A012 tickets INF-5768 --add']),
+  'action set': setCmd('action', ['chiken action set A012 status doing', 'chiken action set A012 sp 2', 'chiken action set A012 approach AP01', 'chiken action set A012 tickets INF-5768 --add', 'chiken action set A012 until "The echo service keeps a stream open for 10 minutes"']),
   'action rename': renameCmd('action'),
   'action promote': writeCmd({
     usage: '<action> [--name <new name of the action>]',
@@ -310,7 +311,7 @@ export const ITEMS: Record<string, Cmd> = {
       c.out(['# ID  parent  status  options  chosen  name', ...xs.map((x) => `${x.id}  ${(x.parent ?? '-').padEnd(5)} ${x.status.padEnd(8)} ${x.options.join(',') || '-'}  ${x.chosen.join(',') || '-'}  ${x.name}`)].join('\n'), xs);
     },
   },
-  'question set': setCmd('question', ['chiken question set Q01 chosen AP01', 'chiken question set Q02 status settled', 'chiken question set Q03 problem P04']),
+  'question set': setCmd('question', ['chiken question set Q01 chosen AP01', 'chiken question set Q02 answer "Keep one gateway: both teams can add routes without waiting"', 'chiken question set Q02 status settled', 'chiken question set Q03 problem P04']),
   'question rename': renameCmd('question'),
   'question rm': rmCmd('question'),
 
