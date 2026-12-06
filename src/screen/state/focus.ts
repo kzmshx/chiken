@@ -133,3 +133,65 @@ function slide(
   }
   return at;
 }
+
+// The space between columns and between stacked cards when the cross links are drawn alone
+export const CHAIN_GAP = { x: 72, y: 16 };
+
+// The links across focused goals alone (ADR-0082): each link between cards of two goal frames, and the cards it follows from and leads to
+// (all that comes before its later card, and all that comes after it, followed through the links inside the goals shown).
+// Laid out on the screen without ELK, as the chains of prerequisites in the plan scene are: a band per goal in the order of the frames,
+// the cards in columns by the longest run of cards before them, stacked in the order they had in their goal where they share a column.
+// null when no link joins two of the goals shown
+export function chainLayout(layout: FlowLayout, links: { from: string; to: string }[]): FlowLayout | null {
+  const goals = layout.frames.filter((f) => f.kind === 'goal');
+  const { w: W, h: H } = layout.card;
+  const goalOf = new Map<string, number>();
+  for (const [id, c] of Object.entries(layout.cards)) {
+    const i = goals.findIndex((g) => c.x >= g.x && c.y >= g.y && c.x + W <= g.x + g.w && c.y + (c.h ?? H) <= g.y + g.h);
+    if (i >= 0) goalOf.set(id, i);
+  }
+  const inside = links.filter((l) => goalOf.has(l.from) && goalOf.has(l.to));
+  const cross = inside.filter((l) => goalOf.get(l.from) !== goalOf.get(l.to));
+  if (!cross.length) return null;
+  const up = new Map<string, string[]>();
+  const down = new Map<string, string[]>();
+  for (const l of inside) { up.set(l.to, [...(up.get(l.to) ?? []), l.from]); down.set(l.from, [...(down.get(l.from) ?? []), l.to]); }
+  const keep = new Set<string>();
+  const walk = (id: string, next: Map<string, string[]>) => { const stack = [id]; while (stack.length) { const x = stack.pop()!; for (const y of next.get(x) ?? []) if (!keep.has(y)) { keep.add(y); stack.push(y); } } };
+  for (const l of cross) { keep.add(l.to); walk(l.to, up); walk(l.to, down); }
+  // The column of a card: the longest run of kept cards before it
+  const depth = new Map<string, number>();
+  const depthOf = (id: string): number => {
+    const d = depth.get(id);
+    if (d !== undefined) return d;
+    depth.set(id, 0); // A cycle is an error of the check; this keeps a broken folder from looping
+    const v = Math.max(-1, ...(up.get(id) ?? []).filter((x) => keep.has(x)).map(depthOf)) + 1;
+    depth.set(id, v);
+    return v;
+  };
+  for (const id of keep) depthOf(id);
+  const cols = Math.max(...depth.values()) + 1;
+  const pad = FLOW.area.pad;
+  const width = FOCUS_SIDE * 2 + pad * 2 + cols * W + (cols - 1) * CHAIN_GAP.x;
+  const frames: FlowLayout['frames'] = [];
+  const cards: FlowLayout['cards'] = {};
+  let top = FLOW.rootPad;
+  goals.forEach((g, i) => {
+    const mine = [...keep].filter((id) => goalOf.get(id) === i).sort((a, b) => layout.cards[a].y - layout.cards[b].y || layout.cards[a].x - layout.cards[b].x);
+    if (!mine.length) return;
+    let tallest = 0;
+    for (let d = 0; d < cols; d++) {
+      let y = top + FLOW.area.padTop;
+      for (const id of mine.filter((x) => depth.get(x) === d)) {
+        const c = layout.cards[id];
+        cards[id] = { x: FOCUS_SIDE + pad + d * (W + CHAIN_GAP.x), y, ...(c.h !== undefined ? { h: c.h } : {}) };
+        y += (c.h ?? H) + CHAIN_GAP.y;
+      }
+      tallest = Math.max(tallest, y - CHAIN_GAP.y - top - FLOW.area.padTop);
+    }
+    const h = FLOW.area.padTop + tallest + pad;
+    frames.push({ ...g, x: FOCUS_SIDE, y: top, w: width - FOCUS_SIDE * 2, h });
+    top += h + FOCUS_ROW_GAP;
+  });
+  return { ...layout, width, height: top - FOCUS_ROW_GAP + FLOW.rootPad, frames, cards, routes: {} };
+}
