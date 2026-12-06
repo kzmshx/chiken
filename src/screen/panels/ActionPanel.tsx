@@ -8,6 +8,7 @@ import { PanelHead } from './parts';
 import { useStore } from '../state/state';
 import type { Action } from '../../domain/types';
 import { heldBy } from '../../domain/levels';
+import { contentKey } from '../../domain/fixed-values';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Markdown, splitSections } from './Markdown';
 import { ApLink, Fold, GLink, InsightList, InsightsBehind, PLink } from '../blocks/blocks';
@@ -27,7 +28,7 @@ export function actionMarkdown(a: Action): string {
     if (!body || (Array.isArray(body) && !body.length)) return;
     out.push(`## ${h}`, '', Array.isArray(body) ? body.map((t, i) => `${ordered ? `${i + 1}.` : '-'} ${t}`).join('\n') : body, '');
   };
-  sec(L.sections.action.verify, a.verify);
+  sec(L.sections.action[contentKey(a.kind)], a.verify);
   sec(L.sections.action.until, a.until);
   sec(L.sections.action.why, a.why);
   return out.join('\n');

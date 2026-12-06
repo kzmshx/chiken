@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { KnowledgeBase as MapSchema } from '../domain/model';
 import path from 'node:path';
 import type { Action, Insight, KnowledgeBase, Summary } from '../domain/types';
+import { contentKey } from '../domain/fixed-values';
 import { catalogOf, type Lang } from '../i18n';
 import { buildTree } from '../domain/levels';
 import { indexInsightLinks } from '../domain/insight-links';
@@ -156,7 +157,7 @@ export function writeReport(out: string, d: KnowledgeBase, summaries: Summary[],
   const actionMd = (a: Action, h = '#') => {
     const links = d.actionLinks.filter((l) => l.from === a.id || l.to === a.id);
     const body = a.doc ?? [
-      a.verify && `${h}# ${c.sections.action.verify}\n\n${a.verify}\n`,
+      a.verify && `${h}# ${c.sections.action[contentKey(a.kind)]}\n\n${a.verify}\n`,
       a.until && `${h}# ${c.sections.action.until}\n\n${a.until}\n`,
       a.why && `${h}# ${c.sections.action.why}\n\n${a.why}\n`,
     ].filter(Boolean).join('\n');

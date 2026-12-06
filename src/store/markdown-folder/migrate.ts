@@ -7,7 +7,7 @@ import path from 'node:path';
 import YAML from 'yaml';
 import { catalogOf } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
-import { LAYOUT, mdFiles } from './read';
+import { LAYOUT, headingsOf, mdFiles } from './read';
 import type { Tx } from './transaction';
 import { editFm, editFmDoc, keyOf, newMd, parseMd, yamlText } from './frontmatter';
 import { safeName } from './folder-edit';
@@ -653,13 +653,26 @@ const STEPS: Step[] = [
   {
     from: 16,
     to: 17,
-    title: 'let goals and approaches hold end conditions and actions and approaches say which they move (ADR-0085): the "done when" section of goals and approaches, serves of actions and approaches. Nothing to move; only the format goes up, so that an older chiken does not stop on the new field',
+    title: 'let goals and approaches hold end conditions and actions and approaches say which they move (ADR-0085): the "done when" section of goals and approaches, serves of actions and approaches. The content of an action takes the heading of its kind (ADR-0086): on change actions, the heading of what to verify becomes the heading of what to change; the text under it is kept',
     run(tx, root) {
+      const done: string[] = [];
+      const rel = (f: string) => path.relative(root, f);
       const cfgFile = path.join(root, LAYOUT.config);
       const doc = YAML.parseDocument(tx.read(cfgFile));
       doc.set('format', 17);
       tx.writeRaw(cfgFile, yamlText(doc));
-      return [`${LAYOUT.config}: wrote format: 17`];
+      done.push(`${LAYOUT.config}: wrote format: 17`);
+      const H = headingsOf(doc.toJS() as Parameters<typeof headingsOf>[0]).action;
+      const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      for (const f of mdFiles(path.join(root, LAYOUT.actions))) {
+        const { fm, body } = parseMd(tx.read(f), f);
+        if (fm.kind !== 'change' || H.verify === H.change) continue;
+        const from = new RegExp(`^## ${esc(H.verify)}[ \\t]*$`, 'm');
+        if (!from.test(body) || new RegExp(`^## ${esc(H.change)}[ \\t]*$`, 'm').test(body)) continue;
+        editFm(tx, f, () => false, { body: (b) => b.replace(from, `## ${H.change}`) });
+        done.push(`${rel(f)}: renamed the heading "${H.verify}" to "${H.change}" (a change action)`);
+      }
+      return done;
     },
   },
 ];

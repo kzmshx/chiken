@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { KEYS, type Config, type ExportConf, type Checks } from './layout';
-import { COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headings, type Icon } from '../../domain/fixed-values';
+import { contentKey, COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, type Headings, type Icon } from '../../domain/fixed-values';
 import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { parseMd, type Fm } from './frontmatter';
@@ -318,11 +318,15 @@ export function readDataFolder(root: string): DataFolder {
     if (fm.option !== undefined) a.option = String(fm.option);
     const also = arr(fm.also);
     if (also) a.also = also;
-    const verify = section(body, HA.verify);
+    // The content is one section whose heading follows the kind (ADR-0086). Under the heading of the other kind it is still read, and told
+    const own = HA[contentKey(a.kind)];
+    const other = own === HA.change ? HA.verify : HA.change;
+    const verify = section(body, own) ?? section(body, other);
+    if (!section(body, own) && section(body, other) !== undefined) issues.push({ level: 'warn', code: 'content_heading', msg: `${rel(f)}: the content of a ${a.kind} action goes under "${own}", not "${other}" (rename the heading; chiken migrate does it for change actions)` });
     const until = section(body, HA.until);
     const why = section(body, HA.why);
     // An action with details shows its whole body, whatever the headings
-    if (!detailed) unread(f, body, [HA.verify, HA.until, HA.why], `; with "${HA.steps}" the whole body is shown; write results of trials in a record note`);
+    if (!detailed) unread(f, body, [HA.verify, HA.change, HA.until, HA.why], `; with "${HA.steps}" the whole body is shown; write results of trials in a record note`);
     if (why) a.why = why;
     if (verify) a.verify = verify;
     if (until) a.until = until;

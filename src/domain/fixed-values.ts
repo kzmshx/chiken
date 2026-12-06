@@ -119,7 +119,8 @@ export const SECTION_KEYS = {
   goal: ['state', 'until'],
   problem: ['now', 'concern', 'own', 'why'],
   approach: ['why', 'until'],
-  action: ['verify', 'until', 'why', 'steps'],
+  // change is the heading of verify on an action of kind change: one section, its words follow the kind (ADR-0086)
+  action: ['verify', 'until', 'why', 'steps', 'change'],
   question: ['criteria', 'answer'],
 } as const;
 export type SectionKey<K extends keyof typeof SECTION_KEYS> = (typeof SECTION_KEYS)[K][number];
@@ -162,6 +163,9 @@ export const DEFAULT_HEADINGS_EN = {
   goal: { state: 'Target state', until: 'Done when' } satisfies Labels<SectionKey<'goal'>>,
   approach: { why: 'Why it may work', until: 'Done when' } satisfies Labels<SectionKey<'approach'>>,
   problem: { now: 'Now', concern: 'Concerns', own: 'My view', why: 'Why it is a problem' } satisfies Labels<SectionKey<'problem'>>,
-  action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps' } satisfies Labels<SectionKey<'action'>>,
+  action: { verify: 'What to verify', until: 'Done when', why: 'Why it may work', steps: 'Steps', change: 'What to change' } satisfies Labels<SectionKey<'action'>>,
   question: { criteria: 'Criteria', answer: 'Answer' } satisfies Labels<SectionKey<'question'>>,
 } satisfies Headings;
+
+// The heading of the content of an action follows its kind (ADR-0086): what to change for change, what to verify for study and try
+export const contentKey = (kind: string | undefined) => (kind === 'change' ? 'change' : 'verify') as 'change' | 'verify';

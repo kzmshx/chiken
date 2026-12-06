@@ -1,6 +1,7 @@
 // Edits that work on any kind of item: setting a field, renaming, and removing with the references to it
 
 import type { Edit, Fields, Snapshot } from '../store/store';
+import { contentKey } from '../domain/fixed-values';
 import { isNote, kindOf, noteList, retargetInsights, editInsight, today, touch, type ItemKind } from './shared';
 import { linkGoal } from './links';
 import { fail, notFound } from '../runtime/errors';
@@ -35,6 +36,13 @@ export function set(e: Edit, s: Snapshot, id: string, field: string, value: stri
   }
   // An open goal is written as no status (ADR-0074)
   const opening = kk === 'goal' && field === 'status' && val === 'open';
+  // Changing the kind of an action between change and study or try renames the heading of its content (ADR-0086)
+  if (kk === 'action' && field === 'kind') {
+    const H = s.headings.action;
+    const from = H[contentKey(s.kb.actions.find((x) => x.id === id)?.kind)];
+    const to = H[contentKey(String(val))];
+    if (from !== to) e.update(id, () => {}, { body: (b) => b.replace(new RegExp(`^## ${from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[ \\t]*$`, 'm'), `## ${to}`) });
+  }
   touch(e, s, id, (fm) => {
     if (moving) for (const f of parents) if (f !== field) delete fm[f];
     fm[field] = Array.isArray(val) ? (val.length ? val : undefined) : val === '' ? undefined : val;
