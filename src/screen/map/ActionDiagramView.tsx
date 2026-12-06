@@ -20,6 +20,11 @@ import { NO_GOAL } from '../state/focus';
 import { SpSum } from './ActionsView';
 import { Tip } from '../controls/controls';
 import { GoalIndex } from './GoalIndex';
+import { AddActionButton, CardHandle, DiagramEdit } from '../edit/DiagramEdit';
+import { dropProps } from '../edit/GoalEdit';
+
+// The entry to add an action shows on the heading of the frame pointed at, and stays while it has the focus
+const ADD = 'flex opacity-0 transition-opacity focus-within:opacity-100 group-hover/frame:opacity-100';
 
 export function ActionDiagramView() {
   const { m, sel, select, hover, setHover, keepAction, visible, groupBy, lines, setLines, mapGoals, addMapGoal } = useStore();
@@ -89,10 +94,13 @@ export function ActionDiagramView() {
     if (!r) return null;
     const active = sel.k === 'problem' && sel.id === f.id;
     return (
-      <div className={cx('fl-prob size-full rounded-xl border', r.p.origin === 'ai' && 'border-dashed', !visible(f.id) && 'opacity-40', active && 'shadow-[0_0_0_3px_var(--ink)]')} style={{ '--c': col(r.ci) } as CSSProperties}>
-        <Tip text={`${r.p.id} ${r.p.name}`}><button type="button" onClick={() => select({ k: 'problem', id: f.id })} {...point(f.id)} className="flex h-[40px] w-full min-w-0 items-center gap-2 px-3 text-left text-[12px] font-semibold text-ink2 hover:text-ink">
-          <CodePill code={r.p.id} ci={r.ci} /><span className="truncate">{r.p.name}</span>
-        </button></Tip>
+      <div className={cx('fl-prob group/frame size-full rounded-xl border', r.p.origin === 'ai' && 'border-dashed', !visible(f.id) && 'opacity-40', active && 'shadow-[0_0_0_3px_var(--ink)]')} style={{ '--c': col(r.ci) } as CSSProperties}>
+        <div className="flex h-[40px] min-w-0 items-center gap-2 pr-2">
+          <Tip text={`${r.p.id} ${r.p.name}`}><button type="button" onClick={() => select({ k: 'problem', id: f.id })} {...point(f.id)} className="flex h-full min-w-0 flex-1 items-center gap-2 pl-3 text-left text-[12px] font-semibold text-ink2 hover:text-ink">
+            <CodePill code={r.p.id} ci={r.ci} /><span className="truncate">{r.p.name}</span>
+          </button></Tip>
+          <span className={ADD}><AddActionButton parent={f.id} /></span>
+        </div>
       </div>
     );
   };
@@ -104,16 +112,16 @@ export function ActionDiagramView() {
     const active = sel.k === 'action' && sel.id === id;
     const dim = !shown || (!!focus && !chain.has(id));
     return (
+      <div key={id} className="group relative" style={style}>
       <button
-        key={id}
         type="button"
         onClick={() => select({ k: 'action', id })}
         {...point(id)}
+        {...dropProps(id, 'needs')}
         aria-pressed={active}
         tabIndex={shown ? 0 : -1}
-        style={style}
         className={cx(
-          'grid grid-rows-[auto_1fr] content-start gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
+          'grid size-full grid-rows-[auto_1fr] content-start gap-1.5 rounded-xl border bg-surface px-3 py-2.5 text-left transition-[opacity,border-color,box-shadow]',
           a.origin === 'ai' ? 'border-dashed' : 'border-solid',
           active ? 'border-ink shadow-[0_0_0_2px_var(--ink)]' : focus && chain.has(id) ? 'border-ink' : a.origin === 'ai' ? 'border-ai hover:border-ink' : 'border-axis/70 hover:border-ink',
           dim && !active && (shown ? 'opacity-35' : 'opacity-15'),
@@ -134,10 +142,13 @@ export function ActionDiagramView() {
         </span>
         <Tip text={a.name} full><span className="self-start overflow-hidden text-[14px] leading-[1.5] [display:-webkit-box] [-webkit-box-orient:vertical] [word-break:auto-phrase]" style={{ WebkitLineClamp: actionLinesOf(layout?.cards[id]?.h ?? FLOW.action.h) }}>{keepNumbers(a.name)}</span></Tip>
       </button>
+      {shown && <CardHandle id={id} />}
+      </div>
     );
   };
 
   return (
+    <DiagramEdit>
     <FramedGraph
       layout={layout}
       edges={edges}
@@ -159,6 +170,7 @@ export function ActionDiagramView() {
         />
       )}
     />
+    </DiagramEdit>
   );
 }
 
@@ -169,10 +181,13 @@ function ApproachFrame({ id, keep, point }: { id: string; keep: (a?: Action) => 
   if (!x) return null;
   const list = m.d.actions.filter((a) => a.approach === id);
   return (
-    <div className={cx('size-full rounded-lg border bg-surface/60', x.origin === 'ai' ? 'border-dashed border-ai' : 'border-axis/60', !list.some((a) => keep(a)) && 'opacity-40')}>
-      <Tip text={`${x.id} ${x.name}`}><button type="button" onClick={() => select({ k: 'approach', id })} {...point(id)} className="flex w-full min-w-0 items-center gap-2 px-2.5 text-left text-[12px] font-semibold text-ink2 hover:text-ink" style={{ height: FLOW.approach.padTop }}>
-        <IdPill code={x.id} /><span className="min-w-0 truncate">{x.name}</span><span className="ml-auto flex"><SpSum list={list.filter((a) => keep(a))} /></span>
-      </button></Tip>
+    <div className={cx('group/frame size-full rounded-lg border bg-surface/60', x.origin === 'ai' ? 'border-dashed border-ai' : 'border-axis/60', !list.some((a) => keep(a)) && 'opacity-40')}>
+      <div className="flex min-w-0 items-center gap-2 pr-1.5" style={{ height: FLOW.approach.padTop }}>
+        <Tip text={`${x.id} ${x.name}`}><button type="button" onClick={() => select({ k: 'approach', id })} {...point(id)} className="flex h-full min-w-0 flex-1 items-center gap-2 pl-2.5 text-left text-[12px] font-semibold text-ink2 hover:text-ink">
+          <IdPill code={x.id} /><span className="min-w-0 truncate">{x.name}</span><span className="ml-auto flex"><SpSum list={list.filter((a) => keep(a))} /></span>
+        </button></Tip>
+        <span className={ADD}><AddActionButton parent={id} /></span>
+      </div>
     </div>
   );
 }

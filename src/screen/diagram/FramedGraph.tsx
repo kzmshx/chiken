@@ -39,13 +39,15 @@ export function FramedGraph({
 }) {
   const { w: W, h: H } = layout.card;
   // Focused on goals (outside is given), the diagram is read card by card: it is not fitted below FLOW.readable, where the 14px names would be under 10px
-  const { box, stage, transform, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width, outside ? FLOW.readable : undefined);
+  // What is drawn: the outer frames, or the width when there are none. A write in edit mode makes a new layout with the same frames, and the view stays where it was (ADR-0080)
+  const shape = layout.frames.filter(isOuter).map((f) => `${f.kind}:${f.id}`).join(',') || String(layout.width);
+  const { box, stage, transform, view, fit, zoomBy, reveal, handlers, clearOn, useEsc } = usePanZoom(layout.width, outside ? FLOW.readable : undefined, shape);
   const clear = useCallback(() => onClear(), [onClear]);
   useEsc(!!revealId, clear);
-  // A new layout fits first, then reveals the selected item (when a goal was just added for it, at the zoom before the fit)
-  const fitted = useRef<FlowLayout | null>(null);
+  // A new shape fits first, then reveals the selected item (when a goal was just added for it, at the zoom before the fit)
+  const fitted = useRef<string | null>(null);
   useEffect(() => {
-    if (fitted.current !== layout) { fitted.current = layout; fit(); }
+    if (fitted.current !== shape) { fitted.current = shape; fit(); }
     if (revealId) reveal(layout.cards[revealId], W, layout.cards[revealId]?.h ?? H);
   }, [revealId, layout]); // eslint-disable-line react-hooks/exhaustive-deps
 
