@@ -32,6 +32,14 @@ test('misspelled groups settings fail the check and the build', async (t) => {
   assert.ok((await cli('tag', 'conf/talk1#1', 'P02')).ok);
 });
 
+test('a heading chiken reads with a note after it is reported with where the note goes', async (t) => {
+  const d = fixture(t);
+  const f = path.join(d, 'questions', 'Q01 How short can the lock waits be.md');
+  fs.appendFileSync(f, `\n## ${en.sections.question.answer} (2026-12-05, my reading)\n\nShort.\n`);
+  const out = await inproc(d).run('check');
+  assert.match(out, new RegExp(`does not read the heading "${en.sections.question.answer} \\(2026-12-05, my reading\\)" \\(it is not shown\\)\\. Write the heading as "${en.sections.question.answer}" alone`));
+});
+
 test('sections in chiken.yaml rename the body headings, and headings that are not read are reported', async (t) => {
   const d = fixture(t);
   // The fixture is written with the default English headings (writtenIn: en). Change them to words that are not the defaults

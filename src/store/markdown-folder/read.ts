@@ -181,7 +181,14 @@ export function readDataFolder(root: string): DataFolder {
   const { goal: HG, problem: HP, approach: HAp, action: HA, question: HQ } = headingsOf(config);
   // Content under headings chiken does not read never reaches the screen, so report it rather than drop it silently
   const unread = (f: string, body: string, read: string[], more = '') => {
-    for (const h of headings(body)) if (!read.includes(h)) issues.push({ level: 'warn', code: 'unread_heading', msg: `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${read.join(', ')}${more})` });
+    for (const h of headings(body)) {
+      if (read.includes(h)) continue;
+      // A heading chiken reads with a note after it ("Answer (2026-12-05, my reading)"): the heading keeps the word alone, so say where the note goes instead
+      const noted = read.find((r) => new RegExp(`^${esc(r)}\\s*[(\\uff08]`).test(h));
+      issues.push({ level: 'warn', code: 'unread_heading', msg: noted
+        ? `${rel(f)}: chiken does not read the heading "${h}" (it is not shown). Write the heading as "${noted}" alone and put the note in the first line of the text under it`
+        : `${rel(f)}: chiken does not read the heading "${h}" (it is not shown; the headings it reads are ${read.join(', ')}${more})` });
+    }
   };
   // Milestones (ADR-0029). The check validates the shape against the data definition
   if (Array.isArray(config.milestones)) for (const x of config.milestones) unknownKeys(x, 'milestone', `${LAYOUT.config} milestones ${x.id}`, issues);
