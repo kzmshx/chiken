@@ -57,6 +57,7 @@ export const ConfigFile = z.object({
   title: z.string(),
   lead: z.string(),
   linkBase: z.string().optional(),
+  lastIds: z.object({ goal: z.number().int(), problem: z.number().int(), approach: z.number().int(), action: z.number().int(), question: z.number().int() }).partial().optional().meta({ description: 'The highest number given so far to each kind of numbered ID, so that the number of a removed item is not given again (ADR-0096). Written by chiken when it adds an item' }),
   checks: z.record(z.string(), Checks).optional().meta({ description: 'Named checks of exports handed to others (ADR-0060)' }),
   vocab: VocabFile.optional(),
   sections: SectionsFile.optional(),

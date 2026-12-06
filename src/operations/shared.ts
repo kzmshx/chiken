@@ -24,9 +24,10 @@ export const isLevel = (k: string | undefined): k is Level => (LEVELS as readonl
 export const isNote = (k: string | undefined): k is NoteKind => isLevel(k) || k === 'question';
 export const noteList = (s: Snapshot, k: NoteKind) => ({ goal: s.kb.goals, problem: s.kb.problems, approach: s.kb.approaches, action: s.kb.actions, question: s.kb.questions })[k];
 
+// The ID of a new item: after the highest number in use and the highest given so far, so that a removed number is not given again (ADR-0096)
 export function nextId(s: Snapshot, k: NoteKind): string {
   const ids = noteList(s, k).map((x) => numberOf(k, x.id)).filter(Number.isFinite);
-  return idOf(k, Math.max(0, ...ids) + 1);
+  return idOf(k, Math.max(0, s.lastIds[k] ?? 0, ...ids) + 1);
 }
 
 // Records where an item came from (ADR-0084): appends {id, how, date} to its lineage
