@@ -142,7 +142,8 @@ export const CHAIN_GAP = { x: 72, y: 16 };
 // Laid out on the screen without ELK, as the chains of prerequisites in the plan scene are: a band per goal in the order of the frames,
 // the cards in columns by the longest run of cards before them, stacked in the order they had in their goal where they share a column.
 // null when no link joins two of the goals shown
-export function chainLayout(layout: FlowLayout, links: { from: string; to: string }[]): FlowLayout | null {
+// headOf gives the title row of a goal band at its width, which differs from the width of the goal frame (ADR-0098)
+export function chainLayout(layout: FlowLayout, links: { from: string; to: string }[], headOf: (goal: string, w: number) => number = () => FLOW.area.padTop): FlowLayout | null {
   const goals = layout.frames.filter((f) => f.kind === 'goal');
   const { w: W, h: H } = layout.card;
   const goalOf = new Map<string, number>();
@@ -180,17 +181,18 @@ export function chainLayout(layout: FlowLayout, links: { from: string; to: strin
     const mine = [...keep].filter((id) => goalOf.get(id) === i).sort((a, b) => layout.cards[a].y - layout.cards[b].y || layout.cards[a].x - layout.cards[b].x);
     if (!mine.length) return;
     let tallest = 0;
+    const head = headOf(g.id, width - FOCUS_SIDE * 2);
     for (let d = 0; d < cols; d++) {
-      let y = top + FLOW.area.padTop;
+      let y = top + head;
       for (const id of mine.filter((x) => depth.get(x) === d)) {
         const c = layout.cards[id];
         cards[id] = { x: FOCUS_SIDE + pad + d * (W + CHAIN_GAP.x), y, ...(c.h !== undefined ? { h: c.h } : {}) };
         y += (c.h ?? H) + CHAIN_GAP.y;
       }
-      tallest = Math.max(tallest, y - CHAIN_GAP.y - top - FLOW.area.padTop);
+      tallest = Math.max(tallest, y - CHAIN_GAP.y - top - head);
     }
-    const h = FLOW.area.padTop + tallest + pad;
-    frames.push({ ...g, x: FOCUS_SIDE, y: top, w: width - FOCUS_SIDE * 2, h });
+    const h = head + tallest + pad;
+    frames.push({ id: g.id, kind: g.kind, x: FOCUS_SIDE, y: top, w: width - FOCUS_SIDE * 2, h, ...(head > FLOW.area.padTop ? { head } : {}) });
     top += h + FOCUS_ROW_GAP;
   });
   return { ...layout, width, height: top - FOCUS_ROW_GAP + FLOW.rootPad, frames, cards, routes: {} };

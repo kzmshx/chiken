@@ -3,7 +3,7 @@
 // Links across frames are not given to ELK; the screen draws them as curves (ELK routing them breaks the frame layout).
 
 import ELK from 'elkjs/lib/elk.bundled.js';
-import { actionCardH, FLOW, NO_MILESTONE, type FlowFrame, type FlowLayout, type Flows, type FlowSet } from '../screen/payload';
+import { actionCardH, FLOW, frameHead, NO_MILESTONE, textWidth, type FlowFrame, type FlowLayout, type Flows, type FlowSet } from '../screen/payload';
 import type { KnowledgeBase } from '../domain/types';
 import { problemsMovedBy } from '../domain/levels';
 
@@ -16,12 +16,7 @@ type Size = { w: number; h: number };
 // How many lines the name of an action card takes (ADR-0078). The width is not measured at build time, so it is estimated from the characters at 14px:
 // full width 14px, capitals and digits 8.6, other letters 7.2, a space 3.6, against 224 of the 238px inside a card (the rest for breaks between phrases).
 // Fitted on 147 names measured in a browser: 1 took a line more than estimated (cut with … and the whole name on hover), 11 a line less (some room left)
-const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{20000}-\u{3fffd}]/u;
-export function nameLines(name: string): number {
-  let w = 0;
-  for (const ch of name) w += WIDE.test(ch) ? 14 : ch === ' ' ? 3.6 : /[A-Z0-9]/.test(ch) ? 8.6 : 7.2;
-  return Math.max(1, Math.ceil(w / 224));
-}
+export const nameLines = (name: string): number => Math.max(1, Math.ceil(textWidth(name, 14) / 224));
 
 const pad = (top: number, side: number) => `[top=${top},left=${side},bottom=${side},right=${side}]`;
 const packed = (aspect: string, gap: number, p: string) => ({ 'elk.algorithm': 'rectpacking', 'elk.aspectRatio': aspect, 'elk.spacing.nodeNode': String(gap), 'elk.padding': p });
@@ -56,7 +51,7 @@ function indexLinks(all: Link[]): LinkIndex {
 const linksAmong = (x: LinkIndex, cards: string[]): Link[] => cards.flatMap((c) => x.from.get(c) ?? []).sort((a, b) => a - b).map((i) => x.all[i]);
 
 // Converts ELK output to global coordinates. frameKinds is the frame kind per depth (null for depths without frames)
-function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('area' | 'goal' | 'problem' | 'approach' | null)[]): FlowLayout {
+function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('area' | 'goal' | 'problem' | 'approach' | null)[], heads: ReadonlyMap<string, number> = new Map()): FlowLayout {
   const frames: FlowFrame[] = [];
   const cards: FlowLayout['cards'] = {};
   const routes: FlowLayout['routes'] = {};
@@ -70,7 +65,8 @@ function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('are
       const y = oy + (c.y ?? 0);
       const kind = frameKinds[depth];
       if (c.children) {
-        if (kind) frames.push({ id: c.id, kind, x, y, w: c.width ?? 0, h: c.height ?? 0 });
+        const head = depth === 0 ? heads.get(c.id) : undefined;
+        if (kind) frames.push({ id: c.id, kind, x, y, w: c.width ?? 0, h: c.height ?? 0, ...(head ? { head } : {}) });
         walk(c, x, y, depth + 1);
       } else cards[c.id] = c.height !== undefined && c.height < card.h ? { x, y, h: c.height } : { x, y };
     }
@@ -81,6 +77,27 @@ function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('are
 
 const elk = new ELK();
 const run = async (g: ElkNode) => (await elk.layout(g as never)) as unknown as ElkNode;
+
+// Makes room for the names of the outermost frames that take more than their title row (ADR-0098). The width of a frame comes from what is inside it,
+// so the name is measured against it after the layout: such a frame grows by what its name takes more, and what is inside moves down by as much.
+// Then only the outermost frames are packed again, as boxes of their new size; nothing inside them is laid out again
+async function withHeads(out: ElkNode, nameOf: (id: string) => string, counts: boolean, rootOpts: Record<string, string>): Promise<{ out: ElkNode; heads: Map<string, number> }> {
+  const heads = new Map<string, number>();
+  for (const c of out.children ?? []) {
+    const head = frameHead(nameOf(c.id), c.width ?? 0, counts);
+    const more = head - FLOW.area.padTop;
+    if (more <= 0) continue;
+    heads.set(c.id, head);
+    c.height = (c.height ?? 0) + more;
+    for (const x of c.children ?? []) x.y = (x.y ?? 0) + more;
+    for (const e of c.edges ?? []) for (const s of e.sections ?? []) for (const q of [s.startPoint, s.endPoint, ...(s.bendPoints ?? [])]) q.y += more;
+  }
+  if (!heads.size) return { out, heads };
+  const packed = await run({ id: out.id, layoutOptions: rootOpts, children: (out.children ?? []).map((c) => ({ id: c.id, width: c.width, height: c.height })) });
+  const at = new Map((packed.children ?? []).map((c) => [c.id, c]));
+  for (const c of out.children ?? []) { const p = at.get(c.id); if (p) { c.x = p.x; c.y = p.y; } }
+  return { out: { ...out, width: packed.width, height: packed.height }, heads };
+}
 
 // Problems: no frames. Linked problems are layered left to right; unlinked problems (with no similar-structure links either) are packed in rows below under a heading (a note frame)
 async function problemsFlat(d: KnowledgeBase, links: LinkIndex): Promise<FlowLayout> {
@@ -170,7 +187,10 @@ async function layoutsOf(da: KnowledgeBase, dp: KnowledgeBase): Promise<FlowSet>
   };
   const withActions = (p: KnowledgeBase['problems'][number]) => actionsOf.has(p.id);
   // Actions: area > problem > approach > action
-  const actionsGrouped = await run({
+  // The names of the outermost frames, which take as many lines as they need (ADR-0098). The problem diagrams show counts after them
+  const frameNames = new Map<string, string>([...d.areas.map((a) => [a.id, a.name] as const), ...d.goals.map((g) => [g.id, g.name] as const)]);
+  const headed = async (counts: boolean, g: ElkNode) => withHeads(await run(g), (id) => frameNames.get(id) ?? '', counts, rootOpts);
+  const actionsGrouped = await headed(false, {
     id: 'root', layoutOptions: rootOpts,
     children: d.areas.map((area) => ({
       id: area.id, layoutOptions: areaOpts,
@@ -178,13 +198,13 @@ async function layoutsOf(da: KnowledgeBase, dp: KnowledgeBase): Promise<FlowSet>
     })).filter((a) => a.children.length),
   });
   // Problems: area > problem
-  const problemsGrouped = await run({
+  const problemsGrouped = await headed(true, {
     id: 'root', layoutOptions: rootOpts,
     children: d.areas.map((area) => leaf(area.id, dp.problems.filter((p) => p.area === area.id).map((p) => p.id), problemLinks, FLOW.problem, layered(pad(FLOW.area.padTop, FLOW.area.pad), '1.4')))
       .filter((a) => a.children?.length),
   });
   // Actions: goal > problem > approach > action (ADR-0051, ADR-0062), with problems in the frame of their main goal as below
-  const actionsByGoal = await run({
+  const actionsByGoal = await headed(false, {
     id: 'root', layoutOptions: rootOpts,
     children: [...goalIds, '-'].map((gid) => ({
       id: gid, layoutOptions: areaOpts,
@@ -192,16 +212,16 @@ async function layoutsOf(da: KnowledgeBase, dp: KnowledgeBase): Promise<FlowSet>
     })).filter((g) => g.children.length),
   });
   // Problems: goal > problem (ADR-0051). A problem is in the frame of its main goal only; problems bundled into no goal are in the last frame ('-')
-  const problemsByGoal = await run({
+  const problemsByGoal = await headed(true, {
     id: 'root', layoutOptions: rootOpts,
     children: [...goalIds, '-'].map((gid) => leaf(gid, dp.problems.filter((p) => mainOf(p.id) === gid).map((p) => p.id), problemLinks, FLOW.problem, layered(pad(FLOW.area.padTop, FLOW.area.pad), '1.4')))
       .filter((g) => g.children?.length),
   });
   return {
-    actionsGrouped: flatten(actionsGrouped, FLOW.action, ['area', 'problem', 'approach']),
-    actionsByGoal: flatten(actionsByGoal, FLOW.action, ['goal', 'problem', 'approach']),
-    problemsGrouped: flatten(problemsGrouped, FLOW.problem, ['area']),
-    problemsByGoal: flatten(problemsByGoal, FLOW.problem, ['goal']),
+    actionsGrouped: flatten(actionsGrouped.out, FLOW.action, ['area', 'problem', 'approach'], actionsGrouped.heads),
+    actionsByGoal: flatten(actionsByGoal.out, FLOW.action, ['goal', 'problem', 'approach'], actionsByGoal.heads),
+    problemsGrouped: flatten(problemsGrouped.out, FLOW.problem, ['area'], problemsGrouped.heads),
+    problemsByGoal: flatten(problemsByGoal.out, FLOW.problem, ['goal'], problemsByGoal.heads),
     problemsFlat: await problemsFlat(dp, problemLinks),
   };
 }

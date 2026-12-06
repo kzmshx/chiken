@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { REPO } from './helpers';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { flowLayouts, nameLines } from '../src/export/flow';
+import { FLOW, frameHead } from '../src/screen/payload';
 import { problemOfAction } from '../src/domain/levels';
 import { CHAIN_GAP, chainLayout, FOCUS_ROW_GAP, FOCUS_SIDE, focusLayout, focusRoom } from '../src/screen/state/focus';
 
@@ -193,4 +194,25 @@ test('the links across focused goals are drawn alone with the cards before and a
     assert.ok(c.cards[id].x >= g.x && c.cards[id].x + 200 <= g.x + g.w && c.cards[id].y >= g.y && c.cards[id].y + (c.cards[id].h ?? 92) <= g.y + g.h, `${id} inside ${g.id}`);
   }
   assert.deepEqual(c.routes, {});
+});
+
+test('a goal or area name longer than two lines gets a taller title row, and what is inside the frame starts below it (ADR-0098)', async () => {
+  const base = readDataFolder(path.join(REPO, 'test', 'fixtures', 'root')).map;
+  const long = 'New services start from a fixed template without asking the infrastructure team, with authentication, CI and monitoring built in';
+  const d = { ...base, goals: base.goals.map((g, i) => (i === 0 ? { ...g, name: long } : g)), areas: base.areas.map((a, i) => (i === 0 ? { ...a, name: long } : a)) };
+  const flows = await flowLayouts(d);
+  const gid = d.goals[0].id;
+  assert.ok(flows.actionsByGoal.frames.some((f) => f.kind === 'goal' && f.id === gid) && flows.problemsGrouped.frames.some((f) => f.kind === 'area' && f.id === d.areas[0].id), 'the example data draws both frames');
+  for (const [name, layout, kind, id] of [['actions by goal', flows.actionsByGoal, 'goal', gid], ['problems by goal', flows.problemsByGoal, 'goal', gid], ['actions by area', flows.actionsGrouped, 'area', d.areas[0].id], ['problems by area', flows.problemsGrouped, 'area', d.areas[0].id]] as [string, FlowLayout, string, string][]) {
+    const f = layout.frames.find((x) => x.kind === kind && x.id === id);
+    if (!f) continue;
+    assert.ok((f.head ?? 0) > FLOW.area.padTop, `${name}: ${id} has a taller title row (${f.head})`);
+    const { w, h } = layout.card;
+    for (const c of Object.values(layout.cards)) if (inside({ ...c, w, h: c.h ?? h }, f)) assert.ok(c.y >= f.y + f.head!, `${name}: a card starts below the title`);
+    for (const x of layout.frames) if (x !== f && inside(x, f)) assert.ok(x.y >= f.y + f.head!, `${name}: ${x.id} starts below the title`);
+    // Outermost frames do not overlap after packing again
+    for (const x of layout.frames.filter((y) => y.kind === kind && y !== f)) assert.ok(x.x >= f.x + f.w || x.x + x.w <= f.x || x.y >= f.y + f.h || x.y + x.h <= f.y, `${name}: ${x.id} apart from ${id}`);
+  }
+  // A short name keeps the default row
+  assert.equal(frameHead('Short', 600, false), FLOW.area.padTop);
 });

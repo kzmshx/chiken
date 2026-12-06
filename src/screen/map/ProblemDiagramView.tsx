@@ -52,8 +52,8 @@ export function ProblemDiagramView() {
     if (f.kind === 'note') return <div className="text-[12px] font-semibold tracking-wide text-ink2">{L.graph.loose}</div>;
     // The counts in the frame (story S13): problems, and by area also the insights that support them, each counted once
     const ids = cardsIn(layout, f);
-    if (f.kind === 'goal') return <GoalFrame id={f.id} w={f.w} note={L.graph.frameCounts(ids.length)} />;
-    return <AreaFrame id={f.id} w={f.w} note={L.graph.frameCounts(ids.length, new Set(ids.flatMap((id) => m.insightsOf(id).map((i) => i.id))).size)} />;
+    if (f.kind === 'goal') return <GoalFrame id={f.id} w={f.w} head={f.head} note={L.graph.frameCounts(ids.length)} />;
+    return <AreaFrame id={f.id} w={f.w} head={f.head} note={L.graph.frameCounts(ids.length, new Set(ids.flatMap((id) => m.insightsOf(id).map((i) => i.id))).size)} />;
   };
   const renderCard = (id: string, style: CSSProperties) => (
     <div className={cx('rounded-xl bg-page', !visible(id) && 'opacity-15')} style={style}>

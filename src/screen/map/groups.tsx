@@ -8,7 +8,7 @@ import { cx, Dot } from '../parts/ui';
 import { GoalPill } from '../blocks/blocks';
 import { col } from '../data/color';
 import { goalColorIndex } from '../../domain/fixed-values';
-import { FLOW, NO_MILESTONE, type FlowFrame, type FlowLayout, type FlowSet } from '../payload';
+import { FLOW, FRAME_NARROW, NO_MILESTONE, type FlowFrame, type FlowLayout, type FlowSet } from '../payload';
 import { L } from '../data/i18n';
 import type { Model, PRef } from '../data/map';
 import { focusLayout, NO_GOAL } from '../state/focus';
@@ -30,22 +30,22 @@ export const frameGoalOf = (m: Model, id: string): string | undefined => {
 };
 
 // The title of an outermost frame of a diagram (an area or a goal). It is the headline of the diagram, so it is larger than the names on the cards.
-// note is a smaller line with the counts in the frame. In a wide frame it follows the name, which wraps to two lines before it is cut.
-// A frame about one card wide (w) has no room for both on a line: the note goes under the mark, and the name, a step smaller, wraps to two lines beside them
-const NARROW = 400;
-function FrameTitle({ mark, name, note, w, muted }: { mark?: ReactNode; name: string; note?: string; w: number; muted?: boolean }) {
+// note is a smaller line with the counts in the frame. In a wide frame it follows the name. The name wraps to as many lines as it takes and is never cut:
+// the layout gives the row the height it needs (head, ADR-0098).
+// A frame about one card wide (w) has no room for both on a line: the note goes under the mark, and the name, a step smaller, wraps beside them
+function FrameTitle({ mark, name, note, w, head = FLOW.area.padTop, muted }: { mark?: ReactNode; name: string; note?: string; w: number; head?: number; muted?: boolean }) {
   const noteEl = note && <span className="shrink-0 whitespace-nowrap text-[14px] font-medium tabular-nums text-ink2">{note}</span>;
-  if (note && w < NARROW) return (
-    <div className="flex min-w-0 items-center gap-x-2.5 px-5 font-bold" style={{ height: FLOW.area.padTop }}>
+  if (note && w < FRAME_NARROW) return (
+    <div className="flex min-w-0 items-center gap-x-2.5 px-5 font-bold" style={{ height: head }}>
       <div className="grid shrink-0 justify-items-start gap-0.5">{mark}<span className="whitespace-nowrap text-[12px] font-medium tabular-nums text-ink2">{note}</span></div>
-      <Tip text={name}><span className={cx('min-w-0 line-clamp-2 break-words text-[16px] leading-[1.25] [word-break:auto-phrase]', muted && 'text-ink2')}>{name}</span></Tip>
+      <span className={cx('min-w-0 break-words text-[16px] leading-[1.25] [word-break:auto-phrase]', muted && 'text-ink2')}>{name}</span>
     </div>
   );
   return (
-    <div className="flex min-w-0 items-center gap-x-2.5 px-5 text-[20px] font-bold leading-tight" style={{ height: FLOW.area.padTop }}>
-      <div className="flex min-w-0 items-center gap-2.5">
+    <div className="flex min-w-0 items-center gap-x-2.5 px-5 text-[20px] font-bold leading-tight" style={{ height: head }}>
+      <div className={cx('flex min-w-0 gap-2.5', head > FLOW.area.padTop ? 'items-start' : 'items-center')}>
         {mark}
-        <span className={cx('min-w-0 line-clamp-2 break-words', muted && 'text-ink2')}>{name}</span>
+        <span className={cx('min-w-0 break-words', muted && 'text-ink2')}>{name}</span>
         {noteEl && <span className="ml-1 flex">{noteEl}</span>}
       </div>
     </div>
@@ -66,10 +66,10 @@ export function cardsIn(layout: FlowLayout, f: FlowFrame): string[] {
 }
 
 // The frame of a goal in a diagram, with the goal ID and name at the top ('-' is the frame of problems bundled into no goal)
-export function GoalFrame({ id, note, w }: { id: string; note?: string; w: number }) {
+export function GoalFrame({ id, note, w, head }: { id: string; note?: string; w: number; head?: number }) {
   const { m, mapGoals, setMapGoal, dropMapGoal } = useStore();
   const g = m.goalById.get(id);
-  const title = g ? <FrameTitle mark={<GoalPill g={g} className="px-2 text-[16px]" />} name={g.name} note={note} w={w} /> : <FrameTitle name={L.group.noGoal} note={note} w={w} muted />;
+  const title = g ? <FrameTitle mark={<GoalPill g={g} className="px-2 text-[16px]" />} name={g.name} note={note} w={w} head={head} /> : <FrameTitle name={L.group.noGoal} note={note} w={w} head={head} muted />;
   // A goal frame takes the color of the goal (ADR-0055); the frame of problems bundled into no goal stays plain.
   // Pressing the title focuses the map scene on the goal (ADR-0063). With several goals focused, × takes this one off (ADR-0065)
   const shown = mapGoals.includes(id);
@@ -134,12 +134,12 @@ export function FocusEmpty() {
 }
 
 // The frame of an area in a diagram, in the color of the area, with its name at the top
-export function AreaFrame({ id, note, w }: { id: string; note?: string; w: number }) {
+export function AreaFrame({ id, note, w, head }: { id: string; note?: string; w: number; head?: number }) {
   const { m } = useStore();
   const ci = m.d.areas.findIndex((a) => a.id === id);
   return (
     <div className="fl-area size-full rounded-2xl border" style={{ '--c': col(Math.max(0, ci)) } as CSSProperties}>
-      <FrameTitle mark={<Dot ci={Math.max(0, ci)} className="size-4 rounded-[5px]" />} name={m.d.areas[ci]?.name ?? id} note={note} w={w} />
+      <FrameTitle mark={<Dot ci={Math.max(0, ci)} className="size-4 rounded-[5px]" />} name={m.d.areas[ci]?.name ?? id} note={note} w={w} head={head} />
     </div>
   );
 }

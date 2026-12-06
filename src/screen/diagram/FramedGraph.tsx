@@ -147,7 +147,7 @@ function framePairs(layout: FlowLayout, edges: GraphEdge[], W: number, H: number
   // The count goes at the middle of the line, or the nearest point along it that is off the cards and frame titles, so it covers no name
   const cards = Object.values(layout.cards);
   const onCard = (x: number, y: number) => cards.some((c) => x > c.x - 20 && x < c.x + W + 20 && y > c.y - 14 && y < c.y + (c.h ?? H) + 14)
-    || outer.some((f) => x > f.x && x < f.x + f.w && y > f.y - 14 && y < f.y + FLOW.area.padTop + 14); // Nor on a frame title
+    || outer.some((f) => x > f.x && x < f.x + f.w && y > f.y - 14 && y < f.y + (f.head ?? FLOW.area.padTop) + 14); // Nor on a frame title
   const labelAt = (p: { x: number; y: number }, q: { x: number; y: number }) => {
     for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9]) {
       const x = p.x + (q.x - p.x) * t;

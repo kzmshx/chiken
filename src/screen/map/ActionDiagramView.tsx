@@ -8,7 +8,7 @@ import { useCallback, type CSSProperties } from 'react';
 import { FileText } from 'lucide-react';
 import { useStore } from '../state/state';
 import { col } from '../data/color';
-import { actionLinesOf, FLOW, type FlowFrame } from '../payload';
+import { actionLinesOf, FLOW, frameHead, type FlowFrame } from '../payload';
 import { Badge, CodePill, cx, IdPill, keepNumbers, StatusBadge } from '../parts/ui';
 import { notChosen } from '../blocks/QuestionBlocks';
 import { FramedGraph, type AlsoLine, type GraphEdge, type OutsideLink } from '../diagram/FramedGraph';
@@ -34,7 +34,7 @@ export function ActionDiagramView() {
   // Focused on goals, the frames of those goals alone (ADR-0063, ADR-0065)
   const { layout: focusedLayout, empty } = useFocusedLayout(byGoal ? flow?.actionsByGoal : flow?.actionsGrouped);
   // Focused on two goals or more, the links across them can be drawn alone (ADR-0082)
-  const crossLayout = focused && mapGoals.length > 1 && focusedLayout ? chainLayout(focusedLayout, m.d.actionLinks) : null;
+  const crossLayout = focused && mapGoals.length > 1 && focusedLayout ? chainLayout(focusedLayout, m.d.actionLinks, (id, w) => frameHead(m.goalById.get(id)?.name ?? '', w, false)) : null;
   const cross = crossOnly && !!crossLayout;
   const layout = cross ? crossLayout : focusedLayout;
   const clear = useCallback(() => select({ k: 'root' }), [select]);
@@ -91,8 +91,8 @@ export function ActionDiagramView() {
   };
 
   const renderFrame = (f: FlowFrame) => {
-    if (f.kind === 'goal') return <GoalFrame id={f.id} w={f.w} />;
-    if (f.kind === 'area') return <AreaFrame id={f.id} w={f.w} />;
+    if (f.kind === 'goal') return <GoalFrame id={f.id} w={f.w} head={f.head} />;
+    if (f.kind === 'area') return <AreaFrame id={f.id} w={f.w} head={f.head} />;
     if (f.kind === 'approach') return <ApproachFrame id={f.id} keep={keep} point={point} />;
     const r = m.problems.get(f.id);
     if (!r) return null;
