@@ -89,7 +89,8 @@ export const ApproachFile = z.object({
 // The main parent is exactly one of problem, approach and goal (ADR-0029)
 export const ActionFile = z.object({
   id: z.string(), kind: ActionKind, origin: Origin, status: ActionStatus.optional(),
-  problem: z.string().optional(), approach: z.string().optional(), goal: z.string().optional(), also: strs, needs: link(ActionLinkKind),
+  problem: z.string().optional(), approach: z.string().optional(), goal: z.string().optional(), also: strs,
+  needs: link(ActionLinkKind).meta({ description: 'Actions needed first, and questions it waits for: it cannot start while one is open (ADR-0081)' }),
   option: z.string().optional().meta({ description: 'The question this action is an option of (ADR-0053)' }),
   sp: Sp.optional(), milestone: MilestoneId.optional(),
   tickets: z.array(TicketId).optional().meta({ description: 'The tickets in another tool this action stands for (ADR-0069)', hint: 'ticket keys, comma-separated, e.g. INF-5768' }),

@@ -9,7 +9,8 @@ import { COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, firsthand, typ
 import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { parseMd, type Fm } from './frontmatter';
-import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
+import { isQuestionId } from '../../domain/levels';
+import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
 
 // Config types come from the file definitions (src/store/markdown-folder/layout.ts)
 export type DataFolderConfig = Config;
@@ -278,6 +279,8 @@ export function readDataFolder(root: string): DataFolder {
 
   const actions: Action[] = [];
   const actionLinks: ActionLink[] = [];
+  // A question in needs of an action is a question it waits for (ADR-0081), kept apart so both ends of an action link stay actions
+  const questionWaits: QuestionWait[] = [];
   for (const f of mdFiles(path.join(root, LAYOUT.actions)).sort()) {
     const { fm, body } = readMd(f);
     const id = need(fm.id, f, 'id');
@@ -310,7 +313,7 @@ export function readDataFolder(root: string): DataFolder {
     if (ag?.length) a.groups = ag;
     if (detailed) a.doc = body.replace(/<!--[\s\S]*?-->/g, '').trim().replace(/^#\s.*\n+/, '').trim();
     actions.push(a);
-    for (const l of (fm.needs as { id: string; kind: ActionLink['kind']; reason: string }[] | undefined) ?? []) actionLinks.push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
+    for (const l of (fm.needs as { id: string; kind: ActionLink['kind']; reason: string }[] | undefined) ?? []) (isQuestionId(String(l.id)) ? questionWaits : actionLinks).push({ from: l.id, to: id, kind: l.kind, reason: l.reason });
   }
 
   // Questions (ADR-0053)
@@ -487,7 +490,7 @@ export function readDataFolder(root: string): DataFolder {
   const map: KnowledgeBase = {
     title: config.title,
     lead: config.lead,
-    contexts, areas, milestones, ticketUrls, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, sourceLinks, vocab,
+    contexts, areas, milestones, ticketUrls, goals, goalLinks, problems, problemLinks, approaches, approachLinks, sessions, sources, insights, insightLinks, actions, actionLinks, questions, questionLinks, questionWaits, sourceLinks, vocab,
   };
   return { root, config, collections, map, issues, sourceOf, files, textsFor };
 }
