@@ -4,9 +4,13 @@ on:
   push:
     branches: [main]
 
+# The action works through RELEASE_PLEASE_TOKEN, so the GITHUB_TOKEN of this run needs nothing more than reading
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
 
 jobs:
   release-please:

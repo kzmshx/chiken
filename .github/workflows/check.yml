@@ -35,17 +35,26 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Type check and module boundaries
         run: pnpm lint
+      # lint and diagram write the docs made from the code. Any file they changed or added, anywhere in the tree, was not committed
       - name: Generated docs are up to date
-        run: pnpm diagram && git diff --exit-code docs/domain-model.md docs/glossary.md docs/architecture.md docs/adr/README.md docs/stories.md docs/data-layout.md
+        run: |
+          pnpm diagram
+          git status --porcelain --untracked-files=all
+          git diff --exit-code
+          test -z "$(git status --porcelain --untracked-files=all)"
       - name: Tests on copies of the fixture roots
         run: pnpm test
 
-  # Linux runs in check, so here the tests run on macOS and Windows
+  # Linux runs in check, so here the tests run on macOS and Windows, and on Linux with the lowest Node the package supports (engines)
   os:
     strategy:
       fail-fast: false
       matrix:
         os: [macos-latest, windows-latest]
+        node: [lts/*]
+        include:
+          - os: ubuntu-latest
+            node: "22"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -53,7 +62,7 @@ jobs:
       - uses: pnpm/action-setup@v6.1.1
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: lts/*
+          node-version: ${{ matrix.node }}
       - run: pnpm install --frozen-lockfile
       - name: Tests on copies of the fixture roots
         run: pnpm test
@@ -71,6 +80,8 @@ jobs:
       - name: Words that must not be published (CONTRIBUTING.md)
         env:
           CHIKEN_LEAK_PATTERNS: ${{ secrets.LEAK_PATTERNS }}
+          # Without words the check finds only home paths and keys, so words are required. Not on PRs from forks and from Dependabot, which get no secrets
+          CHIKEN_LEAK_WORDS_REQUIRED: ${{ github.actor != 'dependabot[bot]' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
         run: pnpm leaks && pnpm leaks --history
       - name: Secrets
         uses: gitleaks/gitleaks-action@v3.0.0
@@ -82,6 +93,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [lts/*]
+        include:
+          - os: ubuntu-latest
+            node: "22"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
@@ -92,7 +107,7 @@ jobs:
       - uses: pnpm/action-setup@v6.1.1
       - uses: actions/setup-node@v7.1.0
         with:
-          node-version: lts/*
+          node-version: ${{ matrix.node }}
       - run: pnpm install --frozen-lockfile
       - name: Pack the npm package
         run: pnpm package && npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"

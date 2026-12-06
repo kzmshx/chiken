@@ -14,6 +14,10 @@
 
 Add a body only when needed, after a blank line. Write why it changed, not what changed.
 
+## Changes to the format of the data folder
+
+A change that raises the format (a new `CURRENT_FORMAT`, with a migration) is breaking for its users: they have to migrate their data folder. Mark it so the changelog says it: `feat!: ...`, or a body line `BREAKING CHANGE: format N -> N+1, <what the migration rewrites>`. While in 0.x it still bumps the minor version (`bump-minor-pre-major` in `release-please-config.json`).
+
 ## Don'ts
 
 - Do not copy the contents of a data folder, photos or exported HTML into the repository and commit them (CONTRIBUTING.md)
