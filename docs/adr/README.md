@@ -101,5 +101,7 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0091](0091-count-what-moves-a-goal-and-what-needs-grounds-the-same-way-everywhere.md) | Count what moves a goal, and what needs grounds, the same way everywhere | accepted | 2026-12-06 | Domain, CLI |
 | [ADR-0092](0092-draw-approach-and-action-ids-in-the-color-of-their-problem.md) | Draw approach and action IDs in the color of their problem | accepted | 2026-12-06 | Data access, Shared blocks, Map scene, Detail panel |
 | [ADR-0093](0093-let-an-insight-support-one-end-condition.md) | Let an insight support one end condition | accepted | 2026-12-06 | Domain, Markdown folder, Operations, CLI, Export, Detail panel, Shared blocks |
+| [ADR-0094](0094-count-a-problem-out-of-hours-only-with-cost-none.md) | Count a problem out of hours only with cost none | accepted | 2026-12-07 | Domain, Plan scene, CLI |
+| [ADR-0095](0095-keep-actions-others-do-in-no-milestone.md) | Keep actions others do in no milestone | accepted | 2026-12-07 | Domain, CLI |
 
 <!-- adr-index:end -->

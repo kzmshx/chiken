@@ -173,7 +173,7 @@ test('carry-over the user expects done before a milestone starts is listed apart
   assert.match(await run('milestone', 'ls'), /kept back - \(5 new interrupts, 2 left over\)/);
 });
 
-test('a problem written as a risk or as others\' time is not counted as not filled in, a cost of 0 warns, and shape lists what ends before the milestone apart (ADR-0073)', async (t) => {
+test('a problem written only as a risk is still listed as not filled in until cost none, a cost of 0 warns, and shape lists what ends before the milestone apart (ADR-0073, ADR-0094)', async (t) => {
   const d = fixture(t);
   const { run, json } = inproc(d);
   await run('problem', 'set', 'P02', 'cost', '8-20');
@@ -181,6 +181,9 @@ test('a problem written as a risk or as others\' time is not counted as not fill
   let g = (await ledger(d, '2027Q1')).goals.find((x) => x.id === 'G01')!;
   assert.deepEqual(g.noCost, ['P01']);
   await run('problem', 'set', 'P01', 'risk', 'high');
+  g = (await ledger(d, '2027Q1')).goals.find((x) => x.id === 'G01')!;
+  assert.deepEqual(g.noCost, ['P01']);
+  await run('problem', 'set', 'P01', 'cost', 'none');
   g = (await ledger(d, '2027Q1')).goals.find((x) => x.id === 'G01')!;
   assert.deepEqual(g.noCost, []);
   await run('problem', 'set', 'P01', 'cost', '0');

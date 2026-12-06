@@ -93,7 +93,7 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   for (const p of m.problems) {
     if (!areas.has(p.area)) err('missing_ref', `${p.id}: no such area: ${p.area}`, p.id);
   }
-  // A problem that loses no time countable per week leaves cost out rather than writing 0 (ADR-0071); 0 would read as counted and returning nothing
+  // A problem that loses no time countable per week writes cost none rather than 0 (ADR-0090); 0 would read as counted and returning nothing
   for (const p of m.problems) if (p.cost === 0 || (Array.isArray(p.cost) && p.cost[1] === 0)) warn('zero_cost', `${p.id}: cost is 0. When the problem loses no time that can be counted per week, write cost none (chiken problem set ${p.id} cost none), and write risk or outsideCost when that is what it costs`, p.id);
   for (const p of m.problems) if (p.found && !sourceIds.has(p.found)) err('missing_ref', `${p.id}: found points to a missing source: ${p.found}`, p.id);
   for (const l of m.problemLinks) { if (!P.has(l.up)) err('missing_ref', `${l.down}: before lists a missing problem: ${l.up}`, l.down); }
@@ -123,7 +123,7 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     for (const a of m.actions) {
       if (!a.milestone || !start.has(a.milestone) || a.status === 'done' || a.status === 'dropped' || tree.optionState(a.id) === 'notChosen') continue;
       const out = pre.undone(a.id).map((p) => byId.get(p)!).filter((p) => !p.milestone || !start.has(p.milestone) || start.get(p.milestone)! > start.get(a.milestone!)!);
-      if (out.length) warn('pre_outside_milestone', `${a.id} is in ${a.milestone}, but needs first ${out.map((p) => `${p.id} (${p.milestone ? `in ${p.milestone}` : 'in no milestone'})`).join(', ')}, which is not done (put it in ${a.milestone} or earlier, or move ${a.id} later)`, a.id);
+      if (out.length) warn('pre_outside_milestone', `${a.id} is in ${a.milestone}, but needs first ${out.map((p) => `${p.id} (${p.milestone ? `in ${p.milestone}` : 'in no milestone'})`).join(', ')}, which is not done (put it in ${a.milestone} or earlier, or move ${a.id} later${out.some((p) => !p.milestone) ? '. An action someone else does stays in no milestone, since a milestone counts only the SP you spend yourself (ADR-0095): then find out when it will be done' : ''})`, a.id);
     }
   }
   // The same ticket of another tool held by two actions (ADR-0069): the same work may be kept in two places

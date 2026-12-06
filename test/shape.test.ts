@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fixture, inproc, checkCodes } from './helpers';
+import { check } from '../src/store/markdown-folder/file-check';
+import { readDataFolder } from '../src/store/markdown-folder/read';
 
 
 // The example data folder with a chain A001 → A004 → A003, a pre link A001 → A003 that the chain already makes, and a budget G01 goes over
@@ -89,9 +91,12 @@ test('the check warns of an action in a milestone whose prerequisite not done is
   const { run } = inproc(d);
   assert.ok(!checkCodes(d).some((c) => c.startsWith('pre_outside_milestone')));
   await run('link', '--from', 'A001', '--to', 'A003', '--kind', 'pre', '--reason', 'The API first');
-  assert.ok(checkCodes(d).includes('pre_outside_milestone A003'));
+  const msg = () => check(readDataFolder(d)).find((f) => f.code === 'pre_outside_milestone' && f.id === 'A003')?.msg ?? '';
+  // A prerequisite in no milestone may be someone else's to do: the warning says so (the user's hands are what a milestone counts)
+  assert.match(msg(), /someone else does stays in no milestone/);
   await run('action', 'set', 'A001', 'milestone', '2027Q2');
   assert.ok(checkCodes(d).includes('pre_outside_milestone A003'));
+  assert.doesNotMatch(msg(), /someone else/);
   await run('action', 'set', 'A001', 'milestone', '2027Q1');
   assert.ok(!checkCodes(d).some((c) => c.startsWith('pre_outside_milestone')));
 });
