@@ -213,3 +213,22 @@ test('cost none keeps a problem out of the list without cost and out of the retu
   assert.ok(!row.noCost.includes('P02'));
   assert.equal(row.returns, undefined);
 });
+
+test('a problem with cost, risk or others\' hours but no why it is a problem warns no_why; cost none and a closed problem do not (ADR-0097)', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  const noWhy = () => check(readDataFolder(d)).filter((f) => f.code === 'no_why' && f.id?.startsWith('P')).map((f) => f.msg);
+  const why = (id: string) => readDataFolder(d).map.problems.find((p) => p.id === id)!.why;
+  const bare = ['P01', 'P02', 'P03'].find((id) => !why(id))!;
+  assert.deepEqual(noWhy(), []);
+  await run('problem', 'set', bare, 'cost', 'none');
+  assert.deepEqual(noWhy(), []);
+  await run('problem', 'set', bare, 'risk', 'high');
+  await run('problem', 'set', bare, 'outsideCost', '2-6');
+  assert.match(noWhy().join('\n'), new RegExp(`^${bare} has risk, outsideCost but no`));
+  await run('problem', 'set', bare, 'status', 'resolved');
+  assert.deepEqual(noWhy(), []);
+  await run('problem', 'set', bare, 'status', 'open');
+  await run('problem', 'set', bare, 'why', 'The last two releases were held for a day');
+  assert.deepEqual(noWhy(), []);
+});
