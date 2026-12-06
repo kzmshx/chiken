@@ -42,8 +42,10 @@ export function setSection(e: Edit, s: Snapshot, id: string, key: string, text: 
   // The content of an action is one section whose heading follows its kind (ADR-0086): verify and change both write it
   const act = kk === 'action' ? s.kb.actions.find((x) => x.id === id) : undefined;
   const h = (s.headings[kk] as Record<string, string>)[act && (key === 'verify' || key === 'change') ? contentKey(act.kind) : key];
-  e.update(id, (f) => { if (isNote(kk)) f.updated = today(); }, { body: (b) => replaceSection(b, h, text) });
-  return { id, field: key, value: text.trim() };
+  // The current state, concerns and own view of a problem are read as a bulleted list: lines written without bullets become one item each
+  const listed = kk === 'problem' && ['now', 'concern', 'own'].includes(key) && text.trim() && !/^\s*[-*] /m.test(text) ? text.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => `- ${x}`).join('\n') : text;
+  e.update(id, (f) => { if (isNote(kk)) f.updated = today(); }, { body: (b) => replaceSection(b, h, listed) });
+  return { id, field: key, value: listed.trim() };
 }
 
 // With goal, ties it to that goal in the same edit (ADR-0037. Goal links are written to the problem's goals)
@@ -216,7 +218,7 @@ type GoalEntry = { id: string; reason: string };
 // Splits a problem that holds separate concerns (ADR-0084): adds a problem in the same area with the given actions, approaches and questions moved to it.
 // It takes the goals of the problem with their reasons (goals narrows them; an empty list binds none), the insight links named in insights with their reasons,
 // and the problem links between the problem and those named in links. The problem keeps its name, body and the rest, so an owner's problem can be split without force
-export function splitProblem(e: Edit, s: Snapshot, id: string, a: { name: string; origin: string; now: string[]; why?: string; actions: string[]; approaches: string[]; questions: string[]; insights: string[]; links: string[]; goals?: string[]; cost?: string; outsideCost?: string; risk?: string }) {
+export function splitProblem(e: Edit, s: Snapshot, id: string, a: { name: string; origin: string; now: string[]; why?: string; actions: string[]; approaches: string[]; questions: string[]; insights: string[]; links: string[]; goals?: string[]; area?: string; cost?: string; outsideCost?: string; risk?: string }) {
   const m = s.kb;
   const p = m.problems.find((x) => x.id === id) ?? notFound(`no such problem: ${id}`, id);
   if (!a.actions.length && !a.approaches.length && !a.questions.length) fail(`name what moves to the new problem with --actions, --approaches or --questions`);
@@ -230,11 +232,14 @@ export function splitProblem(e: Edit, s: Snapshot, id: string, a: { name: string
   }
   for (const r of a.insights) if (!m.insightLinks.some((l) => l.insight === r && l.to === id)) fail(`${r} is not linked to ${id}`);
   for (const q of a.links) if (!m.problemLinks.some((l) => (l.up === id && l.down === q) || (l.up === q && l.down === id))) fail(`${q} has no link with ${id}`);
-  for (const g of a.goals ?? []) if (!goalsOf.some((x) => x.id === g)) fail(`${g} is not a goal of ${id}`);
-  const goals = a.goals ? goalsOf.filter((x) => a.goals!.includes(x.id)) : goalsOf;
+  // --goals G01=<reason> binds the goal with a reason of its own: the reason of the problem it was split from is about the other concern
+  const named = (a.goals ?? []).map((x) => { const i = x.indexOf('='); return i < 0 ? { id: x } : { id: x.slice(0, i).trim(), reason: x.slice(i + 1).trim() }; });
+  for (const g of named) if (!goalsOf.some((x) => x.id === g.id)) fail(`${g.id} is not a goal of ${id}`);
+  const goals = a.goals ? named.map((g) => ({ id: g.id, reason: g.reason || goalsOf.find((x) => x.id === g.id)!.reason })) : goalsOf;
+  if (a.area && !s.kb.areas.some((x) => x.id === a.area)) fail(`no such area: ${a.area} (areas: ${s.kb.areas.map((x) => x.id).join(', ')})`);
   const before = (e.fields(id).before as Link[] | undefined) ?? [];
   const moving = before.filter((x) => a.links.includes(x.id));
-  const r = newProblem(e, s, { name: a.name, area: p.area, now: a.now, why: a.why, origin: a.origin, cost: a.cost, outsideCost: a.outsideCost, risk: a.risk }, { goals: goals.length ? goals : undefined, before: moving.length ? moving : undefined, groups: p.groups?.length ? p.groups : undefined, lineage: [{ id, how: 'split', date: today() }] });
+  const r = newProblem(e, s, { name: a.name, area: a.area ?? p.area, now: a.now, why: a.why, origin: a.origin, cost: a.cost, outsideCost: a.outsideCost, risk: a.risk }, { goals: goals.length ? goals : undefined, before: moving.length ? moving : undefined, groups: p.groups?.length ? p.groups : undefined, lineage: [{ id, how: 'split', date: today() }] });
   // The links written on the problem move with it; those written on the other side point to the new problem
   if (moving.length) touch(e, s, id, (fm) => { const xs = before.filter((x) => !a.links.includes(x.id)); fm.before = xs.length ? xs : undefined; });
   for (const q of a.links.filter((x) => !moving.some((y) => y.id === x))) touch(e, s, q, (fm) => { fm.before = ((fm.before as Link[] | undefined) ?? []).map((x) => (x.id === id ? { ...x, id: r.id } : x)); });

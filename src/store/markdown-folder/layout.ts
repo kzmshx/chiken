@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { SECTION_KEYS } from '../../domain/fixed-values';
 import { ja } from '../../i18n/ja';
 import { en } from '../../i18n/en';
-import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, LineageHow, At, Author, CollectionKind, Color, Cost, Day, GoalKind, GoalStatus, Group, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, Risk, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
+import { ActionKind, ActionLinkKind, ActionStatus, SourceLinkKind, LineageHow, At, Author, CollectionKind, Color, Cost, ProblemCost, Day, GoalKind, GoalStatus, Group, Icon, InsightKind, Lang, LinkKind, Medium, Milestone, MilestoneId, NoteType, Origin, ProblemStatus, QuestionStatus, Risk, SourceRole, Sp, Taken, TicketId } from '../../domain/model';
 
 const groups = z.array(Group).optional();
 const strs = z.array(z.string()).optional();
@@ -81,7 +81,7 @@ export const GoalFile = z.object({
 
 export const ProblemFile = z.object({
   id: z.string(), area: z.string(), origin: Origin, status: ProblemStatus.optional(), color: Color.optional(), goals: z.array(z.object({ id: z.string(), reason: z.string() })).optional().meta({ description: 'The goals that bundle it, and why it stands in the way of each. The first is the main goal' }),
-  before: link(LinkKind), cost: Cost.optional().meta({ description: 'The hours a week the team loses to it today, a number or [lower, upper] (ADR-0071)' }),
+  before: link(LinkKind), cost: ProblemCost.optional().meta({ description: 'The hours a week the team loses to it today, a number or [lower, upper] (ADR-0071), or none when it loses no time that can be counted (ADR-0090)' }),
   outsideCost: Cost.optional().meta({ description: 'The hours a week people outside the team lose to it, a number or [lower, upper], never added to cost (ADR-0073)' }), risk: Risk.optional().meta({ description: 'How bad the incidents it lets happen are: high, medium or low (ADR-0073)' }), groups, found: z.string().optional(), lineage, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of a problem note' });
 
@@ -108,6 +108,7 @@ export const QuestionFile = z.object({
   id: z.string(), origin: Origin, status: QuestionStatus.optional(),
   goal: z.string().optional(), problem: z.string().optional(), approach: z.string().optional(),
   chosen: strs.meta({ description: 'The options chosen, on a settled question that was a choice' }),
+  statusQuo: z.string().optional().meta({ description: 'Keeping things as they are, as one of the options: what staying as is means (ADR-0090)' }),
   needs: link(ActionLinkKind).meta({ description: 'Actions and questions to finish before deciding' }), groups, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of a question note' });
 
@@ -156,7 +157,7 @@ export const SETTABLE = {
   problem: ['area', 'origin', 'status', 'color', 'cost', 'outsideCost', 'risk', 'groups', 'found'],
   approach: ['origin', 'problem', 'also', 'option', 'groups'],
   action: ['kind', 'origin', 'status', 'problem', 'approach', 'goal', 'also', 'option', 'sp', 'milestone', 'tickets', 'due', 'groups'],
-  question: ['origin', 'status', 'goal', 'problem', 'approach', 'chosen', 'groups'],
+  question: ['origin', 'status', 'goal', 'problem', 'approach', 'chosen', 'statusQuo', 'groups'],
   source: ['groups', 'at', 'takenAt', 'taken', 'title', 'org', 'who', 'url', 'action', 'sum', 'take', 'role'],
   insight: ['kind', 'author', 'text', 'who', 'verify', 'scope', 'cite', 'groups'],
 } as const satisfies { [K in SetKind]: readonly (keyof (typeof SHAPES)[K])[] };

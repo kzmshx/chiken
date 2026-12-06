@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { fieldHelp, isList, listFields, SETTABLE } from '../../store/markdown-folder/layout';
 import { operations } from '../../operations';
 import type { Edit, Snapshot } from '../../store/store';
-import { list, usage, type Args } from '../args';
+import { lines, list, usage, type Args } from '../args';
 import { SECTION_KEYS } from '../../domain/fixed-values';
 import { takeCover, type CoverImage } from '../cover';
 import { notFound } from '../../runtime/errors';
@@ -172,7 +172,7 @@ export const ITEMS: Record<string, Cmd> = {
     examples: ['chiken problem add --name "We cannot choose the release day" --area release --now "We can ship only once a week" --origin self'],
     write: (a) => {
       const goal = a.flag('goal');
-      const x = { name: a.need('name', 'name'), area: a.need('area', 'area'), now: list(a.need('now', 'current state; comma-separated')), why: a.flag('why'), origin: originOf(a), goal: goal ? { id: goal, reason: a.need('reason', 'why the problem stands in the way of the goal') } : undefined, cost: a.flag('cost'), outsideCost: a.flag('outside-cost'), risk: a.flag('risk') };
+      const x = { name: a.need('name', 'name'), area: a.need('area', 'area'), now: lines(a.need('now', 'current state; one per line, or comma-separated')), why: a.flag('why'), origin: originOf(a), goal: goal ? { id: goal, reason: a.need('reason', 'why the problem stands in the way of the goal') } : undefined, cost: a.flag('cost'), outsideCost: a.flag('outside-cost'), risk: a.flag('risk') };
       return { op: (e, s) => operations.newProblem(e, s, x), human: made };
     },
   }),
@@ -198,15 +198,15 @@ export const ITEMS: Record<string, Cmd> = {
     },
   },
   'problem split': writeCmd({
-    usage: '<problem> --name … --now …(comma-separated) --origin self|ai (--actions <action>,… | --approaches <approach>,… | --questions <question>,…) [--insight-links <source>#<n>,…] [--links <problem>,…] [--goals <goal>,…] [--cost <hours a week>|<lower>-<upper>] [--outside-cost …] [--risk high|medium|low] [--why …]',
-    about: 'Split a problem that holds separate concerns (ADR-0084): add a problem in the same area and move the named actions (directly under it), approaches (with their actions) and questions (under it, or directly under one of its goals) to it. --cost, --outside-cost and --risk are written on the new problem as on problem add. The new problem takes the goals of the problem with their reasons (--goals narrows them; --goals "" binds none), the insight links named in --insight-links with their reasons, and the problem links between the problem and those named in --links, and records where it came from in its lineage. The problem keeps its name, its body and the rest, so an owner\'s problem can be split without --force',
-    flags: ['name', 'now', 'why', 'origin', 'actions', 'approaches', 'questions', 'insight-links', 'links', 'goals', 'cost', 'outside-cost', 'risk'],
+    usage: '<problem> --name … --now …(one per line, or comma-separated) --origin self|ai (--actions <action>,… | --approaches <approach>,… | --questions <question>,…) [--insight-links <source>#<n>,…] [--links <problem>,…] [--goals <goal>[=<reason>],…] [--area <area>] [--cost <hours a week>|<lower>-<upper>] [--outside-cost …] [--risk high|medium|low] [--why …]',
+    about: 'Split a problem that holds separate concerns (ADR-0084): add a problem in the same area and move the named actions (directly under it), approaches (with their actions) and questions (under it, or directly under one of its goals) to it. --cost, --outside-cost and --risk are written on the new problem as on problem add. The new problem takes the goals of the problem with their reasons (--goals narrows them, and G01=<reason> gives a reason of its own; --goals "" binds none) and its area (--area gives another), the insight links named in --insight-links with their reasons, and the problem links between the problem and those named in --links, and records where it came from in its lineage. The problem keeps its name, its body and the rest, so an owner\'s problem can be split without --force',
+    flags: ['name', 'now', 'why', 'origin', 'area', 'actions', 'approaches', 'questions', 'insight-links', 'links', 'goals', 'cost', 'outside-cost', 'risk'],
     max: 1,
     examples: ['chiken problem split P02 --name "No one owns the module boundaries" --now "Modules call each other\'s tables" --origin ai --actions A013,A014 --links P08 --goals ""'],
     write: (a) => {
       const id = a.arg(0, 'problem');
       const goals = a.flag('goals');
-      const x = { name: a.need('name', 'name'), now: list(a.need('now', 'current state of the new problem; comma-separated')), why: a.flag('why'), origin: originOf(a), actions: list(a.flag('actions')), approaches: list(a.flag('approaches')), questions: list(a.flag('questions')), insights: list(a.flag('insight-links')), links: list(a.flag('links')), goals: goals === undefined ? undefined : list(goals), cost: a.flag('cost'), outsideCost: a.flag('outside-cost'), risk: a.flag('risk') };
+      const x = { name: a.need('name', 'name'), now: lines(a.need('now', 'current state of the new problem; one per line, or comma-separated')), why: a.flag('why'), origin: originOf(a), actions: list(a.flag('actions')), approaches: list(a.flag('approaches')), questions: list(a.flag('questions')), insights: list(a.flag('insight-links')), links: list(a.flag('links')), goals: goals === undefined ? undefined : list(goals), area: a.flag('area'), cost: a.flag('cost'), outsideCost: a.flag('outside-cost'), risk: a.flag('risk') };
       return { op: (e, s) => operations.splitProblem(e, s, ofKind(s, id, 'problem'), x), human: (r) => `created: ${r.id} ${r.file}; split off ${r.from}, moved ${r.moved.join(' ')}${r.goals.length ? `; goals ${r.goals.join(' ')}` : '; no goal'}${r.insights.length ? `; insight links ${r.insights.length}` : ''}${r.links.length ? `; links with ${r.links.join(' ')}` : ''}` };
     },
   }),

@@ -5,6 +5,7 @@ import { operations } from '../../operations';
 import { usage } from '../args';
 import { relOf, writeCmd, type Cmd } from '../command';
 import { buildTree } from '../../domain/levels';
+import { endGaps } from '../../domain/ends';
 import { indexInsightLinks } from '../../domain/insight-links';
 import { dump, dumpLines } from '../../domain/dump';
 import { shapeLines, shapeOf } from '../../domain/shape';
@@ -81,14 +82,16 @@ export const LINKS: Record<string, Cmd> = {
             deadEnds: acts.filter((x) => x.status === 'done' && !after.has(x.id) && openProb.has(t.problemOf(x) ?? '')).map((x) => x.id),
             openQuestions: m.questions.filter((q) => q.status === 'open' && t.goalOf(q.approach ?? q.problem ?? q.goal ?? '') === id).map((q) => q.id),
             // End conditions of the goal that no action or approach moves (ADR-0085)
-            endsUnmoved: (g.ends ?? []).map((c) => `${id}#${c.n}`).filter((ref) => !movers(ref).length),
+            endsUnmoved: endGaps(m, t, g).unmoved,
+            // Actions to do that move none of the end conditions, as the check warns (no_end_moved)
+            noEndMoved: endGaps(m, t, g).idle,
             // A goal with no end conditions has nothing to measure its actions by: said apart, so that "nothing moves (0)" does not read as all moved
             noEnds: !g.ends?.length,
           };
           const nm = (x: string) => [...m.problems, ...m.actions, ...m.questions].find((y) => y.id === x)?.name ?? g.ends?.find((c) => `${id}#${c.n}` === x)?.text ?? '';
           const withWhy = new Set(gaps.noGroundsWithWhy);
           const sec = (title: string, xs: string[]) => [`## ${title} (${xs.length})`, ...(xs.length ? xs.map((x) => `${x}  ${nm(x)}${withWhy.has(x) ? '  (has why it may work)' : ''}`) : ['-']), ''];
-          const ends = gaps.noEnds ? ['## no end conditions', `- write them: chiken goal set ${id} until "1. …"`, ''] : sec('end conditions nothing moves', gaps.endsUnmoved);
+          const ends = gaps.noEnds ? ['## no end conditions', `- write them: chiken goal set ${id} until "1. …"`, ''] : [...sec('end conditions nothing moves', gaps.endsUnmoved), ...sec('actions to do that move no end condition', gaps.noEndMoved)];
           return c.out([`# ${g.id} ${g.name}`, '', ...sec('open problems with no action to do', gaps.noAction), ...sec('actions to do with no insight behind them', gaps.noGrounds), ...sec('actions to do without SP', gaps.noSp), ...sec('actions to do without a milestone', gaps.noMilestone), ...sec('done with nothing after, problem still open', gaps.deadEnds), ...sec('open questions', gaps.openQuestions), ...ends].join('\n').trimEnd(), { type: 'goal', id, gaps });
         }
         const problems = m.goalLinks.filter((l) => l.goal === id).map(({ problem, reason, main }) => ({ id: problem, reason, main }));
@@ -121,7 +124,7 @@ export const LINKS: Record<string, Cmd> = {
       if (q) {
         const parent = q.approach ? `approach ${q.approach}` : q.goal ? `goal ${q.goal}` : `problem ${q.problem ?? '-'}`;
         const data = { type: 'question', ...q, options: t.optionsOf(id).map((o) => ({ id: o, state: t.optionState(o) })), needs: m.questionLinks.filter((l) => l.to === id), waiting: m.questionWaits.filter((l) => l.from === id), insights: behind(id), file: relOf(v, id) };
-        return c.out([`${q.id} ${q.name}\nstatus ${q.status}  ${parent}  origin ${q.origin}\noptions ${data.options.map((o) => `${o.id}${o.state === 'chosen' ? '(chosen)' : o.state === 'notChosen' ? '(not chosen)' : ''}`).join(' ') || '-'}\nneeds ${data.needs.map((l) => l.from).join(' ') || '-'}\nwaiting ${data.waiting.map((l) => l.to).join(' ') || '-'}\n${behindLine(id)}\n${data.file}`, ...textLines('question', q, true)].join('\n'), data);
+        return c.out([`${q.id} ${q.name}\nstatus ${q.status}  ${parent}  origin ${q.origin}\noptions ${data.options.map((o) => `${o.id}${o.state === 'chosen' ? '(chosen)' : o.state === 'notChosen' ? '(not chosen)' : ''}`).join(' ') || '-'}${q.statusQuo ? `\nstatus quo ${q.statusQuo}` : ''}\nneeds ${data.needs.map((l) => l.from).join(' ') || '-'}\nwaiting ${data.waiting.map((l) => l.to).join(' ') || '-'}\n${behindLine(id)}\n${data.file}`, ...textLines('question', q, true)].join('\n'), data);
       }
       const i = m.insights.find((y) => y.id === id);
       if (i) {

@@ -29,6 +29,9 @@ export function parseWords(words: string[]): { pos: string[]; flags: Flags } {
 
 export const usage = (msg: string): never => { throw new ChikenError('usage', msg); };
 export const list = (v?: string) => (v ? v.split(',').map((x) => x.trim()).filter(Boolean) : []);
+// Lines of text given in one option (the current state of a problem): one per line when the value has line breaks, else split at commas,
+// leaving a comma between digits that groups thousands (1,929) inside its line
+export const lines = (v?: string) => (v ? v.split(v.includes('\n') ? '\n' : /,(?!\d{3}(?!\d))/).map((x) => x.trim()).filter(Boolean) : []);
 
 // Positional arguments and options passed to one command
 export class Args {

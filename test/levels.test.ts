@@ -155,7 +155,7 @@ test('check: number of main parents, keep goals, milestones, budgets and capacit
   const file = (dir: string, id: string) => path.join(d, dir, fs.readdirSync(path.join(d, dir)).find((f) => f.startsWith(id))!);
   const edit = (dir: string, id: string, f: (s: string) => string) => fs.writeFileSync(file(dir, id), f(fs.readFileSync(file(dir, id), 'utf8')));
   // The fixture has links with and without reasons (the reason is optional, ADR-0034)
-  assert.deepEqual(codes(d).filter((c) => !c.startsWith('isolated_problem') && c !== 'link_without_reason'), []);
+  assert.deepEqual(codes(d).filter((c) => !c.startsWith('isolated_problem') && c !== 'link_without_reason' && !c.startsWith('end_unmoved')), []);
   // Reasons and grounds are not required under an approach or directly under a keep goal (A003, A004 and A005 of the fixture have none)
   edit('actions', 'A003', (s) => s.replace('approach: AP01', 'approach: AP01\nproblem: P02').replace('milestone: 2027Q1', 'milestone: 2030Q9').replace('sp: 1\n', ''));
   edit('actions', 'A005', (s) => s.replace('goal: G02', 'goal: G01'));

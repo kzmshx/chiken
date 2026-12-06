@@ -5,7 +5,7 @@ import type { z } from 'zod';
 import * as S from './model';
 import type { KnowledgeBase } from './types';
 import type { Headings } from './fixed-values';
-import { endOf } from './ends';
+import { endGaps, endOf } from './ends';
 import { buildTree, isQuestionId, ledgerOf, parentOfQuestion, prerequisites } from './levels';
 import { indexInsightLinks } from './insight-links';
 
@@ -186,7 +186,8 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
       const pending = input && (isQuestionId(l.from) ? input.status === 'open' : input.status === 'idea' || input.status === 'doing');
       if (pending) warn('settled_open_input', `${q.id} is settled while its input ${l.from} is still ${input.status} (if it was decided without it, chiken unlink --from ${l.from} --to ${q.id}; if the decision waits for it, chiken question set ${q.id} status open)`, q.id);
     }
-    if (q.status === 'open' && opts.length === 1) warn('one_option', `${q.id} has only one option (${opts[0]}); a choice needs two or more, a question of fact needs none`, q.id);
+    // Keeping things as they are counts as an option (statusQuo, ADR-0090)
+    if (q.status === 'open' && opts.length + (q.statusQuo ? 1 : 0) === 1) warn('one_option', `${q.id} has only one option (${opts[0] ?? 'the status quo'}); a choice needs two or more, a question of fact needs none. When keeping things as they are is the other way, write it: chiken question set ${q.id} statusQuo "<what staying as is means>"`, q.id);
   }
   for (const x of [...m.approaches, ...m.actions]) if (x.option && !Q.has(x.option)) err('missing_ref', `${x.id}: option points to a missing question: ${x.option}`, x.id);
   for (const l of m.questionLinks) {
@@ -204,11 +205,11 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     const up = [tree.parentOf(l.from), tree.goalOf(l.from)];
     if (!up.includes(end.owner)) warn('serves_outside', `${l.from} serves ${l.to}, but it is not under ${end.owner}`, l.from);
   }
-  // A goal with end conditions: the actions to do under it that move none of them, directly or through their approach
-  const moving = new Set(m.serveLinks.map((l) => l.from));
+  // A goal with end conditions: the actions to do under it that move none of them, directly or through their approach, and the conditions nothing moves (ADR-0090)
   for (const g of m.goals.filter((x) => x.ends?.length && x.status === 'open')) {
-    const idle = tree.actionsUnder(g.id).filter((a) => (a.status === 'idea' || a.status === 'doing') && tree.optionState(a.id) !== 'notChosen' && !moving.has(a.id) && !(a.approach && moving.has(a.approach)));
-    if (idle.length) f.push({ level: 'warn', code: 'no_end_moved', id: g.id, msg: `${g.id}: ${idle.length} actions to do move none of its end conditions: ${idle.map((a) => a.id).join(' ')} (chiken link --from <action or its approach> --to ${g.id}#<n> --reason …, or move the action out of the goal)`, tally: { of: `no_end_moved:${g.id}`, n: idle.length } });
+    const { idle, unmoved } = endGaps(m, tree, g);
+    if (idle.length) f.push({ level: 'warn', code: 'no_end_moved', id: g.id, msg: `${g.id}: ${idle.length} actions to do move none of its end conditions: ${idle.join(' ')} (chiken link --from <action or its approach> --to ${g.id}#<n> --reason …, or move the action out of the goal)`, tally: { of: `no_end_moved:${g.id}`, n: idle.length } });
+    if (unmoved.length) f.push({ level: 'warn', code: 'end_unmoved', id: g.id, msg: `${g.id}: nothing moves its end conditions ${unmoved.join(' ')} (chiken link --from <action or approach> --to <condition> --reason …, or add the action that moves it)`, tally: { of: `end_unmoved:${g.id}`, n: unmoved.length } });
   }
   // The questions an action or an approach waits for (ADR-0081)
   for (const l of m.questionWaits) if (!Q.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing question: ${l.from}`, l.to);
@@ -299,6 +300,8 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     const acts = m.actions.some((a) => tree.problemOf(a) === p.id || a.also?.includes(p.id)) || m.approaches.some((x) => x.problem === p.id || x.also?.includes(p.id));
     const linked = m.problemLinks.some((l) => l.up === p.id || l.down === p.id) || m.goalLinks.some((l) => l.problem === p.id);
     const ins = links.to(p.id).length > 0;
+    // A closed problem (resolved, archived) needs no actions
+    if (p.status !== 'open') continue;
     if (!acts && !linked && !ins) warn('isolated_problem', `${p.id} has no links, insights or actions`, p.id);
     else if (!acts) warn('no_action', `${p.id} has no actions`, p.id);
   }

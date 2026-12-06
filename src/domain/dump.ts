@@ -110,7 +110,7 @@ export function dumpLines(kb: KnowledgeBase, goals?: readonly string[]): string[
     const g = kb.goals.find((x) => x.id === id);
     if (g) return `${id} ${tags([g.kind, g.status, g.origin, !!g.ends?.length && `ends ${g.ends.length}`])} ${g.name}`;
     const p = kb.problems.find((x) => x.id === id);
-    if (p) return `${id} ${tags([p.area, p.status, p.origin, p.cost !== undefined && `cost ${Array.isArray(p.cost) ? p.cost.join('-') : p.cost}h/w`])} ${p.name}${list('before', kb.problemLinks.filter((l) => l.down === id).map((l) => `${l.up}(${l.kind})`))}${list('also-goals', kb.goalLinks.filter((l) => l.problem === id && !l.main).map((l) => l.goal))}`;
+    if (p) return `${id} ${tags([p.area, p.status, p.origin, p.cost !== undefined && (p.cost === "none" ? "cost none" : `cost ${Array.isArray(p.cost) ? p.cost.join("-") : p.cost}h/w`)])} ${p.name}${list('before', kb.problemLinks.filter((l) => l.down === id).map((l) => `${l.up}(${l.kind})`))}${list('also-goals', kb.goalLinks.filter((l) => l.problem === id && !l.main).map((l) => l.goal))}`;
     const ap = kb.approaches.find((x) => x.id === id);
     if (ap) return `${id} ${tags([t.approachStatus(id), ap.origin, ap.option && `opt ${ap.option}`])} ${ap.name}${list('needs', [...kb.approachLinks, ...kb.questionWaits].filter((l) => l.to === id).map((l) => l.from))}${list('also', ap.also ?? [])}${list('moves', kb.serveLinks.filter((l) => l.from === id).map((l) => l.to))}`;
     const a = kb.actions.find((x) => x.id === id);
