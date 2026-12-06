@@ -22,6 +22,28 @@ const ACTION_CHROME = FLOW.action.h - 1 - ACTION_LINE * 3; // Padding, border, t
 export const actionCardH = (lines: number) => ACTION_CHROME + ACTION_LINE * Math.min(3, Math.max(1, lines));
 export const actionLinesOf = (h: number) => Math.round((h - ACTION_CHROME) / ACTION_LINE);
 
+// The width of a text at a font size, estimated from its characters, since nothing is measured at build time (ADR-0078):
+// at 14px, full width 14, capitals and digits 8.6, other letters 7.2, a space 3.6; other sizes in proportion
+const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6\u{20000}-\u{3fffd}]/u;
+export function textWidth(text: string, px: number): number {
+  let w = 0;
+  for (const ch of text) w += WIDE.test(ch) ? 14 : ch === ' ' ? 3.6 : /[A-Z0-9]/.test(ch) ? 8.6 : 7.2;
+  return (w * px) / 14;
+}
+
+// The title of an outermost frame (areas, goals) is never cut (ADR-0098): its row is as tall as the name takes at the width of the frame, and at least padTop.
+// A frame narrower than FRAME_NARROW with counts puts them under the mark and the name, a step smaller (16px), beside them; otherwise the name is 20px and the counts follow it.
+// The room for the name leaves out the padding (20 each side), the mark with its gap (56), the × of a focused frame (24 more) and the counts after the name (150).
+// Bold takes about a tenth more, and a line of Japanese ends at a break between phrases, leaving up to about three characters empty. A name is given a little more room than it needs rather than less
+export const FRAME_NARROW = 400;
+export function frameHead(name: string, w: number, counts: boolean): number {
+  const narrow = counts && w < FRAME_NARROW;
+  const [px, line] = narrow ? [16, 20] : [20, 25];
+  const room = Math.max(px * 4, w - 40 - 56 - 24 - (counts && !narrow ? 150 : 0));
+  const lines = Math.max(1, Math.ceil((textWidth(name, px) * 1.1) / Math.max(px * 2, room - px * 3)));
+  return Math.max(FLOW.area.padTop, lines * line + 20);
+}
+
 // The size of a card in a layout: its own height when it has one
 export const cardBox = (layout: { card: { w: number; h: number }; cards: Record<string, { x: number; y: number; h?: number }> }, id: string) => {
   const c = layout.cards[id];
@@ -35,6 +57,7 @@ export interface FlowFrame {
   y: number;
   w: number;
   h: number;
+  head?: number; // The height of the title row of an outermost frame when its name takes more than FLOW.area.padTop (ADR-0098)
 }
 
 export interface FlowLayout {
