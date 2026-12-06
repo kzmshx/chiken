@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.35.0](https://github.com/kzmshx/chiken/compare/v0.34.2...v0.35.0) (2026-12-06)
+
+
+### Features
+
+* **domain:** let an approach wait for a question through its needs (ADR-0081) ([#236](https://github.com/kzmshx/chiken/issues/236)) ([524d33f](https://github.com/kzmshx/chiken/commit/524d33f442dcdfb9972fb6ac0e6c4ef9d7717e9c))
+
 ## [0.34.2](https://github.com/kzmshx/chiken/compare/v0.34.1...v0.34.2) (2026-12-06)
 
 
