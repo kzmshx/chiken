@@ -27,7 +27,7 @@ stories:
 - Sums keep what is not sized apart from the number: "12 SP, 3 unsized", never a bare "+3". Table cells of cost and risk are blank when not set, and zero is written as 0
 - Group names and the options of filters say "none" ("no goal", "no milestone"): they name a group of items, not a value missing from one item
 - The status of a question ("open") stays: it is a state, not a missing value
-- The scene is named "Problems and actions" (ja: 課題とアクション). "Map" stays the name of what an export draws as a whole
+- The scene is named "Problems and actions". "Map" stays the name of what an export draws as a whole
 
 ## Options considered
 
