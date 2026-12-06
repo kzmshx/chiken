@@ -245,6 +245,7 @@ export const ja: Catalog = {
     alsoMoves: (from: string, to: string) => `${from} はあわせて ${to} を進める`,
     alsoGoal: (problem: string, goal: string) => `${problem} はあわせて ${goal} にも束ねる`,
     actionsGrouped: '領域の枠の中に課題の枠、課題の枠の中にアプローチの枠とそのアクション、続けて課題の直下のアクションを置いている。先に要るものほど左に並べている。枠を越える線は、ほかの枠のアクションとのつながり。',
+    aiCards: '破線の枠のカードは AI が足したもの（AI の提案）。',
     milestoneLaidOut: 'マイルストーンの絞り込みで残るものだけを、並べ直して描いている。ほかの絞り込みは薄くする。',
     milestoneEmpty: (ms: string) => `${ms} に入っているもので、ここに描くものはない`,
     actionsFocus: 'アクションを押すかポインターを重ねると、前に要るものと後に続くものを、間接のものまで含めて強調する。',

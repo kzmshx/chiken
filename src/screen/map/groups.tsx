@@ -62,7 +62,7 @@ export function frameName(m: Model, f: FlowFrame): string {
 // The cards whose centers are in a frame
 export function cardsIn(layout: FlowLayout, f: FlowFrame): string[] {
   const { w, h } = layout.card;
-  return Object.entries(layout.cards).filter(([, c]) => c.x + w / 2 >= f.x && c.x + w / 2 <= f.x + f.w && c.y + h / 2 >= f.y && c.y + h / 2 <= f.y + f.h).map(([id]) => id);
+  return Object.entries(layout.cards).filter(([, c]) => c.x + w / 2 >= f.x && c.x + w / 2 <= f.x + f.w && c.y + (c.h ?? h) / 2 >= f.y && c.y + (c.h ?? h) / 2 <= f.y + f.h).map(([id]) => id);
 }
 
 // The frame of a goal in a diagram, with the goal ID and name at the top ('-' is the frame of problems bundled into no goal)

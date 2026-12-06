@@ -6,7 +6,7 @@ import { Lightbulb, ListChecks } from 'lucide-react';
 import { costRange } from '../../domain/levels';
 import { useStore } from '../state/state';
 import { type PRef } from '../data/map';
-import { AiMark, CodePill, cx, StatusBadge } from '../parts/ui';
+import { CodePill, cx, StatusBadge } from '../parts/ui';
 import { closed } from '../data/source';
 import { L } from '../data/i18n';
 import { Tip } from '../controls/controls';
@@ -37,7 +37,6 @@ export function ProblemCard({ r, dim, ring, compact, className }: { r: PRef; dim
     >
       <span className="flex min-w-0 items-center gap-2 overflow-hidden">
         <CodePill code={r.p.id} ci={r.ci} />
-        {r.p.origin !== 'self' && <AiMark />}
         <StatusBadge status={r.p.status} />
       </span>
       <Tip text={r.p.name} full><span className={cx('text-[14px] font-semibold leading-[1.5] [word-break:auto-phrase]', compact ? 'line-clamp-3 h-[63px] overflow-hidden' : 'line-clamp-3')}>{r.p.name}</span></Tip>
