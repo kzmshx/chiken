@@ -22,11 +22,13 @@
         },
         {
           "type": "refactor",
-          "section": "Refactoring"
+          "section": "Refactoring",
+          "hidden": true
         },
         {
           "type": "docs",
-          "section": "Documentation"
+          "section": "Documentation",
+          "hidden": true
         },
         {
           "type": "chore",
