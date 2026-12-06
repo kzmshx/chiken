@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.42.0](https://github.com/kzmshx/chiken/compare/v0.41.0...v0.42.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* format 18 -> 19, the migration writes lastIds from the notes there now
+
+### Features
+
+* keep the highest number given to each kind of ID in chiken.yaml, so a removed ID is not given again (ADR-0096) ([#274](https://github.com/kzmshx/chiken/issues/274)) ([b63d1a0](https://github.com/kzmshx/chiken/commit/b63d1a09ec274f14fc0da0dbb5f9bca68b413f20))
+* warn no_why on an open problem that has cost, risk or outsideCost but no grounds in why it is a problem (ADR-0097) ([#276](https://github.com/kzmshx/chiken/issues/276)) ([1a45273](https://github.com/kzmshx/chiken/commit/1a452731dae5ccd4bfd6b594436e425d83ecddfb))
+
+
+### Bug Fixes
+
+* **agents:** merge problems with problem merge and fold actions, instead of archiving or removing with rm --into ([#275](https://github.com/kzmshx/chiken/issues/275)) ([5db8cd7](https://github.com/kzmshx/chiken/commit/5db8cd7b7919187aa2206d4f6b4c0d1512088c12))
+* **ci:** give npm stage publish the packed file as ./pkg/*.tgz, which it otherwise reads as a GitHub repository ([#270](https://github.com/kzmshx/chiken/issues/270)) ([97d0463](https://github.com/kzmshx/chiken/commit/97d046340c42db3e05c28685bac2e064fea94e26))
+* list a problem without cost as not set even with a risk, and say in the warning that actions others do stay in no milestone ([#273](https://github.com/kzmshx/chiken/issues/273)) ([f7a53ea](https://github.com/kzmshx/chiken/commit/f7a53eae4af466b94a5781db8c7ea4e165360135))
+
 ## [0.41.0](https://github.com/kzmshx/chiken/compare/v0.40.0...v0.41.0) (2026-12-06)
 
 
