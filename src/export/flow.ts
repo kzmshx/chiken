@@ -5,7 +5,7 @@
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { actionCardH, FLOW, NO_MILESTONE, type FlowFrame, type FlowLayout, type Flows, type FlowSet } from '../screen/payload';
 import type { KnowledgeBase } from '../domain/types';
-import { problemOfAction, problemsMovedBy } from '../domain/levels';
+import { problemsMovedBy } from '../domain/levels';
 
 type Pt = { x: number; y: number };
 type ElkEdge = { id: string; sources: string[]; targets: string[]; sections?: { startPoint: Pt; endPoint: Pt; bendPoints?: Pt[] }[] };
@@ -35,14 +35,25 @@ const layered = (p: string, aspect = '1.2') => ({
 
 // Cards placed inside, and links closed within them
 // size is one size for every card, or the size of each card
-function leaf(id: string, cards: string[], links: Link[], size: Size | ((card: string) => Size), opts: Record<string, string>): ElkNode {
+// links are looked up by their source (linksFrom), and kept in the order they were given, so the layout is the same as walking every link
+function leaf(id: string, cards: string[], links: LinkIndex, size: Size | ((card: string) => Size), opts: Record<string, string>): ElkNode {
   const inside = new Set(cards);
   return {
     id, layoutOptions: opts,
     children: cards.map((c) => { const s = typeof size === 'function' ? size(c) : size; return { id: c, width: s.w, height: s.h }; }),
-    edges: links.filter((l) => inside.has(l.from) && inside.has(l.to)).map((l, i) => ({ id: `${id}-${i}`, sources: [l.from], targets: [l.to] })),
+    edges: linksAmong(links, cards).filter((l) => inside.has(l.to)).map((l, i) => ({ id: `${id}-${i}`, sources: [l.from], targets: [l.to] })),
   };
 }
+
+// Links indexed by their source, each with its place in the list
+type LinkIndex = { all: Link[]; from: Map<string, number[]> };
+function indexLinks(all: Link[]): LinkIndex {
+  const from = new Map<string, number[]>();
+  all.forEach((l, i) => { const xs = from.get(l.from); if (xs) xs.push(i); else from.set(l.from, [i]); });
+  return { all, from };
+}
+// The links leaving any of the cards, in the order of the list
+const linksAmong = (x: LinkIndex, cards: string[]): Link[] => cards.flatMap((c) => x.from.get(c) ?? []).sort((a, b) => a - b).map((i) => x.all[i]);
 
 // Converts ELK output to global coordinates. frameKinds is the frame kind per depth (null for depths without frames)
 function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('area' | 'goal' | 'problem' | 'approach' | null)[]): FlowLayout {
@@ -72,7 +83,7 @@ const elk = new ELK();
 const run = async (g: ElkNode) => (await elk.layout(g as never)) as unknown as ElkNode;
 
 // Problems: no frames. Linked problems are layered left to right; unlinked problems (with no similar-structure links either) are packed in rows below under a heading (a note frame)
-async function problemsFlat(d: KnowledgeBase, links: Link[]): Promise<FlowLayout> {
+async function problemsFlat(d: KnowledgeBase, links: LinkIndex): Promise<FlowLayout> {
   const touched = new Set(d.problemLinks.flatMap((l) => [l.up, l.down]));
   const ids = d.problems.map((p) => p.id);
   const linked = flatten(await run(leaf('root', ids.filter((id) => touched.has(id)), links, FLOW.problem, layered(pad(FLOW.rootPad, FLOW.rootPad), '1.8'))), FLOW.problem, []);
@@ -117,14 +128,22 @@ export async function flowLayouts(d: KnowledgeBase): Promise<Flows> {
 async function layoutsOf(da: KnowledgeBase, dp: KnowledgeBase): Promise<FlowSet> {
   const d = da;
   // Actions under an approach go in that problem's frame (ADR-0029)
-  const problemOf = (a: KnowledgeBase['actions'][number]) => problemOfAction(d.approaches, a);
-  const actionLinks: Link[] = d.actionLinks.map((l) => ({ from: l.from, to: l.to }));
-  const problemLinks: Link[] = dp.problemLinks.filter((l) => l.kind !== 'same').map((l) => ({ from: l.up, to: l.down }));
+  // Everything looked up per problem is indexed once here: a diagram walks every problem, and a lookup per problem over every item grew with the square of the map
+  const approachOf = new Map(d.approaches.map((x) => [x.id, x]));
+  const problemOf = (a: KnowledgeBase['actions'][number]) => a.problem ?? (a.approach ? approachOf.get(a.approach)?.problem : undefined);
+  const actionsOf = new Map<string, KnowledgeBase['actions']>();
+  for (const a of d.actions) { const p = problemOf(a); if (p) { const xs = actionsOf.get(p); if (xs) xs.push(a); else actionsOf.set(p, [a]); } }
+  const approachesOf = new Map<string, KnowledgeBase['approaches']>();
+  for (const x of d.approaches) { const xs = approachesOf.get(x.problem); if (xs) xs.push(x); else approachesOf.set(x.problem, [x]); }
+  const actionLinks = indexLinks(d.actionLinks.map((l) => ({ from: l.from, to: l.to })));
+  const problemLinks = indexLinks(dp.problemLinks.filter((l) => l.kind !== 'same').map((l) => ({ from: l.up, to: l.down })));
   const rootOpts = packed('1.6', FLOW.rootGap, pad(FLOW.rootPad, FLOW.rootPad));
   const areaOpts = packed('1.2', FLOW.area.gap, pad(FLOW.area.padTop, FLOW.area.pad));
   const goalIds = [...d.goals].map((g) => g.id).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const known = new Set(goalIds);
-  const mainOf = (pid: string) => { const ls = d.goalLinks.filter((l) => l.problem === pid); const g = (ls.find((l) => l.main) ?? ls[0])?.goal; return g && known.has(g) ? g : '-'; };
+  const goalLinksOf = new Map<string, KnowledgeBase['goalLinks']>();
+  for (const l of d.goalLinks) { const xs = goalLinksOf.get(l.problem); if (xs) xs.push(l); else goalLinksOf.set(l.problem, [l]); }
+  const mainOf = (pid: string) => { const ls = goalLinksOf.get(pid) ?? []; const g = (ls.find((l) => l.main) ?? ls[0])?.goal; return g && known.has(g) ? g : '-'; };
 
   // The frame of a problem in the nested map (ADR-0062): the frames of its approaches with their actions, then the actions directly under it, layered left to right.
   // Links between actions of one approach, or between actions directly under the problem, are routed by ELK. Links that leave an approach order the frames
@@ -133,21 +152,23 @@ async function layoutsOf(da: KnowledgeBase, dp: KnowledgeBase): Promise<FlowSet>
   const names = new Map(d.actions.map((a) => [a.id, a.name]));
   const cardOf = (id: string): Size => ({ w: FLOW.action.w, h: actionCardH(nameLines(names.get(id) ?? '')) });
   const problemFrame = (pid: string): ElkNode => {
-    const acts = d.actions.filter((a) => problemOf(a) === pid);
-    const aps = d.approaches.filter((x) => x.problem === pid && acts.some((a) => a.approach === x.id));
-    const holder = new Map(acts.map((a) => [a.id, aps.some((x) => x.id === a.approach) ? a.approach! : a.id]));
+    const acts = actionsOf.get(pid) ?? [];
+    const used = new Set(acts.map((a) => a.approach));
+    const aps = (approachesOf.get(pid) ?? []).filter((x) => used.has(x.id));
+    const apIds = new Set(aps.map((x) => x.id));
+    const holder = new Map(acts.map((a) => [a.id, a.approach && apIds.has(a.approach) ? a.approach : a.id]));
     const direct = acts.filter((a) => holder.get(a.id) === a.id).map((a) => a.id);
     const node = leaf(pid, direct, actionLinks, cardOf, layered(pad(FLOW.group.padTop, FLOW.group.pad)));
     node.children!.unshift(...aps.map((x) => leaf(x.id, acts.filter((a) => a.approach === x.id).map((a) => a.id), actionLinks, cardOf, layered(pad(FLOW.approach.padTop, FLOW.approach.pad), '1.6'))));
     const order = new Set<string>();
-    for (const l of actionLinks) {
+    for (const l of linksAmong(actionLinks, acts.map((a) => a.id))) {
       const [f, t] = [holder.get(l.from), holder.get(l.to)];
-      if (f && t && f !== t && (aps.some((x) => x.id === f) || aps.some((x) => x.id === t))) order.add(`${f}>${t}`);
+      if (f && t && f !== t && (apIds.has(f) || apIds.has(t))) order.add(`${f}>${t}`);
     }
     node.edges!.push(...[...order].map((k, i) => { const [f, t] = k.split('>'); return { id: `${pid}-o${i}`, sources: [f], targets: [t] }; }));
     return node;
   };
-  const withActions = (p: KnowledgeBase['problems'][number]) => d.actions.some((a) => problemOf(a) === p.id);
+  const withActions = (p: KnowledgeBase['problems'][number]) => actionsOf.has(p.id);
   // Actions: area > problem > approach > action
   const actionsGrouped = await run({
     id: 'root', layoutOptions: rootOpts,

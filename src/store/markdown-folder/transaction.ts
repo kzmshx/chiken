@@ -9,6 +9,7 @@ import { check, type CheckResult } from './file-check';
 import { droppedLinks } from '../../domain/lost-links';
 import { readDataFolder, type DataFolder } from './read';
 import { ChikenError } from '../../runtime/errors';
+import { forgetNote } from './note-cache';
 
 export class Tx {
   readonly stamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -41,6 +42,7 @@ export class Tx {
     this.backup(file);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, text);
+    forgetNote(file);
     this.touched = true;
   }
   // Writes a file that is not text (the picture of a source)
@@ -54,11 +56,12 @@ export class Tx {
   remove(file: string) {
     this.backup(file);
     fs.rmSync(file);
+    forgetNote(file);
     this.touched = true;
   }
   rollback() {
-    for (const { file, copy } of this.saved) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.copyFileSync(copy, file); }
-    for (const f of this.created) fs.rmSync(f, { force: true });
+    for (const { file, copy } of this.saved) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.copyFileSync(copy, file); forgetNote(file); }
+    for (const f of this.created) { fs.rmSync(f, { force: true }); forgetNote(f); }
   }
 }
 
@@ -83,6 +86,19 @@ function lock(root: string): () => void {
 }
 
 const key = (f: CheckResult['findings'][number]) => f.msg;
+
+// Backups are kept for going back, not for ever: every write adds one, so they are cleared once they are both older than HISTORY_KEEP.days
+// and outside the HISTORY_KEEP.last newest. Either alone keeps them (a burst of edits in one day, or a quiet month)
+export const HISTORY_KEEP = { days: 30, last: 200 };
+export function pruneHistory(root: string, now = Date.now()) {
+  const dir = path.join(root, '.chiken', 'history');
+  if (!fs.existsSync(dir)) return;
+  const stamps = fs.readdirSync(dir).sort().reverse();
+  for (const s of stamps.slice(HISTORY_KEEP.last)) {
+    const f = path.join(dir, s);
+    if (now - fs.statSync(f).mtimeMs > HISTORY_KEEP.days * 86_400_000) fs.rmSync(f, { recursive: true, force: true });
+  }
+}
 
 // Runs edits as one transaction. Rolls back if they add errors or drop links as a side effect (keeps them with force).
 // Errors that existed before (such as mistakes in hand-edited files) do not stop unrelated edits
@@ -125,6 +141,7 @@ export function transact<R>(root: string, fn: (tx: Tx, v: DataFolder) => R, opts
     const bad = introduced.length > 0;
     const rolledBack = bad && !opts.force;
     if (rolledBack) tx.rollback();
+    pruneHistory(root);
     return { result, check: bad ? c : null, rolledBack, changed: !rolledBack, history: tx.historyDir, introduced, warned: rolledBack ? [] : warned };
   } finally {
     release();
