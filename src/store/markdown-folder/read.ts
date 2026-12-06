@@ -9,7 +9,7 @@ import { contentKey, COLLECTION_ICON, baseOf, ICONS, MEDIUM_ICON, OTHER_ICON, fi
 import { LANGS, catalogOf, isLang, langOf, type Lang } from '../../i18n';
 import { CURRENT_FORMAT, formatOf, tooNew } from './format';
 import { type Fm } from './frontmatter';
-import { readNote } from './note-cache';
+import { readingAll, readNote } from './note-cache';
 import { isQuestionId } from '../../domain/ids';
 import { endOf, parseEnds } from '../../domain/ends';
 import type { Action, ActionLink, Approach, ApproachLink, Goal, GoalLink, Insight, InsightLink, Lineage, Milestone, Source, KnowledgeBase, Problem, Area, ProblemLink, Question, QuestionLink, QuestionWait, ServeLink, Session, SourceLink, Summary, Vocab, VocabEntry } from '../../domain/types';
@@ -166,8 +166,10 @@ export const screenLangOf = (config: Pick<DataFolderConfig, 'lang' | 'writtenIn'
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const headings = (body: string) => [...body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/^## (.+?)\s*$/gm)].map((x) => x[1]);
 
+// Reads the whole data folder. The notes kept of files no longer there are forgotten (note-cache.ts)
+export const readDataFolder = (root: string): DataFolder => readingAll(root, () => readWholeFolder(root));
 
-export function readDataFolder(root: string): DataFolder {
+function readWholeFolder(root: string): DataFolder {
   const config = YAML.parse(fs.readFileSync(path.join(root, LAYOUT.config), 'utf8')) as DataFolderConfig;
   if (formatOf(config) > CURRENT_FORMAT) throw new Error(tooNew(formatOf(config)));
   const issues: Issue[] = [];
