@@ -73,3 +73,63 @@ test('an approach holds its own end conditions for the actions under it, and rem
   await run('goal', 'rm', 'G01', '--force');
   assert.ok(!readDataFolder(d).map.serveLinks.some((l) => l.to.startsWith('G01#')));
 });
+
+test('only the conditions of the goal or of an approach under it count as moving it, and a dropped action or an option not chosen moves nothing (ADR-0091)', async (t) => {
+  const d = fixture(t);
+  const { run, json } = inproc(d);
+  await run('goal', 'set', 'G02', 'until', '1. No contract lapses');
+  const a = (await json('action', 'add', '--name', 'Count the changes that waited for a person', '--problem', 'P02', '--kind', 'study', '--origin', 'ai')).id as string;
+  // Moving another goal's condition does not move G01
+  await run('link', '--from', a, '--to', 'G02#1');
+  assert.ok(codes(d).includes('no_end_moved G01'));
+  assert.ok(codes(d).includes('serves_outside ' + a));
+  await run('unlink', '--from', a, '--to', 'G02#1');
+  // A condition moved only by a dropped action is not moved
+  await run('link', '--from', a, '--to', 'G01#2');
+  assert.ok(!codes(d).includes('end_unmoved G01'));
+  await run('action', 'set', a, 'status', 'dropped');
+  assert.ok(codes(d).includes('end_unmoved G01'));
+  assert.deepEqual(((await json('show', 'G01', '--gaps')) as { gaps: { endsUnmoved: string[] } }).gaps.endsUnmoved, ['G01#2']);
+  // nor one moved only by an option not chosen (A002 is an option of Q02, which chose AP01)
+  await run('link', '--from', 'A002', '--to', 'G01#2');
+  assert.ok(codes(d).includes('end_unmoved G01'));
+});
+
+test('a problem bound to another goal lets its actions move that goal, and an approach is told the conditions nothing moves (ADR-0091)', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  await run('link', '--from', 'G01', '--to', 'P01', '--reason', 'A split API lets each table change ship alone');
+  await run('link', '--from', 'A001', '--to', 'G01#2');
+  assert.ok(!codes(d).some((c) => c.startsWith('serves_outside')));
+  await run('approach', 'set', 'AP01', 'until', '1. Retries absorb a lock wait of up to five seconds');
+  assert.ok(codes(d).includes('end_unmoved AP01'));
+  await run('link', '--from', 'A004', '--to', 'AP01#1');
+  assert.ok(!codes(d).includes('end_unmoved AP01'));
+});
+
+test('grounds and why are asked of actions still to do directly under a problem, the same in the check and the gaps (ADR-0091)', async (t) => {
+  const d = fixture(t);
+  const { run, json } = inproc(d);
+  const gaps = async () => ((await json('show', 'G01', '--gaps')) as { gaps: { noGrounds: string[] } }).gaps.noGrounds;
+  const a = (await json('action', 'add', '--name', 'Count the changes that waited for a person', '--problem', 'P02', '--kind', 'study', '--origin', 'ai')).id as string;
+  assert.ok(codes(d).includes('no_basis ' + a) && codes(d).includes('no_why ' + a));
+  assert.deepEqual(await gaps(), [a]);
+  // Under an approach the approach holds them: neither the check nor the gaps ask the action
+  const b = (await json('action', 'add', '--name', 'Retry a failed change once', '--approach', 'AP01', '--kind', 'try', '--origin', 'ai')).id as string;
+  assert.ok(!codes(d).includes('no_basis ' + b));
+  assert.ok(!(await gaps()).includes(b));
+  // Done, it is not asked any more
+  await run('action', 'set', a, 'status', 'done');
+  assert.ok(!codes(d).some((c) => c === 'no_basis ' + a || c === 'no_why ' + a));
+});
+
+test('an action in progress that was not chosen, or that waits for an open question, is told (ADR-0091)', async (t) => {
+  const d = fixture(t);
+  const { run } = inproc(d);
+  await run('action', 'set', 'A002', 'status', 'doing');
+  assert.ok(codes(d).includes('active_undecided A002'));
+  await run('link', '--from', 'Q01', '--to', 'A005', '--reason', 'The wait to allow decides how the renewal runs');
+  assert.ok(!codes(d).includes('active_undecided A005'));
+  await run('action', 'set', 'A005', 'status', 'doing');
+  assert.ok(codes(d).includes('active_undecided A005'));
+});
