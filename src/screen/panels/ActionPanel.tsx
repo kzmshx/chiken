@@ -12,9 +12,9 @@ import { contentKey } from '../../domain/fixed-values';
 import { LinkDiagram, type DiagramNode } from './LinkDiagram';
 import { Markdown, splitSections } from './Markdown';
 import { LineageFold, ServesList } from './EndBlocks';
-import { ApLink, Fold, GLink, InsightList, InsightsBehind, PLink } from '../blocks/blocks';
+import { ApLink, Fold, GLink, InsightList, InsightsBehind, ItemPill, PLink } from '../blocks/blocks';
 import { OptionMark, QuestionLine } from '../blocks/QuestionBlocks';
-import { Badge, IdPill, StatusBadge } from '../parts/ui';
+import { Badge, StatusBadge } from '../parts/ui';
 import { dayOf } from '../data/source';
 import { L } from '../data/i18n';
 import { ActionLinkAdder, AlsoAdder, EditableText, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
@@ -99,7 +99,7 @@ export function ActionPanel({ a }: { a: Action }) {
   return (
     <>
       <PanelHead actions={<><OpenFile id={a.id} /><ItemMenu id={a.id} /></>}>
-        <IdPill code={a.id} />
+        <ItemPill id={a.id} />
         <Pick label={L.edit.kind} value={a.kind} options={Object.entries(L.actionKind)} onChange={(v) => void edit?.run(['action', 'set', a.id, 'kind', v])}>
           <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
         </Pick>

@@ -9,14 +9,14 @@ import type { Approach, Goal } from '../../domain/types';
 import { ledgerOf } from '../../domain/levels';
 import { L } from '../data/i18n';
 import { ActionLine } from '../blocks/ActionRow';
-import { Fold, GoalPill, InsightsBehind, ProblemLine } from '../blocks/blocks';
+import { Fold, GoalPill, InsightsBehind, ItemPill, ProblemLine } from '../blocks/blocks';
 import { OptionMark, QuestionsUnder } from '../blocks/QuestionBlocks';
 import { Markdown } from './Markdown';
 import { EndsFold, LineageFold, ServesList } from './EndBlocks';
 import { AlsoAdder, ColorPick, EditableText, EditableTitle, GroupsPick, OpenFile, OriginPick, ParentPick, Pick, RemoveButton } from '../edit/EditControls';
 import { useEdit } from '../edit/edit';
 import { ChildAdder } from '../edit/Drafts';
-import { Badge, IdPill, StatusBadge } from '../parts/ui';
+import { Badge, StatusBadge } from '../parts/ui';
 import { ItemMenu } from '../edit/ItemMenu';
 import { PanelHead, TITLE } from './parts';
 import { Tip } from '../controls/controls';
@@ -132,7 +132,7 @@ export function ApproachPanel({ x }: { x: Approach }) {
   return (
     <>
       <PanelHead actions={<><OpenFile id={x.id} /><ItemMenu id={x.id} /></>}>
-        <IdPill code={x.id} />
+        <ItemPill id={x.id} />
         <Tip text={L.approach.status}><span><StatusBadge status={status} /></span></Tip>
         <OptionMark id={x.id} link />
         <OriginPick id={x.id} kind="approach" origin={x.origin} />

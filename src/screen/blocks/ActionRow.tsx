@@ -11,6 +11,7 @@ import { closed } from '../data/source';
 import { L } from '../data/i18n';
 import { Tip } from '../controls/controls';
 import { notChosen, OptionMark } from './QuestionBlocks';
+import { ItemPill } from './blocks';
 
 export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
   const { m, sel, select } = useStore();
@@ -29,7 +30,7 @@ export function ActionRow({ a, note }: { a: Action; note?: ReactNode }) {
       )}
     >
       <span className="flex flex-wrap items-center gap-2">
-        <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
+        <ItemPill id={a.id} />
         <Badge strong={a.kind === 'change'}>{L.actionKind[a.kind]}</Badge>
         <StatusBadge status={a.status} />
         {a.sp !== undefined && <SpBadge sp={a.sp} off={notChosen(m, a.id)} />}
@@ -76,7 +77,7 @@ export function ActionLine({ a, note, onOpen, option = true }: { a: Action; note
     >
       <span className="min-w-0">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-[12px] font-semibold tabular-nums text-ink2">{a.id}</span>
+          <ItemPill id={a.id} />
           <StatusBadge status={a.status} />
           {option && <OptionMark id={a.id} />}
           {a.origin === 'ai' && <AiMark />}
