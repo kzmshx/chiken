@@ -216,25 +216,29 @@ type GoalEntry = { id: string; reason: string };
 // Splits a problem that holds separate concerns (ADR-0084): adds a problem in the same area with the given actions, approaches and questions moved to it.
 // It takes the goals of the problem with their reasons (goals narrows them; an empty list binds none), the insight links named in insights with their reasons,
 // and the problem links between the problem and those named in links. The problem keeps its name, body and the rest, so an owner's problem can be split without force
-export function splitProblem(e: Edit, s: Snapshot, id: string, a: { name: string; origin: string; now: string[]; why?: string; actions: string[]; approaches: string[]; questions: string[]; insights: string[]; links: string[]; goals?: string[] }) {
+export function splitProblem(e: Edit, s: Snapshot, id: string, a: { name: string; origin: string; now: string[]; why?: string; actions: string[]; approaches: string[]; questions: string[]; insights: string[]; links: string[]; goals?: string[]; cost?: string; outsideCost?: string; risk?: string }) {
   const m = s.kb;
   const p = m.problems.find((x) => x.id === id) ?? notFound(`no such problem: ${id}`, id);
   if (!a.actions.length && !a.approaches.length && !a.questions.length) fail(`name what moves to the new problem with --actions, --approaches or --questions`);
   for (const x of a.actions) if (m.actions.find((y) => y.id === x)?.problem !== id) fail(`${x} is not an action directly under ${id} (an action under an approach moves with the approach)`);
   for (const x of a.approaches) if (m.approaches.find((y) => y.id === x)?.problem !== id) fail(`${x} is not an approach of ${id}`);
-  for (const x of a.questions) if (m.questions.find((y) => y.id === x)?.problem !== id) fail(`${x} is not a question under ${id}`);
+  const goalsOf = m.goalLinks.filter((l) => l.problem === id).map((l) => ({ id: l.goal, reason: l.reason }));
+  // A question under the problem moves, and so does one directly under a goal the problem is bound to (its options or inputs may be what moves)
+  for (const x of a.questions) {
+    const q = m.questions.find((y) => y.id === x);
+    if (q?.problem !== id && !(q?.goal && goalsOf.some((g) => g.id === q.goal))) fail(`${x} is not a question under ${id} or directly under one of its goals (move it on its own with chiken question set ${x} problem <problem>)`);
+  }
   for (const r of a.insights) if (!m.insightLinks.some((l) => l.insight === r && l.to === id)) fail(`${r} is not linked to ${id}`);
   for (const q of a.links) if (!m.problemLinks.some((l) => (l.up === id && l.down === q) || (l.up === q && l.down === id))) fail(`${q} has no link with ${id}`);
-  const goalsOf = m.goalLinks.filter((l) => l.problem === id).map((l) => ({ id: l.goal, reason: l.reason }));
   for (const g of a.goals ?? []) if (!goalsOf.some((x) => x.id === g)) fail(`${g} is not a goal of ${id}`);
   const goals = a.goals ? goalsOf.filter((x) => a.goals!.includes(x.id)) : goalsOf;
   const before = (e.fields(id).before as Link[] | undefined) ?? [];
   const moving = before.filter((x) => a.links.includes(x.id));
-  const r = newProblem(e, s, { name: a.name, area: p.area, now: a.now, why: a.why, origin: a.origin }, { goals: goals.length ? goals : undefined, before: moving.length ? moving : undefined, groups: p.groups?.length ? p.groups : undefined, lineage: [{ id, how: 'split', date: today() }] });
+  const r = newProblem(e, s, { name: a.name, area: p.area, now: a.now, why: a.why, origin: a.origin, cost: a.cost, outsideCost: a.outsideCost, risk: a.risk }, { goals: goals.length ? goals : undefined, before: moving.length ? moving : undefined, groups: p.groups?.length ? p.groups : undefined, lineage: [{ id, how: 'split', date: today() }] });
   // The links written on the problem move with it; those written on the other side point to the new problem
   if (moving.length) touch(e, s, id, (fm) => { const xs = before.filter((x) => !a.links.includes(x.id)); fm.before = xs.length ? xs : undefined; });
   for (const q of a.links.filter((x) => !moving.some((y) => y.id === x))) touch(e, s, q, (fm) => { fm.before = ((fm.before as Link[] | undefined) ?? []).map((x) => (x.id === id ? { ...x, id: r.id } : x)); });
-  for (const x of [...a.actions, ...a.approaches, ...a.questions]) touch(e, s, x, (fm) => { fm.problem = r.id; });
+  for (const x of [...a.actions, ...a.approaches, ...a.questions]) touch(e, s, x, (fm) => { fm.problem = r.id; delete fm.goal; });
   for (const ref of a.insights) {
     editInsight(e, ref, (it) => {
       const list = (it.to as ToEntry[] | undefined) ?? [];

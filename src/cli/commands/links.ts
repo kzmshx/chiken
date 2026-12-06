@@ -15,7 +15,7 @@ import { headingsOf } from '../../store/markdown-folder/read';
 export const LINKS: Record<string, Cmd> = {
   show: {
     usage: '<ID> [--text] [--insights] [--gaps]',
-    about: 'Show one item and its links in both directions. --gaps on a goal lists what is missing around it instead: open problems with no action to do, actions to do without grounds (insights), without SP or without a milestone, done actions with nothing after them while their problem is still open (a next step may be missing), and open questions under it. Given the key of a ticket of another tool (such as INF-5768), shows the actions that hold it (ADR-0069). --text also prints the sections of the body of a goal, problem, approach or action under their headings; a question always prints its criteria and answer (ADR-0083). --insights also prints the start of each insight of a problem or source (the first 60 characters; in JSON, insightList holds the full text)',
+    about: 'Show one item and its links in both directions. --gaps on a goal lists what is missing around it instead: open problems with no action to do, actions to do with no insight behind them (marking those that have a why it may work), without SP or without a milestone, done actions with nothing after them while their problem is still open (a next step may be missing), open questions under it, and the end conditions nothing moves, or that the goal has none (ADR-0085, ADR-0088). Given the key of a ticket of another tool (such as INF-5768), shows the actions that hold it (ADR-0069). --text also prints the sections of the body of a goal, problem, approach or action under their headings; a question always prints its criteria and answer (ADR-0083). --insights also prints the start of each insight of a problem or source (the first 60 characters; in JSON, insightList holds the full text)',
     flags: ['text', 'insights', 'gaps'],
     examples: ['chiken show A012 --text', 'chiken show P01 --insights', 'chiken show INF-5768', 'chiken show G04 --gaps'],
     max: 1,
@@ -73,17 +73,23 @@ export const LINKS: Record<string, Cmd> = {
           const gaps = {
             // A problem bound with also keeps its actions under its main goal: count them wherever they are counted
             noAction: probs.filter((p) => !m.actions.some((x) => toDo(x) && t.problemOf(x) === p.id)).map((p) => p.id),
+            // No insight behind it. "Why it may work" is written apart: those with one are also listed in noGroundsWithWhy, as an insight is still missing behind them
             noGrounds: live.filter((x) => !L.insights(x.id).length).map((x) => x.id),
+            noGroundsWithWhy: live.filter((x) => !L.insights(x.id).length && !!x.why).map((x) => x.id),
             noSp: live.filter((x) => x.sp === undefined).map((x) => x.id),
             noMilestone: live.filter((x) => !x.milestone).map((x) => x.id),
             deadEnds: acts.filter((x) => x.status === 'done' && !after.has(x.id) && openProb.has(t.problemOf(x) ?? '')).map((x) => x.id),
             openQuestions: m.questions.filter((q) => q.status === 'open' && t.goalOf(q.approach ?? q.problem ?? q.goal ?? '') === id).map((q) => q.id),
             // End conditions of the goal that no action or approach moves (ADR-0085)
             endsUnmoved: (g.ends ?? []).map((c) => `${id}#${c.n}`).filter((ref) => !movers(ref).length),
+            // A goal with no end conditions has nothing to measure its actions by: said apart, so that "nothing moves (0)" does not read as all moved
+            noEnds: !g.ends?.length,
           };
           const nm = (x: string) => [...m.problems, ...m.actions, ...m.questions].find((y) => y.id === x)?.name ?? g.ends?.find((c) => `${id}#${c.n}` === x)?.text ?? '';
-          const sec = (title: string, xs: string[]) => [`## ${title} (${xs.length})`, ...(xs.length ? xs.map((x) => `${x}  ${nm(x)}`) : ['-']), ''];
-          return c.out([`# ${g.id} ${g.name}`, '', ...sec('open problems with no action to do', gaps.noAction), ...sec('actions to do without grounds', gaps.noGrounds), ...sec('actions to do without SP', gaps.noSp), ...sec('actions to do without a milestone', gaps.noMilestone), ...sec('done with nothing after, problem still open', gaps.deadEnds), ...sec('open questions', gaps.openQuestions), ...sec('end conditions nothing moves', gaps.endsUnmoved)].join('\n').trimEnd(), { type: 'goal', id, gaps });
+          const withWhy = new Set(gaps.noGroundsWithWhy);
+          const sec = (title: string, xs: string[]) => [`## ${title} (${xs.length})`, ...(xs.length ? xs.map((x) => `${x}  ${nm(x)}${withWhy.has(x) ? '  (has why it may work)' : ''}`) : ['-']), ''];
+          const ends = gaps.noEnds ? ['## no end conditions', `- write them: chiken goal set ${id} until "1. …"`, ''] : sec('end conditions nothing moves', gaps.endsUnmoved);
+          return c.out([`# ${g.id} ${g.name}`, '', ...sec('open problems with no action to do', gaps.noAction), ...sec('actions to do with no insight behind them', gaps.noGrounds), ...sec('actions to do without SP', gaps.noSp), ...sec('actions to do without a milestone', gaps.noMilestone), ...sec('done with nothing after, problem still open', gaps.deadEnds), ...sec('open questions', gaps.openQuestions), ...ends].join('\n').trimEnd(), { type: 'goal', id, gaps });
         }
         const problems = m.goalLinks.filter((l) => l.goal === id).map(({ problem, reason, main }) => ({ id: problem, reason, main }));
         const data = { type: 'goal', ...g, problems, actions: t.actionsUnder(id).map((a) => a.id), questions: t.questionsOf(id).map((q) => q.id), sp: t.spOf(id), file: relOf(v, id) };
