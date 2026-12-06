@@ -137,8 +137,14 @@ export function ActionLinkAdder({ id }: { id: string }) {
   return <LinkAdder label={L.edit.addNeeds} options={options} kinds={Object.entries(L.actionLinkKind)} onAdd={(other, kind, reason) => e.run(['link', '--from', other, '--to', id, `--kind=${kind}`, `--reason=${reason}`])} />;
 }
 
-// Link an insight to a problem, or unlink it
-// What an insight supports (ADR-0034). Links to any model can be removed. Only problems can be added here (other targets and reasons are linked with the CLI's tag)
+// Link an insight to a problem or an end condition, or unlink it
+// What an insight supports (ADR-0034). Links to any model can be removed. Problems and the end conditions of open goals and of approaches can be added here (ADR-0093); other targets and reasons are linked with the CLI's tag
+// The end conditions an insight can support: those of open goals, then those of approaches, as "G04#3 text"
+function endOptions(m: ReturnType<typeof useStore>['m']): [string, string][] {
+  const owners = [...m.d.goals.filter((g) => g.status === 'open'), ...m.d.approaches];
+  return owners.flatMap((o) => (o.ends ?? []).map((c): [string, string] => [`${o.id}#${c.n}`, `${o.id}#${c.n} ${c.text}`]));
+}
+
 export function InsightTags({ id, targets, chips = true }: { id: string; targets: string[]; chips?: boolean }) {
   const e = useEdit();
   const { m } = useStore();
@@ -152,7 +158,7 @@ export function InsightTags({ id, targets, chips = true }: { id: string; targets
           {p}<RemoveButton label={L.edit.untag(p)} onClick={() => void e.run(['untag', id, p])} />
         </span>
       ))}
-      <SearchPick label={L.edit.tag} placeholder={L.edit.tagPlaceholder} options={m.order.filter((r) => !has.has(r.p.id)).map((r) => [r.p.id, `${r.p.id} ${r.p.name}`])} onPick={(v) => void e.run(['tag', id, v])} disabled={e.busy} className="w-[240px] max-w-full" />
+      <SearchPick label={L.edit.tag} placeholder={L.edit.tagPlaceholder} options={[...m.order.map((r): [string, string] => [r.p.id, `${r.p.id} ${r.p.name}`]), ...endOptions(m)].filter(([v]) => !has.has(v))} onPick={(v) => void e.run(['tag', id, v])} disabled={e.busy} className="w-[240px] max-w-full" />
     </div>
   );
 }
