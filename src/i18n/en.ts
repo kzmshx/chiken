@@ -168,11 +168,6 @@ export const en = {
     doc: 'Details',
     reset: 'Show all again',
     // Tooltip of a toggle chip. what says what it shows, such as "problems I feel"
-    problemsWith: (label: string) => `problems (${label})`,
-    actionsWith: (label: string) => `actions (${label})`,
-    docActions: (label: string) => `actions (${label.toLowerCase()})`,
-    shown: (what: string) => `Showing ${what}. Click to hide (the last one stays)`,
-    hidden: (what: string) => `Hiding ${what}. Click to show`,
     src: (name: string) => `Problems with insights from ${name}`,
     srcClear: 'Clear the source filter',
     all: (what: string) => `${what}: all`,

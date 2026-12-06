@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 import { Archive, Check, ChevronRight, Circle, CircleCheck, CircleDot, CircleHelp, CircleSlash, Pencil, Search, Sparkles, X } from 'lucide-react';
 import { col } from '../data/color';
 import { L } from '../data/i18n';
-import { Choice, Tip } from '../controls/controls';
+import { Choice, MultiChoice, Tip } from '../controls/controls';
 
 export const ICON = { size: 15, strokeWidth: 2 } as const;
 
@@ -49,28 +49,14 @@ export function Segmented<T extends string>({
   );
 }
 
-// what is the word for what the tooltip shows ("A problem I feel", etc.). Defaults to label
-// A filter chip. Off is the empty box and the dashed border (a struck label read as "not available"); a chip with nothing behind it (count 0) is faint
-export function ToggleChip({ on, label, what = label, count, onClick, icon }: { on: boolean; label: string; what?: string; count: number; onClick: () => void; icon?: ReactNode }) {
-  return (
-    <Tip text={on ? L.filter.shown(what) : L.filter.hidden(what)}><button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cx(
-        'inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-[10px] border pl-1.5 pr-2.5 text-[12px] transition-colors',
-        on ? 'border-axis bg-surface text-ink' : 'border-dashed border-hair bg-transparent text-ink2',
-        count === 0 && 'opacity-50',
-      )}
-    >
-      <span className={cx('grid size-4 place-items-center rounded-[5px] border-[1.5px]', on ? 'border-ink bg-ink text-surface' : 'border-ink2')}>
-        {on && <Check size={10} strokeWidth={3} />}
-      </span>
-      {icon}
-      <span>{label}</span>
-      <span className="tabular-nums text-ink2">{count}</span>
-    </button></Tip>
-  );
+// A filter field picking which values to show (the origins of problems, the statuses of actions...). The entry reads "<field> all" while every value shows, else the values shown.
+// It is drawn darker while it differs from where the field starts (base, every value unless given; archived problems start hidden), as the milestone field is
+export function FilterMulti<T extends string>({ label, options, value, onToggle, base }: { label: string; options: { id: T; text: string; count: number; icon?: ReactNode }[]; value: ReadonlySet<T>; onToggle: (v: T) => void; base?: readonly T[] }) {
+  const all = options.every((o) => value.has(o.id));
+  const start = new Set(base ?? options.map((o) => o.id));
+  const narrowed = options.some((o) => value.has(o.id) !== start.has(o.id));
+  const summary = !all ? options.filter((o) => value.has(o.id)).map((o) => o.text).join(L.fmt.sep) : L.filter.all(label);
+  return <MultiChoice label={label} summary={summary} options={options} value={value} onToggle={onToggle} className={cx('inline-flex h-8 w-full items-center justify-between gap-2 rounded-lg border bg-surface pl-3 pr-2.5 text-[14px] transition-colors hover:border-axis', narrowed ? 'border-ink text-ink' : 'border-hair text-ink2')} />;
 }
 
 export function CodePill({ code, ci, className }: { code?: string; ci: number; className?: string }) {
@@ -209,7 +195,7 @@ export function SearchBox({ value, onChange, placeholder, label }: { value: stri
 export function FilterSelect<T extends string>({ value, onChange, label, all, options, full }: { value: T | ''; onChange: (v: T | '') => void; label: string; all: string; options: [T, string][]; full?: boolean }) {
   return (
     <span className={full ? 'flex w-full min-w-0' : 'inline-flex max-w-[180px] shrink-0'}>
-      <Choice<T> label={label} tip={label} value={value} options={[['', all], ...options]} onChange={onChange} className={cx('inline-flex h-8 items-center justify-between gap-2 rounded-lg border bg-surface pl-3 pr-2.5 text-[14px] transition-colors hover:border-axis', full && 'w-full', value ? 'border-ink text-ink' : 'border-hair text-ink2')} />
+      <Choice<T> full={full} label={label} tip={label} value={value} options={[['', all], ...options]} onChange={onChange} className={cx('inline-flex h-8 items-center justify-between gap-2 rounded-lg border bg-surface pl-3 pr-2.5 text-[14px] transition-colors hover:border-axis', full && 'w-full', value ? 'border-ink text-ink' : 'border-hair text-ink2')} />
     </span>
   );
 }

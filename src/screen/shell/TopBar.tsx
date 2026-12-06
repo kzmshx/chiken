@@ -9,7 +9,7 @@ import { CalendarRange, Flag, House, Library, List, ListFilter, Map as MapIcon, 
 import { mapMode, NO_MILESTONE, pageOf, PSTATUS_SHOWN, sceneOf, useStore, viewOf, type ActionField, type DocState, type GroupBy, type Mode, type Scene, type View } from '../state/state';
 import { ACTION_KIND, ACTION_STATUS, ORIGIN, PROBLEM_STATUS } from '../data/source';
 import { L } from '../data/i18n';
-import { cx, FilterSelect, ICON, PageToolbar, Segmented, ToggleChip } from '../parts/ui';
+import { cx, FilterMulti, FilterSelect, ICON, PageToolbar, Segmented } from '../parts/ui';
 import { PageSwitch } from '../blocks/blocks';
 import { ThemeSwitch } from './ThemeSwitch';
 import { EditBadge } from '../edit/EditControls';
@@ -168,7 +168,7 @@ export function FilterColumn() {
 
 // The filter fields. Problem origin and status and the milestone on every page; action status, kind and whether it has details only on the action page.
 // The milestone narrows the problems on the problem page and the actions on the action page; a draft milestone says so. The same fields show in the popover and in the column.
-// The count on a chip of the action fields is what it would show under the other filters. Goals are picked on the list of goals and with the chip (ADR-0072, ADR-0074), not here
+// Each field is one entry that opens its values with a check and a count (the count of an action field is what it would show under the other filters). Goals are picked on the list of goals and with the chip (ADR-0072, ADR-0074), not here
 function FilterFields({ head }: { head: React.ReactNode }) {
   const { m, mode, origins, toggleOrigin, kinds, toggleActionKind, docs, toggleDoc, pstatus, togglePStatus, astatus, toggleAStatus, mapMilestone, setMapMilestone, resetFilters, keepActionBut } = useStore();
   const actions = pageOf(mode) === 'actions';
@@ -183,14 +183,12 @@ function FilterFields({ head }: { head: React.ReactNode }) {
         {head}
       </div>
       <Group label={L.filter.problemOrigin}>
-        {ORIGIN.map((o) => (
-          <ToggleChip key={o} icon={o === 'ai' ? <Sparkles size={12} strokeWidth={2} className="text-ink2" /> : undefined} label={L.origin[o]} what={L.filter.problemsWith(L.origin[o])} on={origins.has(o)} count={m.order.filter((r) => r.p.origin === o).length} onClick={() => toggleOrigin(o)} />
-        ))}
+        <FilterMulti label={L.filter.problemOrigin} value={origins} onToggle={toggleOrigin}
+          options={ORIGIN.map((o) => ({ id: o, text: L.origin[o], icon: o === 'ai' ? <Sparkles size={12} strokeWidth={2} className="shrink-0 text-ink2" /> : undefined, count: m.order.filter((r) => r.p.origin === o).length }))} />
       </Group>
       <Group label={L.filter.problemStatus}>
-        {PROBLEM_STATUS.map((s) => (
-          <ToggleChip key={s} label={L.problemStatus[s]} what={L.filter.problemsWith(L.problemStatus[s])} on={pstatus.has(s)} count={m.order.filter((r) => r.p.status === s).length} onClick={() => togglePStatus(s)} />
-        ))}
+        <FilterMulti label={L.filter.problemStatus} value={pstatus} onToggle={togglePStatus} base={PSTATUS_SHOWN}
+          options={PROBLEM_STATUS.map((s) => ({ id: s, text: L.problemStatus[s], count: m.order.filter((r) => r.p.status === s).length }))} />
       </Group>
       {milestones.length > 0 && (
         <Group label={L.filter.milestone}>
@@ -201,19 +199,16 @@ function FilterFields({ head }: { head: React.ReactNode }) {
       {actions && (
         <>
           <Group label={L.filter.actionStatus}>
-            {ACTION_STATUS.map((s) => (
-              <ToggleChip key={s} label={L.actionStatus[s]} what={L.filter.actionsWith(L.actionStatus[s])} on={astatus.has(s)} count={count('status', (a) => a.status === s)} onClick={() => toggleAStatus(s)} />
-            ))}
+            <FilterMulti label={L.filter.actionStatus} value={astatus} onToggle={toggleAStatus}
+              options={ACTION_STATUS.map((s) => ({ id: s, text: L.actionStatus[s], count: count('status', (a) => a.status === s) }))} />
           </Group>
           <Group label={L.filter.actionKind}>
-            {ACTION_KIND.map((k) => (
-              <ToggleChip key={k} label={L.actionKind[k]} what={L.filter.actionsWith(L.actionKind[k])} on={kinds.has(k)} count={count('kind', (a) => a.kind === k)} onClick={() => toggleActionKind(k)} />
-            ))}
+            <FilterMulti label={L.filter.actionKind} value={kinds} onToggle={toggleActionKind}
+              options={ACTION_KIND.map((k) => ({ id: k, text: L.actionKind[k], count: count('kind', (a) => a.kind === k) }))} />
           </Group>
           <Group label={L.filter.doc}>
-            {DOC_STATES.map((d) => (
-              <ToggleChip key={d} label={L.doc[d]} what={L.filter.docActions(L.doc[d])} on={docs.has(d)} count={count('doc', (a) => !!a.doc === (d === 'yes'))} onClick={() => toggleDoc(d)} />
-            ))}
+            <FilterMulti label={L.filter.doc} value={docs} onToggle={toggleDoc}
+              options={DOC_STATES.map((d) => ({ id: d, text: L.doc[d], count: count('doc', (a) => !!a.doc === (d === 'yes')) }))} />
           </Group>
         </>
       )}

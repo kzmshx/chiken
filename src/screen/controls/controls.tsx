@@ -50,8 +50,44 @@ function Items({ options }: { options: [string, string, boolean?][] }) {
   ));
 }
 
+// Picks any number of values (a filter field): the entry shows what is picked, and the list stays open while picking. Each row has a check, an optional mark, the name and a count.
+// onToggle gets the one value pressed, so a store that refuses to drop the last value keeps its rule
+export function MultiChoice<T extends string>({ label, summary, options, value, onToggle, className }: {
+  label: string;
+  summary: ReactNode;
+  options: { id: T; text: string; count: number; icon?: ReactNode }[];
+  value: ReadonlySet<T>;
+  onToggle: (v: T) => void;
+  className?: string;
+}) {
+  return (
+    <Select<object, 'multiple'> aria-label={label} selectionMode="multiple" value={[...value]} onChange={(keys) => { for (const o of options) if (keys.includes(o.id) !== value.has(o.id)) onToggle(o.id); }} className="flex w-full min-w-0">
+      <Button className={join('min-w-0 cursor-pointer outline-none data-[focus-visible]:shadow-[0_0_0_2px_var(--ink)]', className)}>
+        <span className="min-w-0 truncate">{summary}</span>
+        <ChevronDown size={14} className="shrink-0 text-ink2" aria-hidden />
+      </Button>
+      <Popover placement="bottom start" offset={4} className={POPOVER}>
+        <ListBox className={LIST}>
+          {options.map((o) => (
+            <ListBoxItem key={o.id} id={o.id} textValue={o.text} className={join(ITEM, 'justify-start', o.count === 0 && 'text-ink2')}>
+              {({ isSelected }) => (
+                <>
+                  <span className={join('grid size-4 shrink-0 place-items-center rounded-[5px] border-[1.5px]', isSelected ? 'border-ink bg-ink text-surface' : 'border-ink2')}>{isSelected && <Check size={10} strokeWidth={3} />}</span>
+                  {o.icon}
+                  <span className="min-w-0 flex-1">{o.text}</span>
+                  <span className="shrink-0 text-[12px] tabular-nums text-ink2">{o.count}</span>
+                </>
+              )}
+            </ListBoxItem>
+          ))}
+        </ListBox>
+      </Popover>
+    </Select>
+  );
+}
+
 // Picks a value. With children, they (a badge, etc.) become the entry that opens it. Without, it shows the selected value and an open mark. tip shows on hover and focus
-export function Choice<T extends string>({ label, tip, value, options, onChange, placeholder, disabled, className, children }: {
+export function Choice<T extends string>({ label, tip, value, options, onChange, placeholder, disabled, className, children, full }: {
   label: string;
   tip?: ReactNode;
   value: T | '';
@@ -61,9 +97,10 @@ export function Choice<T extends string>({ label, tip, value, options, onChange,
   disabled?: boolean;
   className?: string;
   children?: ReactNode;
+  full?: boolean; // as wide as its box (a field of the filters)
 }) {
   return (
-    <Select aria-label={label} selectedKey={toKey(value)} onSelectionChange={(k) => { if (k !== null && fromKey(String(k)) !== value) onChange(fromKey(String(k)) as T | ''); }} isDisabled={disabled} placeholder={placeholder} className="inline-flex min-w-0 max-w-full">
+    <Select aria-label={label} selectedKey={toKey(value)} onSelectionChange={(k) => { if (k !== null && fromKey(String(k)) !== value) onChange(fromKey(String(k)) as T | ''); }} isDisabled={disabled} placeholder={placeholder} className={full ? 'flex w-full min-w-0' : 'inline-flex min-w-0 max-w-full'}>
       <ButtonTip text={tip}>
         <Button className={join('min-w-0 max-w-full cursor-pointer outline-none data-[focus-visible]:shadow-[0_0_0_2px_var(--ink)] data-[disabled]:cursor-default data-[disabled]:opacity-50', className)}>
           {children ?? (
