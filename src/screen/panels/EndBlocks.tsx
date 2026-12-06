@@ -32,7 +32,13 @@ export function EndsFold({ owner, until, ends, fold }: { owner: string; until?: 
                   <p className="m-0 text-[14px] leading-[1.6] [word-break:auto-phrase]">{c.text}</p>
                   {movers.length ? (
                     <ul className="m-0 mt-1 grid list-none gap-1 p-0">
-                      {movers.map((l) => <li key={l.from} className="text-[14px]"><span className="mr-1 text-ink2" aria-hidden>←</span><ItemLink id={l.from} /><Note>{l.reason}</Note></li>)}
+                      {/* The arrow takes its own column, so a narrow panel wraps the name under the name and never leaves the arrow alone on a line */}
+                      {movers.map((l) => (
+                        <li key={l.from} className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-1 text-[14px]">
+                          <span className="text-ink2" aria-hidden>←</span>
+                          <span className="min-w-0"><ItemLink id={l.from} /><Note>{l.reason}</Note></span>
+                        </li>
+                      ))}
                     </ul>
                   ) : <p className="m-0 mt-1 text-[12px] text-ink2">{L.ends.none}</p>}
                   <EndGrounds owner={owner} n={c.n} />
