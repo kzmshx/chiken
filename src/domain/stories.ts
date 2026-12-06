@@ -108,7 +108,7 @@ export const stories: Story[] = [
   {
     id: 'S14',
     name: 'Settle a {Question}',
-    when: 'Before choosing which {Approach} or {Action} to take for a {Goal} or {Problem}, or when the result of an {Action} comes in: seeing what is still undecided, which options it has, what they are compared by, which {Insight} support it, whether what it waits for is done, and which {Action} wait for it',
+    when: 'Before choosing which {Approach} or {Action} to take for a {Goal} or {Problem}, or when the result of an {Action} comes in: seeing what is still undecided, which options it has, what they are compared by, which {Insight} support it, whether what it waits for is done, and which {Action} and {Approach} wait for it',
     sees: ['Question', 'Approach', 'Action', 'QuestionLink', 'QuestionWait', 'InsightLink'],
     groupBy: 'Goal',
     weighs: ['Question.status', 'Question.criteria', 'Question.chosen', 'Approach.option', 'Action.option', 'QuestionLink', 'QuestionWait', 'InsightLink.reason'],

@@ -181,7 +181,7 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     const ok = isQuestionId(l.from) ? Q.has(l.from) : A.has(l.from);
     if (!ok) err('missing_ref', `${l.to}: needs lists a missing action or question: ${l.from}`, l.to);
   }
-  // The questions an action waits for (ADR-0081)
+  // The questions an action or an approach waits for (ADR-0081)
   for (const l of m.questionWaits) if (!Q.has(l.from)) err('missing_ref', `${l.to}: needs lists a missing question: ${l.from}`, l.to);
   // Report when what counts against the capacity of a milestone (for each goal the larger of its budget and the user's SP, and the user's SP under no goal)
   // goes over the capacity less what is kept back for interrupts (ADR-0071, ADR-0073), and when the team's actions go over the team's room
@@ -231,7 +231,8 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
   cyc(m.problemLinks.filter((l) => l.kind !== 'same').map((l) => [l.up, l.down]), 'problem order');
   cyc(m.actionLinks.filter((l) => l.kind === 'pre').map((l) => [l.from, l.to]), 'action order');
   cyc(m.approachLinks.filter((l) => l.kind === 'pre').map((l) => [l.from, l.to]), 'approach order');
-  // The order through questions (ADR-0053, ADR-0081): what a question needs first (actions and questions), the questions actions wait for, and the order between actions.
+  // The order through questions (ADR-0053, ADR-0081): what a question needs first (actions and questions), the questions actions and approaches wait for, and the order between actions.
+  // An approach stands for its actions: it leads to each action under it, and an approach needed first leads every action under it to the later approach.
   // Only a cycle through a question is told here; a cycle of actions alone is told above as action order. Each cycle is told once, by the set of what it passes
   {
     const g = new Map<string, string[]>();
@@ -239,6 +240,8 @@ export function ruleFindings(m: KnowledgeBase, sourceIds: ReadonlySet<string>, H
     for (const l of m.questionLinks) edge(l.from, l.to);
     for (const l of m.questionWaits) edge(l.from, l.to);
     for (const l of m.actionLinks) if (l.kind === 'pre') edge(l.from, l.to);
+    for (const x of m.approaches) for (const a of tree.childrenOf(x.id)) edge(x.id, a);
+    for (const l of m.approachLinks) if (l.kind === 'pre') for (const a of tree.actionsUnder(l.from)) edge(a.id, l.to);
     const told = new Set<string>();
     for (const q of [...new Set([...m.questionLinks.map((l) => l.to), ...m.questionWaits.map((l) => l.from)])].sort()) {
       // The shortest way back to the question, found breadth first

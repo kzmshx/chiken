@@ -82,7 +82,8 @@ export const ProblemFile = z.object({
 }).meta({ title: 'frontmatter of a problem note' });
 
 export const ApproachFile = z.object({
-  id: z.string(), origin: Origin, problem: z.string(), also: strs, needs: link(ActionLinkKind),
+  id: z.string(), origin: Origin, problem: z.string(), also: strs,
+  needs: link(ActionLinkKind).meta({ description: 'Approaches needed first, and questions it waits for: none of its actions can start while one is open (ADR-0081)' }),
   option: z.string().optional().meta({ description: 'The question this approach is an option of (ADR-0053)' }), groups, updated: z.string().optional(),
 }).meta({ title: 'frontmatter of an approach note' });
 

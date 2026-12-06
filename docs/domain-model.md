@@ -182,7 +182,7 @@ classDiagram
   QuestionLink "*" --> "1" Action : Needed first
   QuestionLink "*" --> "1" Question : Question
   QuestionWait "*" --> "1" Question : Question waited for
-  QuestionWait "*" --> "1" Action : Waiting action
+  QuestionWait "*" --> "1" Action : Waiting action or approach
   Source "*" --> "0..1" Session : Session
   Source "*" --> "0..1" Action : Action of the result
   Insight "*" --> "1" Source : Source

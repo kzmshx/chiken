@@ -169,7 +169,7 @@ export function narrow(v: DataFolder, e: ExportConf, checks: Checks | undefined,
     actionLinks: src.actionLinks.filter((l) => ak.has(l.from) && ak.has(l.to)).map((l) => ({ ...l, reason: fix(l.reason) })),
     questions,
     questionLinks: src.questionLinks.filter((l) => qk.has(l.to) && (ak.has(l.from) || qk.has(l.from))).map((l) => ({ ...l, reason: fix(l.reason) })),
-    questionWaits: src.questionWaits.filter((l) => qk.has(l.from) && ak.has(l.to)).map((l) => ({ ...l, reason: fix(l.reason) })),
+    questionWaits: src.questionWaits.filter((l) => qk.has(l.from) && (ak.has(l.to) || apk.has(l.to))).map((l) => ({ ...l, reason: fix(l.reason) })),
     // Source links only where both ends remain in scope. Reasons with drop words are removed
     sourceLinks: src.sourceLinks.filter((l) => shown.has(l.from) && shown.has(l.to)).map((l) => ({ ...l, reason: l.reason && !leaks(fix(l.reason)) ? fix(l.reason) : undefined })),
     vocab: { medium: src.vocab.medium.map((x) => ({ ...x, label: fix(x.label) })), collection: src.vocab.collection.map((x) => ({ ...x, label: fix(x.label) })) },
