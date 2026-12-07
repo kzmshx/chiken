@@ -1,5 +1,7 @@
 ---
 status: accepted
+amended-by:
+  - ADR-0099
 date: 2026-12-07
 components:
   - export

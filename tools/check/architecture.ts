@@ -45,7 +45,7 @@ function readAdrs(): Adr[] {
     return {
       id: `ADR-${file.slice(0, 4)}`, file, title: raw.match(/^# (.+)$/m)?.[1] ?? file,
       status: scalar('status') ?? '', date: scalar('date') ?? '', components: list('components'), stories: list('stories'), commits: list('commits'),
-      supersededBy: scalar('superseded-by'),
+      supersededBy: scalar('superseded-by'), amendedBy: list('amended-by'),
     };
   });
 }
@@ -123,6 +123,8 @@ function violations(s: ReturnType<typeof load>): string[] {
     if (!(ADR_STATUS as readonly string[]).includes(a.status)) out.push(`${a.id}: status is not one of ${ADR_STATUS.join(' / ')} (${a.status || 'missing'})`);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) out.push(`${a.id}: date is not YYYY-MM-DD (${a.date || 'missing'})`);
     if (a.supersededBy && !/^ADR-\d{4}$/.test(a.supersededBy)) out.push(`${a.id}: superseded-by is not ADR-NNNN (${a.supersededBy})`);
+    const known = new Set(adrs.map((x) => x.id));
+    for (const x of a.amendedBy) if (!/^ADR-\d{4}$/.test(x) || !known.has(x) || x <= a.id) out.push(`${a.id}: amended-by is not a later ADR-NNNN (${x})`);
     for (const c of a.components) if (!ids.has(c)) out.push(`${a.id}: component ${c} does not exist`);
     for (const x of a.stories) if (!storyIds.has(x)) out.push(`${a.id}: story ${x} does not exist`);
   }
@@ -199,7 +201,7 @@ function why(target: string) {
     console.log(`  ${c.sum}`);
     const adrs = s.adrs.filter((a) => a.components.some((x) => line.includes(x)));
     if (!adrs.length) console.log('  No decisions about it');
-    for (const a of adrs) console.log(`  - ${a.id} ${a.title} (${a.status}${a.supersededBy ? ` → ${a.supersededBy}` : ''}, ${a.date})\n    docs/adr/${a.file}${a.commits.length ? `\n    commits: ${a.commits.join(' ')}` : ''}`);
+    for (const a of adrs) console.log(`  - ${a.id} ${a.title} (${a.status}${a.supersededBy ? ` → ${a.supersededBy}` : ''}${a.amendedBy.length ? `, amended by ${a.amendedBy.join(', ')}` : ''}, ${a.date})\n    docs/adr/${a.file}${a.commits.length ? `\n    commits: ${a.commits.join(' ')}` : ''}`);
     if (c.dependsOn.length) console.log(`  Allowed dependencies: ${c.dependsOn.map((x) => s.byId.get(x)?.name ?? x).join(', ')}`);
   }
 }
@@ -274,7 +276,7 @@ function writeDocs(s: ReturnType<typeof load>) {
     path.join(ROOT, 'docs', 'adr', 'README.md'),
     '<!-- adr-index:start (written by pnpm arch) -->', '<!-- adr-index:end -->',
     ['| Number | Decision | Status | Date | Components |', '| :- | :- | :- | :- | :- |',
-      ...adrs.map((a) => `| [${a.id}](${encodeURI(a.file)}) | ${a.title} | ${a.status}${a.supersededBy ? ` (→ ${a.supersededBy})` : ''} | ${a.date} | ${a.components.map((x) => byId.get(x)?.name ?? x).join(', ')} |`)].join('\n'),
+      ...adrs.map((a) => `| [${a.id}](${encodeURI(a.file)}) | ${a.title} | ${a.status}${a.supersededBy ? ` (→ ${a.supersededBy})` : ''}${a.amendedBy.length ? ` (amended by ${a.amendedBy.join(', ')})` : ''} | ${a.date} | ${a.components.map((x) => byId.get(x)?.name ?? x).join(', ')} |`)].join('\n'),
     '# ADR\n',
   );
 }
