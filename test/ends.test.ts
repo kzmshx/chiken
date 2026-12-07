@@ -155,3 +155,26 @@ test('an insight supports one end condition of a goal, counts among the goal\'s 
   assert.doesNotMatch((await cli('show', 'G01')).out, /insights article1#1/);
   assert.match((await run('insight', 'ls', '--to', 'G01')), /article1#1/);
 });
+
+test('tag --from moves a link of an insight from one target to others in one write, with its reason and mark', async (t) => {
+  const d = fixture(t);
+  const { cli, json, run } = inproc(d);
+  await run('tag', 'article1#1', 'G01', '--reason', 'Shows the state the goal aims for', '--by', 'ai');
+  await run('tag', 'article1#1', 'G01#2', '--from', 'G01');
+  const edges = (await json('dump', '--insights')).links as { type: string; from: string; to: string; reason?: string; by?: string }[];
+  const mine = edges.filter((x) => x.type === 'insight' && x.from === 'article1#1');
+  assert.ok(!mine.some((x) => x.to === 'G01'), 'unlinked from G01');
+  const moved = mine.find((x) => x.to === 'G01#2');
+  assert.equal(moved?.reason, 'Shows the state the goal aims for', 'the reason moves with the link');
+  assert.equal(moved?.by, 'ai', 'and so does the mark');
+  // A reason given replaces the one carried
+  await run('tag', 'article1#1', 'G01#1', '--from', 'G01#2', '--reason', 'A new reason');
+  const again = ((await json('dump', '--insights')).links as typeof edges).filter((x) => x.type === 'insight' && x.from === 'article1#1');
+  assert.ok(!again.some((x) => x.to === 'G01#2'));
+  assert.equal(again.find((x) => x.to === 'G01#1')?.reason, 'A new reason');
+  // Moving from a target it is not linked to is stopped, and nothing is written
+  const bad = await cli('tag', 'article1#1', 'P01', '--from', 'G03');
+  assert.equal(bad.ok, false);
+  assert.match(bad.out, /article1#1 is not linked to G03/);
+  assert.ok((await cli('check')).ok);
+});
