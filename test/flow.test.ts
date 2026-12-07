@@ -74,7 +74,6 @@ test('focusing on a goal keeps the frame of that goal alone, with what is inside
     const kept = Object.keys(layout.cards).filter((id) => { const c = layout.cards[id]; return c.x >= g.x && c.y >= g.y && c.x + w <= g.x + g.w && c.y + (c.h ?? h) <= g.y + g.h; });
     assert.deepEqual(Object.keys(f.cards).sort(), kept.sort(), 'the cards inside the goal frame and no others');
     for (const id of kept) assert.equal(f.cards[id].x - goal.x, layout.cards[id].x - g.x, `${id} keeps its place in the frame`);
-    for (const k of Object.keys(f.routes)) { const [a, b] = k.split('>'); assert.ok(a in f.cards && b in f.cards, `route ${k} stays inside`); }
   }
   assert.equal(focusLayout(flows.actionsByGoal, ['G-none']), null);
 });
@@ -107,7 +106,7 @@ test('focusing on several goals puts their frames in rows in the given order, ap
 
 test('focused frames wrap into rows that fit the screen at the readable zoom, as full as they can be (ADR-0075)', () => {
   const frame = (i: number) => ({ kind: 'goal', id: `G${i}`, x: i * 1000, y: 0, w: 400, h: 300 });
-  const layout = { width: 11000, height: 300, card: { w: 200, h: 60 }, frames: Array.from({ length: 11 }, (_, i) => frame(i)), cards: {}, routes: {} } as unknown as FlowLayout;
+  const layout = { width: 11000, height: 300, card: { w: 200, h: 60 }, frames: Array.from({ length: 11 }, (_, i) => frame(i)), cards: {} } as unknown as FlowLayout;
   const screen = 1600;
   const f = focusLayout(layout, layout.frames.map((x) => x.id), [], screen)!;
   const room = focusRoom(screen);
@@ -125,7 +124,7 @@ test('frames that links join leave the order they were added in when that shorte
   // Three frames in a row; cards at the left and right ends of each. A links to C: added A, B, C, the line runs over B
   const frames = ['A', 'B', 'C'].map((id, i) => ({ kind: 'goal', id, x: i * 1000, y: 0, w: 600, h: 200 }));
   const cards = Object.fromEntries(frames.flatMap((g) => [[`${g.id}l`, { x: g.x + 10, y: 10 }], [`${g.id}r`, { x: g.x + 390, y: 10 }]]));
-  const layout = { width: 3000, height: 200, card: { w: 200, h: 60 }, frames, cards, routes: {} } as unknown as FlowLayout;
+  const layout = { width: 3000, height: 200, card: { w: 200, h: 60 }, frames, cards } as unknown as FlowLayout;
   const order = (l: FlowLayout) => l.frames.filter((x) => x.kind === 'goal').sort((a, b) => a.y - b.y || a.x - b.x).map((x) => x.id);
   assert.deepEqual(order(focusLayout(layout, ['A', 'B', 'C'], [], 4000)!), ['A', 'B', 'C'], 'no links: the order they were added in');
   const linked = focusLayout(layout, ['A', 'B', 'C'], [{ from: 'Ar', to: 'Cl' }], 4000)!;
@@ -138,7 +137,7 @@ test('linked frames slide toward the other ends of their links within the room t
   // A wide frame over a narrow one: the narrow one goes below, and its card at the left links to a card at the right of the wide one
   const frames = [{ kind: 'goal', id: 'A', x: 0, y: 0, w: 2400, h: 900 }, { kind: 'goal', id: 'B', x: 3000, y: 0, w: 600, h: 300 }];
   const cards = { Ar: { x: 1700, y: 400 }, Bl: { x: 3010, y: 10 } };
-  const layout = { width: 3600, height: 900, card: { w: 200, h: 60 }, frames, cards, routes: {} } as unknown as FlowLayout;
+  const layout = { width: 3600, height: 900, card: { w: 200, h: 60 }, frames, cards } as unknown as FlowLayout;
   const plain = focusLayout(layout, ['A', 'B'], [], 1600)!;
   const linked = focusLayout(layout, ['A', 'B'], [{ from: 'Ar', to: 'Bl' }], 1600)!;
   const b = (l: FlowLayout) => l.frames.find((f) => f.id === 'B')!;
@@ -178,7 +177,7 @@ test('the links across focused goals are drawn alone with the cards before and a
   // G1 holds a1 → a2 → a3 and a stray s1; G2 holds b1 → b2. a2 → b1 crosses the goals
   const frames = [{ kind: 'goal', id: 'G1', x: 0, y: 0, w: 2000, h: 600 }, { kind: 'goal', id: 'G2', x: 0, y: 800, w: 2000, h: 400 }];
   const cards = { a1: { x: 20, y: 60 }, a2: { x: 400, y: 60 }, a3: { x: 800, y: 60 }, s1: { x: 20, y: 300 }, b1: { x: 20, y: 860, h: 71 }, b2: { x: 400, y: 860 } };
-  const layout = { width: 2000, height: 1200, card: { w: 200, h: 92 }, frames, cards, routes: { 'a1>a2': [] } } as unknown as FlowLayout;
+  const layout = { width: 2000, height: 1200, card: { w: 200, h: 92 }, frames, cards } as unknown as FlowLayout;
   const links = [{ from: 'a1', to: 'a2' }, { from: 'a2', to: 'a3' }, { from: 'a2', to: 'b1' }, { from: 'b1', to: 'b2' }];
   assert.equal(chainLayout(layout, links.filter((l) => l.to !== 'b1')), null, 'no link across goals');
   const c = chainLayout(layout, links)!;
@@ -193,7 +192,6 @@ test('the links across focused goals are drawn alone with the cards before and a
     const g = id.startsWith('a') ? g1 : g2;
     assert.ok(c.cards[id].x >= g.x && c.cards[id].x + 200 <= g.x + g.w && c.cards[id].y >= g.y && c.cards[id].y + (c.cards[id].h ?? 92) <= g.y + g.h, `${id} inside ${g.id}`);
   }
-  assert.deepEqual(c.routes, {});
 });
 
 test('a goal or area name longer than two lines gets a taller title row, and what is inside the frame starts below it (ADR-0098)', async () => {

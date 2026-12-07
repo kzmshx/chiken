@@ -107,5 +107,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0097](0097-ask-for-why-a-problem-is-one-where-it-says-what-it-costs.md) | Ask for why a problem is one where it says what it costs | accepted | 2026-12-07 | Domain, CLI |
 | [ADR-0098](0098-never-cut-the-title-of-a-goal-or-area-frame.md) | Never cut the title of a goal or area frame | accepted | 2026-12-07 | Export, Map scene, Diagram frame, Screen state |
 | [ADR-0099](0099-widen-a-goal-or-area-frame-to-fit-its-name-in-two-lines.md) | Widen a goal or area frame to fit its name in two lines | accepted | 2026-12-07 | Export, Map scene, Diagram frame |
+| [ADR-0100](0100-route-every-link-on-the-screen-around-cards-and-titles.md) | Route every link on the screen around cards and titles | accepted | 2026-12-07 | Data access, Diagram frame, Export, Screen state |
 
 <!-- adr-index:end -->

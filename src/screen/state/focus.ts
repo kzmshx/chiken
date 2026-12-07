@@ -28,7 +28,7 @@ const MAX_PERMUTED = 5;
 
 const permutations = <T,>(xs: T[]): T[][] => (xs.length <= 1 ? [xs] : xs.flatMap((x, i) => permutations([...xs.slice(0, i), ...xs.slice(i + 1)]).map((r) => [x, ...r])));
 
-// The layout of the frames of these goals alone: the frames, cards and routes inside each, moved so the frames sit in rows from the top left,
+// The layout of the frames of these goals alone: the frames and cards inside each, moved so the frames sit in rows from the top left,
 // with room at the sides for the marks of links leaving them (ADR-0063, ADR-0065, ADR-0075).
 // The diagram is fitted to the width of the screen (screen, in pixels) and not below FLOW.readable, and scrolls down. So rows are at most as wide as fits the screen
 // at that zoom, and of those arrangements the one that runs least down the screen is taken: rows as full as they can be read.
@@ -86,7 +86,6 @@ export function focusLayout(layout: FlowLayout, goals: string[], links: { from: 
   const at = slide(best, gs, between, frameOf, layout.cards, slot);
   const frames: FlowLayout['frames'] = [];
   const cards: FlowLayout['cards'] = {};
-  const routes: FlowLayout['routes'] = {};
   gs.forEach((g, i) => {
     const dx = g.x - at[i].left;
     const dy = g.y - at[i].top;
@@ -94,9 +93,8 @@ export function focusLayout(layout: FlowLayout, goals: string[], links: { from: 
     const mine = new Set<string>();
     for (const [id, c] of Object.entries(layout.cards)) if (inside(c.x, c.y, W, c.h ?? H)) { cards[id] = { ...c, x: c.x - dx, y: c.y - dy }; mine.add(id); }
     for (const f of layout.frames) if (inside(f.x, f.y, f.w, f.h)) frames.push({ ...f, x: f.x - dx, y: f.y - dy });
-    for (const [k, pts] of Object.entries(layout.routes)) { const [a, b] = k.split('>'); if (mine.has(a) && mine.has(b)) routes[k] = pts.map((q) => ({ x: q.x - dx, y: q.y - dy })); }
   });
-  return { ...layout, width: best.width, height: best.height, frames, cards, routes };
+  return { ...layout, width: best.width, height: best.height, frames, cards };
 }
 
 // Rows start at the left and frames at the top of their row. Where links join frames, slides them toward the other ends of those links, within the room they already have,
@@ -195,5 +193,5 @@ export function chainLayout(layout: FlowLayout, links: { from: string; to: strin
     frames.push({ id: g.id, kind: g.kind, x: FOCUS_SIDE, y: top, w: width - FOCUS_SIDE * 2, h, ...(head > FLOW.area.padTop ? { head } : {}) });
     top += h + FOCUS_ROW_GAP;
   });
-  return { ...layout, width, height: top - FOCUS_ROW_GAP + FLOW.rootPad, frames, cards, routes: {} };
+  return { ...layout, width, height: top - FOCUS_ROW_GAP + FLOW.rootPad, frames, cards };
 }
