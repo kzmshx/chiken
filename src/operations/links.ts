@@ -101,8 +101,10 @@ export function linkSources(e: Edit, s: Snapshot, from: string, to: string, l: {
 // Tags or untags an insight to goals, problems, approaches and actions (ADR-0034). With reason, every add gets that reason (overwriting it if already tagged).
 // Re-tagging without a reason keeps the existing reason (and its writer). created holds IDs of items just created in the same transaction.
 // by is the reason's writer, ai only when AI writes it. A reason given without by becomes the user's own and the AI mark is removed (ADR-0038)
-export function tag(e: Edit, s: Snapshot, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = [], by?: 'ai') {
+// from moves a link: the insight is unlinked from it, and the targets added take its reason (and its mark) unless a reason is given
+export function tag(e: Edit, s: Snapshot, ref: string, add: string[], remove: string[] = [], reason?: string, created: string[] = [], by?: 'ai', from?: string) {
   if (by && !reason) fail('--by ai marks a reason written by AI; give the reason with --reason');
+  if (from && add.includes(from)) fail(`${from} is both where the link moves from and to`);
   const known = new Set([...s.kb.goals, ...s.kb.problems, ...s.kb.approaches, ...s.kb.actions, ...s.kb.questions].map((x) => x.id).concat(created));
   for (const t of add) {
     // An end condition of a goal or approach (ADR-0093): the condition has to be in its "done when" list
@@ -113,11 +115,15 @@ export function tag(e: Edit, s: Snapshot, ref: string, add: string[], remove: st
   }
   let out: ToEntry[] = [];
   editInsight(e, ref, (it) => {
-    out = ((it.to as ToEntry[] | undefined) ?? []).filter((t) => !remove.includes(toId(t)));
+    const was = (it.to as ToEntry[] | undefined) ?? [];
+    const moved = from === undefined ? undefined : was.find((t) => toId(t) === from);
+    if (from !== undefined && !moved) fail(`${ref} is not linked to ${from} (it is linked to: ${was.map(toId).join(', ') || 'nothing'})`);
+    const carried = moved ? reasonOf(moved) : undefined;
+    out = was.filter((t) => !remove.includes(toId(t)) && toId(t) !== from);
     for (const t of add) {
       const i = out.findIndex((x) => toId(x) === t);
       const keep = i >= 0 ? reasonOf(out[i]) : undefined;
-      const next = reason ? toEntry(t, reason, by) : toEntry(t, keep?.reason, keep?.by);
+      const next = reason ? toEntry(t, reason, by) : carried?.reason ? toEntry(t, carried.reason, carried.by) : toEntry(t, keep?.reason, keep?.by);
       if (i >= 0) out[i] = next;
       else out.push(next);
     }

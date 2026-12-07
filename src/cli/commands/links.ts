@@ -32,17 +32,17 @@ export const LINKS: Record<string, Cmd> = {
     },
   }),
   tag: writeCmd({
-    usage: '<source>#<n> <goal|problem|approach|action|question|end condition…> [--reason … [--by ai]]',
-    about: 'Link an insight to what it supports (ADR-0034). The meaning follows the target: for a goal, a reason to aim for it; for a problem, a clue; for an approach, grounds for why it may work; for an action, its grounds; for a question, grounds for settling it; for one end condition of a goal or approach (G04#3, ADR-0093), grounds for that condition, which also count as grounds of the goal or approach. --reason says why this insight supports the targets (it replaces the reason already written; without it, a written reason is kept). --by ai marks a reason written by AI (ADR-0038); a reason given without it is yours, and replaces the mark',
-    flags: ['reason', 'by'],
+    usage: '<source>#<n> <goal|problem|approach|action|question|end condition…> [--reason … [--by ai]] [--from <target>]',
+    about: 'Link an insight to what it supports (ADR-0034). The meaning follows the target: for a goal, a reason to aim for it; for a problem, a clue; for an approach, grounds for why it may work; for an action, its grounds; for a question, grounds for settling it; for one end condition of a goal or approach (G04#3, ADR-0093), grounds for that condition, which also count as grounds of the goal or approach. --reason says why this insight supports the targets (it replaces the reason already written; without it, a written reason is kept). --by ai marks a reason written by AI (ADR-0038); a reason given without it is yours, and replaces the mark. --from <target> moves the link from what it supported to the targets in one write (from G04 to G04#3, for example): the insight is unlinked from <target>, and the targets take its reason and mark unless --reason is given',
+    flags: ['reason', 'by', 'from'],
     max: Infinity,
-    examples: ['chiken tag conf/talk1#2 P01 P03', 'chiken tag conf/talk1#2 G01 --reason "The talk shows the state the goal aims for"', 'chiken tag conf/talk1#3 G01#1 --reason "Shows the condition can be met without a release window"'],
+    examples: ['chiken tag conf/talk1#2 P01 P03', 'chiken tag conf/talk1#2 G01 --reason "The talk shows the state the goal aims for"', 'chiken tag conf/talk1#3 G01#1 --reason "Shows the condition can be met without a release window"', 'chiken tag conf/talk1#3 G01#1 --from G01'],
     write: (a) => {
       const ref = a.arg(0, 'insight (<source>#<n>)');
       const targets = a.args.length > 1 ? a.args.slice(1) : usage('targets (goals, problems, approaches, actions or questions) are required');
       const by = a.flag('by');
       if (by !== undefined && by !== 'ai') usage('--by takes ai (leave it out for your own reason)');
-      return { op: (e, s) => operations.tag(e, s, ref, targets, [], a.flag('reason'), [], by === 'ai' ? 'ai' : undefined), human: (r) => `${r.id}: [${r.to.map((t) => t.id).join(',')}]` };
+      return { op: (e, s) => operations.tag(e, s, ref, targets, [], a.flag('reason'), [], by === 'ai' ? 'ai' : undefined, a.flag('from')), human: (r) => `${r.id}: [${r.to.map((t) => t.id).join(',')}]` };
     },
   }),
   untag: writeCmd({
