@@ -131,7 +131,8 @@ export const ja: Catalog = {
     enter: (name: string) => `${name} だけを見る`,
     open: '課題とアクションを見る',
     openTitle: 'この目標の課題とアクションだけを出す',
-    chip: (names: string[]) => `${names.join('・')} だけ`,
+    // Goals chosen but with nothing on the diagram narrowed to a milestone (none) are named after those drawn
+    chip: (names: string[], none: string[] = [], ms = '') => (names.length ? `${names.join('・')} だけ` : `${none.join('・')} だけ`) + (!none.length ? '' : names.length ? `（${none.join('・')} は ${ms} に何もない）` : `（${ms} に何もない）`),
     chipTitle: '選んだ目標の課題とアクションだけを出している。枠の横の ID を押すと、その項目の目標を右に足す。× で選んだ目標を外す（リストはすべての目標に、アクションの図は目標の一覧に戻る）',
     drop: (name: string) => `${name} を外す`,
     pick: (id: string) => `${id} を選び、その目標を右に足す`,
