@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.46.0](https://github.com/kzmshx/chiken/compare/v0.45.0...v0.46.0) (2026-12-07)
+
+
+### Features
+
+* **cli:** move a link of an insight to other targets with its reason in one write (tag --from) ([#288](https://github.com/kzmshx/chiken/issues/288)) ([835eced](https://github.com/kzmshx/chiken/commit/835eced5769c03813d4b29cac7dcdd2d0b366471))
+* **screen:** route every line of the map diagrams on the screen around cards and frame titles, in one way ([#286](https://github.com/kzmshx/chiken/issues/286)) ([7e1724e](https://github.com/kzmshx/chiken/commit/7e1724edc26151f47bfcd5eedc2dde512dfb5237))
+
 ## [0.45.0](https://github.com/kzmshx/chiken/compare/v0.44.0...v0.45.0) (2026-12-07)
 
 
