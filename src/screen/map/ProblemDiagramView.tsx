@@ -70,7 +70,6 @@ export function ProblemDiagramView() {
       reveal={sel.k === 'problem' || sel.k === 'cell' ? focus : null}
       onClear={clear}
       view={milestone ?? ''}
-      over={framed}
       outside={focused ? { links: outside, pick: (id) => { const g = frameGoalOf(m, id); if (g) addMapGoal(g); select({ k: 'problem', id }); }, tip: L.focus.pick } : undefined}
       bundle={focused ? undefined : { on: lines === 'frames', toggle: () => setLines(lines === 'frames' ? 'each' : 'frames'), nameOf: (f) => frameName(m, f) }}
       renderFrame={renderFrame}

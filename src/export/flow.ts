@@ -1,6 +1,6 @@
 // Lays out the map diagrams with ELK (shape in src/screen/payload.ts).
 // Inside a frame, layered (left to right), with unlinked items packed in rows. Frames are packed with rectpacking.
-// Links across frames are not given to ELK; the screen draws them as curves (ELK routing them breaks the frame layout).
+// ELK only places: links inside a frame order its layers, and the screen routes every line over the final layout (ADR-0100), since focusing on goals moves the frames.
 
 import ELK from 'elkjs/lib/elk.bundled.js';
 import { actionCardH, FLOW, frameHead, frameWidth, NO_MILESTONE, textWidth, type FlowFrame, type FlowLayout, type Flows, type FlowSet } from '../screen/payload';
@@ -54,12 +54,7 @@ const linksAmong = (x: LinkIndex, cards: string[]): Link[] => cards.flatMap((c) 
 function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('area' | 'goal' | 'problem' | 'approach' | null)[], heads: ReadonlyMap<string, number> = new Map()): FlowLayout {
   const frames: FlowFrame[] = [];
   const cards: FlowLayout['cards'] = {};
-  const routes: FlowLayout['routes'] = {};
   const walk = (n: ElkNode, ox: number, oy: number, depth: number) => {
-    for (const e of n.edges ?? []) {
-      const s = e.sections?.[0];
-      if (s) routes[`${e.sources[0]}>${e.targets[0]}`] = [s.startPoint, ...(s.bendPoints ?? []), s.endPoint].map((q) => ({ x: ox + q.x, y: oy + q.y }));
-    }
     for (const c of n.children ?? []) {
       const x = ox + (c.x ?? 0);
       const y = oy + (c.y ?? 0);
@@ -72,7 +67,7 @@ function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('are
     }
   };
   walk(out, 0, 0, 0);
-  return { width: out.width ?? 0, height: out.height ?? 0, card, frames, cards, routes };
+  return { width: out.width ?? 0, height: out.height ?? 0, card, frames, cards };
 }
 
 const elk = new ELK();
@@ -103,7 +98,6 @@ async function withHeads(out: ElkNode, nameOf: (id: string) => string, counts: b
     heads.set(c.id, head);
     c.height = (c.height ?? 0) + more;
     for (const x of c.children ?? []) x.y = (x.y ?? 0) + more;
-    for (const e of c.edges ?? []) for (const s of e.sections ?? []) for (const q of [s.startPoint, s.endPoint, ...(s.bendPoints ?? [])]) q.y += more;
   }
   if (!heads.size && !grown) return { out, heads };
   const packed = await run({ id: out.id, layoutOptions: rootOpts, children: (out.children ?? []).map((c) => ({ id: c.id, width: c.width, height: c.height })) });

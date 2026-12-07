@@ -83,7 +83,6 @@ export interface FlowLayout {
   card: { w: number; h: number };
   frames: FlowFrame[];
   cards: Record<string, { x: number; y: number; h?: number }>; // card id → top-left coordinates, and the height when shorter than card.h (action cards, ADR-0078)
-  routes: Record<string, { x: number; y: number }[]>; // Polylines of links inside the same frame (`from>to`), routed by ELK around the cards
 }
 
 export interface FlowSet {
