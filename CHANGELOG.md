@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.45.0](https://github.com/kzmshx/chiken/compare/v0.44.0...v0.45.0) (2026-12-07)
+
+
+### Features
+
+* **screen:** widen a goal or area frame on the map diagrams until its name fits in two lines, up to two cards wide ([#283](https://github.com/kzmshx/chiken/issues/283)) ([45fb0de](https://github.com/kzmshx/chiken/commit/45fb0deb529e8e56ed8c91e3abcfe1b1c437a0af))
+
+
+### Bug Fixes
+
+* **screen:** name only the goals the diagram draws on the goal chip when a milestone narrows it, and say which have nothing in it ([#285](https://github.com/kzmshx/chiken/issues/285)) ([8368d95](https://github.com/kzmshx/chiken/commit/8368d95b07a9c1847bc64d6fc61ec73d9d690c2e))
+
 ## [0.44.0](https://github.com/kzmshx/chiken/compare/v0.43.0...v0.44.0) (2026-12-06)
 
 
