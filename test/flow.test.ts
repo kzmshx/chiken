@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { REPO } from './helpers';
 import { readDataFolder } from '../src/store/markdown-folder/read';
 import { flowLayouts, nameLines } from '../src/export/flow';
-import { FLOW, frameHead } from '../src/screen/payload';
+import { FLOW, FRAME_WIDEST, frameHead, frameWidth } from '../src/screen/payload';
 import { problemOfAction } from '../src/domain/levels';
 import { CHAIN_GAP, chainLayout, FOCUS_ROW_GAP, FOCUS_SIDE, focusLayout, focusRoom } from '../src/screen/state/focus';
 
@@ -215,4 +215,34 @@ test('a goal or area name longer than two lines gets a taller title row, and wha
   }
   // A short name keeps the default row
   assert.equal(frameHead('Short', 600, false), FLOW.area.padTop);
+});
+
+test('a goal or area frame grows wider for a long name, up to FRAME_WIDEST, and the frames inside it with nothing to their right reach its right side (ADR-0099)', async () => {
+  const card = FLOW.action.w + FLOW.group.pad * 2 + FLOW.area.pad * 2;
+  const twoLines = 'Teams release schema changes from a pull request without waiting';
+  const long = 'New services start from a fixed template without asking the infrastructure team, with authentication, CI and monitoring built in';
+  // A name that fits in two lines at some width gets the narrowest such width; a short name and a wide frame stay as they are
+  const w = frameWidth(twoLines, card, false);
+  assert.ok(w > card && w <= FRAME_WIDEST, `widened to ${w}`);
+  assert.ok(frameHead(twoLines, w, false) <= 2 * 25 + 20, 'two lines at the new width');
+  assert.ok(frameHead(twoLines, w - 8, false) > 2 * 25 + 20, 'and not at a step narrower');
+  assert.equal(frameWidth('Short', card, false), card);
+  assert.equal(frameWidth(long, FRAME_WIDEST + 100, false), FRAME_WIDEST + 100);
+  assert.ok(frameWidth(long, card, true) <= FRAME_WIDEST);
+
+  const base = readDataFolder(path.join(REPO, 'test', 'fixtures', 'root')).map;
+  const d = { ...base, goals: base.goals.map((g, i) => (i === 0 ? { ...g, name: long } : g)) };
+  const flows = await flowLayouts(d);
+  const gid = d.goals[0].id;
+  let seen = 0;
+  for (const [name, layout] of [['actions by goal', flows.actionsByGoal], ['problems by goal', flows.problemsByGoal], ...Object.entries(flows.byMilestone ?? {}).map(([k, x]) => [`actions by goal in ${k}`, x.actionsByGoal])] as [string, FlowLayout][]) {
+    const f = layout.frames.find((x) => x.kind === 'goal' && x.id === gid);
+    if (!f) continue;
+    seen++;
+    assert.equal(frameWidth(long, f.w, layout === flows.problemsByGoal), f.w, `${name}: ${gid} is as wide as its name asks`);
+    const kids = layout.frames.filter((x) => x.kind === 'problem' && inside(x, f));
+    for (const x of kids) if (!kids.some((y) => y !== x && y.x >= x.x + x.w && y.y < x.y + x.h && y.y + y.h > x.y)) assert.equal(x.x + x.w, f.x + f.w - FLOW.area.pad, `${name}: ${x.id} reaches the right side of ${gid}`);
+    for (const x of layout.frames.filter((y) => y.kind === 'goal' && y !== f)) assert.ok(x.x >= f.x + f.w || x.x + x.w <= f.x || x.y >= f.y + f.h || x.y + x.h <= f.y, `${name}: ${x.id} apart from ${gid}`);
+  }
+  assert.ok(seen >= 3, `the example data draws the frame in ${seen} layouts`);
 });

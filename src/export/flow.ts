@@ -3,7 +3,7 @@
 // Links across frames are not given to ELK; the screen draws them as curves (ELK routing them breaks the frame layout).
 
 import ELK from 'elkjs/lib/elk.bundled.js';
-import { actionCardH, FLOW, frameHead, NO_MILESTONE, textWidth, type FlowFrame, type FlowLayout, type Flows, type FlowSet } from '../screen/payload';
+import { actionCardH, FLOW, frameHead, frameWidth, NO_MILESTONE, textWidth, type FlowFrame, type FlowLayout, type Flows, type FlowSet } from '../screen/payload';
 import type { KnowledgeBase } from '../domain/types';
 import { problemsMovedBy } from '../domain/levels';
 
@@ -78,13 +78,26 @@ function flatten(out: ElkNode, card: { w: number; h: number }, frameKinds: ('are
 const elk = new ELK();
 const run = async (g: ElkNode) => (await elk.layout(g as never)) as unknown as ElkNode;
 
-// Makes room for the names of the outermost frames that take more than their title row (ADR-0098). The width of a frame comes from what is inside it,
-// so the name is measured against it after the layout: such a frame grows by what its name takes more, and what is inside moves down by as much.
-// Then only the outermost frames are packed again, as boxes of their new size; nothing inside them is laid out again
+// Makes room for the names of the outermost frames (ADR-0098, ADR-0099). The size of a frame comes from what is inside it, so the name is measured against it after the layout.
+// A frame whose name needs more than two lines grows wider, up to FRAME_WIDEST, and the frames inside it with nothing to their right reach its new right side,
+// so no empty strip is left beside them; what is inside those frames stays where it is. Then a frame whose name takes more than its title row grows taller,
+// and what is inside moves down by as much. Then only the outermost frames are packed again, as boxes of their new size; nothing inside them is laid out again
 async function withHeads(out: ElkNode, nameOf: (id: string) => string, counts: boolean, rootOpts: Record<string, string>): Promise<{ out: ElkNode; heads: Map<string, number> }> {
   const heads = new Map<string, number>();
+  let grown = false;
   for (const c of out.children ?? []) {
-    const head = frameHead(nameOf(c.id), c.width ?? 0, counts);
+    const name = nameOf(c.id);
+    const w0 = c.width ?? 0;
+    const w = frameWidth(name, w0, counts);
+    if (w > w0) {
+      grown = true;
+      c.width = w;
+      const kids = c.children ?? [];
+      const box = (x: ElkNode) => ({ l: x.x ?? 0, r: (x.x ?? 0) + (x.width ?? 0), t: x.y ?? 0, b: (x.y ?? 0) + (x.height ?? 0) });
+      const last = kids.filter((x) => x.children && !kids.some((y) => y !== x && box(y).l >= box(x).r && box(y).t < box(x).b && box(y).b > box(x).t));
+      for (const x of last) x.width = w - FLOW.area.pad - (x.x ?? 0);
+    }
+    const head = frameHead(name, w, counts);
     const more = head - FLOW.area.padTop;
     if (more <= 0) continue;
     heads.set(c.id, head);
@@ -92,7 +105,7 @@ async function withHeads(out: ElkNode, nameOf: (id: string) => string, counts: b
     for (const x of c.children ?? []) x.y = (x.y ?? 0) + more;
     for (const e of c.edges ?? []) for (const s of e.sections ?? []) for (const q of [s.startPoint, s.endPoint, ...(s.bendPoints ?? [])]) q.y += more;
   }
-  if (!heads.size) return { out, heads };
+  if (!heads.size && !grown) return { out, heads };
   const packed = await run({ id: out.id, layoutOptions: rootOpts, children: (out.children ?? []).map((c) => ({ id: c.id, width: c.width, height: c.height })) });
   const at = new Map((packed.children ?? []).map((c) => [c.id, c]));
   for (const c of out.children ?? []) { const p = at.get(c.id); if (p) { c.x = p.x; c.y = p.y; } }

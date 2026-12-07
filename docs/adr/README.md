@@ -106,5 +106,6 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0096](0096-keep-the-highest-number-given-to-each-kind-of-id.md) | Keep the highest number given to each kind of ID | accepted | 2026-12-07 | Markdown folder, Store, Operations |
 | [ADR-0097](0097-ask-for-why-a-problem-is-one-where-it-says-what-it-costs.md) | Ask for why a problem is one where it says what it costs | accepted | 2026-12-07 | Domain, CLI |
 | [ADR-0098](0098-never-cut-the-title-of-a-goal-or-area-frame.md) | Never cut the title of a goal or area frame | accepted | 2026-12-07 | Export, Map scene, Diagram frame, Screen state |
+| [ADR-0099](0099-widen-a-goal-or-area-frame-to-fit-its-name-in-two-lines.md) | Widen a goal or area frame to fit its name in two lines | accepted | 2026-12-07 | Export, Map scene, Diagram frame |
 
 <!-- adr-index:end -->

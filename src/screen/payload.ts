@@ -36,12 +36,29 @@ export function textWidth(text: string, px: number): number {
 // The room for the name leaves out the padding (20 each side), the mark with its gap (56), the × of a focused frame (24 more) and the counts after the name (150).
 // Bold takes about a tenth more, and a line of Japanese ends at a break between phrases, leaving up to about three characters empty. A name is given a little more room than it needs rather than less
 export const FRAME_NARROW = 400;
-export function frameHead(name: string, w: number, counts: boolean): number {
+const titleLines = (name: string, w: number, counts: boolean) => {
   const narrow = counts && w < FRAME_NARROW;
   const [px, line] = narrow ? [16, 20] : [20, 25];
   const room = Math.max(px * 4, w - 40 - 56 - 24 - (counts && !narrow ? 150 : 0));
-  const lines = Math.max(1, Math.ceil((textWidth(name, px) * 1.1) / Math.max(px * 2, room - px * 3)));
+  return { lines: Math.max(1, Math.ceil((textWidth(name, px) * 1.1) / Math.max(px * 2, room - px * 3))), line };
+};
+export function frameHead(name: string, w: number, counts: boolean): number {
+  const { lines, line } = titleLines(name, w, counts);
   return Math.max(FLOW.area.padTop, lines * line + 20);
+}
+
+// An outermost frame is wider than what is inside it when its name needs it (ADR-0099): as wide as it takes to put the name in two lines, up to FRAME_WIDEST.
+// A name that does not fit in two lines at FRAME_WIDEST gets the width, from the frame's own up to FRAME_WIDEST, where it takes the fewest lines.
+// FRAME_WIDEST is a frame of two action cards side by side, so two such frames still fit side by side on a screen 1280px wide at the readable zoom
+export const FRAME_WIDEST = FLOW.action.w * 2 + FLOW.group.layerGap + FLOW.group.pad * 2 + FLOW.area.pad * 2;
+export function frameWidth(name: string, w: number, counts: boolean): number {
+  if (w >= FRAME_WIDEST || titleLines(name, w, counts).lines <= 2) return w;
+  let best = { w, lines: titleLines(name, w, counts).lines };
+  for (let x = Math.ceil(w / 8) * 8; ; x = Math.min(x + 8, FRAME_WIDEST)) {
+    const { lines } = titleLines(name, x, counts);
+    if (lines < best.lines) best = { w: x, lines };
+    if (lines <= 2 || x >= FRAME_WIDEST) return best.w;
+  }
 }
 
 // The size of a card in a layout: its own height when it has one
