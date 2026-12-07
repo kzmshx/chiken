@@ -77,7 +77,12 @@ export function TopBar() {
 
 // The toolbar of the map scene. The page (problems, actions) and view switches, the filters, and the chip for filtering by source
 export function ProblemToolbar() {
-  const { p, m, mode, setMode, srcFilter, setSrcFilter, groupBy, setGroupBy, mapGoals, setMapGoal, grouped, setGrouped } = useStore();
+  const { p, m, mode, setMode, srcFilter, setSrcFilter, groupBy, setGroupBy, mapGoals, setMapGoal, grouped, setGrouped, mapMilestone } = useStore();
+  // Narrowed to a milestone, a diagram grouped by goal draws only the goals with something in it (ADR-0068): the chip names those, then the goals chosen that it does not draw
+  const own = mapMilestone && groupBy === 'goal' && (mode === 'adiagram' || mode === 'pdiagram') ? m.d.flow?.byMilestone?.[mapMilestone] : undefined;
+  const drawn = own ? new Set((mode === 'adiagram' ? own.actionsByGoal : own.problemsByGoal).frames.filter((f) => f.kind === 'goal').map((f) => f.id)) : null;
+  const goalName = (g: string) => (g === NO_GOAL ? L.group.noGoal : g);
+  const chip = L.focus.chip(mapGoals.filter((g) => !drawn || drawn.has(g)).map(goalName), drawn ? mapGoals.filter((g) => !drawn.has(g)).map(goalName) : [], mapMilestone === NO_MILESTONE ? L.filter.noMilestone : mapMilestone);
   // On the problem map, frames off is a third way to lay it out, beside by goal and by area, instead of a separate toggle in the canvas controls
   const flatOk = mode === 'pdiagram' && mapGoals.length === 0;
   const layoutBy: GroupBy | 'flat' = flatOk && !grouped.problems ? 'flat' : groupBy;
@@ -100,7 +105,7 @@ export function ProblemToolbar() {
       <FilterMenu />
       {mapGoals.length > 0 && (
         <Tip text={L.focus.chipTitle}><span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">
-          <Flag size={12} aria-hidden className="shrink-0" /><span className="truncate">{L.focus.chip(mapGoals.map((g) => (g === NO_GOAL ? L.group.noGoal : g)))}</span>
+          <Flag size={12} aria-hidden className="shrink-0" /><span className="truncate" title={chip}>{chip}</span>
           <button type="button" aria-label={L.focus.clear} onClick={() => setMapGoal(null)} className="grid size-5 shrink-0 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink"><X size={12} /></button>
         </span></Tip>
       )}

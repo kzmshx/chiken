@@ -128,7 +128,7 @@ export const en = {
     enter: (name: string) => `Show ${name} alone`,
     open: 'Show problems and actions',
     openTitle: 'Show the problems and actions of this goal alone',
-    chip: (names: string[]) => `Only ${names.join(', ')}`,
+    chip: (names: string[], none: string[] = [], ms = '') => `Only ${(names.length ? names : none).join(', ')}` + (!none.length ? '' : names.length ? ` (nothing in ${ms} for ${none.join(', ')})` : ` (nothing in ${ms})`),
     chipTitle: 'Problems and actions of the chosen goals alone are shown. Press a mark at the side of a frame to add the goal of that item to the right. Press × to let go of them: lists show every goal, and the action map goes back to the list of goals',
     drop: (name: string) => `Take ${name} off`,
     pick: (id: string) => `Select ${id} and add its goal to the right`,
