@@ -69,7 +69,7 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0059](0059-add-fold-promote-and-remove-items-from-the-detail-panel.md) | Add, fold, promote and remove items from the detail panel | accepted | 2026-12-04 | Edit controls, Detail panel, Shared blocks |
 | [ADR-0060](0060-keep-texts-for-an-audience-next-to-the-texts-and-name-the-checks.md) | Keep texts for an audience next to the texts, and name the checks | accepted | 2026-12-04 | Export, Store, Domain |
 | [ADR-0061](0061-keep-the-map-filters-open-as-a-column-on-request.md) | Keep the map filters open as a column on request | accepted | 2026-12-04 | Shell, Screen state |
-| [ADR-0062](0062-grow-the-action-diagram-into-a-nested-map-that-changes-with-zoom.md) | Grow the action diagram into a nested map that changes with zoom | accepted | 2026-12-04 | Export, Map scene, Diagram frame |
+| [ADR-0062](0062-grow-the-action-diagram-into-a-nested-map-that-changes-with-zoom.md) | Grow the action diagram into a nested map that changes with zoom | accepted (amended by ADR-0064) | 2026-12-04 | Export, Map scene, Diagram frame |
 | [ADR-0063](0063-focus-the-map-scene-on-one-goal-and-draw-that-goal-alone.md) | Focus the map scene on one goal and draw that goal alone | accepted | 2026-12-04 | Map scene, Screen state, Diagram frame |
 | [ADR-0064](0064-drop-the-zoom-levels-of-the-action-map.md) | Drop the zoom levels of the action map | accepted | 2026-12-04 | Export, Map scene, Diagram frame |
 | [ADR-0065](0065-widen-the-goal-focus-to-the-goals-it-links-to.md) | Widen the goal focus to the goals it links to | accepted | 2026-12-04 | Map scene, Screen state, Diagram frame |
@@ -78,9 +78,9 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0068](0068-lay-out-each-milestone-again-at-build-time.md) | Lay out each milestone again at build time | accepted | 2026-12-04 | Export, Map scene, Screen state |
 | [ADR-0069](0069-let-an-action-hold-the-tickets-of-another-tool.md) | Let an action hold the tickets of another tool | accepted | 2026-12-05 | Domain, Markdown folder, CLI, Detail panel |
 | [ADR-0070](0070-answer-the-questions-of-planning-a-milestone-at-once.md) | Answer the questions of planning a milestone at once | accepted | 2026-12-05 | Domain, CLI |
-| [ADR-0071](0071-read-a-milestone-with-what-it-returns-what-it-keeps-back-and-whose-hands.md) | Read a milestone with what it returns, what it keeps back and whose hands do the work | accepted | 2026-12-05 | Domain, Markdown folder, CLI, Plan scene, Detail panel |
+| [ADR-0071](0071-read-a-milestone-with-what-it-returns-what-it-keeps-back-and-whose-hands.md) | Read a milestone with what it returns, what it keeps back and whose hands do the work | accepted (amended by ADR-0073, ADR-0076) | 2026-12-05 | Domain, Markdown folder, CLI, Plan scene, Detail panel |
 | [ADR-0072](0072-open-the-action-map-at-a-list-of-goals.md) | Open the action map at a list of goals | accepted | 2026-12-05 | Map scene, Screen state |
-| [ADR-0073](0073-read-a-milestone-in-two-rows-the-users-hands-and-the-teams.md) | Read a milestone in two rows, the user's hands and the team's | accepted | 2026-12-05 | Domain, Markdown folder, CLI, Plan scene, Detail panel |
+| [ADR-0073](0073-read-a-milestone-in-two-rows-the-users-hands-and-the-teams.md) | Read a milestone in two rows, the user's hands and the team's | accepted (amended by ADR-0076, ADR-0094) | 2026-12-05 | Domain, Markdown folder, CLI, Plan scene, Detail panel |
 | [ADR-0074](0074-drop-what-no-decision-uses.md) | Drop what no decision uses | accepted | 2026-12-05 | Domain, Markdown folder, Export, CLI, Home, Plan scene, Map scene, Detail panel, Words of the screen and the report |
 | [ADR-0075](0075-place-focused-goal-frames-to-fit-the-screen-at-a-readable-zoom.md) | Place focused goal frames to fit the screen at a readable zoom | accepted | 2026-12-06 | Export, Screen state, Map scene, Diagram frame |
 | [ADR-0076](0076-count-your-hands-only.md) | Count your hands only | accepted | 2026-12-06 | Domain, Markdown folder, CLI, Plan scene, Map scene, Detail panel, Home, Words of the screen and the report |
@@ -105,7 +105,7 @@ chiken records each decision in one file. An ADR points to components (`architec
 | [ADR-0095](0095-keep-actions-others-do-in-no-milestone.md) | Keep actions others do in no milestone | accepted | 2026-12-07 | Domain, CLI |
 | [ADR-0096](0096-keep-the-highest-number-given-to-each-kind-of-id.md) | Keep the highest number given to each kind of ID | accepted | 2026-12-07 | Markdown folder, Store, Operations |
 | [ADR-0097](0097-ask-for-why-a-problem-is-one-where-it-says-what-it-costs.md) | Ask for why a problem is one where it says what it costs | accepted | 2026-12-07 | Domain, CLI |
-| [ADR-0098](0098-never-cut-the-title-of-a-goal-or-area-frame.md) | Never cut the title of a goal or area frame | accepted | 2026-12-07 | Export, Map scene, Diagram frame, Screen state |
+| [ADR-0098](0098-never-cut-the-title-of-a-goal-or-area-frame.md) | Never cut the title of a goal or area frame | accepted (amended by ADR-0099) | 2026-12-07 | Export, Map scene, Diagram frame, Screen state |
 | [ADR-0099](0099-widen-a-goal-or-area-frame-to-fit-its-name-in-two-lines.md) | Widen a goal or area frame to fit its name in two lines | accepted | 2026-12-07 | Export, Map scene, Diagram frame |
 | [ADR-0100](0100-route-every-link-on-the-screen-around-cards-and-titles.md) | Route every link on the screen around cards and titles | accepted | 2026-12-07 | Data access, Diagram frame, Export, Screen state |
 

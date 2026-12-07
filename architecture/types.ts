@@ -43,4 +43,5 @@ export interface Adr {
   stories: string[]; // The stories the decision concerns (optional)
   commits: string[];
   supersededBy?: string;
+  amendedBy: string[]; // Later decisions that change part of this one, which stays accepted (amended-by)
 }

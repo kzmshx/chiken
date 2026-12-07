@@ -1,5 +1,8 @@
 ---
 status: accepted
+amended-by:
+  - ADR-0076
+  - ADR-0094
 date: 2026-12-05
 components:
   - domain
