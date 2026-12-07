@@ -27,7 +27,7 @@ components:
 ## Options considered
 
 - **Measure the names in the browser and lay out on the screen** : not taken. The layout is done at build time with ELK, and the screen only draws it; measuring would mean laying out again on every load
-- **Widen a frame to fit its name on two lines** : not taken. The frames are packed to fit the screen at the readable zoom (ADR-0075); a few long names would spread every row
+- **Widen a frame to fit its name on two lines** : not taken. The frames are packed to fit the screen at the readable zoom (ADR-0075); a few long names would spread every row. Taken later, with an upper bound, by [ADR-0099](0099-widen-a-goal-or-area-frame-to-fit-its-name-in-two-lines.md)
 - **Lay out the whole diagram again with the taller rows** : not taken. Packing the outermost frames again gives the same result for what is inside them at a fraction of the time
 
 ## Consequences
