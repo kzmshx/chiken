@@ -104,8 +104,8 @@ export function ProblemToolbar() {
       ]} />
       <FilterMenu />
       {mapGoals.length > 0 && (
-        <Tip text={L.focus.chipTitle}><span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">
-          <Flag size={12} aria-hidden className="shrink-0" /><span className="truncate" title={chip}>{chip}</span>
+        <Tip text={<><span className="block font-semibold">{chip}</span>{L.focus.chipTitle}</>}><span className="inline-flex h-7 min-w-0 max-w-[360px] items-center gap-1 rounded-lg border border-ink pl-2.5 pr-1 text-[12px]">
+          <Flag size={12} aria-hidden className="shrink-0" /><span className="truncate">{chip}</span>
           <button type="button" aria-label={L.focus.clear} onClick={() => setMapGoal(null)} className="grid size-5 shrink-0 place-items-center rounded-md text-ink2 hover:bg-sunken hover:text-ink"><X size={12} /></button>
         </span></Tip>
       )}
