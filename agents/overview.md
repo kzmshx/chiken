@@ -20,7 +20,7 @@ If this guide and data-layout.md disagree, follow data-layout.md.
 ## Calling the CLI
 
 - If the data folder's `AGENTS.md` or the rules of the open project say how to call the CLI, follow them
-- The data folder is found in this order: `--folder <folder>`, the environment variable `CHIKEN_FOLDER`, then the nearest `chiken.yaml` from the current folder upward. If none is found, ask the user
+- The data folder is found in this order: `--folder <folder>`, the environment variable `CHIKEN_FOLDER`, then the nearest `chiken.yaml` from the current folder upward. If none is found, ask the user. When the variable points at one data folder and the search from the current folder finds another, commands that write stop: pass `--folder` with the one the user means (the copy, when trying something in a copy)
 - `chiken help` lists the commands. `chiken <noun> <verb> --help` shows usage and examples
 - Read results with `--json`. Every command returns `{version, ok, data, error: {code, message}, check}`. Decide by `ok` and `error.code` (`not_found`, `rolled_back` and so on), not by the text of `message`
 - When a command fails, nothing is written. By `error.code`: `usage` (fix the command; `chiken <noun> <verb> --help`), `invalid` (a value or a rule; the message names it and often the command that fixes it), `not_found`, `exists`, `rolled_back` (the change would add check errors or drop links others hold; the findings list them), `conflict` (another change has not finished; run again once it has, and ask the user before removing a lock left by a stopped process). Do not add `--force` to get past a stop: it is for what the user asked for

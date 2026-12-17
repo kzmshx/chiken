@@ -47,7 +47,8 @@ export interface Executed {
 // What reading commands and commands that run other commands (apply, serve) receive
 export interface Ctx {
   json: boolean;
-  root(): string;
+  // The data folder. A command that writes to it passes 'write', which stops when CHIKEN_FOLDER and the current folder disagree. With --dry-run, a command that has it passes 'read'
+  root(use?: 'read' | 'write'): string;
   v(): DataFolder;
   out(human: string, data: unknown): void;
   emit(ok: boolean, data: unknown): void;
