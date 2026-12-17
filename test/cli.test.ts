@@ -64,17 +64,18 @@ test('errors are not silently ignored', async (t) => {
 });
 
 test('when CHIKEN_FOLDER and the current folder are in different data folders, writing stops and reading warns', async (t) => {
-  const original = fixture(t);
-  const copy = fixture(t);
+  // Registered before the fixtures: hooks run in order, and Windows cannot remove the current folder
   const cwd = process.cwd();
   t.after(() => process.chdir(cwd));
+  const original = fixture(t);
+  const copy = fixture(t);
   process.chdir(path.join(copy, 'problems'));
   const { exec } = inproc(null, { CHIKEN_FOLDER: original });
   const write = ['problem', 'set', 'P02', 'groups', 'draft'];
   const differs = (err: string) => { assert.match(err, /CHIKEN_FOLDER points at/); for (const d of [original, copy]) assert.ok(err.includes(path.basename(d)), err); };
   const plan = path.join(copy, 'plan.json');
   fs.writeFileSync(plan, JSON.stringify([write]));
-  for (const words of [write, ['apply', plan], ['build']]) {
+  for (const words of [write, ['apply', plan], ['build'], ['build', '--dry-run']]) {
     const r = await exec(...words);
     assert.equal(r.status, 1, words.join(' '));
     differs(r.err);

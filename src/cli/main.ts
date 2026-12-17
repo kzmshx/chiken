@@ -51,9 +51,10 @@ function findDataFolder(given?: string): string {
 // Returns what to say when the two differ, or null. --folder names the folder on purpose, so it is never questioned
 function otherFolder(root: string, given?: string): string | null {
   if (given || !process.env.CHIKEN_FOLDER) return null;
-  const near = nearestDataFolder();
-  if (!near || fs.realpathSync(near) === fs.realpathSync(root)) return null;
-  return `CHIKEN_FOLDER points at ${root}, but the current folder is in the data folder ${near}`;
+  let near: string | null;
+  try { near = nearestDataFolder(); } catch { return null; } // The current folder was removed, so there is nothing to compare
+  if (!near || fs.realpathSync.native(near) === fs.realpathSync.native(root)) return null;
+  return `CHIKEN_FOLDER points at ${root}, but from the current folder chiken finds ${near}`;
 }
 
 // ---- Running edits ----
@@ -205,7 +206,7 @@ function context(flags: Flags, o: Out): Ctx {
   const root = (use: 'read' | 'write' = 'read') => {
     const dir = findDataFolder(given);
     const other = otherFolder(dir, given);
-    if (other && use === 'write' && !flags.has('dry-run')) usage(`${other}; nothing was written. Pass --folder with the one to write to`);
+    if (other && use === 'write') usage(`${other}; nothing was written. Pass --folder with the one to write to`);
     if (other && !told) { told = true; console.error(`warn  ${other}; using CHIKEN_FOLDER`); }
     return dir;
   };
@@ -230,7 +231,7 @@ export async function main(argv: string[]) {
     const ctx = context(flags, o);
     if (!isWrite(c)) return await c.run(a, ctx);
     const op = c.write(a);
-    const root = ctx.root('write');
+    const root = ctx.root(flags.has('dry-run') ? 'read' : 'write');
     const x = execute(root, [{ key: r.key, op }], { dryRun: flags.has('dry-run'), force: flags.has('force') });
     const result = x.results[0];
     o.report(root, x, x.check ? '' : op.human(result), dataOf(result));

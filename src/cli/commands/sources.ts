@@ -79,9 +79,9 @@ export const SOURCES: Record<string, Cmd> = {
     examples: ['chiken source cover example-blog', 'chiken source cover example-blog --image ~/Downloads/cover.png'],
     run: async (a, c) => {
       const id = a.arg(0, 'source ID');
+      const root = c.root(a.has('dry-run') ? 'read' : 'write');
       const src = c.v().map.sources.find((x) => x.id === id) ?? notFound(`no such source: ${id}`, id);
       const image = await takeCover(a.flag('image'), src.url);
-      const root = c.root('write');
       const x = c.execute(root, [{ key: 'source cover', op: { op: (e, s) => operations.setCover(e, s, id, image), human: () => '' } }], { dryRun: a.has('dry-run') });
       const r = x.results[0] as { cover: string; from: string } | undefined;
       c.report(root, x, r ? `${id}.cover = ${r.cover}  (from ${r.from})` : '', r ?? null);
@@ -95,8 +95,8 @@ export const SOURCES: Record<string, Cmd> = {
     examples: ['chiken source image add-policy ~/Desktop/slide1.png ~/Desktop/slide2.png', 'chiken source image add-policy --remove 2'],
     run: async (a, c) => {
       const id = a.arg(0, 'source ID');
+      const root = c.root(a.has('dry-run') ? 'read' : 'write');
       c.v().map.sources.find((x) => x.id === id) ?? notFound(`no such source: ${id}`, id);
-      const root = c.root('write');
       if (a.has('remove')) {
         const which = a.arg(1, 'the number or path of the image to remove');
         if (a.args.length > 2) usage('--remove drops one image at a time');

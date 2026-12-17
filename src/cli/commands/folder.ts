@@ -174,7 +174,7 @@ export const FOLDER: Record<string, Cmd> = {
       const entries = readEntries(file);
       if (!entries.length) usage(`${file} has no commands`);
       const plans = planEntries(entries, c);
-      const root = c.root('write');
+      const root = c.root(a.has('dry-run') ? 'read' : 'write');
       const x = c.execute(root, plans, { dryRun: a.has('dry-run'), force: a.has('force') });
       const results = x.results.map((r, i) => ({ cmd: plans[i].key, ...(entries[i].as ? { as: entries[i].as } : {}), result: r }));
       const made = results.flatMap((r) => (r.result && typeof r.result === 'object' && 'id' in r.result ? [`  ${r.cmd} → ${String((r.result as { id: unknown }).id)}${'as' in r ? ` (${r.as})` : ''}`, ...overlapLines((r.result as { overlaps?: Overlap[] }).overlaps).map((l) => `  ${l}`)] : []));
