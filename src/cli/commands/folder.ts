@@ -134,7 +134,7 @@ export const FOLDER: Record<string, Cmd> = {
     about: 'Write the HTML of the exports in chiken.yaml',
     max: 1,
     run: async (a, c) => {
-      const b = await buildExports(c.root(), a.args[0], c.log);
+      const b = await buildExports(c.root('write'), a.args[0], c.log);
       if (c.json) c.emit(true, { exports: b });
     },
   },
@@ -143,7 +143,7 @@ export const FOLDER: Record<string, Cmd> = {
     about: 'Make the zip of an export with release, next to its HTML (run build first)',
     max: 1,
     run: (a, c) => {
-      const zip = releaseZip(c.root(), a.args[0], undefined, c.log);
+      const zip = releaseZip(c.root('write'), a.args[0], undefined, c.log);
       if (c.json) c.emit(true, { zip });
     },
   },
@@ -154,7 +154,7 @@ export const FOLDER: Record<string, Cmd> = {
     run: async (a, c) => {
       const port = a.flag('port');
       if (port && !/^\d+$/.test(port)) usage(`--port must be a number: ${port}`);
-      const root = c.root();
+      const root = c.root(a.has('view') ? 'read' : 'write');
       // Edits from the screen are planned with the same command table as the CLI and run in the same transaction
       await serve(root, { port: Number(port ?? 5178), edit: !a.has('view'), exportName: a.flag('export'), watch: a.has('watch') }, (words) => c.execute(root, [c.plan(words)], {}));
     },
@@ -174,7 +174,7 @@ export const FOLDER: Record<string, Cmd> = {
       const entries = readEntries(file);
       if (!entries.length) usage(`${file} has no commands`);
       const plans = planEntries(entries, c);
-      const root = c.root();
+      const root = c.root('write');
       const x = c.execute(root, plans, { dryRun: a.has('dry-run'), force: a.has('force') });
       const results = x.results.map((r, i) => ({ cmd: plans[i].key, ...(entries[i].as ? { as: entries[i].as } : {}), result: r }));
       const made = results.flatMap((r) => (r.result && typeof r.result === 'object' && 'id' in r.result ? [`  ${r.cmd} → ${String((r.result as { id: unknown }).id)}${'as' in r ? ` (${r.as})` : ''}`, ...overlapLines((r.result as { overlaps?: Overlap[] }).overlaps).map((l) => `  ${l}`)] : []));

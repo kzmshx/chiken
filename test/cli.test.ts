@@ -2,6 +2,8 @@
 // Only the contract of the process (exit code, JSON on stdout, error text on stderr) is checked by actually starting the CLI. Everything else is called in the same process
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
 import { fixture, inproc, runner } from './helpers';
 
@@ -59,4 +61,34 @@ test('errors are not silently ignored', async (t) => {
   assert.equal((await cli('nosuchcommand')).ok, false);
   assert.equal((await cli('source', 'add', 'article', '--id', 'Bad Id', '--title', 't', '--taken', 'read')).ok, false);
   assert.equal((await cli('source', 'add', 'article', '--id', 'ok', '--title', 't', '--taken', 'read', '--at', '2026-13-45')).ok, false);
+});
+
+test('when CHIKEN_FOLDER and the current folder are in different data folders, writing stops and reading warns', async (t) => {
+  const original = fixture(t);
+  const copy = fixture(t);
+  const cwd = process.cwd();
+  t.after(() => process.chdir(cwd));
+  process.chdir(path.join(copy, 'problems'));
+  const { exec } = inproc(null, { CHIKEN_FOLDER: original });
+  const write = ['problem', 'set', 'P02', 'groups', 'draft'];
+  const differs = (err: string) => { assert.match(err, /CHIKEN_FOLDER points at/); for (const d of [original, copy]) assert.ok(err.includes(path.basename(d)), err); };
+  const plan = path.join(copy, 'plan.json');
+  fs.writeFileSync(plan, JSON.stringify([write]));
+  for (const words of [write, ['apply', plan], ['build']]) {
+    const r = await exec(...words);
+    assert.equal(r.status, 1, words.join(' '));
+    differs(r.err);
+  }
+  for (const words of [['problem', 'ls'], [...write, '--dry-run']]) {
+    const r = await exec(...words);
+    assert.equal(r.status, 0, r.err);
+    differs(r.err);
+  }
+  // Nothing above wrote to either folder, so the same write still changes each. --folder says which, and the same folder is no conflict
+  for (const [env, words] of [[original, ['--folder', copy, ...write]], [copy, ['problem', 'set', 'P02', 'groups', '']]] as const) {
+    const r = await inproc(null, { CHIKEN_FOLDER: env }).exec('--json', ...words);
+    assert.equal(JSON.parse(r.out).data.changed, true, r.out);
+    assert.equal(r.err, '');
+  }
+  assert.equal(JSON.parse((await inproc(original).exec('--json', ...write)).out).data.changed, true);
 });

@@ -81,7 +81,7 @@ export const SOURCES: Record<string, Cmd> = {
       const id = a.arg(0, 'source ID');
       const src = c.v().map.sources.find((x) => x.id === id) ?? notFound(`no such source: ${id}`, id);
       const image = await takeCover(a.flag('image'), src.url);
-      const root = c.root();
+      const root = c.root('write');
       const x = c.execute(root, [{ key: 'source cover', op: { op: (e, s) => operations.setCover(e, s, id, image), human: () => '' } }], { dryRun: a.has('dry-run') });
       const r = x.results[0] as { cover: string; from: string } | undefined;
       c.report(root, x, r ? `${id}.cover = ${r.cover}  (from ${r.from})` : '', r ?? null);
@@ -96,7 +96,7 @@ export const SOURCES: Record<string, Cmd> = {
     run: async (a, c) => {
       const id = a.arg(0, 'source ID');
       c.v().map.sources.find((x) => x.id === id) ?? notFound(`no such source: ${id}`, id);
-      const root = c.root();
+      const root = c.root('write');
       if (a.has('remove')) {
         const which = a.arg(1, 'the number or path of the image to remove');
         if (a.args.length > 2) usage('--remove drops one image at a time');

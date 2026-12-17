@@ -8,7 +8,7 @@ import path from 'node:path';
 import { PACKAGE, REPO } from '../runtime/paths';
 import { addCheck, type CheckResult, type Finding } from '../store/markdown-folder/file-check';
 import { forbiddenWords } from '../export/forbid-check';
-import { ChikenError, EXIT, type ErrorCode } from '../runtime/errors';
+import { ChikenError, EXIT, notFound, type ErrorCode } from '../runtime/errors';
 import { LAYOUT, readDataFolder } from '../store/markdown-folder/read';
 import { transact } from '../store/markdown-folder/transaction';
 import { FolderEdit } from '../store/markdown-folder/folder-edit';
@@ -24,6 +24,18 @@ const VERSION = 3;
 
 // ---- Data folder ----
 
+// The nearest data folder from the current folder upward, or null
+function nearestDataFolder(): string | null {
+  let dir = process.cwd();
+  while (true) {
+    if (fs.existsSync(path.join(dir, LAYOUT.config))) return dir;
+    if (fs.existsSync(path.join(dir, 'chiken', LAYOUT.config))) return path.join(dir, 'chiken');
+    const up = path.dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+  }
+}
+
 function findDataFolder(given?: string): string {
   const g = given ?? process.env.CHIKEN_FOLDER;
   if (g) {
@@ -32,14 +44,16 @@ function findDataFolder(given?: string): string {
     if (!fs.existsSync(path.join(dir, LAYOUT.config))) throw new ChikenError('not_found', `no ${LAYOUT.config} in ${dir}; check that it is a chiken data folder (chiken init creates one)`);
     return dir;
   }
-  let dir = process.cwd();
-  while (true) {
-    if (fs.existsSync(path.join(dir, LAYOUT.config))) return dir;
-    if (fs.existsSync(path.join(dir, 'chiken', LAYOUT.config))) return path.join(dir, 'chiken');
-    const up = path.dirname(dir);
-    if (up === dir) throw new ChikenError('not_found', 'no chiken data folder found; pass --folder or set CHIKEN_FOLDER');
-    dir = up;
-  }
+  return nearestDataFolder() ?? notFound('no chiken data folder found; pass --folder or set CHIKEN_FOLDER');
+}
+
+// Working in a copy of a data folder while CHIKEN_FOLDER points at the original would change the original without a word.
+// Returns what to say when the two differ, or null. --folder names the folder on purpose, so it is never questioned
+function otherFolder(root: string, given?: string): string | null {
+  if (given || !process.env.CHIKEN_FOLDER) return null;
+  const near = nearestDataFolder();
+  if (!near || fs.realpathSync(near) === fs.realpathSync(root)) return null;
+  return `CHIKEN_FOLDER points at ${root}, but the current folder is in the data folder ${near}`;
 }
 
 // ---- Running edits ----
@@ -187,7 +201,14 @@ function cloneCommit(): { commit: string; dirty: boolean } | null {
 
 function context(flags: Flags, o: Out): Ctx {
   const given = typeof flags.get('folder') === 'string' ? (flags.get('folder') as string) : undefined;
-  const root = () => findDataFolder(given);
+  let told = false;
+  const root = (use: 'read' | 'write' = 'read') => {
+    const dir = findDataFolder(given);
+    const other = otherFolder(dir, given);
+    if (other && use === 'write' && !flags.has('dry-run')) usage(`${other}; nothing was written. Pass --folder with the one to write to`);
+    if (other && !told) { told = true; console.error(`warn  ${other}; using CHIKEN_FOLDER`); }
+    return dir;
+  };
   return { json: o.json, root, v: () => readDataFolder(root()), out: o.out, emit: (ok, data) => o.emit(ok, data), log: o.log, printCheck: o.printCheck, plan, execute, report: o.report };
 }
 
@@ -209,7 +230,7 @@ export async function main(argv: string[]) {
     const ctx = context(flags, o);
     if (!isWrite(c)) return await c.run(a, ctx);
     const op = c.write(a);
-    const root = ctx.root();
+    const root = ctx.root('write');
     const x = execute(root, [{ key: r.key, op }], { dryRun: flags.has('dry-run'), force: flags.has('force') });
     const result = x.results[0];
     o.report(root, x, x.check ? '' : op.human(result), dataOf(result));

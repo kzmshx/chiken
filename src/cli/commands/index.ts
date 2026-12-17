@@ -35,7 +35,7 @@ export function resolve(p: string[]): { key: string; args: string[] } {
 export const HELP = () => `chiken [--folder <data folder>] [--json] [--dry-run] [--force] <noun> <verb> …
 chiken --version / chiken help / chiken <noun> <verb> --help (usage and examples)
 
-The data folder is --folder, then the CHIKEN_FOLDER environment variable, then the nearest chiken.yaml above the current folder.
+The data folder is --folder, then the CHIKEN_FOLDER environment variable, then the nearest chiken.yaml above the current folder. When CHIKEN_FOLDER and the current folder are in different data folders, writing stops until --folder says which.
 Writing commands take --dry-run to show the files and lines that would change. When they write, they back up the files to <data folder>/.chiken/history/ first, check the folder afterwards, and undo the change if it added errors (--force keeps it).
 
 ${NOUNS.map((n) => `${n.padEnd(11)} ${verbsOf(n).map((k) => k.split(' ')[1]).join(' | ')}`).join('\n')}
